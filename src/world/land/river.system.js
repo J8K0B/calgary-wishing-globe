@@ -308,7 +308,11 @@ export default {
       at: [CONFLUENCE.x, WATER, CONFLUENCE.z],
       r: 0.62,
       order: 40,
-      focus: { aim: [0.9, WATER + 0.1, 6.4], dist: 3.4, az: 0.28, el: 0.27 }, // between two lamps, with the Dome upside down in the middle
+      // between two lamps, with the Dome upside down in the middle; on a narrow screen flat over the water, or there would be nothing but dark river in the picture
+      focus: () =>
+        ctx.camera.aspect < 0.85
+          ? { aim: [0.9, WATER + 0.37, 5.8], dist: 2.2, az: 0.2, el: 0.12 }
+          : { aim: [0.9, WATER + 0.1, 6.4], dist: 3.4, az: 0.28, el: 0.27 },
       act(_, how) {
         const near = how === 'tap' && ctx.engine.time - last.t < 0.5;
         answer(near ? last.x : CONFLUENCE.x + 0.5 * Math.random(), near ? last.z : CONFLUENCE.z - 0.2, 0.7);

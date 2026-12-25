@@ -208,7 +208,7 @@ export default {
       { seed: 997, as: 'winter', hat: '', hair: 0xe4e0d8, carry: cane },
       { seed: 1009, as: 'plain', top: 'coat', topColor: 'pineLight', locks: 'bald', beard: 'full', hat: '', carry: turban('ember') },
     ];
-    const cast = h.folk(people.map(faced), { near: 5.2 }),
+    const cast = h.folk(people.map(faced), { near: 5.2, faces: 1 }), // the sparks are a draw call too, and five are enough
       own = owned(people),
       things = new Things(ctx, h, 'studios', [clay, dolly, cactus, slate(ctx)]),
       sparks = new Spray(ctx, h, { most: 90, shape: 'spark' });

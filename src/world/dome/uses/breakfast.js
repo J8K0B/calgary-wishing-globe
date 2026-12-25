@@ -131,7 +131,7 @@ export default {
       [1.34, 0.12, 0.1, 1],
       [0.62, 1.28, 0.5, 2],
       [-1.2, 0.98, 0.7, 1],
-      [1.12, 1.0, -0.7, 2],
+      [1.085, 0.967, -0.7, 2],
     ])
       // prettier-ignore
       spot(k, x, z, a + PI / 2, () => {
@@ -139,7 +139,7 @@ export default {
         if (n > 1) k.at([0.02, 0.115, 0.005], [0, 0.3, 0], () => bale(k));
       });
     // two who found a bale to sit on, and one who has not noticed what landed on his hat
-    spot(k, 1.12, 1.0, -0.7 + PI / 2 - PI / 2, () => soul(k, { at: [0.16, 0, 0.05], h: 0.2, seed: 7203, as: 'western', move: 'stand', carry: { head: (k, b) => k.at([0.004, 0.432, 0.004], [0.12, 0, 0.1], () => k.cyl(0.05, 0.046, 0.009, { seg: 14, kind: 'paint', color: mix('strawDark', 'leather', 0.5), snow: 0, ...b })) } })); // prettier-ignore
+    spot(k, 1.085, 0.967, -0.7, () => soul(k, { at: [0.16, 0, 0.05], h: 0.2, seed: 7203, as: 'western', move: 'stand', carry: { head: (k, b) => k.at([0.004, 0.432, 0.004], [0.12, 0, 0.1], () => k.cyl(0.05, 0.046, 0.009, { seg: 14, kind: 'paint', color: mix('strawDark', 'leather', 0.5), snow: 0, ...b })) } })); // prettier-ignore
     spot(k, -1.33, 0.16, PI / 2 + 0.2, () =>
       soul(k, { at: [0.02, 0, 0.02], h: 0, seed: 311, as: 'winter', move: eat, o: { h: 0.115 }, t: 3 }),
     );
@@ -184,7 +184,7 @@ export default {
       HEAD = N + 3,
       TAIL = N + 4,
       TREAT = N + 5;
-    const cast = h.folk(people.map(faced), { near: 5.2 }),
+    const cast = h.folk(people.map(faced), { near: 5.2, faces: 2 }), // with the set, the crowd and the things that is five draw calls
       own = owned(people),
       things = new Things(ctx, h, 'breakfast', props);
     own[BANJO].h = 0.115;

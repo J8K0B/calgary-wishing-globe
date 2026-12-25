@@ -88,19 +88,21 @@ const black = { kind: 'skin', color: 'ink', rough: 0.4, snow: 0 };
 function table(k, color) {
   k.box(0.44, 0.014, 0.2, { at: [0, 0.182, 0.02], bevel: 0.004, ...black, color: mix('ink', 'slate', 0.4) });
   k.box(0.446, 0.0055, 0.206, { at: [0, 0.1725, 0.02], bevel: 0, kind: 'neon', color, snow: 0 });
-  for (const s of [-1, 1]) k.box(0.014, 0.172, 0.15, { at: [s * 0.2, 0.086, 0.02], bevel: 0.002, ...black });
+  if (k.d) for (const s of [-1, 1]) k.box(0.014, 0.172, 0.15, { at: [s * 0.2, 0.086, 0.02], bevel: 0.002, ...black });
   // from the player: keyboard, mouse, the screen, and the machine that hums
   if (k.d) {
     k.box(0.12, 0.007, 0.044, { at: [0.03, 0.193, -0.044], bevel: 0.002, ...black });
-    const n = k.d === 2 ? 10 : 4;
+    const n = k.d === 2 ? 10 : 1;
     for (let i = 0; i < n; i++) for (let j = 0; j < (k.d === 2 ? 3 : 1); j++) k.box((0.112 / n) * 0.72, 0.003, k.d === 2 ? 0.009 : 0.034, { at: [0.03 + ((i + 0.5) / n - 0.5) * 0.112, 0.1975, -0.044 + (k.d === 2 ? (j - 1) * 0.0125 : 0)], bevel: 0, kind: 'neon', color: i % 3 === 1 ? 'window' : color, snow: 0 }); // prettier-ignore
-    k.ball(0.0105, { at: [-0.085, 0.192, -0.046], scale: [0.72, 0.62, 1.15], sub: 2, ...black });
+    if (k.d === 2) k.ball(0.0105, { at: [-0.085, 0.192, -0.046], scale: [0.72, 0.62, 1.15], sub: 2, ...black });
     k.cyl(0.0095, 0.0085, 0.03, { at: [-0.16, 0.204, -0.03], seg: 9, kind: 'metal', color, rough: 0.3, snow: 0 });
   }
   k.box(0.226, 0.136, 0.011, { at: [0, 0.294, 0.062], rot: [-0.06, 0, 0], bevel: 0.003, ...black });
-  k.box(0.05, 0.007, 0.002, { at: [0, 0.312, 0.0672], rot: [-0.06, 0, 0], bevel: 0, kind: 'neon', color, snow: 0 });
-  k.box(0.014, 0.05, 0.014, { at: [0, 0.21, 0.068], ...black, bevel: 0 });
-  k.box(0.07, 0.006, 0.05, { at: [0, 0.191, 0.066], ...black, bevel: 0 });
+  if (k.d) {
+    k.box(0.05, 0.007, 0.002, { at: [0, 0.312, 0.0672], rot: [-0.06, 0, 0], bevel: 0, kind: 'neon', color, snow: 0 });
+    k.box(0.014, 0.05, 0.014, { at: [0, 0.21, 0.068], ...black, bevel: 0 });
+    k.box(0.07, 0.006, 0.05, { at: [0, 0.191, 0.066], ...black, bevel: 0 });
+  }
   k.box(0.06, 0.11, 0.1, { at: [0.182, 0.246, 0.045], bevel: 0.003, ...black });
   k.box(0.05, 0.09, 0.002, { at: [0.182, 0.246, 0.0962], bevel: 0, kind: 'neon', color, snow: 0 });
 }
@@ -115,7 +117,7 @@ function throne(k, color) {
     k.box(0.01, 0.008, 0.055, { at: [s * 0.055, 0.145, 0], bevel: 0.002, ...black });
   }
   k.cyl(0.006, 0.006, 0.07, { at: [0, 0.052, 0], seg: 7, kind: 'metal', color: 'silver', snow: 0 });
-  for (let i = 0; i < 5; i++) k.box(0.011, 0.008, 0.052, { at: [sin((i / 5) * TAU) * 0.026, 0.014, cos((i / 5) * TAU) * 0.026], rot: [0, (i / 5) * TAU, 0], bevel: 0, ...black });
+  for (let i = 0; k.d === 2 && i < 5; i++) k.box(0.011, 0.008, 0.052, { at: [sin((i / 5) * TAU) * 0.026, 0.014, cos((i / 5) * TAU) * 0.026], rot: [0, (i / 5) * TAU, 0], bevel: 0, ...black });
 }
 /** First prize: one boot, size eleven. */
 function boot(k, on) {
@@ -178,7 +180,8 @@ export default {
       k.lathe([[RIM[1], Y], [RIM[1], Y + UP], [RIM[0], Y + UP], [RIM[0], Y]], { ...arcs, ...black, rough: 0.28, crease: 0.4 }); // prettier-ignore
       for (const a of [a0, a0 + 2 * HALF]) k.box(0.006, UP, RIM[1] - RIM[0], { at: [(sin(a) * (RIM[0] + RIM[1])) / 2, Y + UP / 2, (cos(a) * (RIM[0] + RIM[1])) / 2], rot: [0, a, 0], bevel: 0, ...black });
       // tubes that draw its edge
-      const line = (r, y, w) => k.tube(Array.from({ length: 21 }, (_, i) => [sin(a0 + (2 * HALF * i) / 20) * r, Y + y, cos(a0 + (2 * HALF * i) / 20) * r]), w, { straight: true, steps: 20, seg: 6, caps: false, kind: 'neon', color: hot, snow: 0 });
+      const m = [8, 14, 20][k.d],
+        line = (r, y, w) => k.tube(Array.from({ length: m + 1 }, (_, i) => [sin(a0 + (2 * HALF * i) / m) * r, Y + y, cos(a0 + (2 * HALF * i) / m) * r]), w, { straight: true, steps: m, seg: 6, caps: false, kind: 'neon', color: hot, snow: 0 });
       line(RIM[0] - 0.004, UP + 0.002, 0.0042);
       line(RIM[0] - 0.003, 0.006, 0.0042);
       line(RIM[1] + 0.003, UP - 0.01, 0.0042);
@@ -217,7 +220,8 @@ export default {
       k.box(w * 1.01, WALL.y1 - WALL.y0 + 0.04, 0.018, { at: [sin(a) * (WALL.r + 0.016), Y + (WALL.y0 + WALL.y1) / 2, cos(a) * (WALL.r + 0.016)], rot: [0, a, 0], bevel: 0.003, ...black });
       if (k.d) k.box(0.018, WALL.y1 + 0.02, 0.034, { at: [sin(a) * (WALL.r + 0.042), Y + WALL.y1 / 2, cos(a) * (WALL.r + 0.042)], rot: [0, a, 0], kind: 'metal', color: 'silver', bevel: 0, snow: 0 });
     }
-    const edge = (y, c) => k.tube(Array.from({ length: 31 }, (_, i) => [PI - WALL.half + (2 * WALL.half * i) / 30, y]).map(([a, h]) => [sin(a) * (WALL.r - 0.004), Y + h, cos(a) * (WALL.r - 0.004)]), 0.006, { straight: true, steps: 30, seg: 6, kind: 'neon', color: c, snow: 0 }); // prettier-ignore
+    const e = [12, 20, 30][k.d],
+      edge = (y, c) => k.tube(Array.from({ length: e + 1 }, (_, i) => [PI - WALL.half + (2 * WALL.half * i) / e, y]).map(([a, h]) => [sin(a) * (WALL.r - 0.004), Y + h, cos(a) * (WALL.r - 0.004)]), 0.006, { straight: true, steps: e, seg: 6, kind: 'neon', color: c, snow: 0 }); // prettier-ignore
     edge(WALL.y1 + 0.018, 'amber');
     edge(WALL.y0 - 0.016, 'amber');
     // ---- lamps over each team, on a bow of truss, with a bow of neon under it. Between them the great screen has the picture to itself
@@ -232,8 +236,8 @@ export default {
     // our own mark in neon over the screen: the line of the roof, and a horseshoe under it
     k.at([0, Y + WALL.y1 + 0.17, -WALL.r + 0.01], null, () => {
       const neon = { kind: 'neon', snow: 0, straight: false, seg: 7 };
-      k.tube(Array.from({ length: 17 }, (_, i) => { const x = i / 8 - 1; return [x * 0.3, 0.052 + 0.075 * x * x - 0.02 * x, 0]; }), 0.0085, { steps: 28, ...neon, color: RED }); // prettier-ignore
-      k.tube(Array.from({ length: 15 }, (_, i) => { const a = -2.35 + (4.7 * i) / 14; return [sin(a) * 0.066, -0.035 - cos(a) * 0.072, 0]; }), 0.0085, { steps: 26, ...neon, color: 'amber' }); // prettier-ignore
+      k.tube(Array.from({ length: 17 }, (_, i) => { const x = i / 8 - 1; return [x * 0.3, 0.052 + 0.075 * x * x - 0.02 * x, 0]; }), 0.0085, { steps: [8, 14, 28][k.d], ...neon, color: RED }); // prettier-ignore
+      k.tube(Array.from({ length: 15 }, (_, i) => { const a = -2.35 + (4.7 * i) / 14; return [sin(a) * 0.066, -0.035 - cos(a) * 0.072, 0]; }), 0.0085, { steps: [9, 16, 26][k.d], ...neon, color: 'amber' }); // prettier-ignore
       if (k.d) for (const x of [-0.2, 0.2]) k.box(0.008, 0.2, 0.008, { at: [x, -0.04, -0.012], kind: 'metal', color: 'iron', bevel: 0, snow: 0 });
     });
     // ---- behind the scenes
@@ -265,7 +269,7 @@ export default {
         if (r > 1.55 || r < FLAT + 0.1 || atan2(abs(x), z) > 1.06) continue;
         if (hypot(x - 0.03, z - 0.7) < 0.16 || ROW.some(([a, b]) => hypot(x - a, z - b) < 0.095)) continue;
         if (crowd.some((p) => hypot(p.x - x, p.z - z) < 0.094 + 0.02 * r)) continue;
-        crowd.push({ x, z, h: PI + atan2(x, z + 0.3) + (R() - 0.5) * 0.3, energy: 0.5 + 0.5 * R(), arms: 0.35 + 0.65 * R(), color: x + (R() - 0.5) * 0.3 > 0 ? RED : BLUE });
+        crowd.push({ x, z, h: PI + atan2(x, z + 0.3) + (R() - 0.5) * 0.3, energy: 0.5 + 0.5 * R(), arms: 0.35 + 0.65 * R(), hat: R() < 0.28 ? 1 : 0, color: x + (R() - 0.5) * 0.3 > 0 ? RED : BLUE });
       }
     }
     const people = [

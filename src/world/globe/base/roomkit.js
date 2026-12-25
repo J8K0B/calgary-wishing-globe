@@ -59,7 +59,8 @@ export class RoomKit extends Kit {
       v.n.push(_v.x, _v.y, _v.z);
       const c = o.tint ? bytes(o.tint(x, y, z)) : rgb;
       v.c.push(c[0], c[1], c[2], Math.round(clamp(o.ao ? o.ao(x, y, z) : 1) * 255));
-      v.g.push(raw.g[i * 2], raw.g[i * 2 + 1]);
+      const g = o.g ? o.g(x, y, z, i) : null;
+      v.g.push(g ? g[0] : raw.g[i * 2], g ? g[1] : raw.g[i * 2 + 1]);
       v.k.push(kind, o.rough ?? 0.4, seed);
       const t = o.t ? o.t(x, y, z, i) : null;
       v.t.push(t ? t[0] : -9, t ? t[1] : -9);

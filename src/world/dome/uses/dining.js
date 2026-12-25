@@ -85,7 +85,7 @@ export default {
     ].map((p) => Object.fromEntries(Object.entries(p).filter(([, v]) => v !== undefined)));
     const FLAKES = 54,
       R = rng('dinner snow');
-    const cast = h.folk(people.map(faced), { near: 5.2 }),
+    const cast = h.folk(people.map(faced), { near: 5.2, faces: 2 }), // with the set, the crowd and the things that is five draw calls
       own = owned(people),
       things = new Things(ctx, h, 'dining', [chandelier, blaze, ...Array.from({ length: FLAKES }, () => flake)]);
     const flakes = Array.from({ length: FLAKES }, () => ({

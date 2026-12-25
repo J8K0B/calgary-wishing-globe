@@ -70,7 +70,7 @@ export class Race {
     for (let i = 0; i < 10; i++) {
       dash[i] = max(0, dash[i] - dt);
       trip[i] = max(0, trip[i] - dt);
-      const own = 1 + 0.12 * sin(this.t * 0.42 + this.seed[i]) + 0.05 * sin(this.t * 1.3 + this.seed[i] * 3) + (mean - pos[i]) * 0.4 + (dash[i] ? 0.22 : 0) - (trip[i] ? 0.5 * trip[i] : 0);
+      const own = 1 + 0.15 * sin(this.t * 0.36 + this.seed[i]) + 0.05 * sin(this.t * 1.3 + this.seed[i] * 3) + (mean - pos[i]) * 0.3 + (dash[i] ? 0.22 : 0) - (trip[i] ? 0.5 * trip[i] : 0);
       if (run) pos[i] += dt * PACE * own * min(1, 0.25 + this.t * 0.6);
       if (run && r() < dt * 0.018 && this.t > 3) trip[i] = 1;
       if (run && r() < dt * 0.03 && pos[i] < mean) dash[i] = 1.8;
@@ -165,7 +165,7 @@ const PARS = /* glsl */ `
   float say(ivec2 p, int line, int from, int n){ return p.x < 0 || p.y < 0 || p.x >= n*6 || p.y > 6 ? 0. : step(.5, texelFetch(uText, ivec2(from*6 + p.x, line*8 + 6 - p.y), 0).r); }
   int horse(ivec2 p, int beat){ return p.x < 0 || p.x > 15 || p.y < 0 || p.y > 11 ? 0 : int((HORSE[beat*12 + 11 - p.y] >> uint(30 - 2*p.x)) & 3u); }
   vec3 team(int i){ return i < 5 ? uTeam0 : uTeam1; }
-  vec3 coat(int i){ int k = i*3 % 5; return k == 0 ? vec3(.42,.17,.06) : k == 1 ? vec3(.85,.78,.66) : k == 2 ? vec3(.10,.06,.07) : k == 3 ? vec3(.85,.47,.12) : vec3(.55,.30,.20); }
+  vec3 coat(int i){ int k = (i*3 + i/5*2) % 5; return k == 0 ? vec3(.42,.17,.06) : k == 1 ? vec3(.85,.78,.66) : k == 2 ? vec3(.10,.06,.07) : k == 3 ? vec3(.85,.47,.12) : vec3(.55,.30,.20); }
   vec3 ride(int c, int i){ return c == 1 ? coat(i) : c == 2 ? team(i)*1.25 : vec3(1.15,1.,.78); }
   float hills(float x, float s){ return floor(2.5 + 2.5*sin(x*.071 + s) + 1.8*sin(x*.19 + s*3.) + 1.2*sin(x*.43 + s*7.)); }
   /** Prairie, foothills, a sky in stripes, and every lap another hour of the day. */
@@ -190,10 +190,10 @@ const PARS = /* glsl */ `
         int i = l + s*5; vec4 u = uRun[i]; float w = u.x*${LAP.toFixed(1)}, x = floor(w - cam);
         float d = abs(mod(w + 10. - off + 42., 84.) - 42.), hop = floor(9.*max(0., 1. - d*d/169.)); if (u.y > 0.) hop = 0.;
         ivec2 p = ivec2(g.x - int(x), g.y - y0 - int(hop)); if (p.x < -1 || p.x > 16 || p.y < -int(hop) || p.y > 12) continue;
-        if (u.y > 0. && fract(uTime*3.) > .5) continue;
+        if (u.y > 0. && fract(uTime*2.) > .5) continue;
         int beat = hop > 0. ? 0 : int(mod(floor(w/9. + float(i)*.4), 2.)), k = horse(p, beat);
-        if (k > 0) c = ride(k, i); else if (horse(p + ivec2(1, 0), beat) + horse(p - ivec2(1, 0), beat) + horse(p + ivec2(0, 1), beat) + horse(p - ivec2(0, 1), beat) > 0) c = vec3(.035, .02, .05); else if (p.y + int(hop) == 0 && p.x > 1 && p.x < 13) c *= .45;
-        else if (u.z > 0. && p.x == -1 && p.y > 3 && p.y < 9 && h2(vec2(float(p.y), floor(uTime*12.))) > .4) c = vec3(1.,.8,.3);
+        if (k > 0) c = ride(k, i)*(1. - .1*float(l)); else if (horse(p + ivec2(1, 0), beat) + horse(p - ivec2(1, 0), beat) + horse(p + ivec2(0, 1), beat) + horse(p - ivec2(0, 1), beat) > 0) c = vec3(.035, .02, .05); else if (p.y + int(hop) == 0 && p.x > 1 && p.x < 13) c *= .45;
+        else if (u.z > 0. && p.x == -1 && p.y > 3 && p.y < 9 && h2(vec2(float(p.y), floor(uTime*3.))) > .4) c = vec3(1.,.8,.3);
       }
     }
     return c;

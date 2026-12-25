@@ -930,6 +930,73 @@ export function* hollows(h, w, hh) {
   return b;
 }
 
+/** The right half of what is chased into the silver of the buckle: scrolls of acanthus round a turquoise. x from the middle, y up from the middle, `unit` pixels per unit.
+ *  Returns how much of each pixel is covered. */
+export function scrollwork(w, h, unit) {
+  const c = paper(w, h),
+    b = new Bench(c, paper(w, h));
+  c.fillStyle = '#fff';
+  for (const q of [b.c, b.m]) q.setTransform(unit, 0, 0, -unit, 0, h / 2);
+  /** A leaf like a flame, licking to one side. */
+  const flame = (x, y, turn, size, side = 1) =>
+    b.at(x, y, turn, [size, size * side], () => {
+      b.form((q) => through(q, [[0, -0.13, 1], [0.32, -0.27], [0.72, -0.16], [1, 0.24, 1], [0.66, 0.13], [0.3, 0.16], [0, 0.13, 1]]), { gap: 0.05 }); // prettier-ignore
+      b.cut((q) => {
+        q.moveTo(0.1, 0);
+        q.quadraticCurveTo(0.5, -0.1, 0.78, 0.08);
+      }, 0.055);
+    });
+  /** A stem that rolls itself up round a bud, with flames along its back. It begins at `from`, on a circle round x, y. */
+  const scroll = (x, y, r, from, way, { turns = 1.35, leaves = 5, reach = 0.62 } = {}) => {
+    const at = (t) => {
+      const a = from + way * turns * TAU * t,
+        q = r * (1 - 0.74 * t ** 0.85);
+      return [x + cos(a) * q, y + sin(a) * q, a];
+    };
+    for (let i = leaves; i > 0; i--) {
+      const [px, py, a] = at((i / (leaves + 0.6)) * (0.8 / turns));
+      flame(px, py, a + way * 0.62, r * reach * (1.05 - i * 0.05), -way);
+    }
+    b.form(
+      (q) =>
+        limb(
+          q,
+          Array.from({ length: 20 }, (_, i) => {
+            const [px, py] = at(i / 19);
+            return [px, py, r * lerp(0.15, 0.075, i / 19)];
+          }),
+          3,
+        ),
+      { gap: 0.02 },
+    );
+    const [ex, ey] = at(1);
+    b.form((q) => disc(q, lerp(ex, x, 0.55), lerp(ey, y, 0.55), r * 0.19), { gap: 0.016 });
+  };
+  const stem = (pts, r0, r1) => b.form((q) => limb(q, pts.map(([x, y], i) => [x, y, lerp(r0, r1, i / (pts.length - 1))]), 8), { gap: 0.02 }); // prettier-ignore
+  flame(0.14, 0.92, 0.5, 0.3);
+  flame(0.4, 0.98, 0.1, 0.32, -1);
+  flame(0.86, 0.98, 0.25, 0.3, -1);
+  flame(1.42, 0.98, -0.2, 0.34);
+  flame(2.02, 0.86, -0.5, 0.3);
+  stem([[0.1, 0.4], [0.5, 0.35], [1.0, 0.375], [1.5, 0.43], [1.62, 0.44]], 0.03, 0.036); // prettier-ignore
+  scroll(0.62, 0.65, 0.27, -PI / 2, 1);
+  scroll(1.24, 0.69, 0.285, -PI / 2, 1);
+  for (let i = 0; i < 11; i++) {
+    const a = -2.5 + i * 0.52;
+    flame(1.84 + cos(a) * 0.235, 0.6 + sin(a) * 0.235, a + 0.5, 0.2, -1);
+  }
+  scroll(2.3, 0.13, 0.17, PI * 0.9, -1, { leaves: 4 });
+  flame(2.3, -0.12, -1.2, 0.26);
+  scroll(2.08, -0.52, 0.215, PI * 1.05, -1, { leaves: 5 });
+  flame(1.84, -0.86, 0.1, 0.24, -1);
+  flame(2.36, -0.32, 0.9, 0.22);
+  stem([[1.72, -0.9], [1.8, -0.72], [1.865, -0.52]], 0.02, 0.032); // prettier-ignore
+  for (const [x, y, r] of [[0.32, 0.6, 0.026], [0.94, 0.93, 0.024], [0.93, 0.5, 0.022], [1.58, 0.62, 0.02], [2.16, 0.34, 0.022], [2.46, -0.02, 0.022], [2.1, -0.24, 0.022], [2.34, -0.62, 0.022], [1.06, 1.06, 0.02], [0.26, 0.78, 0.022]]) // prettier-ignore
+    b.form((q) => disc(q, x, y, r), { gap: 0.014 });
+  const px = c.getImageData(0, 0, w, h).data;
+  return new Float32Array(w * h).map((_, i) => px[i * 4 + 3] / 255);
+}
+
 /** Carve the belt, row by row. pause: called between the steps, so that the page stays awake. */
 export async function carve(pause) {
   const n = PXW * PXH,

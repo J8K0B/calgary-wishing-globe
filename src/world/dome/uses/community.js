@@ -236,7 +236,7 @@ export default {
       { seed: 503, as: 'winter', top: 'parka', topColor: 'pineLight' }, // two at the fair
       { seed: 509, as: 'plain', top: 'vest', topColor: 'felt', glasses: true },
     ];
-    const cast = h.folk(people.map(faced), { near: 5.2 }),
+    const cast = h.folk(people.map(faced), { near: 5.2, faces: 2 }), // with the set, the crowd and the things that is five draw calls
       own = owned(people),
       things = new Things(ctx, h, 'community', [mitten, planets]),
       lava = new Spray(ctx, h, { most: 60, shape: 'spark' });

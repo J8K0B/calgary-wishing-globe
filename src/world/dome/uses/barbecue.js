@@ -137,7 +137,7 @@ export default {
       { seed: 599, as: 'winter', carry: stick },
       { seed: 607, as: 'fan', carry: stick },
     ];
-    const cast = h.folk(people.map(faced), { near: 5.2 }),
+    const cast = h.folk(people.map(faced), { near: 5.2, faces: 2 }), // with the set, the crowd and the things that is five draw calls
       own = owned(people),
       things = new Things(ctx, h, 'barbecue', [steerLegs(0), steerLegs(1), steerTail(0), steerTail(1), lid, triangle]);
     // light: the fire under the great smoker, the bulbs over the tables, the steer

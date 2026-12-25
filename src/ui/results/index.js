@@ -31,7 +31,11 @@ export function installResults(ctx) {
   function sealed(el, voters) {
     el.append(
       h('p', {
-        text: `${voters > 1 ? `${voters.toLocaleString('en-CA')} ballots are in the hat. ` : ''}What is on them stays in there. ${whenText(clock)} it is turned over and counted.`,
+        text: `${
+          voters > 1
+            ? `${voters.toLocaleString('en-CA')} ballots are in the hat. What is on them stays in there.`
+            : 'What is on the ballots stays in the hat.'
+        } ${whenText(clock)} it is turned over and counted.`,
       }),
       h(
         'p',

@@ -63,7 +63,13 @@ export function tuft(k, pts, w, t, { bones, paint, white = () => 0, dark = 0.72,
 }
 
 /** Let one grow out of a sculpture at p in direction d. */
-export function plant(k, clay, p, d, { len, w, steps, lift = 0.0016, stiff = 0.82, stick = 0.25, down, others = null, thick = 0.55, ...o }) {
+export function plant(
+  k,
+  clay,
+  p,
+  d,
+  { len, w, steps, lift = 0.0016, stiff = 0.82, stick = 0.25, down, others = null, thick = 0.55, ...o },
+) {
   const pts = hang(clay, p, d, { len, steps, stiff, lift, stick, down, others });
   tuft(k, pts, w, w * thick, { bones: clay.bonesAt(p[0], p[1], p[2]), ...o });
 }

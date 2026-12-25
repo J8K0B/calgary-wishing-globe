@@ -172,7 +172,7 @@ export default {
         scarf: '',
       },
     ].map((p) => Object.fromEntries(Object.entries(p).filter(([, v]) => v !== undefined)));
-    const cast = h.folk(people.map(faced), { near: 5.2 }),
+    const cast = h.folk(people.map(faced), { near: 5.2, faces: 1 }), // the water is a draw call too, and five are enough
       own = owned(people),
       things = new Things(ctx, h, 'health', [duck, bell]),
       water = new Pool(ctx, h, POOL);

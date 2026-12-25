@@ -48,7 +48,7 @@ function surfaceOf(rows, n) {
 const PARS = /* glsl */ `
 uniform vec4 uFrost;  // where it began to clear (x, z), how far it has come, and whether it makes way for the lens
 uniform float uGone;  // 1: clear all over, and the net steps back too
-float gA = 1., gNet = 0.;
+float gA = 1., gNet = 0., gFar = 0.;
 /** 1 frosted through .. 0 clear: from one spot outward, with an edge like breath on a pane. */
 float frostAt(vec3 q, vec3 p){
   float d = length(q.xz - uFrost.xy), F = 1.;
@@ -126,11 +126,13 @@ if (gl_FrontFacing) {
   float rime = smoothstep(${f(ROOF_R)} - edge, ${f(ROOF_R - 0.02)}, R + (fe - .5)*edge*.6);
   float stay = clamp(corner*.34*(.4 + fe)*(1. - .85*uGone) + rime*rime*mix(.62, .5, uGone)*(.6 + .5*fi), 0., .8);
   // The net. Once the whole roof is clear it steps back, so that the floor can be seen: every second cable goes, the others grow thin, dark and faint
-  // toward the middle. Out along the ring they still draw the saddle.
+  // toward the middle. Out along the ring they still draw the saddle. From further off nobody looks at the floor: there the net stays strong enough to
+  // say that this is a roof of glass, and not a bowl under the open sky.
+  gFar = smoothstep(5.5, 14., distance(p, cameraPosition))*uGone;
   vec2 e2 = (.5 - abs(fract(cell*.5) - .5))*${f(CELL * 2)};
-  float wide = mix(.0062, .0036, uGone), out1 = smoothstep(1.2, 3.9, R), all = net(e, wide), main = net(e2, wide);
+  float wide = mix(.0062, mix(.0036, .0088, gFar), uGone), out1 = smoothstep(1.2, 3.9, R), all = net(e, wide), main = net(e2, wide);
   float clamps = mix(smoothstep(.0165, .0145, knot), smoothstep(.0135, .0115, length(e2)), uGone)*lodf(.02);
-  float cl2 = max(mix(all, main*mix(.13, .62, out1*out1), uGone), clamps*mix(1., .35 + .5*out1, uGone));
+  float cl2 = max(mix(all, main*mix(mix(.13, .5, gFar), mix(.62, .9, gFar), out1*out1), uGone), clamps*mix(1., .35 + .5*out1, uGone));
   float ice = 1. - (1. - a)*(1. - stay);
   vec3 white = vec3(.80,.88,.95)*(.9 + .16*fi);
   gA = 1. - (1. - ice)*(1. - cl2*.94); gNet = cl2*(1. - ice)*uGone;
@@ -146,12 +148,13 @@ if (gHop > 0.) outgoingLight *= mix(vec3(1.), vec3(.66,.77,.92), gHop*.8);
 if (!gl_FrontFacing) outgoingLight = mix(s.albedo*uHouse.rgb*uHouse.a*.55, outgoingLight, .25);
 #ifdef CLEARING
   outgoingLight -= reflectedLight.directDiffuse*.7*uGone; // else the last sun turns the rest of the frost into a curtain
-  outgoingLight *= 1. - .62*gNet;
+  outgoingLight *= 1. - .62*gNet*(1. - gFar) + 1.1*gNet*gFar;
+  outgoingLight += (uHouse.rgb*uHouse.a*.5 + vec3(1.,.72,.4)*uLamp*.12)*gNet*mix(.35, 1., gFar); // at night it is the hall below that lights the cables
   // a pane shows the sky at a slant, and the sun as no more than a gleam
   float graze = pow(1. - abs(dot(n, v)), 3.), sun = dot(reflectedLight.directSpecular, vec3(.333));
   vec3 shine = reflectedLight.indirectSpecular*(.5 + graze) + uSkyColor*.05*graze + reflectedLight.directSpecular*min(1., .22/max(sun, 1e-4));
-  shine *= 1. - .68*uGone;
-  float A = clamp(gA + mix(.30, .16, uGone)*graze, 0., 1.);
+  shine *= 1. - mix(.68, .3, gFar)*uGone;
+  float A = clamp(gA + mix(.30, mix(.16, .30, gFar), uGone)*graze, 0., 1.);
   outgoingLight = ((outgoingLight - totalSpecular*(1. - gA))*gA + shine*(1. - gA))/max(A, .004);
   diffuseColor.a = A;
 #endif
