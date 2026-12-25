@@ -341,7 +341,7 @@
 /* On a phone the ticket lies right under the picture, the twelve doors in one row above it, and the red ticket stays in sight while the rest goes by. */
 @media (orientation: portrait) {
   .vote-slip.slip.paper:is([data-view='write'], [data-view='change']):not([data-keys] *, [data-large] *) {
-    --room-for: calc(max(57dvh, min(80dvh, 29rem)) - var(--bar) - var(--sb) + 9px);
+    --room-for: calc(max(60dvh, min(80dvh, 29rem)) - var(--bar) - var(--sb) + 9px);
   }
   .vote-slip .title {
     font-size: 1.4rem;

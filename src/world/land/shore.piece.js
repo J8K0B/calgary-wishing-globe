@@ -159,7 +159,7 @@ export default {
       at: [x, y - WATER + 0.07, z],
       r: 0.12,
       order: 47,
-      focus: { dist: 1.05, az: -0.35, el: 0.3 },
+      focus: { dist: 0.64, az: -0.6, el: 0.33 },
       act() {
         // he is not far: a tail comes down flat on the open water
         ctx.audio.play('splash', { at: [2.9, WATER, 6.5], gain: 0.55, rate: 0.8, caption: 'a tail slaps the water' });

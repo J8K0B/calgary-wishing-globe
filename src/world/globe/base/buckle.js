@@ -1,4 +1,4 @@
-import { OF, BRASS, GOLDEN, SILVER, STEEL, work } from './stuff.js';
+import { OF, BRASS, GOLDEN, SILVER, work } from './stuff.js';
 import { inSlices, edgeField, fieldTexture, graverField, paper } from './sdf.js';
 import { scrollwork } from './tooling.js';
 import { READ, SHOW, fitText } from '../../../core/ink.js';
@@ -91,7 +91,7 @@ function ribbon(k, { y, bend, half, long, text, row, tail }) {
     lift = (X) => 0.035 - 0.05 * smoothstep(0.8, 1, Math.abs(X) / long) ** 2,
     at = (X, o, h) => onBuckle(X, Y(X, o), dome(X, clamp(Y(X, 0), -1, 1)) + lift(X) + h),
     H = half,
-    metal = { kind: OF.metal, color: GOLDEN, rough: 0.24, exact: true };
+    metal = { kind: OF.metal, color: GOLDEN, rough: 0.24, exact: true, phase: 0 };
   // the tails come out from behind, a step lower, cut like a swallow's
   for (const s of [-1, 1])
     k.sheet(
@@ -108,7 +108,11 @@ function ribbon(k, { y, bend, half, long, text, row, tail }) {
       },
       6,
       2,
-      { ...metal, rough: 0.32, ao: (x) => 0.42 + 0.5 * smoothstep(long - 0.02, long + tail * 0.6, Math.abs(Math.asin(clamp(x / 10.7, -1, 1)) * RR)) },
+      {
+        ...metal,
+        rough: 0.32,
+        ao: (x) => 0.42 + 0.5 * smoothstep(long - 0.02, long + tail * 0.6, Math.abs(Math.asin(clamp(x / 10.7, -1, 1)) * RR)),
+      },
     );
   const edge = [[-H, -0.09], [-H, 0.036], [-H + 0.012, 0.052], [-H + 0.046, 0.054], [-H + 0.06, 0.044], [-H + 0.07, 0.036]]; // prettier-ignore
   for (const s of [-1, 1])
@@ -214,12 +218,20 @@ export function buildBuckle(k) {
     k.at(onBuckle(s * X, Y, dome(X, Y)), [LEAN, (s * X) / RR, 0], () => {
       const o = { kind: OF.metal, color: SILVER, rough: 0.22, phase: 0 };
       k.lathe([[r + 0.055, -0.03], [r + 0.05, 0.02], [r + 0.012, 0.03], [r + 0.008, 0.05], [r - 0.012, 0.055], [r - 0.02, 0.03]], { ...o, seg: 30, rot: [Math.PI / 2, 0, 0], ao: (x, y) => (y < 0.032 ? 0.45 : 1) }); // prettier-ignore
-      for (let i = 0; i < 18; i++) k.ball(0.021, { ...o, sub: 1, at: [Math.cos((i / 18) * TAU) * (r + 0.032), Math.sin((i / 18) * TAU) * (r + 0.032), 0.028] });
-      k.ball(1, { kind: OF.stone, sub: 3, phase: 0, rough: 0.5, at: [0, 0, 0.022], scale: [r, r, 0.085], ao: (x, y, z) => (z > 0.1 ? 1 : 0.4) });
+      for (let i = 0; i < 16; i++)
+        k.ball(0.024, { ...o, sub: 0, at: [Math.cos((i / 16) * TAU) * (r + 0.032), Math.sin((i / 16) * TAU) * (r + 0.032), 0.026] });
+      k.ball(1, {
+        kind: OF.stone,
+        sub: 2,
+        phase: 0,
+        rough: 0.5,
+        at: [0, 0, 0.022],
+        scale: [r, r, 0.085],
+        ao: (x, y, z) => (z > 0.1 ? 1 : 0.4),
+      });
     });
   }
 }
-export { STEEL };
 
 /** "Riley’s" and under it "Saddledome · 2027". */
 export const plaqueText = (name) => [possessive(name), 'Saddledome · 2027'];
@@ -295,6 +307,10 @@ export function buildEngraving(ctx) {
       }
     },
     repaint: engrave,
+    /** All of it at once: for pictures. */
+    now() {
+      cut = target = u.x = 1;
+    },
     /** The scrolls on the silver: slow work, done while the glass is still frosted. */
     async chase(pause) {
       const cover = scrollwork(SW, SH, SW / WIDE);

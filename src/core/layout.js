@@ -76,12 +76,12 @@ export const ANCHORS = {
   hat: { x: -0.7, z: 4.72, h: 0.06 }, // the great white hat that takes the ballots: 1.0 across, 0.52 tall
   marquee: { x: -2.4, z: 4.45, h: 0.18 }, // the sign with the countdown: 1.5 wide, 1.05 tall
   breakfast: { x: -3.75, z: 3.98, h: 0.38 }, // the chuckwagon with the griddle
-  horse: { x: -4.72, z: 3.55, h: 0.6 }, // where the horse waits at the hitching rail
+  horse: { x: -4.85, z: 3.42, h: 0.6 }, // where the horse waits at the hitching rail
   // left: the Stampede grounds
   wheel: { x: -6.75, z: -1.4, h: 0.22 }, // the Ferris wheel: radius 1.2, top 2.75 above the ground
   midway: { x: -7.6, z: 0.85, h: 0.9 }, // booths and a carousel, radius ~0.9
   fortune: { x: -5.85, z: 0.95, h: 0.75 }, // the fortune-teller's cabinet at the entrance of the midway
-  rodeo: { x: -6.45, z: 2.45, h: 0.62 }, // the infield with the chutes, radius ~1.0
+  rodeo: { x: -6.5, z: 2.75, h: 0.3 }, // the infield with the chutes, radius ~1.0
   barns: { x: -5.75, z: -3.35, h: 0.5 }, // the wagon barns, where a race begins
   // right: the winter of 1988
   plaza88: { x: 6.55, z: 2.3, h: -0.42 }, // Olympic Plaza: arches, rink and the bricks, radius ~1.15

@@ -46,10 +46,10 @@ void many(inout vec3 p, inout vec3 n, inout vec4 colour){
     float drag = how.z, s = drag > .01 ? (1. - exp(-t*drag))/drag : t, fall = drag > .01 ? (t - s)/drag : .5*t*t;
     vec3 at = from + go*s; at.y -= how.y*fall;
     float turn = how.w*t + from.x*91. + from.z*57., c = cos(turn), d = sin(turn); vec3 q = position; q.xy = mat2(c, d, -d, c)*q.xy; q.yz = mat2(c, d, -d, c)*q.yz;
-    if (at.y < ${Y} + .004) { at.y = ${Y} + .004 + .002*fract(turn); q.y *= .15; }
+    bool lies = at.y < ${Y} + .004; if (lies) { at.y = ${Y} + .004 + .002*fract(turn); q.y *= .15; }
     if (how.w > 6.) at.xz += vec2(sin(t*3.1 + turn*.1), cos(t*2.3 + turn*.13))*.03*min(1., t);
     p = at + q*how.x*smoothstep(0., .04, k)*smoothstep(1., .82, k);
-    n = normalize(vec3(d, c + .4, .3)); colour = vec4(instanceMatrix[2].rgb, colour.a); return;
+    n = lies ? vec3(0., 1., 0.) : normalize(vec3(d, c + .4, .3)); colour = vec4(instanceMatrix[2].rgb, colour.a); return;
   }
   int what = int(aPart.x + .5); vec3 foot = (modelMatrix*vec4(instanceMatrix[3].xyz, 1.)).xyz;
   if (what > 0) {
@@ -59,7 +59,7 @@ void many(inout vec3 p, inout vec3 n, inout vec4 colour){
     else if (what == 3) colour.rgb = pow(vec3(.88,.60,.43), vec3(1. - dark))*pow(vec3(.075,.030,.015), vec3(dark));
     else if (what == 4) { colour.rgb = mix(vec3(.012,.008,.006), vec3(.36,.20,.08), step(.55, fract(aSoul.x*7.3))*fract(aSoul.x*3.1)*(1. - dark)); if (head > .5) p = root; }
     else if (what == 5) { colour.rgb = fract(aSoul.x*5.7) > .5 ? vec3(.88,.84,.76) : vec3(.16,.07,.03); if (head < .5 || head > 1.5) p = root; }
-    else if (what == 6) { colour.rgb = aTone.brg; if (head < 1.5) p = root; }
+    else if (what == 6) { float wool = fract(aSoul.x*3.7); colour.rgb = wool < .4 ? vec3(.64,.02,.02) : wool < .6 ? vec3(.88,.84,.76) : wool < .8 ? vec3(.03,.07,.19) : vec3(.95,.43,.08); if (head < 1.5) p = root; }
     else if (what == 8) { colour.rgb = aTone.rgb*1.5 + .04; if (fract(aSoul.x*11.7) > .86) p = root; } // sticks that glow in the colour of the shirt
     else if (fract(aSoul.x*11.7) > .10 + .75*uBeat.w) p = root; // a small light in one hand, when it gets quiet
   }

@@ -13,6 +13,7 @@
    paper     class="paper": a sheet, cut straight. data-edge="t r b l" names the edges torn along a perforation. On the element itself may be set:
              --paper its colour   --light a gradient lying on it   --cut a hole in it (an image, black where it is missing) with --cut-size --cut-at --cut-repeat
    words     .title (wood type)   .kicker (small capitals over a title or a part)   .small   .faint   .hand (handwriting)   .vh (for screen readers only)
+             .whole (never broken over two lines: a phone number)
              <hr class="rule"> the printer's double rule, also as a background: var(--rule), 6px high
    controls  .btn (ink over a hairline)   .btn.red (a red ticket: the one that matters, once on a sheet)   .link (inside a sentence)
              .field > label + input or textarea: a printed label, a line, and the visitor's own handwriting on it.   .field.exact: letter for letter (an address, a number)
@@ -266,6 +267,9 @@ textarea {
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--ink-faint);
+}
+.whole {
+  white-space: nowrap;
 }
 .small {
   font-size: 0.875rem;

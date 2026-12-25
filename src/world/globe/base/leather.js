@@ -47,7 +47,7 @@ vec4 walnut(vec3 p, float px, out vec3 slope){
   vec3 q = p + vec3(0., 19.5, -6.); float w1 = vnoise(p*vec3(.10,.34,.34) + 3.), w2 = vnoise(p*vec3(.32,1.3,1.3) + 11.);
   float r = length(q.yz*vec2(1.,.93)) + w1*1.25 + w2*.30, ring = r*3.6, fr = fract(ring), id = hash11(floor(ring) + 7.);
   float seen = smoothstep(.15, .04, px), late = smoothstep(.05, .90, fr)*smoothstep(1., .93, fr), streak = vnoise(p*vec3(.22,2.6,2.6) + 5.);
-  float dark = mix(.40, late*(.62 + .38*id), seen) + .30*(streak - .5) + .22*(w1 - .45);
+  float dark = mix(.40, .12 + late*(.40 + .22*id), seen) + .42*(streak - .5) + .20*(w1 - .45);
   vec3 c = mix(vec3(.172,.078,.034), vec3(.050,.0205,.0105), sat(dark)); c = mix(c, c*vec3(.86,.92,1.12), smoothstep(.62,.9,w1)*.6); // a grey streak here and there
   float fine = smoothstep(.034, .010, px); slope = vec3(0.); float polish = 1.;
   if (fine > .01) { // pores, cut open: short dark hollows along the grain

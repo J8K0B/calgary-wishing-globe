@@ -293,7 +293,7 @@ Text is always set with `textContent`. There are no inline styles or scripts: th
 
 ## The guided walk (`ctx.walk`)
 
-`src/ui/walk/`: `stops.js` says where it leads and how long a stop lasts, `strip.js` is the paper with the arrows and the small sheet that leads back, `choice.js` the question before and after, `farewell.js` what is said at the end, `index.js` the player. A stop is a secret, and the player calls the same `force` as `?egg=<id>` does. The one exception is the last, `music-box`: after the vote it flies to the key and calls `ctx.base.wind()`.
+`src/ui/walk/`: `stops.js` says where it leads and how long a stop lasts, `strip.js` is the paper with the arrows and the small sheet that leads back, `choice.js` the question before and after, `homeward.js` what is said at the end, `index.js` the player. A stop is a secret, and the player calls the same `force` as `?egg=<id>` does. The one exception is the last, `music-box`: after the vote it flies to the key and calls `ctx.base.wind()`.
 
 ```js
 ctx.walk.start(level, id?)   .hold()   .next()   .back()   .roam()   .resume()    // level 1 short, 2 medium, 3 full, 4 New Year

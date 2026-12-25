@@ -165,11 +165,11 @@ export function boat(k, ctx) {
         c.font = `700 ${h * 0.86}px ${HAND}`;
         c.fillText('Lucky Breakdown', w / 2, h * 0.52, w * 0.96);
       });
-      k.quad(0.17, 0.0425, {
+      k.quad(0.152, 0.038, {
         kind: 'lacquer',
         color: HULL,
         ink: name,
-        at: [0, lerp(a[1], b[1], 0.63), lerp(a[2], b[2], 0.63) - 0.0074],
+        at: [-0.032, lerp(a[1], b[1], 0.63), lerp(a[2], b[2], 0.63) - 0.0074], // beside the rope of the anchor, not behind it
         rot: [-Math.atan2(a[2] - b[2], b[1] - a[1]), PI, 0],
         snow: 0,
       });

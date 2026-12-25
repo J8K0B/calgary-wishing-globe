@@ -82,8 +82,8 @@ void main(){
   if (sub <= 1) { // cast, filed, brushed along its length, handled for years
     vec3 T = normalize(vec3(N.z, 0., -N.x) + vec3(1e-4,0.,0.)), S = cross(N, T);
     float white = smoothstep(.40, .80, vC.b/vC.r), n1 = fbm2(q*1.7 + 4.), n2 = vnoise(q*9. + 7.), open = vC.a, plain = 1.;
-    float fine = smoothstep(.012, .003, px)*(sub == 0 ? 1. : 0.); vec4 br = vnoised(vec3(vG.x*5., vG.y*260., 3.));
-    float spot = smoothstep(.62, .80, vnoise(q*vec3(3.1,4.3,3.1) + 11.))*vnoise(q*21.), old = smoothstep(.34, .95, n1*.62 + n2*.22 + spot*.30*(1. - white) + (1.-open)*.85);
+    float fine = smoothstep(.012, .003, px)*(sub == 0 && vT.x < 1.5 ? 1. : 0.); vec4 br = vnoised(vec3(vG.x*5., vG.y*260., 3.));
+    float spot = smoothstep(.62, .80, vnoise(q*vec3(3.1,4.3,3.1) + 11.))*vnoise(q*21.), old = smoothstep(.34, .95, n1*.62 + n2*.22 + spot*.14*(1. - white) + (1.-open)*1.1);
     vec3 dark = mix(vec3(.42,.24,.10), vec3(.075,.066,.060), white); m.metal = 1.; m.base = mix(vC.rgb, dark, old*.85); m.base = mix(m.base, m.base*vec3(.75,1.,.92), smoothstep(.62,.9,n2)*old*.5*(1. - white));
     m.rough = vK.y + .16*old + (br.x-.5)*.14*fine; m.n = normalize(N + S*(br.z*.0011*fine) + vnoised(q*5.).yzw*.0035); m.ao = mix(.30, 1., open);
     #ifdef S1
@@ -131,9 +131,9 @@ void main(){
   #endif
   #ifdef S3
   if (sub == 3) { // the bull's eye: large, dark and mild
-    vec2 e = vT, g = e - uGaze.xy; float r = length(g), w = fwidth(r) + 1e-4, a = atan(g.y, g.x), fib = vnoise(vec3(a*7., r*5., 4.))*.6 + vnoise(vec3(a*19., r*8., 7.))*.4;
-    float iris = smoothstep(.74 + w, .74 - w, r), pup = smoothstep(.02 + w*2., -.02 - w, length(g*vec2(.72, 1.15)) - .33);
-    vec3 c = mix(vec3(.42,.34,.27), vec3(.20,.10,.07), smoothstep(.55, 1., length(e))), br = mix(vec3(.050,.017,.006), vec3(.42,.17,.040), smoothstep(.45, -.75, g.y/.74)*(.45 + .7*fib)); br *= 1. - .6*smoothstep(.56, .74, r);
+    vec2 e = vT, g = e - vec2(clamp(uGaze.x - vG.x*.50, -.92, .92), uGaze.y); float r = length(g), w = fwidth(r) + 1e-4, a = atan(g.y, g.x), fib = vnoise(vec3(a*7., r*5., 4.))*.6 + vnoise(vec3(a*19., r*8., 7.))*.4;
+    float iris = smoothstep(.92 + w, .92 - w, r), pup = smoothstep(.02 + w*2., -.02 - w, length(g*vec2(.70, 1.15)) - .40);
+    vec3 c = mix(vec3(.42,.34,.27), vec3(.20,.10,.07), smoothstep(.75, 1.4, length(e))), br = mix(vec3(.050,.017,.006), vec3(.42,.17,.040), smoothstep(.55, -.75, g.y/.92)*(.45 + .7*fib)); br *= 1. - .6*smoothstep(.70, .92, r);
     m.base = mix(mix(c, br, iris), vec3(.003), pup); m.rough = .5; m.gloss = 1.; polish = .03; float shade = smoothstep(1., .35, e.y + (1. - uGaze.z)*1.2); m.ao = vC.a*mix(.25, 1., shade);
     vec3 rt = normalize(cross(vec3(0.,1.,0.), V)), up = cross(V, rt); vec2 s = vec2(dot(N, rt) + .24, dot(N, up) - .30), ws = abs(s) - vec2(.075,.10); // the window, seen in a wet eye
     float pane = smoothstep(.04, -.02, length(max(ws, 0.)) + min(max(ws.x, ws.y), 0.) - .02); extra += (uWindowCol*1.1 + .10)*pane*shade + uLampCol*.30*smoothstep(.09, .03, length(vec2(dot(N, rt) - .30, dot(N, up) + .22)))*shade;
@@ -141,17 +141,17 @@ void main(){
   }
   #endif
   #ifdef S4
-  if (sub == 4) { // glass on iron: thick, a little wavy, flecked with white, chipped where it was dropped
-    vec3 w = worley(q*9.); float fleck = vT.x > -1. ? smoothstep(.17, .10, w.x)*step(.45, w.z)*vT.x : 0., worn = max(vT.y, 0.);
-    m.base = mix(m.base, vec3(.62,.62,.58), fleck); m.gloss = 1.; m.rough = .45; polish = .03; m.n = normalize(N + vnoised(q*2.2).yzw*.012);  Ng = normalize(N + vnoised(q*2.2).yzw*.010);
-    if (worn > .01) { float c = vnoise(q*2.3 + 5.)*.65 + vnoise(q*7.)*.25 + vnoise(q*17.)*.10, k = c - (1. - worn), chip = smoothstep(-.004 - px*.3, .004 + px*.3, k), lip = smoothstep(.035, 0., abs(k + .012));
-      m.base = mix(m.base, vec3(.55,.55,.53), lip*.55*(1. - chip)); m.base = mix(m.base, mix(vec3(.016,.013,.012), vec3(.13,.045,.015), smoothstep(.45,.7,vnoise(q*13.))), chip); m.gloss *= 1. - .9*chip; }
+  if (sub == 4) { // glass on iron: thick, a little wavy, flecked with white (vG.x), chipped where it was dropped (vG.y). Pins have a picture under it
+    vec3 w = worley(q*2.6); float fleck = smoothstep(.20, .13, w.x)*step(.35, w.z)*vG.x; if (vT.x > -1.) m.base = texture2D(tPrint, vT).rgb;
+    m.base = mix(m.base, vec3(.62,.62,.58), fleck); m.gloss = 1.; m.rough = .45; polish = .03; Ng = normalize(N + vnoised(q*1.3).yzw*.012); m.n = Ng;
+    if (vG.y > .01) { float c = vnoise(q*1.1 + 5.)*.62 + vnoise(q*3.7)*.26 + vnoise(q*9.)*.12, k = c - (1. - vG.y), chip = smoothstep(-.004 - px*.1, .004 + px*.1, k), lip = smoothstep(.030, 0., abs(k + .010));
+      m.base = mix(m.base, vec3(.55,.55,.53), lip*.55*(1. - chip)); m.base = mix(m.base, mix(vec3(.016,.013,.012), vec3(.13,.045,.015), smoothstep(.45,.7,vnoise(q*5.))), chip); m.gloss *= 1. - .9*chip; }
   }
   #endif
   #ifdef S5
   if (sub == 5) { // a lariat: three hard strands, waxed by hands. vG runs along it and round it
-    float w = fract(vG.x*1.55 + vG.y*.72)*2. - 1., seen = smoothstep(.36, .14, px); vec3 along = normalize(dFdx(vG.x)*dx + dFdy(vG.x)*dy + 1e-6), rnd = normalize(cross(N, along)); if (dot(rnd, dFdx(vG.y)*dx + dFdy(vG.y)*dy) < 0.) rnd = -rnd;
-    vec2 g = normalize(vec2(1.55, .72)); vec4 fb = vnoised(vec3((vG.x*g.y - vG.y*g.x)*2.6, w*6. + floor(vG.x*1.55 + vG.y*.72)*3., 2.)); float near = smoothstep(.10,.03,px);
+    float w = fract(vG.x*.80 + vG.y*.867)*2. - 1., seen = smoothstep(.36, .14, px); vec3 along = normalize(dFdx(vG.x)*dx + dFdy(vG.x)*dy + 1e-6), rnd = normalize(cross(N, along)); if (dot(rnd, dFdx(vG.y)*dx + dFdy(vG.y)*dy) < 0.) rnd = -rnd;
+    vec2 g = normalize(vec2(.80, .867)); vec4 fb = vnoised(vec3((vG.x*g.y - vG.y*g.x)*2.6, w*6. + floor(vG.x*.80 + vG.y*.867)*3., 2.)); float near = smoothstep(.10,.03,px);
     m.base *= (.72 + .34*fbm2(q*.8) + .30*(fb.x - .5)*near)*(1. - .62*smoothstep(.52, 1., abs(w))*seen); m.n = normalize(N*sqrt(max(.1, 1. - w*w*.7*seen)) + (along*g.x + rnd*g.y)*(w*.85 + fb.z*.10*near)*seen); m.rough = .8; m.gloss = .16; polish = .3; m.ao *= 1. - .45*smoothstep(.6, 1., abs(w))*seen;
     Ng = m.n; m.base += vC.rgb*pow(1. - sat(dot(N,V)), 3.)*.35;
   }
@@ -167,8 +167,8 @@ void main(){
   #ifdef S7
   if (sub == 7) { // paper, plain or printed
     float f = vnoise(vec3(q.x*9.+q.z*5., q.z*34., 3.))*vnoise(vec3(q.x*41., q.z*8.+q.x*11., 9.));
-    if (vT.x > -1.) { vec4 l = texture2D(tPrint, vT); m.base = mix(m.base, l.rgb, l.a); }
-    m.base *= .92 + .22*f; vec4 fb = vnoised(q*26.); m.n = normalize(N + fb.yzw*.004*smoothstep(.03,.01,px)); m.rough = .95; m.base *= 1. - .05*vnoise(q*2.3);
+    if (vT.x > -1.) { vec4 l = texture2D(tPrint, vT); m.base = mix(m.base, l.rgb, l.a); if (vK.y < .5) { m.metal = .95*(1. - l.a); m.rough = vK.y; m.gloss = .5; } } // a thin number: gold foil
+    m.base *= .92 + .22*f; vec4 fb = vnoised(q*26.); m.n = normalize(N + fb.yzw*.004*smoothstep(.03,.01,px)); m.rough = max(m.rough, vK.y); m.base *= 1. - .05*vnoise(q*2.3);
   }
   #endif
   #ifdef S8

@@ -249,7 +249,7 @@ function snowheap(k) {
       }
     });
     k.at([-0.29, 0, -0.06], [0, 1.9, 0], () => soul(k, { seed: 121, as: 'fan', hat: 'toque', scale: 0.66, rank: 1, move: 'cheer', t: 0.4, o: { k: 0 } }), INSIDE);
-    k.at([-0.14, 0, -0.27], [0, 0.4, 0], () => soul(k, { seed: 133, as: 'winter', hat: 'toque', scale: 0.72, rank: 1, move: 'work', t: 1 }), INSIDE);
+    k.at([-0.14, 0, -0.27], [0, 0.4, 0], () => soul(k, { seed: 133, as: 'winter', hat: 'toque', scale: 0.72, rank: 0.5, move: 'work', t: 1 }), INSIDE);
     if (k.d) {
       k.tube([[0.1, 0.05, -0.16], [0.16, 0.2, -0.22]], 0.004, { straight: true, steps: 1, seg: 6, kind: 'wood', color: 'pineLight', snow: 0 }); // prettier-ignore
       k.box(0.05, 0.055, 0.004, { at: [0.088, 0.035, -0.148], rot: [-0.35, -0.6, 0.3], kind: 'metal', color: 'steel', snow: 0 });

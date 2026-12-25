@@ -1,10 +1,11 @@
 import { clamp, damp, lerp, smoothstep as ss } from '../../../core/random.js';
 import { COYOTE_BONES, COYOTE_HINGE, COYOTE_MOUTH, SIT } from './coyote.js';
 import { spring } from './quad.js';
+import { Task } from '../lib/task.js';
 
 // The numbers of a coyote in motion, for quad.js, and what he does with them. He trots like somebody with an appointment: long legs, head low, tail lower, and the
 // hind foot set into the print of the forefoot, so that he leaves one neat line in the snow.
-const { sin, cos, PI, hypot, atan2 } = Math;
+const { sin, cos, PI, atan2 } = Math;
 const J = Object.fromEntries(Object.entries(COYOTE_BONES).map(([n, [, p]]) => [n, p])),
   BASE = J.fl1[2] - J.hl1[2];
 const DROOP = [-0.98, -0.08, 0.13, 0.2, 0.18],
@@ -22,7 +23,7 @@ export const COYOTE = {
   mane: 0,
   hinge: COYOTE_HINGE,
   close: 0.98,
-  lid: 0.14,
+  lid: 0.26,
   mouth: COYOTE_MOUTH,
   breath: 0.016,
   plump: 0.2,
@@ -239,76 +240,68 @@ export function bow(q, T = 1.9) {
     for (const l of q.legs) if (l.front) l.rz += 0.045 * e;
   });
 }
-/** What every coyote does over a mouse under the snow: up on his toes, high in the air, and down on his nose. land() when he touches, each(u) all the time.
- *  Resolves when he stands again, with nothing. */
-export function pounce(q, { land, T = 1.05, far = 0.3 } = {}) {
-  return new Promise((done) => {
-    let t = 0,
-      hit = false;
-    const { x, z, h } = q,
-      gx = x + sin(h) * far,
-      gz = z + cos(h) * far,
-      y0 = q.y,
-      y1 = q.ground(gx, gz),
-      crouch = 0.42,
-      stay = 0.75,
-      rise = 0.5;
-    q.stop();
-    for (const l of q.legs) l.sw = false;
-    let dip = 0;
-    q.do('pounce', crouch + T + stay + rise, (u, A) => {
-      const low = ss(0, 0.3, t) * (1 - ss(crouch - 0.02, crouch + 0.1, t)),
-        f = clamp((t - crouch) / T),
-        air = f > 0 && f < 1 ? 1 : 0;
-      A.dF += 0.035 * low;
-      A.dR += 0.05 * low;
-      A.tail += 0.3 * low * sin(t * 26);
-      A.ears -= 0.3 * low;
-      // up with the nose, and over
-      const over = air ? lerp(-0.55, 0.75, ss(0.05, 0.9, f)) : 0;
-      A.pitch += over * (1 - ss(0.94, 1, f));
-      dip = ss(crouch + T - 0.1, crouch + T + 0.05, t) * (1 - ss(crouch + T + stay, crouch + T + stay + rise * 0.7, t));
-      A.dF += 0.05 * dip;
-      A.np += (1.15 * dip + 0.35 * air) * 1;
-      A.n2p += 0.6 * dip;
-      A.hp += -0.1 * dip + 0.02 * dip * sin(t * 30);
-      A.tailX += 0.9 * dip + 0.4 * air;
-      A.tail += 0.35 * dip * sin(t * 11);
-    });
-    q.hold = (dt) => {
-      t += dt;
-      const f = clamp((t - crouch) / T),
-        up = 4 * 0.3 * f * (1 - f),
-        e = f;
-      q.v = 0;
-      q.x = lerp(x, gx, e);
-      q.z = lerp(z, gz, e);
-      q.y = lerp(y0, y1, e);
-      q.rise = up;
-      const tuck = ss(0.05, 0.3, f) * (1 - ss(0.72, 0.98, f));
-      for (const l of q.legs) {
-        const lx = l.home[0],
-          lz = l.home[1] + (l.front ? 0.03 : -0.02) * tuck;
-        l.at.set(
-          q.x + lx * cos(h) + lz * sin(h),
-          (f > 0 && f < 1 ? q.y + up : q.ground(q.x + lx * cos(h) + lz * sin(h), q.z - lx * sin(h) + lz * cos(h))) +
-            (l.front ? 0.05 : 0.03) * tuck,
-          q.z - lx * sin(h) + lz * cos(h),
-        );
-        l.yaw = h;
-        l.pitch = (l.front ? 0.9 : 1.1) * tuck;
-        l.flex = 0.65 * tuck;
-      }
-      if (f >= 1 && !hit) {
-        hit = true;
-        land?.();
-      }
-      if (t >= crouch + T + stay + rise) {
-        q.hold = null;
-        q.rise = 0;
-        done(true);
-      }
-    };
+/** What every coyote does over a mouse under the snow: up on his toes, high in the air, and down on his nose. land() when he touches. Resolves when he stands
+ *  again, with nothing. */
+export function pounce(q, { land, T = 0.78, far = 0.34, high = 0.3 } = {}) {
+  const task = new Task(),
+    { x, z, h } = q,
+    gx = x + sin(h) * far,
+    gz = z + cos(h) * far,
+    y0 = q.y,
+    y1 = q.ground(gx, gz),
+    crouch = 0.5,
+    down = crouch + T,
+    stay = 0.8,
+    end = down + stay + 0.5;
+  let t = 0,
+    hit = false;
+  q.stop();
+  for (const l of q.legs) l.sw = false;
+  q.do('pounce', end, (u, A) => {
+    const low = ss(0, 0.3, t) * (1 - ss(crouch - 0.04, crouch + 0.08, t)),
+      f = clamp((t - crouch) / T),
+      air = ss(0, 0.12, f) * (1 - ss(0.93, 1, f)),
+      dip = ss(down - 0.08, down + 0.05, t) * (1 - ss(down + stay, end - 0.1, t));
+    A.dF += 0.03 * low + 0.052 * dip;
+    A.dR += 0.052 * low;
+    A.ears -= 0.3 * low;
+    A.pitch += lerp(-0.62, 0.85, ss(0.08, 0.85, f)) * air; // up with the nose, and over
+    A.np += 1.1 * dip + 0.3 * air;
+    A.n2p += 0.55 * dip;
+    A.hp += -0.1 * dip + 0.02 * dip * sin(t * 30);
+    A.tailX += 0.9 * dip + 0.5 * air;
+    A.tail += 0.3 * low * sin(t * 26) + 0.35 * dip * sin(t * 11);
   });
+  q.hold = (dt) => {
+    t += dt;
+    const f = clamp((t - crouch) / T),
+      up = 4 * high * f * (1 - f),
+      tuck = ss(0.05, 0.3, f) * (1 - ss(0.72, 0.98, f)),
+      flying = f > 0 && f < 1;
+    q.v = 0;
+    q.x = lerp(x, gx, f);
+    q.z = lerp(z, gz, f);
+    q.y = lerp(y0, y1, f);
+    q.rise = up;
+    for (const l of q.legs) {
+      const lx = l.home[0],
+        lz = l.home[1] + (l.front ? 0.03 : -0.02) * tuck,
+        a = q.x + lx * cos(h) + lz * sin(h),
+        b = q.z - lx * sin(h) + lz * cos(h);
+      l.at.set(a, (flying ? q.y + up : q.ground(a, b)) + (l.front ? 0.05 : 0.03) * tuck, b);
+      l.yaw = h;
+      l.pitch = (l.front ? 0.9 : 1.1) * tuck;
+      l.flex = 0.65 * tuck;
+    }
+    if (f >= 1 && !hit) {
+      hit = true;
+      land?.();
+    }
+    if (t >= end) {
+      q.hold = null;
+      q.rise = 0;
+      task.finish(true);
+    }
+  };
+  return task;
 }
-export { hypot };

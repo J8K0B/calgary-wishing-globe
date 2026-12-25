@@ -45,7 +45,7 @@ export function boards(
   }
   // board for board the same from near and far, or the floor would change its pattern under everybody's feet when one comes closer
   const wide = w,
-    step = k.d === 2 ? 0.07 : 0.3,
+    step = k.d === 2 ? 0.1 : 0.45,
     gap = k.d === 2 ? 0.0016 : 0,
     R = rng(`boards:${k.name}`),
     rows = ceil(r / wide);

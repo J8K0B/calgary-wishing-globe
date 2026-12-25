@@ -18,7 +18,7 @@ export function screen(ctx, { name, dots = [200, 100], bright = 2.6, uniforms = 
       ${pars}
       vec3 show(vec2 uv, float part){ ${show} }`,
     surface: /* glsl */ `
-      vec2 lamps = vec2(${dots[0].toFixed(1)}, ${dots[1].toFixed(1)}), l = vShow*lamps; float fine = max(length(dFdx(l)), length(dFdy(l))), near = 1. - smoothstep(.30, .80, fine);
+      vec2 lamps = vec2(${dots[0].toFixed(1)}, ${dots[1].toFixed(1)}), l = vShow*lamps; float fine = max(length(dFdx(l)), length(dFdy(l))), near = 1. - smoothstep(.15, .34, fine); // lamps finer than three pixels would only make moire
       vec3 c = show(mix(vShow, (floor(l) + .5)/lamps, near), vPart);
       vec2 e = abs(fract(l) - .5); float dot1 = mix(.80, 1.18*smoothstep(.50, .36, max(e.x, e.y)), near);
       s.albedo = vec3(.02); s.rough = .32; s.snowable = 0.; s.emissive = max(c, 0.)*dot1*${bright.toFixed(2)};`,

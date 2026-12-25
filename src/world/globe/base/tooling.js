@@ -38,14 +38,7 @@ function through(c, pts, closed = true) {
     const [a, b, d, e] = [P(i - 1), P(i), P(i + 1), P(i + 2)],
       s = b[2] ? 0 : 1 / 6,
       t = d[2] ? 0 : 1 / 6;
-    c.bezierCurveTo(
-      b[0] + (d[0] - a[0]) * s,
-      b[1] + (d[1] - a[1]) * s,
-      d[0] - (e[0] - b[0]) * t,
-      d[1] - (e[1] - b[1]) * t,
-      d[0],
-      d[1],
-    );
+    c.bezierCurveTo(b[0] + (d[0] - a[0]) * s, b[1] + (d[1] - a[1]) * s, d[0] - (e[0] - b[0]) * t, d[1] - (e[1] - b[1]) * t, d[0], d[1]);
   }
   if (closed) c.closePath();
 }
@@ -174,7 +167,12 @@ function leaf(b, { wide = 0.26, bend = 0.25, lobes = 5, seed = 1 } = {}) {
   const side = (s) => {
     const out = [];
     for (let i = 0; i < lobes; i++)
-      for (const [f, k] of [[0.05, 0.62], [0.42, 1.0], [0.8, 0.98]]) { // prettier-ignore
+      for (const [f, k] of [
+        [0.05, 0.62],
+        [0.42, 1.0],
+        [0.8, 0.98],
+      ]) {
+        // prettier-ignore
         const t = (i + f + 0.22 * k) / (lobes + 0.35),
           [x, y] = spine(t),
           [dx, dy] = dir(t),
@@ -218,7 +216,14 @@ function rose(b, turn = 0, seed = 1) {
           ]), // prettier-ignore
         { gap: 0.032 },
       );
-      for (const [a, l] of [[-0.42, 0.62], [-0.22, 0.74], [0, 0.66], [0.22, 0.74], [0.42, 0.62]]) // prettier-ignore
+      for (const [a, l] of [
+        [-0.42, 0.62],
+        [-0.22, 0.74],
+        [0, 0.66],
+        [0.22, 0.74],
+        [0.42, 0.62],
+      ])
+        // prettier-ignore
         b.cut((c) => {
           c.moveTo(cos(a) * 0.3, sin(a) * 0.3);
           c.lineTo(cos(a * 0.96) * l, sin(a * 0.96) * l);
@@ -657,7 +662,11 @@ function hat(b) {
       }, 0.013);
     }
   };
-  for (const [x, y, rx, ry, a] of [[0.0, -0.28, 1.62, 0.4, 0.03], [0.05, -0.2, 1.42, 0.36, -0.05]]) { // prettier-ignore
+  for (const [x, y, rx, ry, a] of [
+    [0.0, -0.28, 1.62, 0.4, 0.03],
+    [0.05, -0.2, 1.42, 0.36, -0.05],
+  ]) {
+    // prettier-ignore
     loop(x, y, rx, ry, a, 0.036);
     twist(x, y, rx, ry, a, 96);
   }
@@ -728,7 +737,15 @@ function river(b) {
     b.form((c) => limb(c, [[x, -0.1, 0.03], [x + cos(a) * l * 0.6, -0.1 + sin(a) * l * 0.8, 0.02], [x + cos(a) * l, -0.1 + sin(a) * l, 0.012]], 3), { gap: 0.01, paint: 'white' }); // prettier-ignore
   b.form((c) => { for (const [x, y] of [[-3.2, 0.24], [-2.8, 0.44], [-1.36, 0.2]]) disc(c, x, y, 0.024); }, { gap: 0.01, paint: 'white' }); // prettier-ignore
   // reeds
-  for (const [x, h, k] of [[-3.72, 0.95, 0.06], [-3.6, 0.72, -0.05], [-3.5, 1.05, 0.08], [3.76, 0.8, -0.05], [-1.0, 0.72, 0.08], [-1.12, 0.5, -0.05]]) { // prettier-ignore
+  for (const [x, h, k] of [
+    [-3.72, 0.95, 0.06],
+    [-3.6, 0.72, -0.05],
+    [-3.5, 1.05, 0.08],
+    [3.76, 0.8, -0.05],
+    [-1.0, 0.72, 0.08],
+    [-1.12, 0.5, -0.05],
+  ]) {
+    // prettier-ignore
     b.form((c) => limb(c, [[x, FLOOR + 0.12, 0.017], [x + k * 0.3, FLOOR + 0.12 + h * 0.6, 0.014], [x + k, FLOOR + 0.12 + h, 0.009]]), { gap: 0.01 }); // prettier-ignore
     b.form((c) => limb(c, [[x + k * 0.8, FLOOR + h * 0.92, 0.03], [x + k * 0.96, FLOOR + 0.1 + h, 0.03]], 2), { gap: 0.01 }); // prettier-ignore
   }
@@ -774,7 +791,13 @@ export const SCENES = [
 ];
 const ITEMS = [
   ...SCENES.map((s) => panel(s.x, s.draw, s.w)),
-  ...[-1, 1].flatMap((s) => [(PANELS[0] + PANELS[1]) / 2, (PANELS[1] + PANELS[2]) / 2].map((x, i) => ({ x: s * x, w: 1.9, draw: (b) => spray(b, s * (i + 1) + 5) }))),
+  ...[-1, 1].flatMap((s) =>
+    [(PANELS[0] + PANELS[1]) / 2, (PANELS[1] + PANELS[2]) / 2].map((x, i) => ({
+      x: s * x,
+      w: 1.9,
+      draw: (b) => spray(b, s * (i + 1) + 5),
+    })),
+  ),
 ];
 
 function drawItem(b, it) {
@@ -844,7 +867,11 @@ function* drawRow(x0) {
   }
   // the border: plain leather with one line of small shells
   m.fillStyle = '#000';
-  for (const [y0, y1] of [[-0.2, 0.36], [HIGH - 0.36, HIGH + 0.2]]) { // prettier-ignore
+  for (const [y0, y1] of [
+    [-0.2, 0.36],
+    [HIGH - 0.36, HIGH + 0.2],
+  ]) {
+    // prettier-ignore
     m.beginPath();
     box(m, from - 1, y0, to + 1, y1);
     m.fill();
@@ -864,7 +891,11 @@ function* drawRow(x0) {
   yield;
   for (const y of [0.37, HIGH - 0.37]) b.form((q) => box(q, from - 1, y - 0.016, to + 1, y + 0.016), { gap: 0.012 });
   // outside of it the skin is left as it is, for the seam
-  for (const [y0, y1] of [[-0.3, 0.215], [HIGH - 0.215, HIGH + 0.3]]) // prettier-ignore
+  for (const [y0, y1] of [
+    [-0.3, 0.215],
+    [HIGH - 0.215, HIGH + 0.3],
+  ])
+    // prettier-ignore
     b.form((q) => box(q, from - 1, y0, to + 1, y1), { gap: 0.014 });
   for (const it of ITEMS)
     for (const turn of [-LONG, 0, LONG])
@@ -879,7 +910,12 @@ function* drawRow(x0) {
 /** From the drawing to the relief. */
 export function* relief(A, M, x0) {
   const n = PXW * PXH,
-    d = yield* edgeField(new Float32Array(n).map((_, i) => A[i * 4 + 3] / 255), PXW, PXH, 72),
+    d = yield* edgeField(
+      new Float32Array(n).map((_, i) => A[i * 4 + 3] / 255),
+      PXW,
+      PXH,
+      72,
+    ),
     h = new Float32Array(n);
   for (let y = 0, i = 0; y < PXH; y++) {
     if (!(y & 7)) yield;
@@ -947,7 +983,7 @@ export function scrollwork(w, h, unit) {
       }, 0.055);
     });
   /** A stem that rolls itself up round a bud, with flames along its back. It begins at `from`, on a circle round x, y. */
-  const scroll = (x, y, r, from, way, { turns = 1.35, leaves = 5, reach = 0.62 } = {}) => {
+  const scroll = (x, y, r, from, way, { turns = 1.35, leaves = 5, reach = 1 } = {}) => {
     const at = (t) => {
       const a = from + way * turns * TAU * t,
         q = r * (1 - 0.74 * t ** 0.85);
@@ -955,7 +991,7 @@ export function scrollwork(w, h, unit) {
     };
     for (let i = leaves; i > 0; i--) {
       const [px, py, a] = at((i / (leaves + 0.6)) * (0.8 / turns));
-      flame(px, py, a + way * 0.62, r * reach * (1.05 - i * 0.05), -way);
+      flame(px + cos(a) * r * 0.06, py + sin(a) * r * 0.06, a + way * 0.7, r * reach * (1.05 - i * 0.06), -way);
     }
     b.form(
       (q) =>
@@ -991,7 +1027,19 @@ export function scrollwork(w, h, unit) {
   flame(1.84, -0.86, 0.1, 0.24, -1);
   flame(2.36, -0.32, 0.9, 0.22);
   stem([[1.72, -0.9], [1.8, -0.72], [1.865, -0.52]], 0.02, 0.032); // prettier-ignore
-  for (const [x, y, r] of [[0.32, 0.6, 0.026], [0.94, 0.93, 0.024], [0.93, 0.5, 0.022], [1.58, 0.62, 0.02], [2.16, 0.34, 0.022], [2.46, -0.02, 0.022], [2.1, -0.24, 0.022], [2.34, -0.62, 0.022], [1.06, 1.06, 0.02], [0.26, 0.78, 0.022]]) // prettier-ignore
+  for (const [x, y, r] of [
+    [0.32, 0.6, 0.026],
+    [0.94, 0.93, 0.024],
+    [0.93, 0.5, 0.022],
+    [1.58, 0.62, 0.02],
+    [2.16, 0.34, 0.022],
+    [2.46, -0.02, 0.022],
+    [2.1, -0.24, 0.022],
+    [2.34, -0.62, 0.022],
+    [1.06, 1.06, 0.02],
+    [0.26, 0.78, 0.022],
+  ])
+    // prettier-ignore
     b.form((q) => disc(q, x, y, r), { gap: 0.014 });
   const px = c.getImageData(0, 0, w, h).data;
   return new Float32Array(w * h).map((_, i) => px[i * 4 + 3] / 255);

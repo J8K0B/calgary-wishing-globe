@@ -267,7 +267,7 @@ function offer(b, t, { k = 0 }) {
 function floorOf(k) {
   const night = mix('night', 'riverBlue', 0.42);
   rounds(k, 0, FLOOR.r + 0.02, {
-    cell: 0.1,
+    cell: 0.11,
     kind: 'skin',
     rough: 0.25,
     color: night,
@@ -276,7 +276,7 @@ function floorOf(k) {
   if (!k.d) return;
   // brass let into it: the circle at centre ice, and a rose of the winds for whoever carries a tray
   const brass = { kind: 'metal', color: 'gold', rough: 0.24, snow: 0, crease: 3 },
-    ring = (r, w) => k.lathe([[r + w, 0], [r, 0.0012], [r - w, 0]], { at: [0, Y + 0.0006, 0], seg: k.d === 2 ? 96 : 90, ...brass }); // prettier-ignore
+    ring = (r, w) => k.lathe(k.d === 2 ? [[r + w, 0], [r, 0.0012], [r - w, 0]] : [[r + w, 0.0008], [r - w, 0.0008]], { at: [0, Y + 0.0006, 0], seg: k.d === 2 ? 96 : 90, ...brass }); // prettier-ignore
   ring(0.335, 0.0045);
   ring(0.9, 0.0025);
   ring(1.475, 0.006);
@@ -336,7 +336,7 @@ function table(k, t, i) {
     if (k.d < 2) return;
     if (i === 0) rose(k);
     else if (i % 3 === 0) k.at([0.034, 0, 0.018], null, () => bottle(k, { color: 'pine', h: 0.074, r: 0.0105, cap: 'oxblood' }));
-    else for (let j = 0; j < 5; j++) k.ball(0.007, { at: [0.018 * sin(j * 1.3), 0.008, 0.018 * cos(j * 1.3)], sub: 1, kind: 'leaf', color: j % 2 ? 'pineLight' : 'pine', snow: 0 }); // prettier-ignore
+    else for (let j = 0; j < 5; j++) bead(k, 0.0075, { at: [0.018 * sin(j * 1.3), 0.008, 0.018 * cos(j * 1.3)], kind: 'leaf', color: j % 2 ? 'pineLight' : 'pine', snow: 0 }); // prettier-ignore
   });
 }
 function course(k, R) {
@@ -358,7 +358,7 @@ function course(k, R) {
   else k.box(0.018, 0.012, 0.014, { at: [0, 0.008, 0], kind: 'paint', color: 'leatherDark', rough: 0.4, bevel: 0.002, snow: 0 });
 }
 function goblet(k, wine) {
-  k.lathe([[0.0075, 0], [0.0012, 0.0015], [0.0012, 0.017], [0.0065, 0.024], [0.0072, 0.032], [0.0062, 0.038]], { seg: 9, kind: 'skin', color: 'glass', rough: 0.08, snow: 0, crease: 0.5 }); // prettier-ignore
+  k.lathe([[0.0075, 0], [0.0012, 0.0015], [0.0012, 0.017], [0.0065, 0.024], [0.0072, 0.032], [0.0062, 0.038]], { seg: 8, kind: 'skin', color: 'glass', rough: 0.08, snow: 0, crease: 0.5 }); // prettier-ignore
   disc(k, 0.0066, 8, { at: [0, 0.031, 0], kind: 'paint', color: wine, rough: 0.1 });
 }
 const glassInHand = (k, b) =>

@@ -70,7 +70,7 @@ for (const [s, c] of [
   BONES[`f${c}3`] = [`f${c}2`, [s * 0.0294, 0.054, 0.0475]];
   BONES[`f${c}4`] = [`f${c}3`, [s * 0.029, 0.0185, 0.0525]];
   BONES[`h${c}1`] = ['hips', [s * 0.0285, 0.201, -0.119]];
-  BONES[`h${c}2`] = [`h${c}1`, [s * 0.0368, 0.143, -0.088]];
+  BONES[`h${c}2`] = [`h${c}1`, [s * 0.0372, 0.134, -0.082]];
   BONES[`h${c}3`] = [`h${c}2`, [s * 0.0348, 0.076, -0.151]];
   BONES[`h${c}4`] = [`h${c}3`, [s * 0.0346, 0.0185, -0.1325]];
 }
@@ -171,15 +171,15 @@ function bodyClay() {
     c.chain(
       [
         [X(0.022), 0.212, -0.119, 0.021, 0.036],
-        [X(0.0315), 0.175, -0.108, 0.0205, 0.0375],
-        [X(0.0353), 0.143, -0.094, 0.0158, 0.0258],
+        [X(0.0315), 0.173, -0.106, 0.0205, 0.0375],
+        [X(0.0355), 0.135, -0.087, 0.0156, 0.0252],
       ],
       { bone: h(1), blend: 0.024, skinBlend: 0.03 },
     );
     c.chain(
       [
-        [X(0.0358), 0.145, -0.0905, 0.0148, 0.0198],
-        [X(0.0355), 0.111, -0.1195, 0.0103, 0.0143],
+        [X(0.036), 0.137, -0.084, 0.0146, 0.0194],
+        [X(0.0357), 0.106, -0.1145, 0.0103, 0.0143],
         [X(0.0349), 0.077, -0.149, 0.0078, 0.0098],
         [X(0.0347), 0.048, -0.1415, 0.007, 0.0084],
         [X(0.0346), 0.02, -0.1325, 0.0074, 0.0083],
@@ -269,17 +269,17 @@ function jawClay() {
 
 // ---- colour -------------------------------------------------------------------------------------
 const C = {
-  base: [166, 136, 104],
-  back: [128, 106, 84],
-  light: [208, 184, 148],
-  rust: [178, 120, 72],
-  shin: [196, 150, 104],
-  line: [92, 68, 54],
-  dark: [70, 54, 46],
+  base: [148, 127, 102],
+  back: [100, 87, 73],
+  light: [206, 189, 160],
+  rust: [168, 118, 78],
+  shin: [188, 152, 114],
+  line: [84, 64, 54],
+  dark: [62, 50, 44],
   black: [28, 22, 22],
-  cream: [226, 208, 178],
-  crown: [150, 124, 98],
-  paw: [206, 176, 136],
+  cream: [228, 213, 186],
+  crown: [130, 114, 98],
+  paw: [208, 182, 146],
   gum: [44, 26, 28],
   tongue: 0xd4707a,
 };
@@ -288,21 +288,26 @@ const SEAM = (y, z) => 0.8 * y + 0.6 * z,
 function coatOf(x, y, z, i, nx = 0, ny = 0, nz = 0) {
   const ax = Math.abs(x);
   let c = mix3(C.base, C.back, 0.85 * ss(0.205, 0.24, y) * ss(0.036, 0.008, ax));
-  c = mix3(c, C.light, 0.6 * bump(y, 0.166, 0.024) * ss(0.016, 0.036, ax) * ss(0.12, 0.0, z));
+  c = mix3(c, C.light, 0.6 * bump(y, 0.166, 0.024) * ss(0.016, 0.036, ax) * ss(0.12, 0.0, z) * ss(-0.1, -0.05, z));
   const front = z > -0.03,
-    leg = front ? ss(0.158, 0.105, y) : ss(0.15, 0.085, y) * ss(-0.02, -0.06, z);
+    leg = front ? ss(0.15, 0.085, y) : ss(0.15, 0.085, y) * ss(-0.02, -0.06, z);
   c = mix3(c, C.rust, 0.72 * leg);
   c = mix3(c, C.shin, 0.75 * ss(0.095, 0.03, y) * leg);
   if (front) c = mix3(c, C.line, 0.72 * leg * ss(0.55, 0.92, nz) * ss(0.0062, 0.0022, Math.abs(ax - 0.0293)) * ss(0.022, 0.05, y)); // a thin dark line down the shin
   c = mix3(c, C.light, 0.5 * leg * ss(0.2, 0.9, -nx * Math.sign(x))); // paler on the inside
+  c = mix3(
+    c,
+    C.cream,
+    0.85 *
+      ss(0.022, 0.008, ax) *
+      Math.max(ss(0.45, 0.85, -ny) * ss(0.12, 0.14, y), ss(0.055, 0.085, z) * ss(0.232, 0.19, y) * ss(0.13, 0.15, y) * 0.8),
+  ); // breast and belly
   return mix3(c, C.paw, ss(0.024, 0.012, y));
 }
 /** How grizzled: most along the back and over the shoulders, nothing on legs and belly. */
 const greyOf = (x, y, z) => {
-  const ax = Math.abs(x),
-    body = ss(0.172, 0.226, y) * lerp(0.62, 1, ss(0.036, 0.01, ax)),
-    chest = ss(0.07, 0.125, z) * ss(0.262, 0.215, y);
-  return clamp(body * (1 - 0.75 * chest));
+  const chest = ss(0.075, 0.125, z) * ss(0.262, 0.215, y);
+  return clamp(ss(0.158, 0.205, y) * lerp(0.82, 1, ss(0.036, 0.01, Math.abs(x))) * (1 - 0.7 * chest));
 };
 function faceOf(x, y, z, i, nx = 0, ny = 0, nz = 0) {
   const [s, up] = unF(x, y, z),
@@ -315,8 +320,8 @@ function faceOf(x, y, z, i, nx = 0, ny = 0, nz = 0) {
   c = mix3(c, C.rust, 0.5 * bump(s, 0.018, 0.012) * bump(ax, 0.0, 0.012) * ss(0.012, 0.02, up)); // and on the forehead
   const e = eyeAt(1),
     d = Math.hypot(ax - e[0], y - e[1], z - e[2]);
-  c = mix3(c, C.cream, 0.7 * ss(0.0125, 0.0095, d)); // spectacles
-  c = mix3(c, C.black, 0.94 * ss(0.0084, 0.0066, d));
+  c = mix3(c, C.cream, 0.45 * ss(0.012, 0.0085, d)); // spectacles
+  c = mix3(c, C.black, 0.94 * ss(0.008, 0.0064, d));
   const g = F(0.0525, 0.0014, 0.0096),
     dg = Math.hypot(ax - g[0], y - g[1], z - g[2]);
   c = mix3(c, C.black, 0.75 * ss(0.0042, 0.0014, dg)); // the tear line
@@ -350,12 +355,9 @@ const mask = (x, y, z, n) => {
       : 0;
   return mark(line - up - roof * 0.06);
 };
-/** Throat, belly, and the inside of the thighs. */
-const bib = (x, y, z, n) => {
-  const front = 0.018 * ss(0.17, 0.225, y) - Math.abs(x) - 0.012 * ss(0.1, 0.07, z) + 0.002 - 0.07 * clamp(n[1] + 0.05),
-    low = Math.min((-n[1] - 0.6) * 0.03, 0.0155 - Math.abs(x)) - 0.02 * ss(0.14, 0.12, y);
-  return mark(Math.max(z > 0.055 ? front + 0.006 * n[2] : -1, y > 0.125 ? low : -1));
-};
+/** The throat is white, down to where the grey collar of the breast begins. */
+const bib = (x, y, z, n) =>
+  mark(z > 0.06 && y > 0.21 ? 0.03 * ss(0.212, 0.262, y) - Math.abs(x) - 0.009 + 0.004 * n[2] - 0.05 * clamp(n[1] - 0.1) : -1);
 
 const FLOW = flowField([
   [0.01, 0.246, 0.04, 0, -0.2, -1],
@@ -415,9 +417,9 @@ export function buildCoyote(k) {
       t = -0.0119 + 0.0012 * ss(0.05, 0.036, s) + 0.0012 * ss(0.08, 0.096, s);
     return clamp(0.5 + ((up - t) / 0.04) * 2.0);
   };
-  const c0 = pick(0.0315, 0.024, 0.0136),
-    c1 = pick(0.0158, 0.0138, 0.0074),
-    c2 = pick(0.0165, 0.0112, 0.0056),
+  const c0 = pick(0.0315, 0.024, 0.0145),
+    c1 = pick(0.0158, 0.0138, 0.0094),
+    c2 = pick(0.0165, 0.0112, 0.0063),
     low = 0.148,
     up = (y, z) => SEAM(y, z) > CUT - c2 * 0.55;
   hide(k, body, {
@@ -486,7 +488,7 @@ export function buildCoyote(k) {
     hide(k, head, { ...fine, cell: c2, keep: (x, y, z) => up(y, z) && !near(x, y, z, c2 * 0.7), grey: greyFace, long: 0.42, snow: 0.35 });
     hide(k, head, {
       ...fine,
-      cell: 0.0026,
+      cell: 0.0029,
       keep: Object.assign((x, y, z) => near(x, y, z, 0), { zone: (x, y, z, r) => near(x, y, z, -r) }),
       lip,
       long: 0.1,
@@ -517,13 +519,17 @@ export function buildCoyote(k) {
           half: 1.32,
           corner: 0.99,
         });
-      const rim = (e) => (x, y, z, i) => mix3(C.black, C.crown, 0.7 * ss(0.4, 0.9, e.g[i * 2] / (EYE_R * 1.6)));
+      const rim = (e) => (x, y, z, i) => mix3(C.black, C.crown, 0.8 * ss(0.12, 0.6, e.g[i * 2] / (EYE_R * 1.6)));
       lay(k, top, { kind: 'fur', bones: B[`lid${c}`], paint: rim(top), flow: FLOW, rough: 0.05, aux: 1, wind: 0, snow: 0 });
       lay(k, bot, { kind: 'fur', bones: B.head, paint: rim(bot), flow: FLOW, rough: 0.05, aux: 1, wind: 0, snow: 0 });
     }
     // big ears, wide apart: rust behind with a dark edge, pale silk within
     const LEN = 0.054,
-      e = ear({ len: LEN, w: 0.0212, roll: [3.1, 1.55], bend: 0.03, back: -0.05, fat: 0.95, thick: 0.085 }, pick(2, 3, 8), pick(2, 3, 7)),
+      e = ear(
+        { len: LEN, w: 0.0212, roll: [3.1, 1.55], bend: 0.03, back: -0.05, fat: 0.95, thick: 0.085, tip: 0.5 },
+        pick(2, 3, 8),
+        pick(2, 3, 7),
+      ),
       Y = norm([0.44, 0.88, -0.04]),
       Z0 = [0.4, -0.1, 0.9],
       X = norm(cross(Y, Z0)),
@@ -564,7 +570,7 @@ export function buildCoyote(k) {
           len = 0.021 + 0.004 * (i % 3),
           d = norm([s * 0.86, 0.04 + 0.08 * (i - 2), -0.3 - 0.1 * i]),
           P = [0, 0.5, 1].map((u) => [a[0] + d[0] * len * u, a[1] + d[1] * len * u - 0.004 * u * u, a[2] + d[2] * len * u, 0, 1, 0]);
-        lay(k, lock(P, 0.0004, 0.0004, { sides: 3 }), { kind: 'wool', color: 0x2a201e, bones: B.head, wind: 0, snow: 0 });
+        lay(k, lock(P, 0.00026, 0.00026, { sides: 3 }), { kind: 'wool', color: 0x40332e, bones: B.head, wind: 0, snow: 0 });
       }
   }
   if (D) {
@@ -678,7 +684,7 @@ export function buildCoyote(k) {
 function mouth(k, D, jaw, pick) {
   if (!D) return;
   hide(k, jaw, {
-    cell: pick(0, 0.0095, 0.0032),
+    cell: pick(0, 0.0095, 0.0046),
     lo: [-0.018, 0.236, 0.13],
     hi: [0.018, 0.296, 0.23],
     keep: (x, y, z) => unF(x, y, z)[0] > 0.014,
@@ -759,7 +765,7 @@ function haunch(k, D, pick) {
     const c = new Flesh({ blend: 0.017, color: 'coyote' });
     c.ball([s * 0.0365, 0.06, -0.13], 0.037, { scale: [0.66, 1.14, 1.32], rot: [-0.42, 0, 0] });
     c.ball([s * 0.04, 0.039, -0.087], 0.0235, { scale: [0.76, 1.0, 1.24], rot: [0.35, 0, 0] });
-    const raw = c.skin(pick(0, 0.0215, 0.0115), [-0.08, 0, -0.192], [0.08, 0.114, -0.048]),
+    const raw = c.skin(pick(0, 0.0215, 0.0145), [-0.08, 0, -0.192], [0.08, 0.114, -0.048]),
       dir = turn([s * 0.1, -0.55, -0.6]);
     for (let v = 0; v < raw.p.length; v += 3) {
       const p = back([raw.p[v], raw.p[v + 1], raw.p[v + 2]]),
@@ -787,109 +793,115 @@ function haunch(k, D, pick) {
 /** Where the winter coat stands away from the body: the ruff, the mane along the back, cheeks, breast, belly, elbows, the back of the thighs. */
 function fluff(k, D, body, head, r, pick) {
   if (!D) return;
-  const m = D === 1 ? 0.34 : 1,
-    fat = D === 1 ? 1.75 : 1,
-    steps = pick(0, 2, 3),
+  const few = D === 1 ? 0.3 : 1,
+    broad = D === 1 ? 2.1 : 1,
     on = (clay, p, d, o) =>
       plant(k, clay, p, d, {
-        steps,
+        steps: 2,
         others: [clay === head ? body : head],
         paint: clay === head ? faceOf : coatOf,
         ...o,
-        w: o.w * fat,
+        w: o.w * broad,
       }),
-    own = (d) => () => mark(d),
+    row = (n, f) => {
+      const N = Math.max(2, Math.round(n * few));
+      for (let i = 0; i < N; i++) f(i / (N - 1), i);
+    },
     // as white, and as grizzled, as the coat it grows from
     skin = (p, clay = body) => {
       const q = (clay === head ? mask : bib)(...p, clay.out(...p));
       return () => q;
-    },
-    grey = (p) => greyOf(...p);
-  // the ruff: rings of long hair round the neck, over the shoulders. This is what makes him look twice his weight
-  for (let j = 0, rows = pick(0, 3, 6); j < rows; j++) {
+    };
+  // the ruff: rings of long hair round the neck and over the shoulders, each lying on the next. This is what makes him look twice his weight
+  for (let j = 0, rows = pick(0, 3, 8); j < rows; j++) {
     const v = j / (rows - 1),
       from = through(
         [
-          [0, 0.27, 0.112],
-          [0, 0.25, 0.092],
-          [0, 0.226, 0.066],
-          [0, 0.214, 0.036],
+          [0, 0.274, 0.115],
+          [0, 0.252, 0.095],
+          [0, 0.228, 0.068],
+          [0, 0.214, 0.03],
         ],
         v,
       ),
-      n = pick(0, 6, Math.round(lerp(13, 17, v)));
+      n = pick(0, 6, Math.round(lerp(15, 21, v)));
     for (let i = 0; i < n; i++) {
-      const a = lerp(-2.35, 2.35, (i + (j % 2) * 0.5) / (n - 0.5)) + r.range(-0.06, 0.06), // 0: on top of the neck
+      const a = lerp(-2.4, 2.4, (i + (j % 2) * 0.5) / (n - 0.5)) + r.range(-0.07, 0.07), // 0: on top of the neck
         d = [Math.sin(a), Math.cos(a) * 0.9, -Math.cos(a) * 0.55],
-        clay = v < 0.25 ? head : body,
-        p = clay.cast(from, d, -0.002),
+        clay = v < 0.2 ? head : body,
+        p = clay.cast(from, d, -0.0024),
         side = Math.abs(Math.sin(a));
-      on(clay, p, [d[0] * 0.55, 0.3 * Math.cos(a) - 0.55 * side - 0.1, -1], {
-        len: lerp(0.027, 0.036, v) * r.range(0.85, 1.18),
-        w: 0.0082,
-        lift: 0.0026,
-        stiff: 0.86,
-        dark: 0.7,
-        white: skin(p, clay),
-        grey: 0.9 * grey(p),
+      on(clay, p, [d[0] * 0.42, 0.2 * Math.cos(a) - 0.6 * side - 0.1, -1], {
+        len: lerp(0.03, 0.04, v) * r.range(0.8, 1.2),
+        w: 0.0062,
+        lift: 0.0019,
+        stiff: 0.84,
+        thick: 0.45,
+        dark: 0.82,
+        white: Math.abs(a) > 2.05 ? skin(p, clay) : undefined,
+        grey: greyOf(...p),
       });
     }
   }
   // along the back
-  for (let i = 0, n = Math.round(22 * m); i < n; i++) {
-    const u = i / (n - 1),
-      x = (i % 3) - 1,
-      p = body.cast([0, 0.222, lerp(0.03, -0.128, u)], [x * 0.55 + r.range(-0.1, 0.1), 1, 0], -0.002);
-    on(body, p, [x * 0.14, 0.16, -1], {
-      len: lerp(0.036, 0.027, u) * r.range(0.85, 1.15),
-      w: 0.0075,
-      lift: 0.0022,
-      dark: 0.75,
+  row(32, (u, i) => {
+    const x = (i % 3) - 1,
+      p = body.cast([0, 0.222, lerp(0.02, -0.13, u)], [x * 0.6 + r.range(-0.12, 0.12), 1, 0], -0.0024);
+    on(body, p, [x * 0.14, 0.12, -1], {
+      len: lerp(0.04, 0.03, u) * r.range(0.8, 1.2),
+      w: 0.006,
+      lift: 0.0017,
+      thick: 0.45,
+      dark: 0.84,
       grey: 0.95,
     });
-  }
+  });
   for (const s of [1, -1]) {
     // flanks
-    for (let i = 0, n = Math.round(15 * m); i < n; i++) {
-      const u = i / Math.max(1, n - 1),
-        p = body.cast([0, lerp(0.216, 0.19, ((i * 0.618) % 1) * 1.0), lerp(0.02, -0.1, u)], [s, r.range(-0.15, 0.2), 0], -0.002);
-      on(body, p, [s * 0.08, -0.34, -1], { len: 0.027 * r.range(0.8, 1.2), w: 0.0068, lift: 0.0018, white: skin(p), grey: 0.8 * grey(p) });
-    }
+    row(23, (u, i) => {
+      const p = body.cast([0, lerp(0.218, 0.182, (i * 0.618) % 1), lerp(0.02, -0.11, u)], [s, r.range(-0.15, 0.2), 0], -0.0024);
+      on(body, p, [s * 0.05, -0.3, -1], {
+        len: 0.031 * r.range(0.8, 1.2),
+        w: 0.0056,
+        lift: 0.0014,
+        thick: 0.4,
+        dark: 0.86,
+        grey: greyOf(...p),
+      });
+    });
     // cheeks
-    for (let i = 0, n = Math.round(11 * m); i < n; i++) {
-      const u = i / (n - 1),
-        a = lerp(-0.1, 1.9, u),
+    row(13, (u) => {
+      const a = lerp(-0.1, 1.9, u),
         [, dy, dz] = headward(0, -Math.sin(a - 0.5)),
-        p = head.cast(F(0.006 - 0.004 * u, -0.004, 0), [s * Math.cos(a - 0.5), dy, dz], -0.002);
+        p = head.cast(F(0.006 - 0.004 * u, -0.004, 0), [s * Math.cos(a - 0.5), dy, dz], -0.002),
+        q = mark(u < 0.3 ? -0.02 : 0.02);
       on(head, p, [s * 0.6, -0.35 - 0.55 * u, -0.62 + 0.25 * u], {
         len: 0.027 * r.range(0.85, 1.15),
-        w: 0.0062,
+        w: 0.0054,
         stiff: 0.9,
-        white: own(u < 0.3 ? -0.02 : 0.02),
+        white: () => q,
         grey: u < 0.3 ? 0.5 : 0,
       });
-    }
+    });
     // belly
-    for (let i = 0, n = Math.round(10 * m); i < n; i++) {
-      const u = i / (n - 1),
-        p = body.cast([0, 0.18, lerp(0.03, -0.09, u)], [s * 0.75, -1, 0], -0.002);
-      on(body, p, [s * 0.1, -0.55, -0.9], { len: 0.025 * r.range(0.8, 1.2), w: 0.006, lift: 0.0018, white: skin(p) });
-    }
+    row(12, (u) => {
+      const p = body.cast([0, 0.18, lerp(0.03, -0.09, u)], [s * 0.75, -1, 0], -0.002);
+      on(body, p, [s * 0.1, -0.55, -0.9], { len: 0.026 * r.range(0.8, 1.2), w: 0.0055, lift: 0.0018 });
+    });
     // the back of the thighs
-    for (let i = 0, n = Math.round(13 * m); i < n; i++) {
-      const u = i / (n - 1),
-        p = body.cast([s * 0.031, lerp(0.21, 0.122, u), lerp(-0.119, -0.11, u)], [s * 0.35 * Math.sin(i * 2.4), -0.1, -1], -0.002);
-      on(body, p, [s * 0.1, -1, -0.62], { len: 0.029 * r.range(0.85, 1.15), w: 0.0066, lift: 0.0018, grey: 0.55 * (1 - u) });
-    }
+    row(15, (u, i) => {
+      const p = body.cast([s * 0.031, lerp(0.212, 0.122, u), lerp(-0.119, -0.11, u)], [s * 0.35 * Math.sin(i * 2.4), -0.1, -1], -0.002);
+      on(body, p, [s * 0.1, -1, -0.62], { len: 0.03 * r.range(0.85, 1.15), w: 0.0058, lift: 0.0018, grey: 0.6 * (1 - u) });
+    });
     // elbows
-    for (let i = 0, n = Math.round(5 * m); i < n; i++) {
-      const p = body.cast([s * 0.0295, 0.142 + 0.008 * i, 0.041], [s * 0.4, 0.05, -1], -0.002);
-      on(body, p, [0, -1, -0.45], { len: 0.022, w: 0.0052 });
-    }
+    row(6, (u) => {
+      const p = body.cast([s * 0.0295, 0.142 + 0.036 * u, 0.041], [s * 0.4, 0.05, -1], -0.002);
+      on(body, p, [0, -1, -0.45], { len: 0.022, w: 0.0048 });
+    });
   }
-  // the breast, in rows like shingles
-  for (let j = 0, rows = pick(0, 3, 6); j < rows; j++)
-    for (let i = 0, n = pick(0, 2, 5); i < n; i++) {
+  // throat and breast, in rows like shingles
+  for (let j = 0, rows = pick(0, 3, 7); j < rows; j++)
+    for (let i = 0, n = pick(0, 2, 6); i < n; i++) {
       const v = j / (rows - 1),
         x = (i + (j % 2) * 0.5 - (n - 0.5) / 2) / n,
         clay = v < 0.3 ? head : body,
@@ -903,14 +915,14 @@ function fluff(k, D, body, head, r, pick) {
           v,
         ),
         p = clay.cast(from, [x * 1.7, -0.35 - 0.1 * v, 1], -0.002);
-      on(clay, p, [x * 0.7, -1, 0.35 - 0.35 * v], {
-        len: 0.033 * r.range(0.85, 1.15),
-        w: 0.0086,
-        lift: 0.0026,
+      on(clay, p, [x * 0.6, -1, 0.35 - 0.35 * v], {
+        len: 0.034 * r.range(0.85, 1.2),
+        w: 0.0066,
+        lift: 0.0022,
         stiff: 0.86,
-        dark: 0.8,
-        white: () => mark(0.013 - 0.016 * v - Math.abs(x) * 0.022),
-        grey: 0.35 * v,
+        dark: 0.84,
+        white: v < 0.45 ? () => mark(0.012 - 0.016 * v - Math.abs(x) * 0.02) : undefined,
+        grey: 0.45 * ss(0.4, 0.6, v) * ss(1, 0.75, v),
       });
     }
 }
@@ -941,8 +953,8 @@ function brush(k, D, r, pick) {
   const along = (z) => clamp((-0.146 - z) / LONG),
     N = pick(5, 8, 13),
     M = pick(5, 7, 11),
-    tip = (z, j = 0) => ss(0.68, 0.84, along(z) + j),
-    hue = (x, y, z, i, j = 0) => {
+    tip = (z, j = 0) => ss(0.84, 0.93, along(z) + j),
+    hue = (x, y, z, j = 0) => {
       const t = along(z),
         o = y - line(t)[1];
       let c = mix3(mix3(C.base, C.light, 0.75 * ss(0.002, -0.022, o)), C.back, 0.7 * ss(0.002, 0.022, o));
@@ -957,7 +969,7 @@ function brush(k, D, r, pick) {
   lay(k, raw, {
     kind: 'fur',
     bones: (x, y, z) => inTail(along(z)),
-    paint: hue,
+    paint: (x, y, z) => hue(x, y, z),
     shade: () => (D ? 0.74 : 0.95),
     wind: 0,
     flow: () => [0, 0, -1],
@@ -989,7 +1001,7 @@ function brush(k, D, r, pick) {
       });
       tuft(k, pts, pick(0, 0.019, 0.0112), pick(0, 0.006, 0.0042), {
         bones: (x, y, z) => inTail(along(z)),
-        paint: (x, y, z, v) => hue(x, y, z, v, jit),
+        paint: (x, y, z) => hue(x, y, z, jit),
         dark: 0.66,
         grey: 0.15 + 0.75 * clamp(0.5 + dir[1]),
       });

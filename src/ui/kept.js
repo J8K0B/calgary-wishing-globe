@@ -12,16 +12,19 @@ export const listeners = () => {
   return h(
     'section',
     { class: 'sect small' },
-    h('p', {
-      text: `If something is too heavy to carry alone, there are people who will listen.${ours ? ' In Canada, call or text 9-8-8, any hour, free.' : ''}`,
-    }),
+    h(
+      'p',
+      {},
+      'If something is too heavy to carry alone, there are people who will listen.',
+      ours ? [' In Canada, call or text ', h('span', { class: 'whole', text: '9-8-8' }), ', any hour, free.'] : null,
+    ),
     h(
       'p',
       {},
       h(
         'a',
         { class: 'btn', href: helpline(), target: '_blank', rel: 'noopener noreferrer' },
-        ours ? 'More about 9-8-8' : 'Find somebody to talk to',
+        h('span', { class: 'whole', text: ours ? 'More about 9-8-8' : 'Find somebody to talk to' }),
         h('span', { class: 'vh', text: ' (opens a new page)' }),
       ),
     ),

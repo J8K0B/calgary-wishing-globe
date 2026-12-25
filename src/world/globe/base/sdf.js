@@ -161,7 +161,8 @@ export function* edgeField(cover, w, h, far = 8) {
 export function graverField(cover, w, h) {
   const d = atOnce(edgeField(cover, w, h)),
     was = d.slice();
-  for (let i = w; i < w * h - w; i++) if (was[i] < 0) d[i] -= Math.max(0, was[i - 1] + was[i + 1] + was[i - w] + was[i + w] - 4 * was[i]) / 6;
+  for (let i = w; i < w * h - w; i++)
+    if (was[i] < 0) d[i] -= Math.max(0, was[i - 1] + was[i + 1] + was[i - w] + was[i + w] - 4 * was[i]) / 6;
   return d;
 }
 /** Half-float texture with its own mip chain. data: Float32Array with `ch` (1, 2 or 4) values per pixel, first row at the top. */

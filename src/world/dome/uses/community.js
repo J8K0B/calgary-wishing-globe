@@ -8,7 +8,7 @@ import { css } from '../../../core/palette.js';
 import { HAND, SHOW, fitText } from '../../../core/ink.js';
 import { toWorld } from '../shape.js';
 import { S, Y, bake, boards, mix, seat, slab, spot } from './kitchen/craft.js';
-import { TABLE, cells, crate, disc, festoon, prism, stool } from './kitchen/pantry.js';
+import { TABLE, bead, cells, crate, disc, festoon, prism, stool } from './kitchen/pantry.js';
 import { CHAIR, bag, balloon, cane, floss, flowers, headscarf, join, stroller, turban, wheelchair } from './kitchen/neighbours.js';
 import { faced, guest, owned, put, soul } from './kitchen/people.js';
 import { Things } from './kitchen/things.js';
@@ -131,7 +131,7 @@ export default {
           move: j ? 'stand' : point,
           t: i * 3 + j,
           o: { up: 0.8, seed: i / 8 },
-          rank: j ? 0.25 : 1,
+          rank: j ? 0.25 : 0.75,
           scale: (i + j) % 4 === 1 ? 0.72 : 1,
           ...EXTRA[(i * 2 + j) % EXTRA.length],
         });
@@ -529,16 +529,16 @@ function rugs(k, ctx) {
       k.at([x, 0.001 + i * 0.0007, z], [0, turn, 0], () => {
         const base = { kind: 'cloth', color: PLAIN[id], snow: 0 };
         k.quad(w, l, { at: [0, thick, 0], rot: [-PI / 2, 0, 0], ink: k.d ? ctx.ink.region(`rug:${id}`) : undefined, ...base });
-        if (!k.d) return;
+        if (k.d < 2) return;
         k.box(w, thick, l, { at: [0, thick / 2 - 0.0002, 0], ...base, bevel: 0 });
-        if (k.d === 2 && id !== 'dots') for (const s of [-1, 1]) for (let j = 0; j < 13; j++) k.quad(0.008, 0.02, { at: [((j + 0.5) / 13 - 0.5) * w, 0.0012, s * (l / 2 + 0.009)], rot: [-PI / 2, 0, 0.3 * sin(j * 7 + i)], kind: 'cloth', color: 'canvas', snow: 0 }); // prettier-ignore
+        if (id !== 'dots') for (const s of [-1, 1]) for (let j = 0; j < 13; j++) k.quad(0.008, 0.02, { at: [((j + 0.5) / 13 - 0.5) * w, 0.0012, s * (l / 2 + 0.009)], rot: [-PI / 2, 0, 0.3 * sin(j * 7 + i)], kind: 'cloth', color: 'canvas', snow: 0 }); // prettier-ignore
       }),
     );
     // grandmother's, in the middle: a plait of rags sewn round and round
     const tones = ['signal', 'canvas', 'riverBlue', 'amber', 'canvas', 'wine', 'turquoise', 'canvas', 'signal'],
       R = 0.205,
       n = k.d ? tones.length : 2,
-      seg = [40, 46, 40][k.d];
+      seg = [40, 36, 40][k.d];
     k.at([0, 0.0115, 0], null, () => {
       for (let i = 0; i < n; i++) k.lathe([[(R * (i + 1)) / n, k.d === 2 ? 0.0012 : 0.0025], ...(k.d === 2 ? [[(R * (i + 0.5)) / n, 0.0042]] : []), [(R * i) / n, k.d === 2 ? 0.0012 : 0.0025]], { seg, kind: 'wool', color: tones[i], snow: 0 }); // prettier-ignore
       if (k.d) k.lathe([[R + 0.001, -0.011], [R, 0.0012]], { seg, kind: 'wool', color: tones[n - 1], snow: 0 }); // prettier-ignore
@@ -557,17 +557,20 @@ function stall(k, { color, sells }, i) {
   // counter and its skirt
   slab(k, w, 0.014, 0.18, { at: [0, TABLE + 0.012, 0.07], kind: 'wood', color: 'board', snow: 0 });
   cells(k, k.d === 2 ? 12 : 6, 1, (u, v) => [(u - 0.5) * (w - 0.02), 0.006 + v * TABLE, 0.152], (j) => (j % 2 ? pale : color)); // prettier-ignore
-  for (const s of k.d ? [-1, 1] : [])
-    k.box(0.006, TABLE, 0.16, { at: [s * (w / 2 - 0.012), TABLE / 2 + 0.006, 0.07], kind: 'cloth', color, bevel: 0, snow: 0 });
+  for (const s of k.d ? [-1, 1] : []) {
+    const side = { at: [s * (w / 2 - 0.012), TABLE / 2 + 0.006, 0.07], kind: 'cloth', color, bevel: 0, snow: 0 };
+    if (k.d === 2) k.box(0.006, TABLE, 0.16, side);
+    else k.quad(0.16, TABLE, { ...side, rot: [0, (s * PI) / 2, 0] });
+  }
   // four posts and the awning, which hangs a little between them
   for (const s of [-1, 1])
-    for (const [z, y] of k.d ? [[-0.15, hi], [0.16, lo + 0.03]] : []) k.box(0.014, y, 0.014, { at: [s * (w / 2 - 0.02), y / 2, z], kind: 'wood', color: 'cedarwood', bevel: 0, snow: 0 }); // prettier-ignore
+    for (const [z, y] of k.d ? [[-0.15, hi], [0.16, lo + 0.03]] : []) k.d === 2 ? k.box(0.014, y, 0.014, { at: [s * (w / 2 - 0.02), y / 2, z], kind: 'wood', color: 'cedarwood', bevel: 0, snow: 0 }) : k.tube([[s * (w / 2 - 0.02), 0, z], [s * (w / 2 - 0.02), y, z]], 0.0095, { straight: true, steps: 1, seg: 3, caps: false, kind: 'wood', color: 'cedarwood', snow: 0 }); // prettier-ignore
   const n = k.d ? 9 : 7,
     roof = (u, v) => [(u - 0.5) * (w + 0.08), lo + (hi - lo) * v - (k.d === 2 ? 0.016 * sin(v * PI) : 0), 0.26 - (d + 0.06) * v];
   cells(k, n, k.d === 2 ? 4 : 1, roof, (j) => (j % 2 ? pale : color));
   if (k.d) {
     // from below as well, and a frill in front
-    cells(k, n, 1, (u, v) => { const p = roof(1 - u, v); p[1] -= 0.004; return p; }, (j) => (j % 2 ? mix(pale, 'ink', 0.25) : mix(color, 'ink', 0.25))); // prettier-ignore
+    cells(k, k.d === 2 ? n : 1, 1, (u, v) => { const p = roof(1 - u, v); p[1] -= 0.004; return p; }, (j) => (k.d < 2 ? mix(mix(pale, color, 0.5), 'ink', 0.25) : j % 2 ? mix(pale, 'ink', 0.25) : mix(color, 'ink', 0.25))); // prettier-ignore
     for (let j = 0; j < n; j++) {
       const x = ((j + 0.5) / n - 0.5) * (w + 0.08),
         q = (w + 0.08) / n / 2;
@@ -583,9 +586,9 @@ function stall(k, { color, sells }, i) {
   }
   if (k.d) k.at([0, TABLE + 0.019, 0.07], null, () => GOODS[sells](k, rng(`stall:${i}`), color));
   // whoever sells
-  soul(k, { at: [0.05 * sin(i * 3), 0, -0.07], h: 0.2 * sin(i * 7), seed: 2300 + i * 7, as: ['chef', 'winter', 'plain', 'western'][i % 4], hat: i % 4 === 0 ? 'cap' : undefined, move: i % 3 ? 'work' : 'wave', t: i * 2.3, rank: i % 3 ? 0.5 : 1, ...(i === 1 ? { locks: 'bald', hat: '', beard: '', carry: headscarf('amber') } : {}) }); // prettier-ignore
+  soul(k, { at: [0.05 * sin(i * 3), 0, -0.07], h: 0.2 * sin(i * 7), seed: 2300 + i * 7, as: ['chef', 'winter', 'plain', 'western'][i % 4], hat: i % 4 === 0 ? 'cap' : undefined, move: i % 3 ? 'work' : 'wave', t: i * 2.3, rank: i % 3 ? 0.5 : 0.75, ...(i === 1 ? { locks: 'bald', hat: '', beard: '', carry: headscarf('amber') } : {}) }); // prettier-ignore
 }
-const loaf = (k, x, z, s, turn, long) => k.ball(0.028 * s, { at: [x, 0.012 * s, z], rot: [0, turn, 0], scale: [long ? 2.1 : 1.25, 0.72, long ? 0.62 : 1], sub: 2, kind: 'paint', color: mix('leather', 'straw', 0.35), rough: 0.7, snow: 0 }); // prettier-ignore
+const loaf = (k, x, z, s, turn, long) => k.ball(0.028 * s, { at: [x, 0.012 * s, z], rot: [0, turn, 0], scale: [long ? 2.1 : 1.25, 0.72, long ? 0.62 : 1], sub: k.d === 2 ? 2 : 1, kind: 'paint', color: mix('leather', 'straw', 0.35), rough: 0.7, snow: 0 }); // prettier-ignore
 const GOODS = {
   bread(k, R) {
     const n = k.d === 2 ? 13 : 6;
@@ -613,20 +616,19 @@ const GOODS = {
     const tones = ['wine', 'amber', 'felt', 'signal', 0x8a5fb0, 0xf2a6bd];
     for (let i = 0; i < 6; i++)
       k.at([(i - 2.5) * 0.105, 0, i % 2 ? 0.025 : -0.02], null, () => {
-        k.lathe([[0.02, 0], [0.028, 0.05], [0.025, 0.05]], { seg: k.d === 2 ? 11 : 12, kind: 'metal', color: 'steel', snow: 0 }); // prettier-ignore
+        k.lathe([[0.02, 0], [0.028, 0.05], [0.025, 0.05]], { seg: k.d === 2 ? 11 : 10, kind: 'metal', color: 'steel', snow: 0 }); // prettier-ignore
         const n = k.d === 2 ? 9 : 4;
         for (let j = 0; j < n; j++) {
           const a = j * 2.4,
             r = 0.03 * Math.sqrt(j / n) + 0.004;
-          k.ball(k.d === 2 ? 0.0128 : 0.02, {
+          bead(k, k.d === 2 ? 0.0132 : 0.019, {
             at: [sin(a) * r, 0.075 + 0.016 * R() - r * 0.3, cos(a) * r],
-            sub: 1,
             kind: 'paint',
             color: tones[(i + (j % 4 === 0)) % tones.length],
             snow: 0,
           });
         }
-        k.ball(0.03, { at: [0, 0.056, 0], scale: [1, 0.6, 1], sub: 1, kind: 'leaf', color: 'pineLight', snow: 0 });
+        bead(k, 0.03, { at: [0, 0.056, 0], scale: [1, 0.6, 1], kind: 'leaf', color: 'pineLight', snow: 0 });
       });
   },
   greens(k, R) {
@@ -636,7 +638,7 @@ const GOODS = {
         crate(k, { w: 0.115, h: 0.04, d: 0.13 });
         const [c, s, f] = kinds[i],
           n = k.d === 2 ? 9 : 3;
-        for (let j = 0; j < n; j++) k.ball(0.017 * s * (k.d === 2 ? 1 : 1.7), { at: [((j % 3) - 1) * 0.034, 0.042 + 0.004 * R(), (floor(j / 3) - (k.d === 2 ? 1 : 0)) * 0.036], scale: [1, f, 1], sub: k.d === 2 ? 1 : 1, kind: 'paint', color: mix(c, 'canvas', 0.12 * R()), rough: 0.5, snow: 0 }); // prettier-ignore
+        for (let j = 0; j < n; j++) (k.d === 2 ? k.ball.bind(k) : (r, o) => bead(k, r, o))(0.017 * s * (k.d === 2 ? 1 : 1.7), { at: [((j % 3) - 1) * 0.034, 0.042 + 0.004 * R(), (floor(j / 3) - (k.d === 2 ? 1 : 0)) * 0.036], scale: [1, f, 1], sub: 1, kind: 'paint', color: mix(c, 'canvas', 0.12 * R()), rough: 0.5, snow: 0 }); // prettier-ignore
       });
   },
   pots(k, R) {
@@ -644,7 +646,7 @@ const GOODS = {
       const s = 0.7 + 0.5 * R(),
         c = [mix('turquoise', 'canvas', 0.3), 'plaster', mix('riverBlue', 'canvas', 0.2), 'sandstone'][i % 4];
       if (k.d === 1 && i % 2) continue;
-      k.lathe([[0.012 * s, 0], [0.026 * s, 0.018 * s], [0.024 * s, 0.038 * s], [0.013 * s, 0.05 * s], [0.016 * s, 0.06 * s]], { at: [(i - 4) * 0.066, 0, i % 2 ? 0.035 : -0.028], seg: k.d === 2 ? 13 : 12, kind: 'skin', color: c, rough: 0.24, snow: 0 }); // prettier-ignore
+      k.lathe([[0.012 * s, 0], [0.026 * s, 0.018 * s], [0.024 * s, 0.038 * s], [0.013 * s, 0.05 * s], [0.016 * s, 0.06 * s]], { at: [(i - 4) * 0.066, 0, i % 2 ? 0.035 : -0.028], seg: k.d === 2 ? 13 : 10, kind: 'skin', color: c, rough: 0.24, snow: 0 }); // prettier-ignore
     }
   },
   mittens(k) {
@@ -660,7 +662,7 @@ const GOODS = {
     }
   },
   books(k, R) {
-    const n = k.d === 2 ? 26 : 9;
+    const n = k.d === 2 ? 26 : 8;
     for (let i = 0; i < n; i++) {
       const h = 0.05 + 0.022 * R();
       k.box((0.56 / n) * 0.9, h, 0.044, {
@@ -672,7 +674,7 @@ const GOODS = {
         snow: 0,
       });
     }
-    for (let i = 0; i < 5; i++) k.at([(i - 2) * 0.115, 0, 0.035], [0, (R() - 0.5) * 0.7, 0], () => { for (let j = 0; j < 1 + ((i * 3) % 4); j++) k.box(0.062, 0.012, 0.046, { at: [0, 0.006 + j * 0.0125, 0], rot: [0, 0.2 * sin(i + j * 2), 0], kind: 'cloth', color: ['signal', 'turquoise', 'canvas', 'denim'][(i + j) % 4], bevel: 0, snow: 0 }); }); // prettier-ignore
+    for (let i = 0; i < 5; i++) k.at([(i - 2) * 0.115, 0, 0.035], [0, (R() - 0.5) * 0.7, 0], () => { for (let j = 0; j < 1 + ((i * 3) % (k.d === 2 ? 4 : 2)); j++) k.box(0.062, 0.012, 0.046, { at: [0, 0.006 + j * 0.0125, 0], rot: [0, 0.2 * sin(i + j * 2), 0], kind: 'cloth', color: ['signal', 'turquoise', 'canvas', 'denim'][(i + j) % 4], bevel: 0, snow: 0 }); }); // prettier-ignore
   },
   toys(k) {
     for (let i = 0; i < 5; i++)
@@ -691,7 +693,7 @@ const GOODS = {
           for (const x of [-0.018, 0.018]) k.box(0.008, 0.03, 0.018, { at: [x, 0.02, 0], ...c });
           if (k.d === 2) for (const x of [-0.02, 0.02]) for (const s of [-1, 1]) k.cyl(0.0085, 0.0085, 0.005, { at: [x, 0.0085, s * 0.013], rot: [PI / 2, 0, 0], seg: 9, kind: 'lacquer', color: 'ink', snow: 0 }); // prettier-ignore
         } else {
-          for (let j = 0; j < 3; j++)
+          for (let j = 0; j < (k.d === 2 ? 3 : 2); j++)
             k.box(0.03 - j * 0.004, 0.024, 0.03 - j * 0.004, {
               at: [0, 0.012 + j * 0.0245, 0],
               rot: [0, 0.4 * j, 0],
@@ -728,10 +730,10 @@ function steps(k) {
         [x, z] = at(u, r),
         s = 4000 + i * 10 + j,
         h = Math.atan2(-x, -z - 0.86) * 0.7,
-        rank = (i + j) % 4 === 1 && i < 2 ? 1 : (i * 3 + j) % 3 && i < 2 ? 0.5 : 0;
+        rank = (i + j) % 4 === 1 && i < 2 ? 0.75 : (i * 3 + j) % 3 && i < 2 ? 0.5 : 0;
       // everyone in the same blue, and nobody the same
       guest(k, { at: [x, y, z], h, seed: s, as: 'plain', top: 'apron', topColor: 'riverBlue', trim: 'amber', legColor: 'riverBlue', footColor: 'ink', hat: '', scarf: 'amber', move: choir, t: 0.6 * j + i, o: { seed: ((s * 7) % 10) / 10 }, rank, scale: i === 0 ? 0.78 : 1, ...(s % 6 === 3 ? { locks: 'bald', beard: '', carry: join(songbook, headscarf('felt')) } : s % 7 === 5 ? { locks: 'bald', beard: 'full', carry: join(songbook, turban('felt')) } : { carry: songbook }) }); // prettier-ignore
-      if (k.d === 1 && rank < 1) k.at([x, Y + y, z], [0, h, 0], () => k.quad(0.07, 0.046, { at: [0, 0.25, 0.075], rot: [-0.75, 0, 0], kind: 'paper', color: 'paper', snow: 0 }), S * (i ? 1 : 0.78)); // prettier-ignore
+      if (k.d === 1 && rank < 0.75) k.at([x, Y + y, z], [0, h, 0], () => k.quad(0.07, 0.046, { at: [0, 0.25, 0.075], rot: [-0.75, 0, 0], kind: 'paper', color: 'paper', snow: 0 }), S * (i ? 1 : 0.78)); // prettier-ignore
     }
   }
   // the box the conductor stands on, and a stand for the notes

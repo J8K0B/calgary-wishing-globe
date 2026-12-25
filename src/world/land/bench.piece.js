@@ -299,7 +299,11 @@ export default {
       at: [0, 0.15, -0.01],
       r: 0.24,
       order: 44,
-      focus: { dist: 1.6, az: h.at.h - PI + 0.05, el: 0.2 },
+      // the seat, the water and the Dome in one picture; there is little room behind the bench, so on a narrow screen the camera has to be near and a little higher
+      focus: () =>
+        ctx.camera.aspect < 0.85
+          ? { aim: [h.at.x - 0.05, h.at.y + 0.26, h.at.z], dist: 0.8, az: -0.12, el: 0.42 }
+          : { dist: 1.6, az: h.at.h - PI + 0.05, el: 0.2 },
       act() {
         if (t < 0) {
           t = 0;

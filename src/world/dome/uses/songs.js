@@ -202,11 +202,10 @@ export default {
     // the lamp
     on(LAMP[0], LAMP[1], 0.4, () => {
       k.lathe([[0.058, 0], [0.056, 0.007], [0.02, 0.014], [0.0055, 0.022], [0.0055, 0.46]], { seg: 18, kind: 'metal', color: 'brass', snow: 0, crease: 0.9 }); // prettier-ignore
-      k.lathe([[0.098, 0.43], [0.09, 0.452], [0.052, 0.535], [0.05, 0.54]], { seg: 26, kind: 'cloth', color: 'lantern', glow: 0.62, snow: 0, crease: 2 }); // prettier-ignore
-      k.lathe([[0.049, 0.538], [0.086, 0.452], [0.094, 0.431]], { seg: 26, kind: 'cloth', color: 'window', glow: 1, snow: 0, crease: 2 }); // prettier-ignore
-      if (k.d) k.ball(0.02, { at: [0, 0.462, 0], sub: 2, kind: 'neon', color: 'window', snow: 0 });
+      // the shade as it is when somebody has pulled the cord; the same with light in it hangs over it (setup)
+      k.lathe([[0.096, 0.4305], [0.088, 0.4525], [0.0505, 0.5345], [0.049, 0.539]], { seg: 26, two: true, kind: 'cloth', color: 'rawhide', snow: 0, crease: 2 }); // prettier-ignore
       if (k.d === 2) {
-        for (let i = 0; i < 44; i++) k.box(0.0018, 0.022, 0.0018, { at: [sin((i / 44) * TAU) * 0.0975, 0.42, cos((i / 44) * TAU) * 0.0975], kind: 'cloth', color: 'amber', glow: 0.25, bevel: 0, snow: 0 }); // prettier-ignore
+        for (let i = 0; i < 44; i++) k.box(0.0018, 0.022, 0.0018, { at: [sin((i / 44) * TAU) * 0.0975, 0.42, cos((i / 44) * TAU) * 0.0975], kind: 'cloth', color: 'amber', bevel: 0, snow: 0 }); // prettier-ignore
         k.tube([[0.03, 0.455, 0.02], [0.031, 0.40, 0.021]], 0.0011, { straight: true, steps: 1, seg: 4, kind: 'metal', color: 'brass', snow: 0 }); // prettier-ignore
       }
     });
@@ -291,8 +290,8 @@ export default {
     });
     couch(k);
     door(k, ctx);
-    // the floor under the light is warm, and everything stands on its own shade
-    bake(k, { house: 1, lamps: [{ at: GLOW, color: 'lantern', power: 0.35, radius: 0.8 }] });
+    // everything stands on its own shade
+    bake(k, { house: 1 });
   },
 
   setup(ctx, h) {
@@ -305,7 +304,9 @@ export default {
         { seed: 332, as: 'plain', hair: 0xa8a49d, locks: 'bun', beard: '', hat: '', top: 'coat', topColor: 'wine' },
         { seed: 333, as: 'winter', hat: 'toque', hatColor: 'signal', topColor: 'amber' },
         { seed: 334, as: 'winter', hat: '', locks: 'braids', topColor: 'turquoise' },
+        { thing: lit, bones: { root: [null, [0, 0, 0]] } },
       ].map((p) => {
+        if (p.thing) return p;
         const q = faced(p);
         if (q.hands === undefined) delete q.hands;
         return q;
@@ -313,6 +314,8 @@ export default {
       cast = h.folk(people, { faces: 5 }),
       own = owned(people),
       SOFA = 2 + NEAR.length,
+      SHADE = SOFA + 4,
+      shade = { x: LAMP[0], y: Y + UP, z: LAMP[1] },
       beams = new Beams(ctx, h, 2, { haze: 0.35, first: 0.028 }),
       main = h.spot({ at: GLOW, color: 'lantern', power: 1.5, reach: 1.75 }),
       moon = h.spot({ at: [0.4, Y + 2.4, 0.2], to: [0, Y, 0], color: 'moon', power: 0.16, angle: 0.75, soft: 1, reach: 5 }),
@@ -493,9 +496,11 @@ export default {
         }
 
         const draught = 0.5 + 0.5 * sin(t * 0.9) * sin(t * 0.37);
-        main.set({ power: 1.35 * lamp * hush });
-        moon.set({ power: 0.15 + 0.08 * (1 - lamp) });
-        warm.forEach((w, i) => w.set({ power: 0.62 * (0.9 + 0.1 * sin(t * (5.1 + i) + i * 2) * sin(t * 2.3 + i)) * (0.94 + 0.06 * draught) * (1 + 0.6 * (1 - lamp)) }));
+        if (lamp > 0.5) cast.put(SHADE, shade);
+        else cast.hide(SHADE);
+        main.set({ power: 1.9 * lamp * hush });
+        moon.set({ power: 0.15 + 0.3 * (1 - lamp) });
+        warm.forEach((w, i) => w.set({ power: 0.62 * (0.9 + 0.1 * sin(t * (5.1 + i) + i * 2) * sin(t * 2.3 + i)) * (0.94 + 0.06 * draught) * (1 - 0.35 * (1 - lamp)) }));
         beam.power = 0.34 * lamp * hush;
         above.power = 0.16 * lamp * hush;
         beams.set(0, beam);
@@ -506,6 +511,12 @@ export default {
 };
 
 // ---- things ----------------------------------------------------------------------------------------
+/** The lampshade with the light in it. */
+function lit(k, on) {
+  k.lathe([[0.098, 0.43], [0.09, 0.452], [0.052, 0.535], [0.05, 0.54]], { seg: 26, kind: 'cloth', color: 'lantern', glow: 0.62, crease: 2, ...on('root') }); // prettier-ignore
+  k.lathe([[0.0475, 0.538], [0.0845, 0.452], [0.0925, 0.431]], { seg: 26, kind: 'cloth', color: 'window', glow: 1, crease: 2, ...on('root') }); // prettier-ignore
+  k.ball(0.02, { at: [0, 0.462, 0], sub: 2, kind: 'neon', color: 'window', ...on('root') });
+}
 const COUCH = [C[0] + sin(-1.78) * 0.9, C[1] + cos(-1.78) * 0.9, 0];
 COUCH[2] = toward(COUCH[0], COUCH[1]);
 function couch(k) {

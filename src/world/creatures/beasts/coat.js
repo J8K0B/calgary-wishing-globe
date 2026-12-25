@@ -63,8 +63,9 @@ void coat(inout Surf s, vec3 q, vec3 n){
   if (vMv.x > .004) { float d = (vMv.x - .5)/8. + hair*.012 + (vnoise(q*60.) - .5)*.006, w = max(gPx, .0009); s.albedo = mix(s.albedo, vec3(.82,.77,.68), smoothstep(-w, w, d)); }
   s.albedo *= (.90 + .20*vnoise(q*19.)) * (1. + hair*mix(.42, .85, len));
   if (grey > .004) { // guard hairs are pale with black ends, and lie over each other like shingles: short dark strokes, in drifts. From farther off only their mean is left
-    float k = fine.x*.45*a + big.x*.55 + .225*(1. - a) + (vnoise(q*30.) - .5)*.30, tick = mix(.36, smoothstep(.47, .64, k), b); if (tuft) tick = max(tick*.7, smoothstep(.30, .82, vMv.w + (fine.x - .5)*.3*a));
-    s.albedo = mix(s.albedo*(1. + .22*grey*(1. - tick)), vec3(.018,.015,.015) + s.albedo*.12, tick*grey*.88);
+    vec3 end = strokes(q, D, X, .045, vec2(46., 340.), 5.); float c = lodf(.0042), k = end.x*.72 + fine.x*.28*a + .14*(1. - a) + (vnoise(q*26.) - .5)*.34;
+    float tick = mix(.42, smoothstep(.44, .60, k), c); if (tuft) tick = max(tick*.6, smoothstep(.18, .66, vMv.w + (fine.x - .5)*.4*a));
+    s.albedo = mix(s.albedo*(1. + .30*grey*(1. - tick)), vec3(.020,.017,.017) + s.albedo*.10, tick*grey*.86); s.dq += (D*end.y + X*end.z)*.00022*c*grey;
   }
   s.dq += (D*fine.y + X*fine.z)*(.000085 + .00016*len)*a + (D*big.y + X*big.z)*(.00030 + .0011*len)*b;
   if (!tuft && vMv.y < .3 && vMv.w < .98) { float d = abs(vMv.w - .5)*.04, w = max(gPx, .0004), end = smoothstep(-.001, .021, dot(q, uMouth.xyz) - uMouth.w), m = smoothstep(.0002 + .0008*end + w*.8, .0002, d)*smoothstep(0., .4, end), soft = smoothstep(.0085, .001, d)*end; s.albedo *= mix(1., .20, m)*(1. - .30*soft); s.ao *= 1. - .5*m; }

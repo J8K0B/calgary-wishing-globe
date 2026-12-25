@@ -46,15 +46,15 @@ export function lay(k, raw, { bones = 0, paint, shade, loft, flow, fray, ...o })
 }
 const f3 = (a) => new Vector3(...a);
 
-/** An ear: a leaf rolled into a cup that opens toward +z. Origin at its base, tip along +y. inner[] tells which vertices line the cup. */
-export function ear({ len, w, roll = [3.7, 1.9], thick = 0.09, bend = 0, back = 0, fat = 0.42 }, nu, nv) {
+/** An ear: a leaf rolled into a cup that opens toward +z. Origin at its base, tip along +y. inner[] tells which vertices line the cup. tip: the higher, the more pointed. */
+export function ear({ len, w, roll = [3.7, 1.9], thick = 0.09, bend = 0, back = 0, fat = 0.42, tip = 0.32 }, nu, nv) {
   const o = { p: [], n: [], g: [], i: [], inner: [], v: [] },
     M = nu * 2;
   const at = (u, v) => {
     // u 0..1 across the back from rim to rim, 1..2 back again through the cup
     const inside = u > 1,
       t = inside ? 3 - 2 * u : 2 * u - 1,
-      ww = w * (fat + (1 - fat) * Math.sin(Math.PI * Math.pow(clamp(v * 0.94 + 0.06), 0.62)) ** 0.9) * Math.pow(1 - v, 0.32) + w * 0.02,
+      ww = w * (fat + (1 - fat) * Math.sin(Math.PI * Math.pow(clamp(v * 0.94 + 0.06), 0.62)) ** 0.9) * Math.pow(1 - v, tip) + w * 0.02,
       a = t * lerp(roll[0], roll[1], Math.pow(v, 0.6)) * 0.5,
       r = ww * (inside ? 1 - thick * 1.6 * (1 - t * t) - thick * 0.3 : 1);
     return [Math.sin(a) * r + bend * v * v * len, v * len, -Math.cos(a) * r * 0.86 + ww * 0.55 - back * v * v * len];

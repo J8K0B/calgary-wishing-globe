@@ -512,18 +512,27 @@ export function installVote(ctx) {
     },
   });
 
-  // After New Year the same place on the strip leads to the results.
-  const offer = () =>
+  // After New Year the same place on the strip leads to the results. Whoever was drawn and has read so finds the letter there, in red, until it is answered.
+  const waits = () => {
+    const o = vote.mine ? ctx.me?.outcome : null;
+    return o?.you === 'won' && !!o.readAt && !o.claim?.sentAt && ctx.ui.has('letter');
+  };
+  const offer = () => {
+    const prize = waits();
     ctx.ui.tool({
       id: 'vote',
-      label: vote.over ? 'Results' : 'Vote',
+      label: prize ? 'Claim your globe' : vote.over ? 'Results' : 'Vote',
+      short: prize ? 'Claim' : '',
       icon: 'vote',
       order: 10,
-      panel: vote.over && ctx.ui.has('results') ? 'results' : 'vote',
+      panel: prize ? 'letter' : vote.over && ctx.ui.has('results') ? 'results' : 'vote',
       hint: 'What should the Saddledome be next?',
+      red: () => waits() || (vote.mine && !!ctx.me && !vote.ballot && !vote.over),
     });
+  };
   offer();
   for (const e of ['changeover', 'changeover:done', 'outcome']) bus.on(e, offer);
+  bus.on('panel', ({ id }) => id === 'letter' && offer());
   bus.on('panel:defined', ({ id }) => {
     if (id === 'results') offer();
   });

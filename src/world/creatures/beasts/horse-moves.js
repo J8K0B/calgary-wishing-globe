@@ -1,37 +1,37 @@
 import { clamp, smoothstep as ss } from '../../../core/random.js';
-import { HORSE_BONES, HORSE_HINGE, HORSE_MOUTH } from './horse.js';
+import { HORSE_BONES, HORSE_HINGE, HORSE_MOUTH, SIZE as K } from './horse.js';
 import { spring } from './quad.js';
 
-// The numbers of a horse in motion, for quad.js. Lengths in units, speeds in units per second.
-const { sin, PI } = Math,
+// The numbers of a horse in motion, for quad.js. Lengths in units, speeds in units per second; those with a K are measured on the model.
+const { sin, cos, PI } = Math,
   NOD = [9, 8, 7.4, 7],
   WAG = [8.2, 7.6, 7, 6.6];
 export const HORSE = {
   bones: HORSE_BONES,
   tails: 4,
-  mane: 0.105,
+  mane: 0.075 * K,
   hinge: HORSE_HINGE,
   close: 1.41,
   lid: 0.05,
   mouth: HORSE_MOUTH,
-  feet: { f: [0.072, 0.188, 0.034, -0.028], h: [0.075, -0.237, 0.034, -0.028] }, // middle of the sole: x, z; from there to the toe and to the heel
-  walk: { stride: 0.62, speed: 0.34, duty: 0.63, lift: 0.036, bob: 0.005 },
-  trot: { stride: 0.84, speed: 1.02, duty: 0.41, lift: 0.07, bob: 0.02 },
+  feet: { f: [0.072 * K, 0.188 * K, 0.034 * K, -0.028 * K], h: [0.075 * K, -0.237 * K, 0.034 * K, -0.028 * K] }, // middle of the sole: x, z; from there to the toe and to the heel
+  walk: { stride: 0.7 * K, speed: 0.38 * K, duty: 0.63, lift: 0.04 * K, bob: 0.005 * K },
+  trot: { stride: 0.98 * K, speed: 1.2 * K, duty: 0.41, lift: 0.08 * K, bob: 0.022 * K },
   narrow: 0.74,
-  corner: 0.24,
+  corner: 0.2,
   turn: 1.9,
-  push: 0.85,
-  brake: 1.15,
-  slack: 0.03,
+  push: 0.6,
+  brake: 0.85,
+  slack: 0.03 * K,
   shuffle: 3.0,
-  sway: 0.01,
-  sink: 0.003,
-  press: 0.004,
-  kneel: 0.034,
+  sway: 0.01 * K,
+  sink: 0.004 * K,
+  press: 0.005 * K,
+  kneel: 0.034 * K,
   trotNeck: -0.1,
-  neckAt: [0.8, 0.34],
-  graze: [1.42, 0.42, -1.0],
-  stoop: [0.04, 0.16, 0.02],
+  neckAt: [0.86 * K, 0.34 * K],
+  graze: [1.5, 0.5, -1.05],
+  stoop: [0.05 * K, 0.2, 0.02 * K],
   // four joints of hair: the first is lifted by the animal, the others follow it late
   tail(q, i, T, last, dt, { A, wx, wz, mv, g, t }) {
     const lean = 2 * q.bones.hips.quaternion.x,
@@ -54,14 +54,14 @@ export function bow(q, { deep = 1, hold = 1.8 } = {}) {
     const a = ss(0.05, 0.75, t) * (1 - ss(T - 0.85, T - 0.12, t)),
       d = ss(0.5, 1.7, t) * (1 - ss(T - 1.75, T - 0.5, t)) * deep,
       neck = ss(0.35, 1.65, t) * (1 - ss(T - 1.6, T - 0.25, t)) * deep,
-      breath = 0.004 * sin(t * 2.6) * d;
-    out.rz = 0.148 * a;
-    out.lift = 0.03 * (sin(PI * ss(0.05, 0.75, t)) + sin(PI * ss(T - 0.85, T - 0.12, t)));
+      breath = 0.004 * K * sin(t * 2.6) * d;
+    out.rz = 0.165 * K * a;
+    out.lift = 0.03 * K * (sin(PI * ss(0.05, 0.75, t)) + sin(PI * ss(T - 0.85, T - 0.12, t)));
     out.pitch = 0;
     fold.fold = ss(0.55, 1.45, t) * (1 - ss(T - 1.55, T - 0.75, t));
-    A.dF += 0.192 * d + breath;
-    A.dR += 0.01 * d;
-    A.push -= 0.07 * d;
+    A.dF += 0.22 * K * d + breath;
+    A.dR += 0.01 * K * d;
+    A.push -= 0.075 * K * d;
     A.np += 0.34 * neck;
     A.n2p += 0.46 * neck;
     A.hp -= 0.26 * neck;
@@ -77,14 +77,14 @@ export function rest(q, side, seconds) {
     const k = ss(0, 1.1, t) * (1 - ss(seconds - 0.7, seconds, t));
     if (q.v > 0.05) return;
     l.cock = 0.98 * k;
-    l.rz = 0.03 * k;
-    l.lift = 0.012 * sin(PI * ss(0, 1.1, t)) * k;
+    l.rz = 0.03 * K * k;
+    l.lift = 0.012 * K * sin(PI * ss(0, 1.1, t)) * k;
     A.roll += -0.05 * side * k;
-    A.sway -= 0.012 * side * k;
-    A.dR += 0.006 * k;
+    A.sway -= 0.012 * K * side * k;
+    A.dR += 0.006 * K * k;
   });
 }
-/** From the poll to the withers: ears flap, mane flies, bells ring. */
+/** From the poll to the withers: ears flap, mane flies, leather creaks. */
 export function toss(q, power = 1) {
   return q.do('toss', 1.25, (u, A, t) => {
     const e = ss(0, 0.12, t) * (1 - ss(0.65, 1.2, t)) * power,
@@ -124,10 +124,53 @@ export function stroked(q, seconds = 3.4) {
     A.np += 0.62 * e;
     A.n2p += 0.26 * e;
     A.hp -= 0.42 * e;
-    A.dF += 0.012 * e;
+    A.dF += 0.012 * K * e;
     A.lid += (0.5 + 0.12 * sin(t * 1.7)) * ss(0.7, 1.4, t) * e;
     A.ears += 0.22 * e;
     A.hr += 0.045 * sin(t * 2.2) * e;
     A.hy += 0.05 * sin(t * 1.4) * e;
+  });
+}
+/** One forefoot scrapes at the snow: that means hello, or hurry up. scrape(foot) is called whenever the hoof bites. */
+export function paw(q, { times = 3, side = 1, scrape } = {}) {
+  const l = q.legs[side > 0 ? 1 : 3],
+    each = 0.78,
+    T = 0.5 + times * each + 0.4;
+  let bitten = 0;
+  return q.do('paw', T, (u, A, t) => {
+    const e = ss(0, 0.45, t) * (1 - ss(T - 0.45, T, t)),
+      k = clamp((t - 0.35) / each, 0, times),
+      f = k % 1,
+      on = t > 0.35 && k < times,
+      up = on ? ss(0, 0.3, f) * (1 - ss(0.38, 0.52, f)) : 0,
+      reach = on ? (f < 0.45 ? ss(0.05, 0.42, f) : 1 - ss(0.5, 0.98, f)) : 0;
+    if (q.v > 0.05) return;
+    l.lift = K * (0.012 * e + 0.12 * up * e);
+    l.rz = K * (0.03 + 0.15 * reach) * e;
+    l.cock = (0.5 * up - 0.28 * (1 - up) * reach + 0.12) * e;
+    A.dF += 0.01 * K * e;
+    A.sway -= 0.012 * K * side * e;
+    A.np += 0.12 * e + 0.05 * sin(k * 2 * PI) * e;
+    A.hp += 0.06 * e;
+    A.ears -= 0.1 * e;
+    if (on && f > 0.5 && Math.floor(k) >= bitten) {
+      bitten = Math.floor(k) + 1;
+      scrape?.(l);
+    }
+  });
+}
+/** Munching. bite(i) is called at every bite. */
+export function munch(q, { bites = 4, bite } = {}) {
+  const T = 0.5 + bites * 0.62;
+  let n = 0;
+  return q.do('munch', T, (u, A, t) => {
+    const e = ss(0, 0.2, t) * (1 - ss(T - 0.3, T, t)),
+      k = (t - 0.25) / 0.62,
+      f = ((k % 1) + 1) % 1;
+    A.jaw += 0.16 * e * sin(PI * clamp(f * 1.25)) ** 2;
+    A.jawY += 0.07 * e * sin(2 * PI * f);
+    A.hp += 0.05 * e * cos(2 * PI * f);
+    A.ears += 0.08 * e;
+    if (k > n && n < bites) bite?.(n++);
   });
 }

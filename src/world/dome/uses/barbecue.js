@@ -7,7 +7,7 @@ import { css } from '../../../core/palette.js';
 import { HAND, SHOW, fitText } from '../../../core/ink.js';
 import { FLOOR, toWorld } from '../shape.js';
 import { S, Y, bake, mix, rounds, slab, spot } from './kitchen/craft.js';
-import { barrel, bottle, crate, disc, feast, festoon, logs, mug, prism, strew } from './kitchen/pantry.js';
+import { barrel, bead, bottle, crate, disc, feast, festoon, logs, mug, prism, strew } from './kitchen/pantry.js';
 import { faced, guest, owned, put } from './kitchen/people.js';
 import { Things } from './kitchen/things.js';
 import { carve, eat, lean, now, plateful, roast, rummage, stir, toast } from './kitchen/moves.js';
@@ -64,13 +64,13 @@ export default {
   static(k, ctx) {
     const R = rng('barbecue');
     // sawdust, trodden darker along the benches
-    rounds(k, 0, FLOOR.r, { cell: 0.1, kind: 'earth', color: 'sand', rough: 1, tint: (x, z, r) => {
+    rounds(k, 0, FLOOR.r, { cell: 0.12, kind: 'earth', color: 'sand', rough: 1, tint: (x, z, r) => {
       let d = 1;
       for (const [tx, tz, l] of ROWS) if (abs(z - tz) < l / 2 + 0.1) d = min(d, abs(abs(x - tx) - 0.13) * 6 + 0.25);
       const n = 0.5 + 0.5 * sin(x * 9.1 + 3 * sin(z * 4.3)) * cos(z * 7.7 + 2 * sin(x * 5.1));
       return mix('cedarwood', 'straw', clamp(0.18 + 0.34 * n + 0.28 * d - 0.12 * max(0, r - 1.2)));
     } }); // prettier-ignore
-    strew(k, 420, (R) => { const a = R() * TAU, r = 1.57 * Math.sqrt(R()); return [sin(a) * r, cos(a) * r]; }, { y: Y + 0.002, long: 0.018, wide: 0.0018, colors: ['straw', 'canvasDark', 'board'] }); // prettier-ignore
+    strew(k, 320, (R) => { const a = R() * TAU, r = 1.57 * Math.sqrt(R()); return [sin(a) * r, cos(a) * r]; }, { y: Y + 0.002, long: 0.018, wide: 0.0018, colors: ['straw', 'canvasDark', 'board'] }); // prettier-ignore
     smoker(k);
     drum(k, -0.98, -0.92, 0.5);
     drum(k, -0.8, -1.12, 0.3);
@@ -87,6 +87,7 @@ export default {
           as: i % 2 ? 'western' : 'winter',
           full: 0.94,
           kids: 0.12,
+          better: 23,
           moves: [eat, eat, toast, 'sit', 'sitcheer'],
           dish: tray,
           spread: (k) => middle(k, l / S),
@@ -95,11 +96,12 @@ export default {
     );
     sauces(k, ctx);
     // whoever has eaten, sleeps
-    guest(k, { at: [1.36, -0.32], h: -0.9, seed: 88, as: 'western', move: 'sit', o: { h: 0.12 }, rank: 1 });
-    spot(k, 1.385, -0.335, 0.7, () => logs(k, { w: 0.2, d: 0.12, n: 3, r: 0.021, seed: 9 }));
+    guest(k, { at: [1.36, -0.32], h: -0.9, seed: 88, as: 'western', move: 'sit', o: { h: 0.12 }, rank: 0.75 });
+    const near = k.d === 2; // from afar fewer logs and thicker ones, piled as high
+    spot(k, 1.385, -0.335, 0.7, () => logs(k, { w: 0.2, d: 0.12, n: near ? 3 : 2, r: near ? 0.021 : 0.031, seed: 9 }));
     // wood for the rest of the night
-    spot(k, 0.86, -1.18, -0.64, () => logs(k, { w: 0.62, d: 0.17, n: k.d === 2 ? 6 : 4, r: k.d === 2 ? 0.03 : 0.042, seed: 4 }));
-    spot(k, 1.16, -0.86, -0.95, () => logs(k, { w: 0.44, d: 0.17, n: k.d === 2 ? 4 : 3, r: k.d === 2 ? 0.031 : 0.042, seed: 5 }));
+    spot(k, 0.86, -1.18, -0.64, () => logs(k, { w: 0.62, d: 0.17, n: near ? 6 : 3, r: near ? 0.03 : 0.054, seed: 4 }));
+    spot(k, 1.16, -0.86, -0.95, () => logs(k, { w: 0.44, d: 0.17, n: near ? 4 : 2, r: near ? 0.031 : 0.058, seed: 5 }));
     pit(k);
     tub(k);
     sign(k);
@@ -109,7 +111,7 @@ export default {
     spot(k, -0.64, 1.31, 0.3, () => {
       for (const s of [1, -1]) {
         k.at([0, 0, s * 0.026], [-s * 0.2, 0, 0], () => {
-          k.box(0.16, 0.23, 0.008, { at: [0, 0.13, 0], kind: 'wood', color: 'walnut', snow: 0 });
+          slab(k, 0.16, 0.23, 0.008, { at: [0, 0.13, 0], kind: 'wood', color: 'walnut', snow: 0 });
           if (s > 0)
             k.quad(0.135, 0.17, { at: [0, 0.142, 0.0048], ink: ctx.ink.region('menu'), kind: 'paint', color: 'ink', rough: 0.95, snow: 0 });
         });
@@ -293,7 +295,7 @@ function smoker(k) {
     k.at([LID.x, y, 0], [0, 0, PI / 2], () => k.cyl(r, r, LID.half * 2, { seg, open: true, arc: PI * 1.25, arcStart: PI * 0.5, ...SOOT })); // the rest of the round where the lid is
     for (const s of [-1, 1]) {
       k.at([s * half, y, 0], [0, 0, (-s * PI) / 2], () => k.lathe([[r, 0], [r * 0.92, r * 0.16], [r * 0.6, r * 0.32], [0, r * 0.4]], { seg, ...SOOT })); // prettier-ignore
-      if (k.d)
+      if (k.d === 2)
         k.at([s * half, y, 0], [0, 0, PI / 2], () => k.cyl(r + 0.004, r + 0.004, 0.012, { seg, open: true, ...SOOT, color: 'iron' }));
     }
     if (k.d) {
@@ -306,19 +308,21 @@ function smoker(k) {
         k.at([x, y, 0], [0, 0, PI / 2], () =>
           k.cyl(r + 0.0035, r + 0.0035, 0.26, { seg, open: true, arc: PI * 0.62, arcStart: -PI * 0.36, ...SOOT, rough: 0.38 }),
         );
-        k.tube([[x - 0.07, y + 0.012, r + 0.004], [x - 0.07, y + 0.012, r + 0.026], [x + 0.07, y + 0.012, r + 0.026], [x + 0.07, y + 0.012, r + 0.004]], 0.004, { steps: 10, seg: 6, ...STEEL }); // prettier-ignore
+        if (k.d === 2)
+          k.tube([[x - 0.07, y + 0.012, r + 0.004], [x - 0.07, y + 0.012, r + 0.026], [x + 0.07, y + 0.012, r + 0.026], [x + 0.07, y + 0.012, r + 0.004]], 0.004, { steps: 10, seg: 6, ...STEEL }); // prettier-ignore
+        else k.box(0.146, 0.008, 0.008, { at: [x, y + 0.012, r + 0.024], ...STEEL, bevel: 0 });
         k.at([x, y + r * 0.72, r * 0.74], [-0.78, 0, 0], () => dial(k));
       }
       if (k.d === 2)
-        for (const x of [-0.5, -0.22, -0.17, 0.17, 0.22, 0.5]) for (let i = 0; i < 9; i++) { const a = -0.6 + i * 0.32; k.ball(0.0026, { at: [x, y + cos(a) * (r + 0.001), sin(a) * (r + 0.001)], sub: 0, ...SOOT, color: 'steel' }); } // prettier-ignore
+        for (const x of [-0.5, -0.22, -0.17, 0.17, 0.22, 0.5]) for (let i = 0; i < 9; i++) { const a = -0.6 + i * 0.32; bead(k, 0.0026, { at: [x, y + cos(a) * (r + 0.001), sin(a) * (r + 0.001)], plain: true, ...SOOT, color: 'steel' }); } // prettier-ignore
     }
     // the firebox at one end, with a door that does not close quite
-    k.box(0.19, 0.17, 0.2, { at: [half + 0.115, y - 0.055, 0], ...SOOT, bevel: 0.006 });
+    slab(k, 0.19, 0.17, 0.2, { at: [half + 0.115, y - 0.055, 0], ...SOOT, bevel: 0.006 });
     if (k.d) {
       k.box(0.125, 0.1, 0.006, { at: [half + 0.115, y - 0.05, 0.103], kind: 'flame', color: 'ember', bevel: 0, snow: 0 });
-      k.box(0.13, 0.095, 0.008, { at: [half + 0.118, y - 0.052, 0.11], ...SOOT, color: 'ink', bevel: 0.003 });
+      slab(k, 0.13, 0.095, 0.008, { at: [half + 0.118, y - 0.052, 0.11], ...SOOT, color: 'ink', bevel: 0.003 });
       for (let i = 0; i < 4; i++) k.box(0.014, 0.05, 0.004, { at: [half + 0.075 + i * 0.027, y - 0.05, 0.1145], kind: 'flame', color: i % 2 ? 'amber' : 'ember', bevel: 0, snow: 0 }); // prettier-ignore
-      k.tube([[half + 0.19, y - 0.05, 0.112], [half + 0.19, y - 0.05, 0.13], [half + 0.17, y - 0.03, 0.134]], 0.004, { steps: 5, seg: 6, ...STEEL }); // prettier-ignore
+      if (k.d === 2) k.tube([[half + 0.19, y - 0.05, 0.112], [half + 0.19, y - 0.05, 0.13], [half + 0.17, y - 0.03, 0.134]], 0.004, { steps: 5, seg: 6, ...STEEL }); // prettier-ignore
     }
     // chimneys
     for (const [x, t] of [
@@ -326,14 +330,14 @@ function smoker(k) {
       [CHIMNEYS[1], 0.86],
     ]) {
       k.cyl(0.026, 0.026, t - y, { at: [x, (t + y) / 2, 0], seg: 14, open: true, ...SOOT });
-      if (k.d) k.cyl(0.031, 0.031, 0.014, { at: [x, y + r + 0.05, 0], seg: 14, open: true, ...SOOT, color: 'steel' });
+      if (k.d === 2) k.cyl(0.031, 0.031, 0.014, { at: [x, y + r + 0.05, 0], seg: 14, open: true, ...SOOT, color: 'steel' });
       k.lathe([[0.026, 0], [0.036, 0.016], [0.036, 0.022], [0.027, 0.024]], { at: [x, t - 0.006, 0], seg: 14, ...SOOT }); // prettier-ignore
     }
     // on wheels, for who knows where it will be wanted next
     slab(k, half * 2 + 0.24, 0.018, 0.028, { at: [0.05, 0.062, 0.075], ...SOOT, color: 'barn', kind: 'lacquer' });
     slab(k, half * 2 + 0.24, 0.018, 0.028, { at: [0.05, 0.062, -0.075], ...SOOT, color: 'barn', kind: 'lacquer' });
-    for (const x of [-0.42, -0.22, 0.24, 0.44]) for (const s of k.d ? [1, -1] : [1]) spoked(k, [x, 0.058, s * 0.108], 0.058);
-    for (const x of [-0.32, 0.34]) k.box(0.02, 0.05, 0.13, { at: [x, 0.09, 0], ...SOOT, bevel: 0 });
+    for (const x of [-0.42, -0.22, 0.24, 0.44]) for (const s of k.d === 2 ? [1, -1] : [1]) spoked(k, [x, 0.058, s * 0.108], 0.058, s < 0);
+    if (k.d === 2) for (const x of [-0.32, 0.34]) k.box(0.02, 0.05, 0.13, { at: [x, 0.09, 0], ...SOOT, bevel: 0 });
     // a shelf along the front for whatever needs a rest
     slab(k, 0.62, 0.008, 0.062, { at: [-0.18, y - 0.075, r + 0.045], kind: 'wood', color: 'cedarwood', snow: 0 });
     if (k.d) for (const [x, n] of [[-0.4, 1], [-0.27, 0.86], [-0.02, 0.9]]) k.at([x, y - 0.07, r + 0.046], [0, x * 9, 0], () => brisket(k, 0.5 * n)); // prettier-ignore
@@ -349,15 +353,15 @@ function lid(k) {
   k.at([0, r * 0.74, r * 0.7], [-0.78, 0, 0], () => dial(k));
 }
 function dial(k) {
-  k.cyl(0.016, 0.016, 0.006, { rot: [PI / 2, 0, 0], seg: 12, kind: 'metal', color: 'brass', snow: 0 });
-  k.at([0, 0, 0.0034], [PI / 2, 0, 0], () => disc(k, 0.0132, k.d === 2 ? 12 : 7, { kind: 'paint', color: 'felt' }));
+  if (k.d === 2) k.cyl(0.016, 0.016, 0.006, { rot: [PI / 2, 0, 0], seg: 12, kind: 'metal', color: 'brass', snow: 0 });
+  k.at([0, 0, 0.0034], [PI / 2, 0, 0], () => disc(k, k.d === 2 ? 0.0132 : 0.0155, k.d === 2 ? 12 : 7, { kind: 'paint', color: 'felt' }));
   if (k.d === 2)
     k.box(0.002, 0.011, 0.001, { at: [0.003, 0.003, 0.0042], rot: [0, 0, -0.7], kind: 'paint', color: 'signal', bevel: 0, snow: 0 });
 }
-function spoked(k, at, r) {
+function spoked(k, at, r, plain = false) {
   k.at(at, [PI / 2, 0, 0], () => {
     const red = { kind: 'lacquer', color: 'barn', snow: 0 };
-    if (k.d < 2) return void k.cyl(r, r, 0.012, { seg: k.d ? 20 : 24, ...red });
+    if (k.d < 2 || plain) return void k.cyl(r, r, 0.012, { seg: [24, 20, 16][k.d], ...red }); // those at the back have only the wall to look at
     k.lathe([[r * 0.8, -0.007], [r, -0.007], [r, 0.007], [r * 0.8, 0.007], [r * 0.8, -0.007]], { seg: 16, ...red }); // prettier-ignore
     k.cyl(r * 0.24, r * 0.24, 0.018, { seg: 9, ...red });
     for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU; k.box(r * 0.64, 0.005, 0.008, { at: [cos(a) * r * 0.52, 0, sin(a) * r * 0.52], rot: [0, -a, 0], ...red, bevel: 0 }); } // prettier-ignore
@@ -366,14 +370,12 @@ function spoked(k, at, r) {
 /** Black outside, and it took fourteen hours. */
 function brisket(k, s = 1, { cut = false } = {}) {
   const bark = { kind: 'leather', rough: 0.62, snow: 0 };
-  k.ball(0.046 * s, {
-    at: [0, 0.016 * s, 0],
-    scale: [1, 0.42, 0.72],
-    sub: k.d === 2 ? 2 : 1,
-    lump: k.d === 2 ? { amp: 0.006 * s, freq: 38 / s, seed: 3 } : undefined,
-    color: mix('oxblood', 'ink', 0.45),
-    ...bark,
-  });
+  const meat = { at: [0, 0.016 * s, 0], scale: [1, 0.42, 0.72], color: mix('oxblood', 'ink', 0.45), ...bark };
+  if (s > 0.7)
+    k.ball(0.046 * s, { ...meat, sub: k.d === 2 ? 2 : 1, lump: k.d === 2 ? { amp: 0.006 * s, freq: 38 / s, seed: 3 } : undefined });
+  else if (k.d === 2)
+    k.ball(0.046 * s, { ...meat, sub: 1 }); // the small ones lie in the smoker
+  else bead(k, 0.046 * s, meat);
   if (cut && k.d)
     for (let i = 0; i < 4; i++)
       k.box(0.006, 0.026 * s, 0.056 * s, { at: [0.052 * s + i * 0.011, 0.011 * s, 0.002 * i], rot: [0, 0.05 * i, -0.5 - i * 0.12], kind: 'paint', rough: 0.55, color: mix('barn', 'rawhide', 0.25), bevel: 0, snow: 0 }); // prettier-ignore
@@ -382,12 +384,13 @@ function brisket(k, s = 1, { cut = false } = {}) {
 // ---- round it -------------------------------------------------------------------------------------------------------
 function drum(k, x, z, turn) {
   spot(k, x, z, turn, () => {
-    k.lathe([[0.075, 0.05], [0.082, 0.06], [0.082, 0.23], [0.075, 0.24]], { seg: 18, ...SOOT }); // prettier-ignore
-    k.lathe([[0.086, 0.238], [0.086, 0.25], [0.07, 0.285], [0.03, 0.302], [0, 0.305]], { seg: 18, ...SOOT }); // prettier-ignore
+    const fine = k.d === 2;
+    k.lathe(fine ? [[0.075, 0.05], [0.082, 0.06], [0.082, 0.23], [0.075, 0.24]] : [[0.082, 0.05], [0.082, 0.24]], { seg: 18, ...SOOT }); // prettier-ignore
+    k.lathe([[0.086, 0.238], ...(fine ? [[0.086, 0.25]] : []), [0.07, 0.285], ...(fine ? [[0.03, 0.302]] : []), [0, 0.305]], { seg: 18, ...SOOT }); // prettier-ignore
     if (!k.d) return;
     k.tube([[-0.02, 0.303, 0], [-0.02, 0.32, 0], [0.02, 0.32, 0], [0.02, 0.303, 0]], 0.004, { steps: 6, seg: 5, kind: 'wood', color: 'board', snow: 0 }); // prettier-ignore
     k.box(0.06, 0.03, 0.004, { at: [0, 0.09, 0.081], kind: 'flame', color: 'ember', bevel: 0, snow: 0 });
-    for (let i = 0; i < 3; i++) k.box(0.006, 0.032, 0.006, { at: [(i - 1) * 0.018, 0.09, 0.083], ...SOOT, bevel: 0 });
+    if (k.d === 2) for (let i = 0; i < 3; i++) k.box(0.006, 0.032, 0.006, { at: [(i - 1) * 0.018, 0.09, 0.083], ...SOOT, bevel: 0 });
     for (let i = 0; i < 3; i++) { const a = (i / 3) * TAU; k.box(0.012, 0.06, 0.012, { at: [sin(a) * 0.062, 0.03, cos(a) * 0.062], ...SOOT, bevel: 0 }); } // prettier-ignore
     k.at([0, 0.205, 0.081], [0, 0, 0], () => dial(k));
   });
@@ -396,20 +399,22 @@ const CORN = { x: -0.62, z: -0.72 };
 /** Corn over the coals, turned one by one. */
 function corn(k) {
   spot(k, CORN.x, CORN.z, 0.3, () => {
-    k.box(0.36, 0.05, 0.18, { at: [0, 0.155, 0], ...SOOT, bevel: 0.004 });
+    slab(k, 0.36, 0.05, 0.18, { at: [0, 0.155, 0], ...SOOT, bevel: 0.004 });
     k.box(0.33, 0.004, 0.15, { at: [0, 0.18, 0], kind: 'flame', color: 'ember', bevel: 0, snow: 0 });
     for (const [x, z] of [[-0.16, -0.07], [0.16, -0.07], [-0.16, 0.07], [0.16, 0.07]]) if (k.d) k.box(0.012, 0.13, 0.012, { at: [x, 0.065, z], ...SOOT, bevel: 0 }); // prettier-ignore
     const n = k.d === 2 ? 9 : k.d ? 7 : 4;
     for (let i = 0; i < n; i++) k.at([((i + 0.5) / n - 0.5) * 0.33, 0.19, 0.01 * (i % 2)], [PI / 2, 0, 0.06 * sin(i * 5)], () => cob(k, 1, i)); // prettier-ignore
     if (k.d === 2)
       for (let i = 0; i < 12; i++) k.box(0.003, 0.003, 0.16, { at: [((i + 0.5) / 12 - 0.5) * 0.34, 0.182, 0], ...SOOT, bevel: 0 });
-    if (k.d) k.at([-0.26, 0, 0.03], [0, 0.4, 0], () => { crate(k, { w: 0.13, h: 0.09, d: 0.11 }); for (let i = 0; i < 6; i++) k.at([-0.03 + 0.03 * (i % 3), 0.088, -0.02 + 0.04 * floor(i / 3)], [0.35 * sin(i), 0, 0.5 * cos(i * 2)], () => cob(k, 1, i, true)); }); // prettier-ignore
+    if (k.d) k.at([-0.26, 0, 0.03], [0, 0.4, 0], () => { crate(k, { w: 0.13, h: 0.09, d: 0.11 }); for (let i = 0; i < (k.d === 2 ? 6 : 3); i++) k.at([-0.03 + 0.03 * (i % 3), 0.088, -0.02 + 0.04 * floor(i / 3)], [0.35 * sin(i), 0, 0.5 * cos(i * 2)], () => cob(k, 1, i, true)); }); // prettier-ignore
   });
 }
 function cob(k, s = 1, seed = 1, husk = false) {
   const l = 0.074 * s,
     r = 0.0125 * s;
-  if (k.d === 2)
+  if (k.d === 2 && s < 1)
+    k.lathe([[r * 0.8, -l / 2], [r, -l * 0.2], [r * 0.6, l * 0.45], [0, l / 2]], { seg: 7, kind: 'straw', rough: 0.5, color: 'amber', snow: 0 }); // prettier-ignore
+  else if (k.d === 2)
     k.lathe([[0, -l / 2], [r * 0.7, -l / 2], [r, -l * 0.3], [r * 0.95, l * 0.2], [r * 0.5, l * 0.47], [0, l / 2]], { seg: 9, kind: 'straw', rough: 0.5, color: 'amber', tint: (x, y, z) => mix('amber', 'leather', max(0, sin(x * 900 + seed * 3) * sin(y * 260)) * 0.5), snow: 0 }); // prettier-ignore
   else k.cyl(r, r * 0.5, l, { seg: k.d ? 9 : 18, open: true, kind: 'paint', color: 'amber', snow: 0 });
   if (husk && k.d === 2) k.lathe([[r * 1.1, -l * 0.5], [r * 1.25, -l * 0.2], [r * 1.35, l * 0.12]], { seg: 7, kind: 'leaf', color: 'reed', snow: 0 }); // prettier-ignore
@@ -426,26 +431,27 @@ function block(k) {
     // a rack of ribs, and brown paper
     k.at([0.17, 0.189, 0.005], [0, 0.25, 0], () => ribs(k));
     k.box(0.19, 0.0012, 0.13, { at: [-0.01, 0.1878, 0.006], kind: 'paper', color: 'hay', bevel: 0, snow: 0 });
-    for (let i = 0; i < 4; i++) k.at([-0.15 + i * 0.1, 0.058, 0], null, () => crate(k, { w: 0.085, h: 0.045, d: 0.1 }));
+    if (k.d === 2)
+      for (let i = 0; i < 4; i++)
+        k.box(0.085, 0.045, 0.1, { at: [-0.15 + i * 0.1, 0.0805, 0], kind: 'wood', color: 'board', bevel: 0, snow: 0 });
   });
   // whoever is next
-  [[-0.1, -0.44, 2.9, 1], [0.12, -0.47, -2.8, 0.5], [0.25, -0.36, -2.6, 0.5]].forEach(([x, z, h, rank], i) => guest(k, { at: [x, z], h, seed: 640 + i * 3, as: i ? 'winter' : 'western', move: plateful, o: { k: 0, seed: i / 3 }, rank, carry: { chest: loaded(false) } })); // prettier-ignore
+  [[-0.1, -0.44, 2.9, 0.75], [0.12, -0.47, -2.8, 0.5], [0.25, -0.36, -2.6, 0.5]].forEach(([x, z, h, rank], i) => guest(k, { at: [x, z], h, seed: 640 + i * 3, as: i ? 'winter' : 'western', move: plateful, o: { k: 0, seed: i / 3 }, rank, carry: { chest: loaded(false) } })); // prettier-ignore
 }
 function ribs(k) {
   const m = { kind: 'leather', color: mix('barn', 'ink', 0.35), rough: 0.4, snow: 0 };
-  k.box(0.11, 0.016, 0.06, { at: [0, 0.008, 0], ...m, bevel: 0.005 });
-  if (k.d === 2) for (let i = 0; i < 8; i++) k.tube([[(i - 3.5) * 0.0135, 0.009, 0.026], [(i - 3.5) * 0.0135, 0.008, 0.041]], 0.0028, { straight: true, steps: 1, seg: 5, kind: 'skin', color: 'canvas', snow: 0 }); // prettier-ignore
+  slab(k, 0.11, 0.016, 0.06, { at: [0, 0.008, 0], ...m, bevel: 0.005 });
+  if (k.d === 2) for (let i = 0; i < 8; i++) k.tube([[(i - 3.5) * 0.0135, 0.009, 0.026], [(i - 3.5) * 0.0135, 0.008, 0.041]], 0.0028, { straight: true, steps: 1, seg: 4, caps: false, kind: 'skin', color: 'canvas', snow: 0 }); // prettier-ignore
 }
 /** One tray for everybody: paper, meat, corn, beans. */
 function tray(k, i, R, there) {
-  if (k.d === 1) return void (there && k.at([0, 0.002, 0], null, () => { disc(k, 0.036, 6, { kind: 'paper', color: i % 3 ? 'canvas' : 'signal' }); if (i % 2) prism(k, 0.018, 0.012, 5, { kind: 'paint', color: mix('barn', 'ink', 0.3) }); })); // prettier-ignore
+  if (k.d === 1) return void (there && k.at([0, 0.002, 0], null, () => { disc(k, 0.036, 6, { kind: 'paper', color: i % 3 ? 'canvas' : 'signal' }); if (i % 2) disc(k, 0.019, 5, { at: [0, 0.008, 0], kind: 'paint', color: mix('barn', 'ink', 0.3) }); })); // prettier-ignore
   k.box(0.085, 0.004, 0.058, { at: [0, 0.002, 0], kind: 'metal', color: 'steel', bevel: 0, snow: 0 });
-  k.box(0.074, 0.001, 0.048, {
+  k.quad(0.074, 0.048, {
     at: [0, 0.0046, 0],
-    rot: [0, 0.06, 0],
+    rot: [-PI / 2, 0, 0.06],
     kind: 'cloth',
     color: i % 2 ? 'felt' : mix('signal', 'felt', 0.4),
-    bevel: 0,
     snow: 0,
   });
   const q = R();
@@ -474,7 +480,8 @@ function sauces(k, ctx) {
   spot(k, DUEL.x, DUEL.z, -0.25, () => {
     barrel(k, { r: 0.078, h: 0.185, color: 'cedarwood' });
     if (k.d) k.quad(0.12, 0.03, { at: [0, 0.096, 0.0795], ink: ctx.ink.region('sauce'), kind: 'wood', color: 'walnut', snow: 0 });
-    k.cyl(0.08, 0.08, 0.008, { at: [0, 0.187, 0], seg: 16, kind: 'wood', color: 'board', snow: 0 });
+    if (k.d === 2) k.cyl(0.08, 0.08, 0.008, { at: [0, 0.187, 0], seg: 16, kind: 'wood', color: 'board', snow: 0 });
+    else disc(k, 0.08, 8, { at: [0, 0.188, 0], kind: 'wood', color: 'board' });
     for (const [x, c] of [[-0.035, 'pineLight'], [0, 'amber'], [0.035, 'signal']]) k.at([x, 0.191, 0.012], null, () => bottle(k, { color: c, h: 0.062, r: 0.0105, cap: 'ink' })); // prettier-ignore
     if (k.d === 2)
       k.at([0.02, 0.191, -0.035], null, () => {
@@ -496,7 +503,7 @@ function sauces(k, ctx) {
 const BELL = { x: 0.33, z: -0.83 };
 function bell(k) {
   k.tube([[BELL.x + 0.09, Y, BELL.z], [BELL.x + 0.09, Y + 0.34, BELL.z], [BELL.x - 0.03, Y + 0.34, BELL.z]], 0.007, { straight: true, steps: 8, seg: 7, kind: 'wood', color: 'cedarwood', snow: 0 }); // prettier-ignore
-  k.box(0.09, 0.012, 0.07, { at: [BELL.x + 0.09, Y + 0.006, BELL.z], kind: 'wood', color: 'walnut', snow: 0 });
+  slab(k, 0.09, 0.012, 0.07, { at: [BELL.x + 0.09, Y + 0.006, BELL.z], kind: 'wood', color: 'walnut', snow: 0 });
 }
 function triangle(k) {
   k.tube([[0, 0, 0], [0, -0.03, 0]], 0.0014, { straight: true, steps: 1, seg: 4, kind: 'straw', color: 'straw', snow: 0 }); // prettier-ignore
@@ -506,8 +513,9 @@ function triangle(k) {
 const SEATS = [2.5, -2.3, 0.75, -0.6]; // round the small fire, those who move first
 /** Marshmallows. The outside is always black. */
 function pit(k) {
+  const near = k.d === 2;
   spot(k, PIT.x, PIT.z, 0, () => {
-    k.lathe([[0.05, 0.012], [0.1, 0.03], [0.118, 0.066], [0.108, 0.066], [0.09, 0.036], [0, 0.03]], { seg: k.d === 2 ? 20 : 18, ...SOOT }); // prettier-ignore
+    k.lathe(near ? [[0.05, 0.012], [0.1, 0.03], [0.118, 0.066], [0.108, 0.066], [0.09, 0.036], [0, 0.03]] : [[0.06, 0.012], [0.118, 0.066], [0.09, 0.036], [0, 0.03]], { seg: k.d === 2 ? 20 : 18, ...SOOT }); // prettier-ignore
     if (k.d)
       for (let i = 0; i < 5; i++)
         k.at([0, 0.052, 0], [0, i * 1.25, 0.24], () =>
@@ -520,10 +528,10 @@ function pit(k) {
             snow: 0,
           }),
         );
-    for (let i = 0; i < (k.d ? 5 : 1); i++) k.lathe([[0.026, 0], [0.028, 0.02], [0.016, 0.056], [0, 0.1]], { at: [i ? sin(i * 1.6) * 0.036 : 0, 0.05, i ? cos(i * 1.6) * 0.036 : 0], scale: i ? 0.8 : 1.25, seg: k.d === 2 ? 9 : 10, kind: 'flame', color: i % 2 ? 'amber' : 'ember', snow: 0, crease: 3 }); // prettier-ignore
+    for (let i = 0; i < (k.d ? 5 : 1); i++) k.lathe([[0.026, 0], [0.028, 0.02], [0.016, 0.056], [0, 0.1]], { at: [i ? sin(i * 1.6) * 0.036 : 0, 0.05, i ? cos(i * 1.6) * 0.036 : 0], scale: i ? 0.8 : 1.25, seg: 9, kind: 'flame', color: i % 2 ? 'amber' : 'ember', snow: 0, crease: 3 }); // prettier-ignore
     if (k.d)
       for (let i = 0; i < 11; i++)
-        k.ball(0.022, {
+        (near ? k.ball.bind(k) : (r, o) => bead(k, r, o))(0.022, {
           at: [sin((i / 11) * TAU) * 0.142, 0.01, cos((i / 11) * TAU) * 0.142],
           scale: [1, 0.75, 1],
           rot: [0, i, 0],
@@ -549,7 +557,7 @@ function pit(k) {
         move: roast,
         o: { h: 0.105, seed: i / 4 },
         scale: i === 3 ? 0.74 : 1,
-        rank: 1,
+        rank: 0.75,
         carry: stick,
       });
   });
@@ -557,11 +565,11 @@ function pit(k) {
 /** Ice to the brim. Which bottle is the coldest can only be found out by hand. */
 function tub(k) {
   spot(k, TUB.x, TUB.z, 0, () => {
-    k.lathe([[0.105, 0.004], [0.128, 0.082], [0.133, 0.086], [0.128, 0.09], [0.122, 0.082], [0, 0.074]], { seg: k.d === 2 ? 24 : 20, ...STEEL }); // prettier-ignore
+    k.lathe(k.d === 2 ? [[0.105, 0.004], [0.128, 0.082], [0.133, 0.086], [0.128, 0.09], [0.122, 0.082], [0, 0.074]] : [[0.105, 0.004], [0.132, 0.088], [0.122, 0.08], [0, 0.074]], { seg: k.d === 2 ? 24 : 20, ...STEEL }); // prettier-ignore
     const R = rng('tub');
-    for (let i = 0; i < [0, 13, 44][k.d]; i++) {
+    for (let i = 0; i < [0, 9, 40][k.d]; i++) {
       const a = i * 2.4,
-        r = 0.112 * Math.sqrt((i + 0.5) / [1, 13, 44][k.d]),
+        r = 0.112 * Math.sqrt((i + 0.5) / [1, 9, 40][k.d]),
         s = k.d === 2 ? 0.02 : 0.034;
       k.box(s, s, s, {
         at: [sin(a) * r, 0.08, cos(a) * r],
@@ -573,8 +581,8 @@ function tub(k) {
         snow: 0,
       });
     }
-    if (k.d) for (let i = 0; i < 9; i++) k.at([sin(i * 2.4 + 1) * 0.034 * Math.sqrt(i + 0.6), 0.066, cos(i * 2.4 + 1) * 0.034 * Math.sqrt(i + 0.6)], [0.3 * sin(i * 3), 0, 0.3 * cos(i * 5)], () => bottle(k, { color: ['leatherDark', 'pineLight', 'signal'][i % 3], h: 0.07, r: 0.0125, cap: i % 2 ? 'amber' : 'felt' })); // prettier-ignore
-    for (const s of k.d ? [-1, 1] : []) k.tube([[s * 0.128, 0.07, -0.02], [s * 0.15, 0.066, -0.014], [s * 0.15, 0.066, 0.014], [s * 0.128, 0.07, 0.02]], 0.0035, { steps: 9, seg: 5, caps: false, ...STEEL, color: 'steel' }); // prettier-ignore
+    if (k.d) for (let i = 0; i < (k.d === 2 ? 9 : 7); i++) k.at([sin(i * 2.4 + 1) * 0.034 * Math.sqrt(i + 0.6), 0.066, cos(i * 2.4 + 1) * 0.034 * Math.sqrt(i + 0.6)], [0.3 * sin(i * 3), 0, 0.3 * cos(i * 5)], () => bottle(k, { color: ['leatherDark', 'pineLight', 'signal'][i % 3], h: 0.07, r: 0.0125, cap: i % 2 ? 'amber' : 'felt' })); // prettier-ignore
+    for (const s of k.d === 2 ? [-1, 1] : []) k.tube([[s * 0.128, 0.07, -0.02], [s * 0.15, 0.066, -0.014], [s * 0.15, 0.066, 0.014], [s * 0.128, 0.07, 0.02]], 0.0035, { steps: 9, seg: 5, caps: false, ...STEEL, color: 'steel' }); // prettier-ignore
   });
   spot(k, TUB.x - 0.12, TUB.z - 0.17, 0.7, () => crate(k, { w: 0.15, h: 0.08, d: 0.11 }));
 }

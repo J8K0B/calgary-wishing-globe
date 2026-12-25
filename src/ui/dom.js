@@ -18,17 +18,11 @@ export const h = (tag, o = {}, ...kids) => fill(document.createElement(tag), o, 
 /** The same for SVG. */
 export const s = (tag, o = {}, ...kids) => fill(document.createElementNS(NS, tag), o, kids);
 
-/** Japanese with its reading: ja('絵馬', 'ema') */
+/** Only the book still asks for it, and may drop it. */
 export const ja = (text, reading) => [
   h('span', { class: 'ja', lang: 'ja', text }),
   ...(reading ? [' ', h('i', { class: 'yomi', text: reading })] : []),
 ];
-/** A sentence with Japanese in it, as nodes: each voice, and each face, gets its own part of it. */
-export const voices = (text) =>
-  text
-    .split(/([\u3005-\u3007\u3040-\u30ff\u3400-\u9fff\uff66-\uff9f][\u3000-\u30ff\u3400-\u9fff\uff01-\uff9f]*)/)
-    .map((t, i) => (i & 1 ? h('span', { lang: 'ja', text: t }) : t))
-    .filter(Boolean);
 /** Something a visitor typed: keeps right-to-left names from disturbing the sentence around them. */
 export const bdi = (text) => h('bdi', { text });
 /** Text with {name}-like slots filled by nodes: slot('Welcome back, {0}.', bdi(name)) */

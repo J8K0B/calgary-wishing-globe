@@ -221,7 +221,8 @@ export default {
       music = 3,
       hoofs = 0;
     const LAP = TAU * RING;
-    const lookAt = { x: 0, z: 0 };
+    const lookAt = { x: 0, z: 0 },
+      hands = [[0, 0, 0], [0, 0, 0]]; // prettier-ignore
     h.touch({
       id: 'dome-roman',
       name: 'Two horses, one rider',
@@ -281,7 +282,7 @@ export default {
       };
     /** Where the saddles are, once the horses have been put: x, y, z and heading of each. */
     const seats = HORSES.map(() => ({ p: [0, 0, 0], h: 0, lean: 0, air: 0, x: 0, z: 0 }));
-    const p = [0, 0, 0],
+    const
       beam = { at: null, to: [0, 0, 0], color: 'canvas', power: 0.6, angle: 0.09, long: 0 };
 
     const ridesTwo = (b, t, o) => {
@@ -408,7 +409,7 @@ export default {
         music -= dt;
         if (music < 0) {
           music = 9 + 5 * sin(t);
-          h.play('fiddle', { at: [WAGON[0], Y + 0.3, WAGON[1]], gain: 0.6 });
+          h.play('guitar', { at: [WAGON[0], Y + 0.3, WAGON[1]], gain: 0.6, rate: 1.25 }); // the fiddler plays along
         }
         if (strides - hoofs > 3) {
           hoofs = strides;
@@ -451,18 +452,16 @@ export default {
         put(ROMAN, lookAt.x, (A.p[1] + B.p[1]) / 2 - 0.004, lookAt.z, A.h, ridesTwo, A.t, -0.05);
         const on = (i, s, move, dy, turn = 0, t0 = s.t, back = 0) => put(i, s.p[0] - sin(s.h) * back, s.p[1] + dy, s.p[2] - cos(s.h) * back, s.h + turn, move, t0, turn ? -s.lean : s.lean);
         on(BANNER, seats[2], stands, 0);
-        on(KNEELS, seats[3], kneels, 0.0);
+        on(KNEELS, seats[3], kneels, 0);
+        cast.where(KNEELS, 'foreL', FIST[0], hands[0]);
+        cast.where(KNEELS, 'foreR', FIST[1], hands[1]);
         on(BACKWARDS, seats[4], backwards, -0.165 * INSIDE, PI);
         on(LASSO, seats[5], ropes, -0.165 * INSIDE);
         // two ribbons from her hands
-        cast.put(KNEELS, P0(P, seats[3], own[KNEELS], kneels));
-        for (const [i, hand] of [[TAILS, 'foreL'], [TAILS + 1, 'foreR']]) { // prettier-ignore
-          const w = cast.where(KNEELS, hand, [hand === 'foreL' ? 0.066 : -0.066, 0.178, 0], p);
-          if (!w) cast.put(KNEELS, P0(P, seats[3], own[KNEELS], kneels));
-          const g = cast.where(KNEELS, hand, [hand === 'foreL' ? 0.066 : -0.066, 0.178, 0], p) ?? p;
-          own[i].k = 0.24;
-          own[i].long = 1.2;
-          put(i, g[0], g[1], g[2], seats[3].h, waves, t * 8, 0, 1.36);
+        for (const j of [0, 1]) {
+          own[TAILS + j].k = 0.24;
+          own[TAILS + j].long = 1.2;
+          put(TAILS + j, ...hands[j], seats[3].h, waves, t * 8, 0, 1.36);
         }
 
         // ---- in the middle ---------------------------------------------------------------------------
@@ -537,22 +536,10 @@ export default {
     };
   },
 };
-/** The one who kneels, put again: where() only knows the last one. */
-function P0(P, s, o, move) {
-  P.x = s.p[0];
-  P.y = s.p[1];
-  P.z = s.p[2];
-  P.h = s.h;
-  P.lean = s.lean;
-  P.tip = 0;
-  P.move = move;
-  P.t = s.t;
-  P.o = o;
-  return P;
-}
 const TORCH = Array.from({ length: 12 }, (_, i) => (i + 0.5) * (TAU / 12)),
   WAGON = [0.86, 1.2, PI + 0.55],
   ROPERS = [0.38, 0.4],
+  FIST = [[0.066, 0.178, 0], [-0.066, 0.178, 0]], // prettier-ignore
   FAR = [0.5, Y + 1.9, 0.6],
   FAR2 = [-0.7, Y + 1.9, 0.4],
   SIDE = [-0.9, Y + 1.5, 0.9],

@@ -7,7 +7,7 @@ import { css } from '../../../core/palette.js';
 import { HAND, SHOW, fitText } from '../../../core/ink.js';
 import { toWorld } from '../shape.js';
 import { S, Y, bake, boards, mix, oblong, patch, slab, spot } from './kitchen/craft.js';
-import { bale, barrel, bottle, bunting, feast, mug, pancake, plate, stack, stool, strew } from './kitchen/pantry.js';
+import { DONE, bale, barrel, bottle, bunting, disc, feast, mug, pancake, plate, stack, stool, strew } from './kitchen/pantry.js';
 import { faced, owned, put, soul } from './kitchen/people.js';
 import { Things } from './kitchen/things.js';
 import { eat, fiddle, flip, lean, now, pick, plateful, tiptoe, toast } from './kitchen/moves.js';
@@ -55,7 +55,8 @@ const turner = (k, b) => {
 const withPlate = (cakes) => (k, b) =>
   k.at([-0.004, 0.231, 0], null, () => {
     // before the chest: it follows it, and the hands are where it is
-    k.lathe([[0, 0.034], [0.03, 0.034], [0.037, 0.039], [0.03, 0.037], [0, 0.037]], { at: [0, 0, 0.098], seg: 13, kind: 'paint', color: 'paper', snow: 0, ...b }); // prettier-ignore
+    if (k.d) k.lathe([[0, 0.034], [0.03, 0.034], [0.037, 0.039], [0.03, 0.037], [0, 0.037]], { at: [0, 0, 0.098], seg: 13, kind: 'paint', color: 'paper', snow: 0, ...b }); // prettier-ignore
+    else k.lathe([[0.028, 0.034], [0.037, 0.039], [0, 0.0375]], { at: [0, 0, 0.098], seg: 26, kind: 'paint', color: 'paper', snow: 0, ...b }); // prettier-ignore
     for (let i = 0; i < cakes; i++)
       k.cyl(0.027, 0.0265, 0.0065, { at: [0.002 * sin(i * 4), 0.041 + i * 0.0068, 0.098 + 0.002 * cos(i * 5)], seg: 11, kind: 'paint', color: i % 2 ? 'strawDark' : mix('strawDark', 'leather', 0.5), snow: 0, ...b }); // prettier-ignore
     if (cakes)
@@ -113,7 +114,12 @@ export default {
           cup = R(),
           turn = R() * 6;
         plate(k, 0.036);
-        if (q < (there ? 0.85 : 0.5)) k.at([0, 0.004, 0], null, () => stack(k, n, 0.029, { seed: i, butter: k.d === 2 && n % 3 > 0 }));
+        if (q < (there ? 0.85 : 0.5))
+          k.at([0, 0.004, 0], null, () =>
+            k.d < 2 && n < 4
+              ? disc(k, 0.029, 6, { at: [0, n * 0.006, 0], kind: 'paint', color: DONE })
+              : stack(k, n, 0.029, { seed: i, butter: k.d === 2 && n % 3 > 0 }),
+          );
         if (cup < 0.6 && (k.d === 2 || i % 2))
           k.at([0.055, 0, -0.012], [0, turn, 0], () => mug(k, { color: ['riverBlue', 'felt', 'signal'][i % 3] }));
       },
@@ -139,9 +145,9 @@ export default {
         if (n > 1) k.at([0.02, 0.115, 0.005], [0, 0.3, 0], () => bale(k));
       });
     // two who found a bale to sit on, and one who has not noticed what landed on his hat
-    spot(k, 1.085, 0.967, -0.7, () => soul(k, { at: [0.16, 0, 0.05], h: 0.2, seed: 7203, as: 'western', move: 'stand', carry: { head: (k, b) => k.at([0.004, 0.432, 0.004], [0.12, 0, 0.1], () => k.cyl(0.05, 0.046, 0.009, { seg: 14, kind: 'paint', color: mix('strawDark', 'leather', 0.5), snow: 0, ...b })) } })); // prettier-ignore
+    spot(k, 1.085, 0.967, -0.7, () => soul(k, { at: [0.16, 0, 0.05], h: 0.2, seed: 7203, as: 'western', move: 'stand', rank: 0.75, carry: { head: (k, b) => k.at([0.004, 0.432, 0.004], [0.12, 0, 0.1], () => k.cyl(0.05, 0.046, 0.009, { seg: 14, kind: 'paint', color: mix('strawDark', 'leather', 0.5), snow: 0, ...b })) } })); // prettier-ignore
     spot(k, -1.33, 0.16, PI / 2 + 0.2, () =>
-      soul(k, { at: [0.02, 0, 0.02], h: 0, seed: 311, as: 'winter', move: eat, o: { h: 0.115 }, t: 3 }),
+      soul(k, { at: [0.02, 0, 0.02], h: 0, seed: 311, as: 'winter', move: eat, o: { h: 0.115 }, t: 3, rank: 0.75 }),
     );
     dog(k);
     // syrup comes in barrels
@@ -407,7 +413,7 @@ function griddle(k, R, ctx) {
   if (k.d) {
     lineAt(MID, 'signal');
     for (const s of [-1, 1]) lineAt(MID + s * 0.36, 'riverBlue', 0.014);
-    k.lathe([[0.142, 0], [0.142, 0.0012], [0.132, 0.0012]], { at: [0, Y + G.y - 0.0035, MID], seg: 40, kind: 'lacquer', color: 'riverBlue', snow: 0 }); // prettier-ignore
+    k.lathe([...(k.d === 2 ? [[0.142, 0]] : []), [0.142, 0.0012], [0.132, 0.0012]], { at: [0, Y + G.y - 0.0035, MID], seg: 40, kind: 'lacquer', color: 'riverBlue', snow: 0 }); // prettier-ignore
   }
   // pancakes in rows, as far as one can see
   const taken = [...COOKS.map((_, i) => [...home(i), CAKE * 1.5]), [BIG.x, BIG.z, BIG.r + CAKE]];
@@ -422,8 +428,8 @@ function griddle(k, R, ctx) {
       if (abs(x) > wide - CAKE * 1.05 || (k.d && R() < 0.1) || taken.some(([a, b, q]) => hypot(a - x, b - w) < q)) continue;
       const pale = R() < 0.3,
         turn = R() * 6;
-      if (k.d === 2) k.at([x, Y + G.y - 0.003, w], [0, turn, 0], () => pancake(k, big, { side: pale ? 1 : 0, seg: 10, lies: true }));
-      else dot(k, x, Y + G.y + 0.002, w, big, pale ? mix('straw', 'canvas', 0.35) : mix('strawDark', 'leather', 0.45), k.d ? 7 : 4);
+      if (k.d === 2) k.at([x, Y + G.y - 0.003, w], [0, turn, 0], () => pancake(k, big, { side: pale ? 1 : 0, seg: 9, lies: true }));
+      else dot(k, x, Y + G.y + 0.002, w, big, pale ? mix('straw', 'canvas', 0.35) : mix('strawDark', 'leather', 0.45), k.d ? 6 : 4);
     }
 }
 function dot(k, x, y, z, r, color, n) {
@@ -447,8 +453,9 @@ function goal(k) {
   if (!k.d) return;
   k.tube([[-w, Y + 0.004, z], [-w * 0.8, Y + 0.004, z - 0.11], [w * 0.8, Y + 0.004, z - 0.11], [w, Y + 0.004, z]], 0.0045, { steps: 12, ...red, color: 'felt' }); // prettier-ignore
   const net = (u, v) => { const q = 1 - (1 - v) ** 2; return [(u - 0.5) * 2 * w * (1 - 0.2 * (1 - v)), Y + t * (1 - (1 - v) ** 2.2), z - 0.11 * (1 - q * v) * (1 - v * v)]; }; // prettier-ignore
-  const m = k.d === 2 ? 11 : 5;
-  for (let i = 0; i <= m; i++) k.tube(Array.from({ length: 6 }, (_, j) => net(i / m, j / 5)), 0.0011, { straight: true, seg: 3, caps: false, kind: 'wool', color: 'felt', snow: 0 }); // prettier-ignore
+  const m = k.d === 2 ? 11 : 5,
+    q = k.d === 2 ? 5 : 3;
+  for (let i = 0; i <= m; i++) k.tube(Array.from({ length: q + 1 }, (_, j) => net(i / m, j / q)), 0.0011, { straight: true, seg: 3, caps: false, kind: 'wool', color: 'felt', snow: 0 }); // prettier-ignore
   for (let j = 1; j < (k.d === 2 ? 7 : 3); j++) k.tube([net(0, j / (k.d === 2 ? 7 : 3)), net(1, j / (k.d === 2 ? 7 : 3))], 0.0011, { straight: true, steps: 1, seg: 3, caps: false, kind: 'wool', color: 'felt', snow: 0 }); // prettier-ignore
   // what he has caught so far
   for (const [x, n] of [[-0.24, 12], [0.25, 7]]) spot(k, x, z + 0.05, 0, () => { stool(k, { r: 0.05, y: 0.06 }); k.at([0, 0.06, 0], null, () => stack(k, n, 0.052, { seed: n, lean: 0.2 })); }); // prettier-ignore
@@ -536,7 +543,7 @@ function wagon(k, ctx) {
       k.at([-0.1, 0.014, 0.05], null, () => pot(k));
       k.at([-0.09, 0.014, -0.035], null, () => { plate(k, 0.04, { color: 'silver' }); k.at([0, 0.006, 0], null, () => stack(k, 6, 0.032, { seed: 5 })); }); // prettier-ignore
     });
-    k.at([-L / 2 - 0.2, 0, 0.02], null, () => soul(k, { h: PI / 2, seed: 4711, as: 'chef', hat: 'cowboy', hatColor: 'felt', topColor: 'signal', beard: 'full', move: lean, rank: 1 }), 1 / 1.35);
+    k.at([-L / 2 - 0.2, 0, 0.02], null, () => soul(k, { h: PI / 2, seed: 4711, as: 'chef', hat: 'cowboy', hatColor: 'felt', topColor: 'signal', beard: 'full', move: lean, rank: 0.75 }), 1 / 1.35);
   }, S * 1.35); // prettier-ignore
 }
 function pot(k) {
@@ -548,9 +555,11 @@ function pot(k) {
 function wheel(k, at, r, n = 10) {
   k.at(at, [PI / 2, 0, 0], () => {
     const wood = { kind: 'wood', color: 'amber', snow: 0 };
-    k.lathe([[r * 0.86, -0.008], [r, -0.008], [r, 0.008], [r * 0.86, 0.008], [r * 0.86, -0.008]], { seg: 22, ...wood }); // prettier-ignore
-    k.cyl(r * 0.18, r * 0.18, 0.026, { seg: 9, ...wood, color: 'barn' });
-    if (k.d) for (let i = 0; i < (k.d === 2 ? n : 6); i++) { const a = (i / (k.d === 2 ? n : 6)) * TAU; k.box(r * 0.75, 0.006, 0.009, { at: [cos(a) * r * 0.52, 0, sin(a) * r * 0.52], rot: [0, -a, 0], ...wood, bevel: 0 }); } // prettier-ignore
+    k.lathe(k.d === 2 ? [[r * 0.86, -0.008], [r, -0.008], [r, 0.008], [r * 0.86, 0.008], [r * 0.86, -0.008]] : [[r, -0.008], [r, 0.008], [r * 0.84, 0.008]], { seg: 22, ...wood }); // prettier-ignore
+    if (k.d === 2) k.cyl(r * 0.18, r * 0.18, 0.026, { seg: 9, ...wood, color: 'barn' });
+    if (k.d === 2)
+      for (let i = 0; i < n; i++) { const a = (i / n) * TAU; k.box(r * 0.75, 0.006, 0.009, { at: [cos(a) * r * 0.52, 0, sin(a) * r * 0.52], rot: [0, -a, 0], ...wood, bevel: 0 }); } // prettier-ignore
+    else if (k.d) for (let i = 0; i < 3; i++) k.box(r * 1.8, 0.006, 0.01, { rot: [0, (i * PI) / 3, 0], ...wood, bevel: 0 });
   });
 }
 /** Three on bales with whatever has strings. */
@@ -561,7 +570,7 @@ function band(k) {
     k.at([0.22, 0, -0.19], [0, -0.15, 0], () => bale(k));
     k.at([0.2, 0.115, -0.19], [0, 0.35, 0], () => bale(k));
     // a double bass and whoever holds it up
-    soul(k, { at: [0.3, 0.02, -0.02], h: -0.2, seed: 77, as: 'western', move: 'strum', t: 1.2, rank: 1 });
+    soul(k, { at: [0.3, 0.02, -0.02], h: -0.2, seed: 77, as: 'western', move: 'strum', t: 1.2, rank: 0.75 });
     k.at([0.265, 0.02, 0.075], [-0.16, 0.35, 0.12], () => bass(k));
   });
   // whoever sits on a bale to play has it under him
@@ -570,11 +579,12 @@ function band(k) {
 function bass(k) {
   const body = [[0, 0.02], [0.045, 0.024], [0.066, 0.06], [0.06, 0.095], [0.04, 0.12], [0.044, 0.15], [0.034, 0.185], [0, 0.2]], // prettier-ignore
     full = [...body, ...body.slice(1, -1).reverse().map(([x, y]) => [-x, y])]; // prettier-ignore
-  k.extrude(full, 0.044, { kind: 'lacquer', color: 'barn', rough: 0.3, bevel: 0.006, snow: 0, smooth: true });
-  k.box(0.014, 0.21, 0.012, { at: [0, 0.29, 0.02], kind: 'wood', color: 'ink', bevel: 0.002, snow: 0 });
+  const fine = k.d === 2;
+  k.extrude(full, 0.044, { kind: 'lacquer', color: 'barn', rough: 0.3, bevel: fine ? 0.006 : 0, snow: 0, smooth: true });
+  k.box(0.014, 0.21, 0.012, { at: [0, 0.29, 0.02], kind: 'wood', color: 'ink', bevel: fine ? 0.002 : 0, snow: 0 });
   if (!k.d) return;
-  k.ball(0.014, { at: [0, 0.4, 0.016], scale: [0.7, 1.3, 1], sub: 2, kind: 'lacquer', color: 'barn', snow: 0 });
-  k.box(0.036, 0.016, 0.005, { at: [0, 0.095, 0.03], kind: 'wood', color: 'board', bevel: 0.001, snow: 0 });
+  k.ball(0.014, { at: [0, 0.4, 0.016], scale: [0.7, 1.3, 1], sub: round(k), kind: 'lacquer', color: 'barn', snow: 0 });
+  k.box(0.036, 0.016, 0.005, { at: [0, 0.095, 0.03], kind: 'wood', color: 'board', bevel: fine ? 0.001 : 0, snow: 0 });
   if (k.d === 2) for (let i = 0; i < 4; i++) k.tube([[(i - 1.5) * 0.005, 0.05, 0.027], [(i - 1.5) * 0.006, 0.1, 0.034], [(i - 1.5) * 0.0028, 0.385, 0.027]], 0.0006, { straight: true, seg: 3, caps: false, kind: 'metal', color: 'silver', snow: 0 }); // prettier-ignore
 }
 const violin = (k, b) => {
@@ -606,7 +616,7 @@ const banjo = (k, b) => {
 /** The line, as it stands at the doors: paper plates and patience. The last one has a feeling that he will need a bigger plate. */
 function line(k) {
   const at = [[-0.13, 1.19, 2.9], [-0.27, 1.3, 2.4], [-0.2, 1.45, 2.7], [0.03, 1.5, 3.3], [0.2, 1.4, 3.6], [-0.42, 1.21, 1.9]]; // prettier-ignore
-  at.forEach(([x, z, h], i) => k.at([x, Y, z], null, () => soul(k, { h, seed: 5300 + i * 17, as: i % 3 ? 'winter' : 'western', move: plateful, o: { k: 0, seed: i / 7 }, t: i * 3, scale: i === 3 ? 0.7 : 1, rank: i % 2 ? 0.25 : 1, carry: { chest: withPlate(i === 0 ? 3 : 0) } }), S)); // prettier-ignore
+  at.forEach(([x, z, h], i) => k.at([x, Y, z], null, () => soul(k, { h, seed: 5300 + i * 17, as: i % 3 ? 'winter' : 'western', move: plateful, o: { k: 0, seed: i / 7 }, t: i * 3, scale: i === 3 ? 0.7 : 1, rank: i % 2 ? 0.25 : 0.75, carry: { chest: withPlate(i === 0 ? 3 : 0) } }), S)); // prettier-ignore
 }
 function syrup(k, ctx) {
   const word = ctx.ink.region('syrup');
@@ -623,19 +633,20 @@ function syrup(k, ctx) {
 const DOG = { x: 0.49, z: 0.6, h: -PI / 2 - 0.2, head: [0, 0.058, 0], mouth: [0, 0.09, 0] };
 for (const [p, r] of [[DOG.head, 0.022], [DOG.mouth, 0.046]]) { p[0] = sin(DOG.h) * r; p[2] = cos(DOG.h) * r; } // prettier-ignore
 const FUR = { kind: 'fur', color: 'ink', snow: 0 },
+  round = (k) => (k.d === 2 ? 2 : 1),
   PALE = { ...FUR, color: 'polar' };
 function dog(k) {
   k.at([DOG.x, Y, DOG.z], [0, DOG.h, 0], () => {
     if (!k.d) return void k.cyl(0.03, 0.02, 0.07, { at: [0, 0.035, 0], seg: 12, ...FUR });
-    k.ball(0.027, { at: [0, 0.03, -0.018], scale: [0.95, 1.02, 1.1], sub: 2, ...FUR });
-    k.ball(0.0225, { at: [0, 0.046, 0.004], scale: [0.92, 1.35, 0.95], rot: [0.35, 0, 0], sub: 2, ...FUR });
-    k.ball(0.0165, { at: [0, 0.045, 0.0135], scale: [0.85, 1.35, 0.7], sub: 2, ...PALE });
-    k.tube([[-0.017, 0.062, 0.004], [0, 0.053, 0.022], [0.017, 0.062, 0.004], [0, 0.066, -0.013]], 0.0032, { closed: true, steps: 14, seg: 6, kind: 'cloth', color: 'signal', snow: 0 }); // prettier-ignore
+    k.ball(0.027, { at: [0, 0.03, -0.018], scale: [0.95, 1.02, 1.1], sub: round(k), ...FUR });
+    k.ball(0.0225, { at: [0, 0.046, 0.004], scale: [0.92, 1.35, 0.95], rot: [0.35, 0, 0], sub: round(k), ...FUR });
+    k.ball(0.0165, { at: [0, 0.045, 0.0135], scale: [0.85, 1.35, 0.7], sub: round(k), ...PALE });
+    k.tube([[-0.017, 0.062, 0.004], [0, 0.053, 0.022], [0.017, 0.062, 0.004], [0, 0.066, -0.013]], 0.0032, { closed: true, steps: k.d === 2 ? 14 : 8, seg: 6, kind: 'cloth', color: 'signal', snow: 0 }); // prettier-ignore
     k.mirror(() => {
       k.tube([[0.011, 0.042, 0.012], [0.012, 0.02, 0.018], [0.012, 0.004, 0.019]], (t) => 0.007 - 0.0022 * t, { steps: 5, seg: 7, ...FUR }); // prettier-ignore
-      k.ball(0.0062, { at: [0.012, 0.004, 0.023], scale: [1, 0.75, 1.4], sub: 2, ...PALE });
-      k.ball(0.0155, { at: [0.02, 0.018, -0.014], scale: [0.6, 1, 1.15], sub: 2, ...FUR });
-      k.ball(0.0062, { at: [0.022, 0.004, 0.006], scale: [1, 0.75, 1.7], sub: 2, ...PALE });
+      k.ball(0.0062, { at: [0.012, 0.004, 0.023], scale: [1, 0.75, 1.4], sub: 1, ...PALE });
+      k.ball(0.0155, { at: [0.02, 0.018, -0.014], scale: [0.6, 1, 1.15], sub: 1, ...FUR });
+      k.ball(0.0062, { at: [0.022, 0.004, 0.006], scale: [1, 0.75, 1.7], sub: 1, ...PALE });
     });
   });
 }

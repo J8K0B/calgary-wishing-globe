@@ -14,7 +14,7 @@ import { sight } from '../../core/sight.js';
 import { clamp, damp, smoothstep } from '../../core/random.js';
 import { nextFrame } from '../../core/context.js';
 import { landHeight, riverField } from './heightfield.js';
-import { NA, NR, colAngle, rowRadius, sampler } from './peaks/grid.js';
+import { NA, colAngle, rowRadius, sampler } from './peaks/grid.js';
 import { rockMaterial } from './peaks/surface.js';
 
 /** The carved mountains, from a worker, or in slices on this thread where workers are not allowed. */

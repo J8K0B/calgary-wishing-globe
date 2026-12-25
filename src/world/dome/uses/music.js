@@ -590,10 +590,11 @@ export default {
       bows = 0;
 
     return {
+      play: begin,
       enter() {
         dark = 1;
         since = 0;
-        begin(R.int ? floor(R() * 3) : 0);
+        begin(floor(R() * 3));
         uShow.value.x = uShow.value.y;
         wipe = 1;
         ctx.dome.board(['TONIGHT', 'THE BLOCK', 'HEATERS'], 8);
@@ -659,7 +660,7 @@ export default {
         seen(RHYTHM, -0.72, -0.85, 0.25 + 0.15 * sin(t * 0.15 + 3), strum);
         seen(FIDDLE, 0.72 + 0.04 * sin(t * 0.21), -0.82 + 0.03 * sin(t * 0.33), -0.35 + 0.25 * sin(t * 0.2), bow);
         own[DRUMS].hard = solo ? 1.3 : 0.2 + 0.8 * hard;
-        put(DRUMS, 0, -1.2, 0, drum, solo ? beats * 1 + 30.2 + floor((30.2 - (beats % 32)) / 32) * 0 : beats, Y + RISER);
+        put(DRUMS, 0, -1.2, 0, drum, solo ? beats + 30.2 : beats, Y + RISER);
         for (const i of [CHOIR, CHOIR + 1]) {
           own[i].hard = hard;
           put(i, 0.56 + (i - CHOIR) * 0.12, -1.09, -0.15 - (i - CHOIR) * 0.2, bows ? bowing : swing2, beats);
@@ -683,12 +684,12 @@ export default {
 
         // ---- lamps ---------------------------------------------------------------------------------
         const slow = calm ? 0.4 : 1;
-        follow.set({ to: [x, Y + UP + 0.12, z], power: light * (0.95 + 0.35 * quiet), angle: 0.085 });
-        left.set({ color: s.a, power: light * (1.1 + 1.9 * hard) * (1 - 0.75 * quiet) });
-        right.set({ color: s.b, power: light * (1.1 + 1.6 * hard) * (1 - 0.75 * quiet) });
+        follow.set({ to: [x, Y + UP + 0.12, z], power: light * (0.4 + 0.25 * quiet), angle: 0.085 });
+        left.set({ color: s.a, power: light * (0.8 + 1.2 * hard) * (1 - 0.75 * quiet) });
+        right.set({ color: s.b, power: light * (0.8 + 1.0 * hard) * (1 - 0.75 * quiet) });
         rim.set({ color: s.a, power: light * (0.5 + 1.6 * hard + 0.5 * kick) * (1 - 0.6 * quiet) });
         rim2.set({ color: s.b, power: light * (0.5 + 1.4 * hard + 0.5 * kick) * (1 - 0.6 * quiet) });
-        above.set({ power: light * (0.4 + 0.35 * hard + (solo ? 0.9 : 0)) * (1 - 0.5 * quiet) });
+        above.set({ power: light * (0.2 + 0.18 * hard + (solo ? 0.22 : 0)) * (1 - 0.5 * quiet) });
         for (let i = 0; i < 8; i++) {
           const e = i - 3.5,
             w = beats * slow,
@@ -712,7 +713,7 @@ export default {
           beam.to[0] = x;
           beam.to[1] = Y + UP;
           beam.to[2] = z;
-          beam.power = light * (0.55 + 0.35 * quiet);
+          beam.power = light * (0.4 + 0.3 * quiet);
           beams.set(i, beam);
         }
       },
@@ -739,5 +740,5 @@ const swing2 = (b, t, o) => {
   arm(b, 'L', up ? 2.2 + 0.2 * q : 0.45, up ? 0.2 : 0.5 + 0.3 * q, up ? 0.3 : 0.9);
   arm(b, 'R', up ? 0.45 : 0.45, 0.6 - 0.3 * q, 0.9);
   b.head.rx = -0.08;
-  b.head.ry = 0.25 * sin(a * 0.25) + o.seed * 0;
+  b.head.ry = 0.25 * sin(a * 0.25);
 };

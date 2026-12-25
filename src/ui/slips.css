@@ -162,7 +162,7 @@
     justify-content: flex-end;
   }
   .slip {
-    width: calc(max(min(25rem, 43vw), min(19rem, 100vw - 1.2rem)) + var(--sr));
+    width: calc(max(min(25rem, 43vw), min(22rem, 100vw - 1.2rem)) + var(--sr));
     --room-for: min(100vh - 1.5rem, 46rem);
     max-height: var(--room-for);
     padding: 0.6rem calc(var(--bar) + var(--sr) + 0.75rem) 0.3rem 1.9rem;

@@ -222,10 +222,14 @@ export default {
       for (let i = 0; i < 80 && ctx.dome.clearness < 0.6 && !alone(); i++) await new Promise((r) => setTimeout(r, 50));
     };
 
+    /** The visitor's words. Whoever asks for another use has nothing to say about them, and whoever empties the field means it. */
+    const hear = (id, said) => {
+      if (id === 'own' && said != null) words = String(said);
+    };
     extend(ctx.dome, {
-      async show(id, { seconds = 60, idea: said = '', by = 'choice', quick = false } = {}) {
+      async show(id, { seconds = 60, idea: said, by = 'choice', quick = false } = {}) {
         if (id !== AT_REST && !useById[id]) return false;
-        if (said) words = said;
+        hear(id, said);
         const mine = ++turn;
         until = Infinity;
         resting = false;
@@ -253,9 +257,9 @@ export default {
         if (mine !== turn || !r) return;
         await want(r, 'rest');
       },
-      setHome(id, { idea: said = '' } = {}) {
+      setHome(id, { idea: said } = {}) {
         ctx.dome.home = useById[id] ? id : AT_REST;
-        if (said) words = said;
+        hear(id, said);
         if (resting) ctx.dome.rest({ close: false });
       },
     });
@@ -296,6 +300,10 @@ export default {
       const id = useById[ctx.dome.home] ? ctx.dome.home : 'music';
       await ctx.dome.show(id, { seconds: 40, by: 'vote' });
       ctx.discover('second-life');
+    });
+    ctx.eggs.define('red-light', async () => {
+      await ctx.dome.show(AT_REST, { seconds: 40, by: 'egg' });
+      rooms.get(AT_REST)?.live?.game?.ask(0, 0, 'goal'); // hockey.js records it when the puck is in
     });
     ctx.bus.on('panel', ({ id, open }) => {
       if (open && id === 'vote') prepare(USES[0].id, USES[1].id, ctx.dome.home);

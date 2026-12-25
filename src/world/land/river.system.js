@@ -13,7 +13,7 @@ import { nextFrame } from '../../core/context.js';
 import { extend } from '../../core/services.js';
 import { clamp, damp, smoothstep } from '../../core/random.js';
 import { BOW_LINE, riverField } from '../../core/heightfield.js';
-import { makeIce, riverGeometry, iceTextures, nearest, DRAFT, STREAM, WINDOW } from './river/ice.js';
+import { makeIce, riverGeometry, iceTextures, nearest, DRAFT, WINDOW } from './river/ice.js';
 import { Mirror } from './ground/mirror.js';
 import { rippleTexture } from './ground/ripples.js';
 import { Wipe } from './river/window.js';
@@ -23,6 +23,7 @@ import * as look from './river/water.js';
 
 const BUDGET = { things: 5600, trees: 3600 }; // triangles the mirror may spend besides the Dome, the mountains and the sky
 const FIRST = ['dome', 'tower', 'hat', 'marquee', 'wheel']; // what one looks for in the water, if it does not look after its own reflection
+const POOL = { x: 0.9, z: 6.3 }; // the middle of the dark water, where the Dome stands on its head
 const LONG = 210; // seconds a plate of ice needs from the tongue to the glass
 
 export default {
@@ -305,7 +306,7 @@ export default {
       id: 'river',
       name: 'Where the rivers meet',
       meaning: 'The Bow comes down from the Rockies, and the Elbow joins it here.',
-      at: [CONFLUENCE.x, WATER, CONFLUENCE.z],
+      at: [POOL.x, WATER, POOL.z],
       r: 0.62,
       order: 40,
       // between two lamps, with the Dome upside down in the middle; on a narrow screen flat over the water, or there would be nothing but dark river in the picture
@@ -315,7 +316,7 @@ export default {
           : { aim: [0.9, WATER + 0.1, 6.4], dist: 3.4, az: 0.28, el: 0.27 },
       act(_, how) {
         const near = how === 'tap' && ctx.engine.time - last.t < 0.5;
-        answer(near ? last.x : CONFLUENCE.x + 0.5 * Math.random(), near ? last.z : CONFLUENCE.z - 0.2, 0.7);
+        answer(near ? last.x : POOL.x + 0.5 * (Math.random() - 0.5), near ? last.z : POOL.z, 0.7);
       },
     });
     off.push(

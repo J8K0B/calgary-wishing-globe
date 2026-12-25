@@ -11,7 +11,7 @@ import { systemLoaders, pieceLoaders, loadModules } from './world/index.js';
 import { createStore } from './store/index.js';
 import { createUI } from './ui/index.js';
 import { flags } from './core/flags.js';
-import { wallHours } from './core/clock.js';
+import { wall, wallHours } from './core/clock.js';
 import { Works } from './core/works/index.js';
 
 const FIRST = ['sky', 'glass', 'image', 'base'];
@@ -39,9 +39,14 @@ function align({ engine }) {
     html.style.setProperty(name, `${v.toFixed(2)}px`);
 }
 
-/** The light in which the painted globe stands. */
-const paint = (hour) => {
-  html.dataset.light = hour >= 8 && hour < 16 ? 'day' : hour >= 7 && hour < 17 ? 'dusk' : 'night';
+/** The light in which the painted globe stands: how high the sun is over Calgary, to a degree or so. The sky itself knows it better (core/astro.js),
+ *  but it is not here yet. */
+const paint = (ms) => {
+  const day = (wall(ms) - Date.UTC(wall(ms).getUTCFullYear(), 0, 0)) / 864e5,
+    tilt = -0.409 * Math.cos((day + 10) / 58.09),
+    turn = ((wallHours(ms) - 13.6) * Math.PI) / 12, // at UTC-6 it is noon at 13:36
+    height = 0.7776 * Math.sin(tilt) + 0.6288 * Math.cos(tilt) * Math.cos(turn);
+  html.dataset.light = height > 0.09 ? 'day' : height > -0.072 ? 'dusk' : 'night';
 };
 /** The real picture fades in over the painted one, unless it has been lost again meanwhile. */
 function appear({ engine }, then) {
@@ -54,7 +59,7 @@ function appear({ engine }, then) {
 }
 
 async function boot(canvas) {
-  paint(wallHours(flags.time ?? Date.now()));
+  paint(flags.time ?? Date.now());
   let ctx;
   try {
     ctx = createContext(canvas, { replace: true });
@@ -199,7 +204,7 @@ function clouded(ctx) {
     turn = 0;
   bus.on('context:lost', () => {
     turn++;
-    paint(ctx.clock.hours());
+    paint(+ctx.clock.sceneDate());
     align(ctx);
     html.classList.remove('lit', 'settled');
     clearTimeout(timer);

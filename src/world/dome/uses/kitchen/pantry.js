@@ -99,9 +99,10 @@ export function cloth(k, w, d, { y = TABLE, drop = 0.045, a = 'signal', b = 'fel
   cells(k, nu, nv, (u, v) => [(u - 0.5) * w, y, (0.5 - v) * d], tone);
   if (!drop || !k.d) return;
   const dn = max(1, Math.round(drop / c)),
+    along = k.d === 2 ? nu : nu / 2,
     flare = drop * 0.1;
   for (const s of [1, -1]) {
-    cells(k, nu, dn, (u, v) => [s * (u - 0.5) * (w + (1 - v) * flare), y - drop * (1 - v), s * (d / 2 + (1 - v) * flare + e * 0)], (i, j) => tone(s > 0 ? i : nu - 1 - i, j + 1)); // prettier-ignore
+    cells(k, along, dn, (u, v) => [s * (u - 0.5) * (w + (1 - v) * flare), y - drop * (1 - v), s * (d / 2 + (1 - v) * flare + e * 0)], (i, j) => tone(s > 0 ? i : along - 1 - i, j + 1)); // prettier-ignore
     cells(k, nv, dn, (u, v) => [s * (w / 2 + (1 - v) * flare), y - drop * (1 - v), -s * (u - 0.5) * (d + (1 - v) * flare)], (i, j) => tone(j + 1, s > 0 ? i : nv - 1 - i)); // prettier-ignore
   }
 }
@@ -122,9 +123,10 @@ export function trestle(k, len, { w = 0.17, y = TABLE, color = 'board', over = n
         at: [0, y - 0.006, ((i + 0.5) / n - 0.5) * w],
         kind: 'wood',
         color: mix(color, 'walnut', 0.12 * ((i * 7) % 3)),
+        bevel: 0,
         snow: 0,
       });
-  const feet = max(2, ceil(len / 0.5));
+  const feet = k.d === 2 ? max(2, ceil(len / 0.5)) : 2;
   for (let i = 0; i < feet; i++) {
     const x = (feet < 2 ? 0 : i / (feet - 1) - 0.5) * (len - 0.1);
     for (const s of k.d === 2 ? [1, -1] : [1])
@@ -134,19 +136,16 @@ export function trestle(k, len, { w = 0.17, y = TABLE, color = 'board', over = n
 export function bench(k, len, { y = BENCH, w = 0.05, color = 'board' } = {}) {
   if (!k.d) return;
   slab(k, len, 0.012, w, { at: [0, y - 0.006, 0], kind: 'wood', color, snow: 0 });
-  const feet = max(2, ceil(len / 0.55));
-  for (let i = 0; i < feet; i++)
-    k.box(0.012, y - 0.01, w * 0.8, {
-      at: [(i / (feet - 1) - 0.5) * (len - 0.08), (y - 0.012) / 2, 0],
-      kind: 'wood',
-      color: 'weathered',
-      bevel: 0,
-      snow: 0,
-    });
+  const feet = k.d === 2 ? max(2, ceil(len / 0.55)) : 2;
+  for (let i = 0; i < feet; i++) {
+    const foot = { at: [(i / (feet - 1) - 0.5) * (len - 0.08), (y - 0.012) / 2, 0], kind: 'wood', color: 'weathered', bevel: 0, snow: 0 };
+    if (k.d === 2) k.box(0.012, y - 0.01, w * 0.8, foot);
+    else k.quad(w * 0.8, y - 0.01, { ...foot, rot: [0, i ? PI / 2 : -PI / 2, 0] }); // one looks at a bench from its end, or sees no feet at all
+  }
 }
 export function stool(k, { y = BENCH, r = 0.028, color = 'cedarwood' } = {}) {
   if (!k.d) return;
-  k.cyl(r, r, 0.01, { at: [0, y - 0.005, 0], seg: 12, kind: 'wood', color, bevel: 0.002, snow: 0 });
+  k.cyl(r, r, 0.01, { at: [0, y - 0.005, 0], seg: 12, kind: 'wood', color, bevel: k.d === 2 ? 0.002 : 0, snow: 0 });
   for (let i = 0; i < 3; i++) {
     const a = (i / 3) * TAU;
     k.tube([[sin(a) * r * 1.1, 0, cos(a) * r * 1.1], [sin(a) * r * 0.55, y - 0.008, cos(a) * r * 0.55]], 0.0035, { straight: true, steps: 1, seg: 5, caps: false, kind: 'wood', color, snow: 0 }); // prettier-ignore
@@ -168,13 +167,13 @@ export function chair(k, { y = BENCH, color = 'walnut', seat = 'oxblood' } = {})
 }
 /** A bale of hay, two strings round it. */
 export function bale(k, { w = 0.24, h = 0.115, d = 0.125, color = 'straw' } = {}) {
-  k.box(w, h, d, { at: [0, h / 2, 0], kind: 'hay', color, bevel: 0.009, wob: 0.004, snow: 0 });
+  k.box(w, h, d, { at: [0, h / 2, 0], kind: 'hay', color, bevel: k.d === 2 ? 0.009 : 0, wob: 0.004, snow: 0 });
   if (k.d === 2)
     for (const s of [-1, 1])
-      k.box(0.004, h + 0.003, d + 0.003, { at: [s * w * 0.24, h / 2, 0], kind: 'straw', color: 'strawDark', bevel: 0.0015, snow: 0 });
+      k.box(0.004, h + 0.003, d + 0.003, { at: [s * w * 0.24, h / 2, 0], kind: 'straw', color: 'strawDark', bevel: 0, snow: 0 });
 }
 export function barrel(k, { r = 0.052, h = 0.15, color = 'cedarwood', hoop = 'iron' } = {}) {
-  k.lathe([[0, 0], [r * 0.84, 0], [r * 0.97, h * 0.28], [r, h * 0.5], [r * 0.97, h * 0.72], [r * 0.84, h], [r * 0.76, h], [r * 0.76, h * 0.95], [0, h * 0.95]], { seg: 14, kind: 'wood', color, snow: 0, crease: 0.7 }); // prettier-ignore
+  k.lathe(k.d < 2 ? [[0, 0], [r * 0.84, 0], [r, h * 0.5], [r * 0.84, h], [0, h * 0.97]] : [[0, 0], [r * 0.84, 0], [r * 0.97, h * 0.28], [r, h * 0.5], [r * 0.97, h * 0.72], [r * 0.84, h], [r * 0.76, h], [r * 0.76, h * 0.95], [0, h * 0.95]], { seg: 14, kind: 'wood', color, snow: 0, crease: 0.7 }); // prettier-ignore
   if (k.d === 2) for (const [y, q] of [[0.1, 0.9], [0.3, 0.985], [0.7, 0.985], [0.9, 0.9]]) k.cyl(r * q + 0.0015, r * q + 0.0015, 0.007, { at: [0, h * y, 0], seg: 14, open: true, kind: 'metal', color: hoop, snow: 0 }); // prettier-ignore
 }
 export function crate(k, { w = 0.12, h = 0.07, d = 0.08, color = 'pineWood' } = {}) {
@@ -190,8 +189,8 @@ export function crate(k, { w = 0.12, h = 0.07, d = 0.08, color = 'pineWood' } = 
 }
 
 // ---- food ----------------------------------------------------------------------------------------------
-const RIM = mix('straw', 'canvas', 0.35),
-  DONE = mix('strawDark', 'leather', 0.62);
+const RIM = mix('straw', 'canvas', 0.35);
+export const DONE = mix('strawDark', 'leather', 0.62);
 /** r: radius. side: 0 golden on top, 1 still pale. Its middle is the origin when `mid`, for those that fly. top: false for one that lies in a pile. lies: one of the hundred on the griddle. */
 export function pancake(k, r = 0.055, { side = 0, mid = false, top = true, lies = false, y = 0, x = 0, z = 0, seg = 11 } = {}) {
   const h = r * 0.2;
@@ -200,7 +199,7 @@ export function pancake(k, r = 0.055, { side = 0, mid = false, top = true, lies 
       prism(k, r, h, k.d ? 7 : 5, { kind: 'paint', color: side ? mix('straw', 'canvas', 0.35) : DONE, side: RIM }),
     );
   const o = mid ? -h / 2 : 0,
-    n = k.d === 2 ? seg : k.d ? 9 : 6,
+    n = mid || k.d === 2 ? seg : k.d ? 9 : 6, // the few that fly are always round
     crown = top ? [[r, o + h * 0.5], [r * 0.8, o + h], [0, o + h]] : [[r, o + h * 0.5], [r * 0.94, o + h]], // prettier-ignore
     foot = lies ? [] : [[r * 0.95, o]];
   k.lathe(mid ? [[0, o], [r * 0.8, o], ...crown] : [...foot, ...crown], { at: [x, y, z], seg: n / [0.28, 0.55, 1][k.d], kind: 'paint', rough: 0.72, snow: 0, crease: 1.2, tint: (px, py, pz) => { const q = hypot(px, pz) / r, up = py > o + h * 0.7; return q > 0.9 ? RIM : up === !side ? mix(DONE, 'strawDark', q * 0.55) : mix('straw', 'canvas', 0.3 + 0.2 * q); } }); // prettier-ignore
@@ -211,13 +210,13 @@ export function stack(k, n, r = 0.045, { butter = true, seed = 1, lean = 0.1 } =
     h = r * 0.2,
     y = n * h;
   if (k.d < 2) {
-    prism(k, r, y, k.d ? 7 : 5, { kind: 'paint', color: DONE, side: mix('strawDark', 'straw', 0.5) });
+    prism(k, r, y, k.d ? 6 : 5, { kind: 'paint', color: DONE, side: mix('strawDark', 'straw', 0.5) });
     return y;
   }
   let x = 0,
     z = 0;
   for (let i = 0; i < n; i++) {
-    k.at([x, i * h, z], [0, R() * TAU, 0], () => pancake(k, r * (0.94 + 0.1 * R()), { top: i === n - 1, seg: 10 }));
+    k.at([x, i * h, z], [0, R() * TAU, 0], () => pancake(k, r * (0.94 + 0.1 * R()), { top: i === n - 1, seg: 9 }));
     x += (R() - 0.5) * r * lean * 2;
     z += (R() - 0.5) * r * lean * 2;
   }
@@ -231,20 +230,20 @@ export function stack(k, n, r = 0.045, { butter = true, seed = 1, lean = 0.1 } =
 }
 export function plate(k, r = 0.034, { color = 'paper' } = {}) {
   if (!k.d) return;
-  if (k.d === 1) return void disc(k, r, 7, { at: [0, 0.002, 0], kind: 'paint', color });
-  k.lathe([[r * 0.6, 0], [r, r * 0.14], [r * 0.68, r * 0.05], [0, r * 0.05]], { seg: 11, kind: 'paint', color, rough: 0.5, snow: 0, crease: 0.9 }); // prettier-ignore
+  if (k.d === 1) return void disc(k, r, 6, { at: [0, 0.002, 0], kind: 'paint', color });
+  k.lathe([[r * 0.6, 0], [r, r * 0.14], [r * 0.68, r * 0.05], [0, r * 0.05]], { seg: 10, kind: 'paint', color, rough: 0.5, snow: 0, crease: 0.9 }); // prettier-ignore
 }
 export function mug(k, { color = 'riverBlue', r = 0.0095, h = 0.021, fill = 'leatherDark' } = {}) {
   if (k.d < 2) return;
-  k.lathe([[r, 0], [r, h], [r * 0.86, h * 0.9]], { seg: 9, kind: 'paint', color, rough: 0.35, snow: 0 }); // prettier-ignore
-  disc(k, r * 0.88, 9, { at: [0, h * 0.9, 0], kind: 'paint', color: fill, rough: 0.2 });
+  k.lathe([[r, 0], [r, h], [r * 0.86, h * 0.9]], { seg: 8, kind: 'paint', color, rough: 0.35, snow: 0 }); // prettier-ignore
+  disc(k, r * 0.88, 8, { at: [0, h * 0.9, 0], kind: 'paint', color: fill, rough: 0.2 });
   k.tube([[r * 0.9, h * 0.8, 0], [r * 1.75, h * 0.62, 0], [r * 0.95, h * 0.22, 0]], 0.0019, { steps: 4, seg: 4, caps: false, kind: 'paint', color, snow: 0 }); // prettier-ignore
 }
 /** A bottle: of sauce, syrup, wine. */
 export function bottle(k, { color = 'crimson', h = 0.05, r = 0.0095, cap = 'felt', rough = 0.2 } = {}) {
   if (!k.d) return;
   if (k.d === 1) return void prism(k, r, h * 0.85, 4, { kind: 'paint', color, rough, side: color });
-  k.lathe([[r, 0], [r, h * 0.58], [r * 0.42, h * 0.78], [r * 0.38, h * 0.96]], { seg: 9, kind: 'paint', color, rough, snow: 0, crease: 0.5 }); // prettier-ignore
+  k.lathe([[r, 0], [r, h * 0.58], [r * 0.42, h * 0.78], [r * 0.38, h * 0.96]], { seg: 8, kind: 'paint', color, rough, snow: 0, crease: 0.5 }); // prettier-ignore
   k.cyl(r * 0.45, r * 0.4, h * 0.14, { at: [0, h * 0.99, 0], seg: 7, kind: 'paint', color: cap || color, rough: 0.4, snow: 0 });
 }
 /** Split logs, piled: n layers. */
@@ -257,7 +256,7 @@ export function logs(k, { w = 0.3, d = 0.13, n = 5, r = 0.017, seed = 3 } = {}) 
       k.cyl(r * (0.9 + 0.12 * R()), r * (0.9 + 0.12 * R()), d * (0.92 + 0.1 * R()), {
         at: [(i - (m - 1) / 2) * r * 2, r + j * r * 1.74, (R() - 0.5) * 0.008],
         rot: [PI / 2, 0, 0],
-        seg: k.d === 2 ? 7 : 9,
+        seg: k.d === 2 ? 6 : 7,
         kind: 'wood',
         tint: (x, y) => (Math.abs(y) > d * 0.44 ? mix('board', 'canvasDark', 0.35) : mix('bark', 'weathered', 0.3)),
         snow: 0,
@@ -287,7 +286,7 @@ export function festoon(k, a, b, { n = 9, sag = 0.12, r = 0.0085, color = 'lante
     p[1] -= r * 1.3;
     bead(k, k.d ? r : r * 1.7, { at: p, scale: [1, 1.25, 1], kind: 'flame', color: colors ? colors[i % colors.length] : color, snow: 0 });
     if (k.d === 2)
-      k.cyl(r * 0.5, r * 0.45, r * 0.9, { at: [p[0], p[1] + r * 1.35, p[2]], seg: 5, open: true, kind: 'paint', color: wire, snow: 0 });
+      k.tube([[p[0], p[1] + r * 0.9, p[2]], [p[0], p[1] + r * 1.8, p[2]]], r * 0.5, { straight: true, steps: 1, seg: 4, caps: false, kind: 'paint', color: wire, snow: 0 }); // prettier-ignore
   }
 }
 /** Paper flags on a string, points of the building. */
@@ -351,6 +350,7 @@ export function feast(
     dish = null,
     spread = null,
     fine = -1,
+    better = 10, // one in so many is a step finer than the rest
   } = {},
 ) {
   trestle(k, len, { over, color });
@@ -364,7 +364,7 @@ export function feast(
         child = R() < kids,
         t = R() * 60,
         move = moves[floor(R() * moves.length)];
-      if (there && (k.d || (n + seed) % 2)) soul(k, { at: [x, 0, s * 0.15], h: s > 0 ? PI : 0, seed: seed * 100 + n, as, scale: child ? 0.78 : 1, rank: n === fine ? 2 : (n * 3 + seed) % 5 < 1 ? 0.5 : 0, move, t, o: { h: child ? BENCH / 0.78 : BENCH, seed: R() }, ...barehanded(seed * 100 + n, as), ...look }); // prettier-ignore
+      if (there && (k.d || (n + seed) % 2)) soul(k, { at: [x, 0, s * 0.15], h: s > 0 ? PI : 0, seed: seed * 100 + n, as, scale: child ? 0.78 : 1, rank: n === fine ? 2 : (n * 3 + seed) % better < 1 ? 0.5 : 0, lap: false, move, t, o: { h: child ? BENCH / 0.78 : BENCH, seed: R() }, ...barehanded(seed * 100 + n, as), ...look }); // prettier-ignore
       if (dish && k.d) k.at([x, TABLE + 0.002, s * 0.05], [0, s > 0 ? 0 : PI, 0], () => dish(k, n, rng(`dish:${seed}:${n}`), there));
     }
   if (spread && k.d) k.at([0, TABLE + 0.002, 0], null, () => spread(k, rng(`spread:${seed}`)));

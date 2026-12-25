@@ -442,7 +442,10 @@ export class Room {
     this.h?.group.removeFromParent();
     this.mat.dispose();
     this.plan.dispose();
-    this.ink?.rt.dispose();
-    this.ink?.mat.dispose();
+    if (this.ink) {
+      for (const o of this.ink.scene.children) o.geometry.dispose();
+      this.ink.rt.dispose();
+      this.ink.mat.dispose();
+    }
   }
 }

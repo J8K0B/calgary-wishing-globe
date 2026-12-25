@@ -1,6 +1,5 @@
 import { h, bdi, slot } from '../dom.js';
 import { CLAIM_DAYS } from '../../../shared/config.js';
-import { useById } from '../../../shared/uses.js';
 import { possessive } from '../../../shared/names.js';
 import { kept } from '../vote/ticket.js';
 import { claimForm } from './claim.js';
@@ -47,6 +46,7 @@ export function installLetter(ctx) {
   /** The most beautiful one. */
   function won(el, api, o) {
     const b = ctx.me.ballot,
+      until = Date.parse(o.at) + CLAIM_DAYS * 864e5,
       globe = ownGlobe({ use: b?.use ?? 'own', plaque: o.claim.plaque || name(), lamps: o.voters });
     api.title('It is yours.');
     el.append(
@@ -70,7 +70,13 @@ export function installLetter(ctx) {
         {},
         button('Claim my globe', () => show('claim'), 'red'),
       ),
-      h('p', { class: 'small faint', text: `Take your time. The hat waits for you until ${day(Date.parse(o.at) + CLAIM_DAYS * 864e5)}.` }),
+      h('p', {
+        class: 'small faint',
+        text:
+          clock.now() < until
+            ? `Take your time. The hat waits for you until ${day(until)}.`
+            : `The hat was going to wait until ${day(until)}, and your place is still free. Please answer soon.`,
+      }),
     );
     if (!feted) {
       feted = true;
@@ -79,6 +85,8 @@ export function installLetter(ctx) {
       ctx.snow.gold(60);
       ctx.fireworks.show(10);
       ctx.dome.crowd.cheer(1);
+      ctx.wheel.write('*', 30); // a heart
+      ctx.marquee.say(['IT IS YOURS', name().toUpperCase()], 90);
     }
   }
   function claim(el, api, o) {
@@ -191,7 +199,7 @@ export function installLetter(ctx) {
       h('p', { class: 'letter-lead' }, hello()),
       b
         ? h('p', {
-            text: `This globe runs in your browser alone, so there was one ballot in the hat. It said: ${useById[b.use]?.title}. A clear result.`,
+            text: 'This globe runs in your browser alone, so there was one ballot in the hat, and it won. A clear result.',
           })
         : h('p', {
             text: 'This globe runs in your browser alone, so the hat was very quiet at midnight. The twelve doors are open to you all the same.',
@@ -262,9 +270,11 @@ export function installLetter(ctx) {
     const mail = o.drawn || store.counted === false;
     if (!mail) return ask();
     if (sentOut === o.at) return;
-    if (o.readAt && !ctx.systems.post) return;
+    // read once, on whatever device, is enough, but whoever was drawn is asked again on every visit until they have answered
+    const read = !!o.readAt && (o.you !== 'won' || !!o.claim.sentAt);
+    if (read && !ctx.systems.post) return;
     sentOut = o.at;
-    if (ctx.systems.post) ctx.post.put({ id: 'draw', kind: 'letter', title: 'From the Dome, about the hat', open, read: !!o.readAt });
+    if (ctx.systems.post) ctx.post.put({ id: 'draw', kind: 'letter', title: 'From the Dome, about the hat', open, read });
     else wait();
   }
   /** The year has turned and nobody has been drawn yet: that takes the server a moment, or it cannot be reached. */
