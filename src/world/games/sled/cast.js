@@ -14,7 +14,7 @@ const helmet = (color, stripe) => (k, b) => {
   k.tube(Array.from({ length: 7 }, (_, i) => { const a = lerp(-1.45, 1.45, i / 6); return [sin(a) * 0.0335, 0.36 - 0.029 * cos(a) ** 0.6, 0.004 + 0.022 * cos(a)]; }), 0.0018, { seg: 5, steps: 12, kind: 'cloth', color: 'ink', snow: 0, ...b }); // prettier-ignore
   k.sheet((u, v) => { const a = (u - 0.5) * 2; return [sin(a) * 0.0402, 0.3925 + 0.014 * v - 0.004 * v * cos(a), -0.0035 + cos(a) * (0.0405 - 0.004 * v)]; }, 8, 1, { two: true, exact: true, kind: 'skin', color: 'turquoise', rough: 0.1, snow: 0, ...b }); // prettier-ignore
 };
-const man = (seed, skin, own) => ({ seed, as: 'plain', hero: true, skin, hair: 0x15110f, top: 'shirt', topColor: GREEN, trim: GOLD, legColor: BLACK, feet: 'boots', footColor: 'felt', hands: GOLD, hat: '', locks: 'short', scarf: '', belt: GOLD, glasses: false, beard: '', size: 1, wide: 1, ...own }); // prettier-ignore
+const man = (seed, skin, own) => ({ seed, as: 'plain', hero: true, skin, hair: 0x15110f, top: 'jersey', topColor: GREEN, trim: GOLD, legColor: BLACK, feet: 'boots', footColor: 'felt', hands: GOLD, hat: '', locks: 'short', scarf: '', belt: '', glasses: false, beard: '', size: 1, wide: 1, ...own }); // prettier-ignore
 const both = (color, stripe) => ({ head: helmet(color, stripe) });
 export const CREW = [
   man(7, 0x4d2f1f, { carry: both(GOLD, GREEN), beard: 'moustache', size: 1.02 }),

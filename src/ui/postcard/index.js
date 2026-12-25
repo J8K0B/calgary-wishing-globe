@@ -1,7 +1,9 @@
-import { h, s, bdi } from '../dom.js';
+import { h, bdi } from '../dom.js';
 import { block, disc, bar } from '../icons.js';
 import { CARDS, cardById } from '../../rites/postcards.js';
-import { address, envelope, front, postmark, stamp } from './faces.js';
+import { envelope, front, postmark, stamp } from './faces.js';
+import { paw } from './paw.js';
+import { cornerTag } from './tag.js';
 import './postcard.css';
 
 // Two slips. A postcard: its front as it was printed, and under it what C. has written. And the mailbox, where everything lies that has been read.
@@ -9,14 +11,6 @@ import './postcard.css';
 //   ctx.ui.open('postcard', { id, sheet })     sheet: the card that is just coming out of the globe (rites/post/paper.js). It lies down on the slip
 //   ctx.ui.open('post')
 const button = (text, act, cls = '') => h('button', { class: `btn ${cls}`, type: 'button', onclick: act }, text);
-const PAW = 'M16 15.4C20.4 15.4 23.8 19.4 23.6 23.2C23.4 26.8 19.8 27.4 16 26.4C12.2 27.4 8.6 26.8 8.4 23.2C8.2 19.4 11.6 15.4 16 15.4Z'; // prettier-ignore
-const paw = () =>
-  s(
-    'svg',
-    { class: 'card-paw', viewBox: '0 0 32 32', 'aria-hidden': 'true', focusable: 'false' },
-    s('path', { d: PAW, fill: 'currentColor' }),
-    [[6, 13.4, 2.7, 4, -24], [12, 7.4, 2.8, 4.4, -8], [20, 7.4, 2.8, 4.4, 8], [26, 13.4, 2.7, 4, 24]].map(([x, y, rx, ry, t]) => s('ellipse', { cx: x, cy: y, rx, ry, transform: `rotate(${t} ${x} ${y})`, fill: 'currentColor' })), // prettier-ignore
-  );
 /** The mailbox on the plaza, with its flag up or down. */
 const mailbox = (up) =>
   block(
@@ -66,7 +60,7 @@ export function installPostcard(ctx) {
           h('div', { class: 'card-post', 'aria-hidden': 'true' }, stamp(), postmark(day)),
           h('p', { class: 'hand', dir: 'auto' }, bdi(name() ? `${name()},` : 'Hello,')),
           h('p', { class: 'hand', text: c.back }),
-          h('p', { class: 'hand card-sign' }, 'C.', paw()),
+          h('p', { class: 'hand card-sign' }, 'C.', paw('card-paw')),
         ),
         h(
           'p',
@@ -116,7 +110,11 @@ export function installPostcard(ctx) {
       if (n)
         el.append(
           h('p', { text: n > 1 ? `${n} things are waiting for you.` : 'Something is waiting for you.' }),
-          h('p', {}, button('Take it', () => ctx.post.take(), 'red')),
+          h(
+            'p',
+            {},
+            button('Take it', () => ctx.post.take(), 'red'),
+          ),
         );
       if (!list.length && !n) el.append(h('p', { text: empty() }));
       if (list.length) {
@@ -164,17 +162,19 @@ export function installPostcard(ctx) {
         ? `${kept().length === 1 ? 'One piece' : `${kept().length} pieces`} of post, kept for you.`
         : 'Where the coyote brings the post.';
   const tool = () =>
-    ui.tool({ id: 'post', label: 'The mailbox', panel: 'post', order: 12, hint: hint(), icon: () => mailbox(ctx.post.waiting > 0), when: mine });
+    ui.tool({
+      id: 'post',
+      label: 'The mailbox',
+      panel: 'post',
+      order: 12,
+      hint: hint(),
+      icon: () => mailbox(ctx.post.waiting > 0),
+      when: mine,
+    });
   tool();
   for (const e of ['letter', 'postcard', 'owner', 'memory:cleared']) bus.on(e, tool);
   // ---- and while there is something, a tag at the edge: the coyote is small from out here
-  const tag = h(
-    'button',
-    { class: 'post-tag paper', 'data-edge': 'r', type: 'button', hidden: true, onclick: () => ctx.post.take() },
-    mailbox(true),
-    h('span', { text: 'Post for you' }),
-  );
-  ui.root.querySelector('.corner')?.append(tag);
+  const tag = cornerTag(ctx, { icon: mailbox(true), text: 'Post for you', act: () => ctx.post.take() });
   const news = ({ here } = {}) => {
     tag.hidden = !here;
     if (ui.panel === 'post') ui.rebuild('post');
@@ -182,4 +182,3 @@ export function installPostcard(ctx) {
   bus.on('letter', news);
   news({ here: ctx.systems.post?.here });
 }
-export { address };

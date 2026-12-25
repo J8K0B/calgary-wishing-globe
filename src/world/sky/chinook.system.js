@@ -45,7 +45,7 @@ export default {
     const { bus, u, wind, weather } = ctx,
       home = wind.dir.clone(),
       r = rng('chinook');
-    const show = { on: false, t: 0, step: -1, shifted: false },
+    const show = { on: false, t: 0, step: -1, hour: null },
       hold = { on: false, t: 0, x: 0, y: 0 };
     let slide = 6,
       bough = 4,
@@ -121,7 +121,7 @@ export default {
       if (show.on) return;
       const staged = ctx.ceremony.begin('chinook', 30);
       if (!staged && how !== 'egg') return;
-      Object.assign(show, { on: true, t: 0, step: -1, shifted: false });
+      Object.assign(show, { on: true, t: 0, step: -1, hour: null });
       slide = 9;
       bough = 7;
       gust = 0;
@@ -132,10 +132,7 @@ export default {
       if (staged && !ctx.sky.shifted) {
         const { set } = sunTimes(ctx.clock.sceneDate()),
           h = ctx.sky.hour;
-        if (!(h > set - 1.1 && h < set + 0.3)) {
-          show.shifted = true;
-          ctx.sky.shift(set - 0.42, ctx.calm ? 9 : 6.5);
-        }
+        if (!(h > set - 1.1 && h < set + 0.3)) show.hour = ctx.sky.borrow(set - 0.42, ctx.calm ? 9 : 6.5);
       }
       loop = ctx.audio.loop('chinook', { gain: 0.05 });
       ctx.systems.rockies?.flash?.({ strength: 0.5, seconds: 3 });
@@ -143,8 +140,8 @@ export default {
     function end() {
       show.on = false;
       ctx.ceremony.end('chinook');
-      if (show.shifted) ctx.sky.shift(null, 8);
-      show.shifted = false;
+      show.hour?.back(8);
+      show.hour = null;
       loop?.stop();
       loop = null;
     }

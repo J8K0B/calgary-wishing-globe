@@ -4,14 +4,12 @@ import { css } from '../../core/palette.js';
 import { bale, bar, barrel, block, cap, heap, icicles, part, planks, post, rope } from './lib/parts.js';
 import { bulbs, lantern, lights, sign, written } from './lib/lights.js';
 import { bunting, pennant } from './lib/canvas.js';
-import { bystanders } from './lib/bystanders.js';
-import { person } from '../people/people.js';
 
 // What the infield is built of. +z is the front, where the visitor looks in from; the chutes stand at the back with the announcer over them.
 //
-//   fence, chutes, booth, stand, gateway, yard      the parts of the one mesh        ink(ctx)     what is written on them
+//   fence, chutes, booth, stand, gateway, yard      the parts of the one still mesh        ink(ctx)     what is written on them
 //   chuteGate(k)                                    the middle gate, hinged at its left post: a thing that moves
-//   dial hand, clown                                see rodeo.piece.js
+//   hand(k)                                          the hand of the dial          Who is there: rodeo-people.js
 const { sin, cos, PI, abs, atan2, hypot } = Math;
 export const OVAL = { a: 0.92, b: 0.86 },
   CHUTE = { z: -0.8, back: -1.24, wide: 0.23, high: 0.3 }, //    three of them, the middle one at x = 0
@@ -197,21 +195,9 @@ export function booth(k, I, ground) {
       bunting(k, [0.1, floor + 0.146, f + 0.03], [w / 2, floor + 0.146, f + 0.03], { n: 4, sag: 0.012, size: 0.04, colors: ['canvas', 'amber'] });
       lantern(k, [-w / 2 + 0.05, roof - 0.085, f - 0.02], 0.062);
     }
-    const announcer = { at: [0.02, floor + 0.01, z + 0.03], seed: 1912, as: 'western', hat: 'cowboy', hatColor: 'ink', top: 'coat', topColor: 'canvasDark', scarf: 'amber', beard: 'moustache', move: 'sit', o: { h: 0.1 }, t: 2 };
-    if (k.d) bystanders(k, [announcer]);
   });
 }
 
-const CROWD = [ // row, along, who
-  [0, -0.27, { seed: 11, as: 'winter', hat: 'toque', scale: 0.7 }],
-  [0, -0.14, { seed: 72, as: 'western', topColor: 'denim' }],
-  [0, 0.17, { seed: 35, as: 'fan' }],
-  [1, -0.22, { seed: 48, as: 'western', hatColor: 'felt', topColor: 'amber' }],
-  [1, 0.02, { seed: 19, as: 'winter', topColor: 'pineLight' }],
-  [1, 0.14, { seed: 66, as: 'winter', hat: 'toque', topColor: 'wine' }],
-  [2, -0.1, { seed: 27, as: 'western', hatColor: 'leather', topColor: 'canvasDark' }],
-  [2, 0.24, { seed: 54, as: 'winter', topColor: 'turquoise' }],
-];
 export function stand(k, ground) {
   const { x, z, long, step, rise, rows } = STAND,
     y0 = ground(x - 0.15, z);
@@ -234,10 +220,6 @@ export function stand(k, ground) {
     cap(k, [-step * 0.5, 0.082, long / 2 - 0.11], step * 0.3, 0.1, 0.014);
     if (k.d) cap(k, [-step * 1.5, 0.082 + rise, -long / 2 + 0.07], step * 0.3, 0.065, 0.014);
     cap(k, [-step * 2.5, 0.082 + rise * 2, 0.07], step * 0.3, 0.07, 0.016);
-    bystanders(
-      k,
-      CROWD.map(([row, along, who], i) => ({ at: [-step * (row + 0.5), 0.075 + rise * row - 0.1 * (who.scale ?? 1) + 0.008, along], h: PI / 2 + (noise3(i, 3) - 0.5) * 0.5, move: 'sit', o: { h: 0.1 }, t: i * 1.7, ...who })), // prettier-ignore
-    );
     // wool blankets over their knees: whoever sits together shares one
     for (const [row, a, b, color, stripe] of [[0, -0.33, -0.08, 'turquoise', 'canvas'], [1, -0.04, 0.2, 'amber', 'riverBlue'], [1, -0.28, -0.16, 'riverBlue', 'canvas'], [2, -0.16, -0.04, 'wine', 'canvas'], [2, 0.18, 0.3, 'canvas', 'pineLight']]) { // prettier-ignore
       const y = 0.075 + rise * row,
@@ -332,18 +314,22 @@ export function yard(k, ground) {
     });
     lights(k, [x, y + 0.83, z], [s * 0.3, y1 - 0.01, BOOTH.z + 0.18], { n: 12, sag: 0.1, r: 0.0095, colors: ['lantern'] });
   }
-  if (k.d) {
-    // somebody on the catwalk with a hand on the rope, and somebody who leans on the fence
-    const y = ground(0, CHUTE.z - 0.2);
-    bystanders(k, [
-      { at: [0.19, y + CHUTE.high - 0.012, CHUTE.back - 0.08], h: 0.2, seed: 81, as: 'western', topColor: 'barn', hatColor: 'canvasDark', move: 'work', t: 1 },
-      { at: [0.7, ground(0.7, 0.76), 0.76], h: PI + 0.5, seed: 93, as: 'western', topColor: 'denim', move: 'warm', t: 3 },
-    ]);
-  }
 }
-/** Only for the desk: whoever is a thing of its own near by. */
-export const stillClown = (k, ground) => person(k, { at: [BARREL[0], ground(...BARREL), BARREL[1]], h: 0.4, ...CLOWN });
-export const CLOWN = { seed: 7, as: 'western', hat: 'cowboy', hatColor: 'amber', top: 'shirt', topColor: 'wine', scarf: 'turquoise', locks: 'curls', beard: '', glasses: false };
+export const CLOWN = { seed: 7, as: 'western', hat: 'cowboy', hatColor: 'pineLight', top: 'shirt', topColor: 'amber', scarf: 'riverBlue', locks: 'curls', beard: '', glasses: false };
+/** What makes a clown of him: a nose, a painted smile, and braces that hold up more trousers than there are. */
+export const CLOWNERY = {
+  head(k, b) {
+    k.ball(0.0104, { at: [0, 0.3685, 0.0372], sub: k.d === 2 ? 3 : 1, kind: 'lacquer', color: 'signal', snow: 0, ...b });
+    k.ball(0.0165, { at: [0, 0.3562, 0.0215], scale: [1.1, 0.62, 0.72], sub: k.d === 2 ? 3 : 1, kind: 'skin', color: 'felt', snow: 0, ...b });
+    if (k.d < 2) return;
+    k.tube([-1, -0.5, 0, 0.5, 1].map((u) => [u * 0.0118, 0.3548 + 0.005 * u * u, 0.0338 - 0.0045 * u * u]), 0.0018, { seg: 6, steps: 10, kind: 'skin', color: 'oxblood', snow: 0, ...b }); // prettier-ignore
+    for (const s of [-1, 1]) k.ball(0.0062, { at: [s * 0.0127, 0.3795, 0.0282], scale: [0.95, 1.5, 0.5], sub: 2, kind: 'skin', color: 'felt', snow: 0, ...b });
+  },
+  chest(k, b) {
+    for (const s of [-1, 1])
+      k.tube([[s * 0.026, 0.19, 0.0395], [s * 0.0255, 0.24, 0.0385], [s * 0.0245, 0.29, 0.0375], [s * 0.023, 0.322, 0.021], [s * 0.021, 0.326, -0.012], [s * 0.018, 0.29, -0.0385], [s * 0.012, 0.2, -0.0395]], 0.0044, { seg: 6, steps: k.d === 2 ? 22 : 10, kind: 'cloth', color: 'riverBlue', snow: 0, ...b }); // prettier-ignore
+  },
+};
 export const hand = (k) => {
   // the hand of the dial. Its hub is the origin, it points up
   k.extrude([[-0.0045, -0.012], [0.0045, -0.012], [0.0024, 0.045], [0, 0.052], [-0.0024, 0.045]], 0.0022, { at: [0, 0, 0.0035], kind: 'metal', color: 'ember', rough: 0.4, snow: 0 }); // prettier-ignore

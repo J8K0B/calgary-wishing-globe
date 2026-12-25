@@ -164,7 +164,15 @@ export function atHome(mat, o) {
 /** The numbers of one set. */
 export function own(plan) {
   const many = () => ({ value: Array.from({ length: LAMPS }, () => new Vector4()) });
-  return { uRing: { value: new Vector4(0, 9, 0, 0) }, uBeat: { value: new Vector4() }, uSpotAt: many(), uSpotTo: many(), uSpotCol: many(), uPlanS: { value: plan }, uBack: { value: new Vector4() } };
+  return {
+    uRing: { value: new Vector4(0, 9, 0, 0) },
+    uBeat: { value: new Vector4() },
+    uSpotAt: many(),
+    uSpotTo: many(),
+    uSpotCol: many(),
+    uPlanS: { value: plan },
+    uBack: { value: new Vector4() },
+  };
 }
 
 /** The materials of one set, in place of ctx.mat. u: the shared uniforms, as this set sees them. */

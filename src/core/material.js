@@ -335,7 +335,7 @@ export const KINDS = {
   tower: [27, 0.12, 0, 0.6], // curtain wall: panes 0.05 wide (g.x) and 0.075 high (g.y), windows lit one by one by uLamp; `aux` 0 many lit .. 1 none; colour = the glass
   neon: [28, 0.5, 0, 0], //   tubes, bulbs and sign faces: milky by day, burning in its own colour by uLamp; `aux` 0 steady .. 1 flickers
   leather: [29, 0.55, 0, 0.3], //pebbled hide, worn smooth where it bulges
-  facade: [31, 0.82, 0, 0.3], //  a wall of stone with windows in it, one to a cell of 0.05 x 0.075 like those of `tower`; `metal` 0 punched .. 1 in long rows; `aux` 0 many lit .. 1 none; colour = the stone
+  facade: [31, 0.82, 0, 0.3], //  a wall of stone with windows in it, one to a cell of 0.05 x 0.075 like those of `tower`; `metal` 0 punched, .3 wide panes in a thin grid of stone, 1 in long rows; `aux` 0 many lit .. 1 none; colour = the stone
   flood: [30, 0.55, 0, 0.5], // smooth panels with lamps at their feet: themselves by day, by uLamp lit in their own colour; `aux` 0 bright .. 1 dark, best as a function
 };
 
@@ -584,11 +584,11 @@ void kitSurface(inout Surf s, int kind, vec2 g, vec3 q, vec3 n, vec3 v, float sd
   } break;
   case 31: { // stone with windows in it: the same draw of lots as in a tower of glass
     sd = floor(sd*255. + .5)/255.;
-    vec2 c = vec2(g.x/.05, g.y/.075), id = floor(c), f = fract(c); float a = lodf(.05), b = lodf(.018), row = step(.5, vRMS.y);
-    float h = hash12(id + sd*61.);
-    float across = mix(smoothstep(.16,.24,f.x)*smoothstep(.84,.76,f.x), smoothstep(.0,.07,f.x)*smoothstep(1.,.93,f.x), row), up = smoothstep(.24,.32,f.y)*smoothstep(.84,.76,f.y);
-    float win = mix(mix(.30, .42, row), across*up, a), grain = vnoise(q*90.);
-    vec3 wall = s.albedo*(.84 + .24*fbm2(q*2.6 + sd*5.))*mix(1., .93 + .14*grain, lodf(.012)), glass = mix(vec3(.055,.075,.10), s.albedo*.35, .4)*(.75 + .5*h);
+    vec2 c = vec2(g.x/.05, g.y/.075), id = floor(c), f = fract(c); float a = lodf(.05), b = lodf(.018), row = step(.5, vRMS.y), wide = step(.2, vRMS.y)*(1. - row);
+    float h = hash12(id + sd*61.), edge = mix(.16, .06, wide), sill = mix(.24, .15, wide);
+    float across = mix(smoothstep(edge, edge + .07, f.x)*smoothstep(1. - edge, .93 - edge, f.x), smoothstep(.0,.07,f.x)*smoothstep(1.,.93,f.x), row), up = smoothstep(sill, sill + .07, f.y)*smoothstep(1.06 - sill, .99 - sill, f.y);
+    float win = mix(mix(mix(.30, .42, row), .58, wide), across*up, a), grain = vnoise(q*90.);
+    vec3 wall = s.albedo*(.84 + .24*fbm2(q*2.6 + sd*5.))*mix(1., .93 + .14*grain, lodf(.012)), glass = mix(mix(vec3(.055,.075,.10), s.albedo*.35, .4), vec3(.17,.24,.30), wide)*(.75 + .5*h);
     s.albedo = mix(wall, glass, win); s.rough = mix(s.rough, .14, win*a); s.metal = .5*win; s.height = -.004*win*b + .0005*grain*lodf(.012);
     vec2 late = lateShift(id, sd, vAux);
     s.emissive += lampOf(id.y, sd)*uLamp*mix(late.y, late.x, a)*win*.95;

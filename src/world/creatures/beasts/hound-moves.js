@@ -47,7 +47,11 @@ export const HOUND = {
       joy = q.joy,
       lean = asin(clamp(2 * q.bones.hips.quaternion.x, -0.99, 0.99)),
       high = clamp(0.35 + 0.65 * joy);
-    const up = lerp(LOW[i], UP[i], high) + (i ? 0 : -lean * lerp(0.8, 1, s) + 0.18 * s) + A.tailX * (i ? 0.2 : 1) + 0.03 * mv * sin(4 * PI * q.phase - i),
+    const up =
+        lerp(LOW[i], UP[i], high) +
+        (i ? 0 : -lean * lerp(0.8, 1, s) + 0.18 * s) +
+        A.tailX * (i ? 0.2 : 1) +
+        0.03 * mv * sin(4 * PI * q.phase - i),
       out = WAG[i] * joy * sin(q.wag - i * 0.62) + 0.05 * sin(t * 0.6 - i * 0.5) * (1 - joy) - q.w * 0.08 + A.tail * WAG[i] - wx * 0.06;
     spring(T.x, up, NODS[i], 0.6, dt);
     spring(T.z, out, SWAYS[i], 0.6, dt);
@@ -58,7 +62,20 @@ const LEAN = SIT.tilt - atan2(SIT.drop - 0.012, BASE); // the rest of the tilt c
 /** Everything he does all the time; called by quad.js before the gestures. sat 0..1: how far he has sat down. joy 0..1: how fast the tail goes. gape: how far the mouth
  *  is open; pant 0..1. finish() sets the ears, which are too long to have opinions: they hang, and fly. */
 export function houndPose(q) {
-  Object.assign(q, { sat: 0, satTo: 0, joy: 0.5, joyTo: 0.5, wag: 0, gape: 0.3, gapeTo: 0.3, pant: 1, panting: 0, aside: 0, asideTo: 0, brow: 0 });
+  Object.assign(q, {
+    sat: 0,
+    satTo: 0,
+    joy: 0.5,
+    joyTo: 0.5,
+    wag: 0,
+    gape: 0.3,
+    gapeTo: 0.3,
+    pant: 1,
+    panting: 0,
+    aside: 0,
+    asideTo: 0,
+    brow: 0,
+  });
   const ears = [0, 1].map(() => ({ a: sp(), b: sp(), c: sp(), d: sp() }));
   let py = 0,
     vy = 0;
@@ -87,6 +104,7 @@ export function houndPose(q) {
         l.rx = 0.012 * l.side * k;
       }
     // when the tail is happy, the hips have no choice
+    q.bones.head.scale.setScalar(1.08);
     const w = sin(q.wag + 0.5) * q.joy * q.joy;
     A.hipY += 0.05 * w * (1 - 0.6 * k);
     A.sway += 0.003 * w;

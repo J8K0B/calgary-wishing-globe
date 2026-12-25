@@ -48,5 +48,13 @@ export function curved(k, { r, a0, a1, y0, y1, n = 28, part = 0, u0 = 0, u1 = 1 
 export function pane(k, w, h, { at = [0, 0, 0], rot = [0, 0, 0], part = 0 } = {}) {
   const x = w / 2,
     y = h / 2;
-  k.emit({ p: [-x, -y, 0, x, -y, 0, x, y, 0, -x, y, 0], n: [0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1], g: [0, 0, 1, 0, 1, 1, 0, 1], i: [0, 1, 2, 0, 2, 3] }, { at, rot, snow: 0, aux: part });
+  k.emit(
+    {
+      p: [-x, -y, 0, x, -y, 0, x, y, 0, -x, y, 0],
+      n: [0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1],
+      g: [0, 0, 1, 0, 1, 1, 0, 1],
+      i: [0, 1, 2, 0, 2, 3],
+    },
+    { at, rot, snow: 0, aux: part },
+  );
 }

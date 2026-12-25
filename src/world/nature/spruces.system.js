@@ -225,5 +225,6 @@ export default {
       },
     });
     grove.commit();
+    return { trees: this.trees };
   },
 };

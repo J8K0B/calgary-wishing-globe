@@ -18,20 +18,21 @@ export const plan = (x, z) => {
 /** A heading in the globe, seen from the piece. */
 export const turned = (h) => h - AH;
 
-const L1 = 1.6, //  down from the deck
+// the wood begins right behind the bend: whoever moves it, look where the trees stand (nature/forest.system.js keeps 1.1 free round the anchor)
+const L1 = 1.5, //  down from the deck
   BEND = 1.66,
   RAMP = 0.4, //    so long it takes to turn in, and to turn out
-  L2 = 1.3,
-  FROM = [8.6, 2.0], // where it begins, in the plan of the globe, and which way it goes
+  L2 = 1.38,
+  FROM = [8.6, 2.07], // where it begins, in the plan of the globe, and which way it goes
   OFF = PI - 0.1,
   HOMEWARD = PI * 2 + 0.02;
 export const LONG = L1 + BEND + L2,
   OUT = L1 + BEND, //      here the bend ends
-  LINE = OUT + 0.68, //    the finish
-  STOP = OUT + 0.16, //    where they come to rest
-  HOME = LINE + 0.3, //    and how far they walk it
+  LINE = OUT + 0.58, //    the finish
+  STOP = OUT + 0.12, //    where they come to rest
+  HOME = LINE + 0.37, //   and how far they walk it: until the last one is over the line
   READY = 0.5, //          where the sled waits
-  DECK = { z0: 1.32, z1: 2.32, x0: 8.27, x1: 8.86, y: 0.56 }; // the deck, in the plan of the globe
+  DECK = 0.56; //         so high is the deck
 const curl = (s) => smoothstep(0, RAMP, s - L1) * smoothstep(0, RAMP, L1 + BEND - s);
 
 const N = 260,
@@ -60,7 +61,7 @@ const N = 260,
 const LOW = 0.03;
 const high = (s) => {
   const a = clamp((s - 0.9) / (L1 + 0.35 - 0.9));
-  return lerp(lerp(DECK.y, 0.1, 0.5 * a * a * (3 - 2 * a) + 0.5 * a), LOW, smoothstep(L1 + 0.35, OUT, s));
+  return lerp(lerp(DECK, 0.1, 0.5 * a * a * (3 - 2 * a) + 0.5 * a), LOW, smoothstep(L1 + 0.35, OUT, s));
 };
 export function way(s, out = {}) {
   const f = clamp(s / LONG) * N,
@@ -69,6 +70,11 @@ export function way(s, out = {}) {
   out.x = lerp(X[i], X[i + 1], t);
   out.z = lerp(Z[i], Z[i + 1], t);
   out.h = lerp(H[i], H[i + 1], t);
+  if (s < 0) {
+    // it begins in the hut
+    out.x += sin(out.h) * s;
+    out.z += cos(out.h) * s;
+  }
   out.up = high(s);
   out.bank = smoothstep(L1 - 0.14, L1 + 0.6, s) * smoothstep(OUT + 0.16, OUT - 0.46, s);
   out.open = Math.max(smoothstep(1.12, 0.9, s), smoothstep(OUT + 0.02, OUT + 0.34, s)); // at both ends the walls are low, so that one can climb in and out

@@ -81,7 +81,10 @@ export class Room {
       // while the year turns, the board belongs to nobody else
       dome: {
         value: Object.create(ctx.dome, {
-          board: { value: (lines, seconds) => (ctx.ceremony?.busy && ctx.ceremony.id === 'changeover' ? undefined : ctx.dome.board(lines, seconds)) },
+          board: {
+            value: (lines, seconds) =>
+              ctx.ceremony?.busy && ctx.ceremony.id === 'changeover' ? undefined : ctx.dome.board(lines, seconds),
+          },
         }),
       },
       // room of its own for writing: the atlas of the world is for signs that are always there
@@ -268,7 +271,12 @@ export class Room {
       },
       // a getter stays one: touch.js wants to ask again
       touch: (t) =>
-        room.touch(Object.defineProperties({}, { ...Object.getOwnPropertyDescriptors(t), at: { value: world(t.at || [0, 0, 0]).toArray(), writable: true, enumerable: true } })),
+        room.touch(
+          Object.defineProperties(
+            {},
+            { ...Object.getOwnPropertyDescriptors(t), at: { value: world(t.at || [0, 0, 0]).toArray(), writable: true, enumerable: true } },
+          ),
+        ),
       /** What walks about is touched where it is: once a frame, with what h.touch gave back. */
       follow: (o, x, y, z) => {
         _d.set(x, y, z).applyMatrix4(MATRIX);
@@ -448,7 +456,8 @@ export class Room {
       full = !flags.still && engine.stats.triangles > quality.s.triangles * 1.2;
     let want = d < near * bias * more && !(full && this.shown !== 2) ? 2 : d < far * bias ? 1 : 0;
     if (want === 2 && !geos[2]) {
-      if (flags.still) this.adopt(2, this.forge.build(this, 2)); // a picture for the harness is right the first time
+      if (flags.still)
+        this.adopt(2, this.forge.build(this, 2)); // a picture for the harness is right the first time
       else this.refine();
       if (!geos[2]) want = 1;
     }

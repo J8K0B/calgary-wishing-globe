@@ -68,7 +68,15 @@ function machine(k, on, ink) {
   // the box in front, into which it eats the old snow
   k.box(0.275, 0.21, 0.19, { at: [0, 0.205, 0.175], rot: [0.16, 0, 0], bevel: 0.018, ...red });
   k.box(0.24, 0.02, 0.15, { at: [0, 0.31, 0.19], rot: [0.16, 0, 0], ...dark });
-  k.ball(0.12, { at: [0, 0.308, 0.19], scale: [0.95, 0.36, 0.6], sub: 3, kind: 'snow', color: 'snow', lump: { amp: 0.012, freq: 22, seed: 4 }, ...b });
+  k.ball(0.12, {
+    at: [0, 0.308, 0.19],
+    scale: [0.95, 0.36, 0.6],
+    sub: 3,
+    kind: 'snow',
+    color: 'snow',
+    lump: { amp: 0.012, freq: 22, seed: 4 },
+    ...b,
+  });
   k.box(0.11, 0.028, 0.09, { at: [0, 0.226, -0.185], ...hide, color: 'oxblood' });
   k.box(0.11, 0.09, 0.02, { at: [0, 0.274, -0.236], rot: [-0.12, 0, 0], ...hide, color: 'oxblood' });
   if (k.d) {
@@ -85,12 +93,64 @@ function machine(k, on, ink) {
 /** Where it drives: in by the door, round and round in smaller rounds, and out again. [x, z, heading] every centimetre and a half. */
 const WAY = (() => {
   const way = [
-    [0, 1.98], [0.05, 1.78], [0.19, 1.6], [0.205, 1.4], [0.27, 1.16], [0.44, 0.96], [0.53, 0.72], [0.53, 0], [0.53, -0.82], [0.43, -1.02], [0.2, -1.06], [-0.2, -1.06], [-0.43, -1.02], [-0.53, -0.82], // prettier-ignore
-    [-0.53, 0], [-0.53, 0.82], [-0.43, 1.02], [-0.15, 1.06], [0.18, 1.02], [0.35, 0.84], [0.36, 0], [0.36, -0.7], [0.25, -0.87], [0, -0.9], [-0.25, -0.87], [-0.36, -0.7], [-0.36, 0], [-0.36, 0.7], [-0.25, 0.87], // prettier-ignore
-    [-0.02, 0.88], [0.15, 0.74], [0.185, 0.4], [0.185, -0.4], [0.12, -0.62], [0, -0.7], [-0.12, -0.62], [-0.185, -0.4], [-0.185, 0.4], [-0.13, 0.62], [-0.02, 0.66], [0.02, 0.45], [0.0, 0], [0.02, -0.4], [0.16, -0.6], // prettier-ignore
-    [0.29, -0.4], [0.3, 0.2], [0.26, 0.8], [0.21, 1.15], [0.205, 1.4], [0.19, 1.6], [0.05, 1.78], [0, 1.98], // prettier-ignore
+    [0, 1.98],
+    [0.05, 1.78],
+    [0.19, 1.6],
+    [0.205, 1.4],
+    [0.27, 1.16],
+    [0.44, 0.96],
+    [0.53, 0.72],
+    [0.53, 0],
+    [0.53, -0.82],
+    [0.43, -1.02],
+    [0.2, -1.06],
+    [-0.2, -1.06],
+    [-0.43, -1.02],
+    [-0.53, -0.82], // prettier-ignore
+    [-0.53, 0],
+    [-0.53, 0.82],
+    [-0.43, 1.02],
+    [-0.15, 1.06],
+    [0.18, 1.02],
+    [0.35, 0.84],
+    [0.36, 0],
+    [0.36, -0.7],
+    [0.25, -0.87],
+    [0, -0.9],
+    [-0.25, -0.87],
+    [-0.36, -0.7],
+    [-0.36, 0],
+    [-0.36, 0.7],
+    [-0.25, 0.87], // prettier-ignore
+    [-0.02, 0.88],
+    [0.15, 0.74],
+    [0.185, 0.4],
+    [0.185, -0.4],
+    [0.12, -0.62],
+    [0, -0.7],
+    [-0.12, -0.62],
+    [-0.185, -0.4],
+    [-0.185, 0.4],
+    [-0.13, 0.62],
+    [-0.02, 0.66],
+    [0.02, 0.45],
+    [0.0, 0],
+    [0.02, -0.4],
+    [0.16, -0.6], // prettier-ignore
+    [0.29, -0.4],
+    [0.3, 0.2],
+    [0.26, 0.8],
+    [0.21, 1.15],
+    [0.205, 1.4],
+    [0.19, 1.6],
+    [0.05, 1.78],
+    [0, 1.98], // prettier-ignore
   ];
-  const c = new CatmullRomCurve3(way.map(([x, z]) => new Vector3(x, 0, z)), false, 'centripetal'),
+  const c = new CatmullRomCurve3(
+      way.map(([x, z]) => new Vector3(x, 0, z)),
+      false,
+      'centripetal',
+    ),
     long = c.getLength(),
     n = Math.round(long / 0.015),
     points = c.getSpacedPoints(n);
@@ -126,7 +186,8 @@ function floorRound(k) {
   flat(k, door, door.map((p) => ({ x: (p.x / hypot(p.x, p.z)) * 1.72, z: (p.z / hypot(p.x, p.z)) * 1.72 })), 0, GROUND); // prettier-ignore
   flat(k, lip, door, 0.0005, { kind: 'metal', color: 'steel' });
   // rubber mats where people walk on skates
-  const strip = (x0, x1, z0, z1, o) => k.box(abs(x1 - x0), 0.006, abs(z1 - z0), { at: [(x0 + x1) / 2, Y + 0.003, (z0 + z1) / 2], bevel: 0.002, ...RUBBER, ...o });
+  const strip = (x0, x1, z0, z1, o) =>
+    k.box(abs(x1 - x0), 0.006, abs(z1 - z0), { at: [(x0 + x1) / 2, Y + 0.003, (z0 + z1) / 2], bevel: 0.002, ...RUBBER, ...o });
   strip(-0.68, -1.04, -0.72, 0.72);
   strip(0.68, 0.98, -0.4, 0.4);
   if (k.d)
@@ -134,7 +195,14 @@ function floorRound(k) {
       // a broken yellow line, as on every floor on which something drives about
       const q = (i / 40) * TAU;
       if (abs(sin(q)) < 0.25 && cos(q) > 0) continue;
-      k.box(0.14, 0.002, 0.014, { at: [sin(q) * 1.6, Y + 0.001, cos(q) * 1.6], rot: [0, q, 0], kind: 'lacquer', color: 'amber', bevel: 0, snow: 0 });
+      k.box(0.14, 0.002, 0.014, {
+        at: [sin(q) * 1.6, Y + 0.001, cos(q) * 1.6],
+        rot: [0, q, 0],
+        kind: 'lacquer',
+        color: 'amber',
+        bevel: 0,
+        snow: 0,
+      });
     }
 }
 /** The home bench and the visitors' one: whoever is not on the ice, and the coaches behind them. */
@@ -142,16 +210,35 @@ function benches(k) {
   for (const s of [-1, 1]) {
     const color = s < 0 ? 'signal' : BOLT_BLUE;
     slab(k, 0.075, 0.012, 0.6, { at: [-0.862, Y + 0.056, s * 0.37], kind: 'wood', color: 'board', snow: 0 });
-    for (const z of [0.1, 0.37, 0.64]) k.box(0.06, 0.05, 0.012, { at: [-0.862, Y + 0.025, s * z], kind: 'metal', color: 'steel', snow: 0, bevel: 0 });
+    for (const z of [0.1, 0.37, 0.64])
+      k.box(0.06, 0.05, 0.012, { at: [-0.862, Y + 0.025, s * z], kind: 'metal', color: 'steel', snow: 0, bevel: 0 });
     slab(k, 0.022, 0.13, 0.64, { at: [-1.03, Y + 0.065, s * 0.37], kind: 'lacquer', color, snow: 0 });
     slab(k, 0.03, 0.008, 0.65, { at: [-1.03, Y + 0.133, s * 0.37], kind: 'lacquer', color: 'felt', snow: 0 });
     for (let i = 0; i < 4; i++)
       spot(k, -0.866, s * (0.16 + i * 0.137), PI / 2, () =>
-        soul(k, { ...still(player({ seed: 40 + i + s * 9, kit: kit(s > 0), hand: i % 2 ? 1 : -1 })), rank: 0.5, move: benched, t: i * 3.1, o: { h: 0.108, look: (i - 1.5) * -0.2 * s } }),
+        soul(k, {
+          ...still(player({ seed: 40 + i + s * 9, kit: kit(s > 0), hand: i % 2 ? 1 : -1 })),
+          rank: 0.5,
+          move: benched,
+          t: i * 3.1,
+          o: { h: 0.108, look: (i - 1.5) * -0.2 * s },
+        }),
       );
     // the coach has seen it coming
     spot(k, -0.965, s * 0.3, PI / 2, () =>
-      soul(k, { seed: s < 0 ? 71 : 78, as: 'plain', rank: 0.5, top: 'coat', topColor: 'ink', trim: 'felt', legColor: 'ink', hat: '', glasses: true, move: crossed, o: { point: s < 0 ? 0 : 1 } }),
+      soul(k, {
+        seed: s < 0 ? 71 : 78,
+        as: 'plain',
+        rank: 0.5,
+        top: 'coat',
+        topColor: 'ink',
+        trim: 'felt',
+        legColor: 'ink',
+        hat: '',
+        glasses: true,
+        move: crossed,
+        o: { point: s < 0 ? 0 : 1 },
+      }),
     );
     if (!k.d) continue;
     // bottles, pucks and a towel on the boards
@@ -161,7 +248,14 @@ function benches(k) {
       if (k.d === 2) k.cyl(0.0035, 0.002, 0.007, { at: [-0.654, Y + HIGH + 0.024, z], seg: 7, kind: 'skin', color: 'ink', snow: 0 });
     }
     k.box(0.034, 0.05, 0.05, { at: [-0.654, Y + HIGH - 0.014, s * 0.52], bevel: 0.004, kind: 'wool', color: 'felt', snow: 0 });
-    for (let i = 0; i < 4; i++) k.cyl(0.0125, 0.0125, 0.0075, { at: [-0.655, Y + HIGH + 0.004 + i * 0.0078, s * 0.6], seg: 12, kind: 'leather', color: 'ink', snow: 0 });
+    for (let i = 0; i < 4; i++)
+      k.cyl(0.0125, 0.0125, 0.0075, {
+        at: [-0.655, Y + HIGH + 0.004 + i * 0.0078, s * 0.6],
+        seg: 12,
+        kind: 'leather',
+        color: 'ink',
+        snow: 0,
+      });
   }
 }
 /** Arms crossed, or one finger pointing at what should have been done. */
@@ -179,11 +273,31 @@ function timekeepers(k) {
   slab(k, 0.016, 0.095, 0.25, { at: [0.722, Y + 0.048, 0], kind: 'lacquer', color: 'felt', snow: 0 });
   for (const s of [-1, 1]) {
     spot(k, 0.862, s * 0.066, -PI / 2, () =>
-      soul(k, { seed: 90 + s, as: 'plain', rank: 0.5, top: 'vest', topColor: 'felt', band: 'ink', hat: s > 0 ? 'cap' : '', hatColor: 'signal', move: 'sit', t: s, o: { h: 0.11 } }),
+      soul(k, {
+        seed: 90 + s,
+        as: 'plain',
+        rank: 0.5,
+        top: 'vest',
+        topColor: 'felt',
+        band: 'ink',
+        hat: s > 0 ? 'cap' : '',
+        hatColor: 'signal',
+        move: 'sit',
+        t: s,
+        o: { h: 0.11 },
+      }),
     );
     k.cyl(0.022, 0.022, 0.008, { at: [0.865, Y + 0.056, s * 0.066], seg: 10, kind: 'leather', color: 'ink', snow: 0 });
     if (k.d) {
-      k.box(0.004, 0.03, 0.042, { at: [0.752, Y + 0.123, s * 0.07], rot: [0, 0, -0.25], kind: 'skin', color: 'glass', glow: 0.22, bevel: 0.001, snow: 0 });
+      k.box(0.004, 0.03, 0.042, {
+        at: [0.752, Y + 0.123, s * 0.07],
+        rot: [0, 0, -0.25],
+        kind: 'skin',
+        color: 'glass',
+        glow: 0.22,
+        bevel: 0.001,
+        snow: 0,
+      });
       k.box(0.026, 0.004, 0.042, { at: [0.77, Y + 0.11, s * 0.07], kind: 'metal', color: 'silver', bevel: 0.001, snow: 0 });
     }
     // the boxes: a bench, and walls of posts and rails
@@ -193,7 +307,8 @@ function timekeepers(k) {
     for (const z of [0.14, 0.345]) {
       slab(k, 0.24, 0.085, 0.01, { at: [0.79, Y + 0.0425, s * z], kind: 'lacquer', color: 'felt', snow: 0 });
       if (k.d) {
-        for (const x of [0.68, 0.79, 0.905]) k.box(0.005, 0.1, 0.006, { at: [x, Y + 0.13, s * z], kind: 'metal', color: 'silver', bevel: 0, snow: 0 });
+        for (const x of [0.68, 0.79, 0.905])
+          k.box(0.005, 0.1, 0.006, { at: [x, Y + 0.13, s * z], kind: 'metal', color: 'silver', bevel: 0, snow: 0 });
         k.box(0.236, 0.004, 0.006, { at: [0.79, Y + 0.18, s * z], kind: 'metal', color: 'silver', bevel: 0, snow: 0 });
       }
     }
@@ -217,10 +332,23 @@ function television(k, x, z, turn) {
       k.box(0.032, 0.04, 0.085, { at: [0, 0.137, 0.045], bevel: 0.004, kind: 'plaster', color: 'slate', snow: 0 });
       k.cyl(0.018, 0.014, 0.05, { at: [0, 0.137, 0.108], rot: [-PI / 2, 0, 0], seg: 14, kind: 'plaster', color: 'ink', snow: 0 });
       if (k.d) {
-        k.cyl(0.0145, 0.0145, 0.004, { at: [0, 0.137, 0.134], rot: [PI / 2, 0, 0], seg: 14, kind: 'skin', color: 'glass', rough: 0.1, snow: 0 });
+        k.cyl(0.0145, 0.0145, 0.004, {
+          at: [0, 0.137, 0.134],
+          rot: [PI / 2, 0, 0],
+          seg: 14,
+          kind: 'skin',
+          color: 'glass',
+          rough: 0.1,
+          snow: 0,
+        });
         k.ball(0.004, { at: [0, 0.162, 0.07], sub: 1, kind: 'neon', color: 'neonRed', snow: 0 });
       }
-      k.at([0, 0, -0.05], null, () => soul(k, { seed: 104, as: 'crew', rank: 0.5, hat: 'cap', hatColor: 'ink', top: 'coat', topColor: 'ink', move: 'work' }), INSIDE);
+      k.at(
+        [0, 0, -0.05],
+        null,
+        () => soul(k, { seed: 104, as: 'crew', rank: 0.5, hat: 'cap', hatColor: 'ink', top: 'coat', topColor: 'ink', move: 'work' }),
+        INSIDE,
+      );
     });
   });
 }
@@ -234,7 +362,11 @@ function snowheap(k) {
             const a = -u * TAU,
               e = 1 + 0.16 * sin(a * 2 + seed) + 0.09 * sin(a * 5 + seed * 3) + 0.05 * sin(a * 9 + seed * 7),
               q = v * r * e;
-            return [x + sin(a) * q, high * (1 - v) ** 1.25 * (1 + 0.16 * sin(a * 3 + seed + v * 7)) * (1 - 0.25 * (1 - v) ** 6) - 0.002, z + cos(a) * q];
+            return [
+              x + sin(a) * q,
+              high * (1 - v) ** 1.25 * (1 + 0.16 * sin(a * 3 + seed + v * 7)) * (1 - 0.25 * (1 - v) ** 6) - 0.002,
+              z + cos(a) * q,
+            ];
           },
           30,
           9,
@@ -255,8 +387,18 @@ function snowheap(k) {
         k.tube([[0.03, 0, 0.03], [0.034, 0.08, 0.02], [0.036, 0.14, 0.015]], 0.0028, { steps: 2, seg: 6, kind: 'wood', color: 'board', snow: 0 }); // prettier-ignore
       }
     });
-    k.at([-0.29, 0, -0.06], [0, 1.9, 0], () => soul(k, { seed: 121, as: 'fan', hat: 'toque', scale: 0.66, rank: 1, move: 'cheer', t: 0.4, o: { k: 0 } }), INSIDE);
-    k.at([-0.14, 0, -0.27], [0, 0.4, 0], () => soul(k, { seed: 133, as: 'winter', hat: 'toque', scale: 0.72, rank: 0.5, move: 'work', t: 1 }), INSIDE);
+    k.at(
+      [-0.29, 0, -0.06],
+      [0, 1.9, 0],
+      () => soul(k, { seed: 121, as: 'fan', hat: 'toque', scale: 0.66, rank: 1, move: 'cheer', t: 0.4, o: { k: 0 } }),
+      INSIDE,
+    );
+    k.at(
+      [-0.14, 0, -0.27],
+      [0, 0.4, 0],
+      () => soul(k, { seed: 133, as: 'winter', hat: 'toque', scale: 0.72, rank: 0.5, move: 'work', t: 1 }),
+      INSIDE,
+    );
     if (k.d) {
       k.tube([[0.1, 0.05, -0.16], [0.16, 0.2, -0.22]], 0.004, { straight: true, steps: 1, seg: 6, kind: 'wood', color: 'pineLight', snow: 0 }); // prettier-ignore
       k.box(0.05, 0.055, 0.004, { at: [0.088, 0.035, -0.148], rot: [-0.35, -0.6, 0.3], kind: 'metal', color: 'steel', snow: 0 });
@@ -269,10 +411,19 @@ function littleOnes(k) {
     const a = 3.93 + i * 0.085,
       r = 1.29 + 0.03 * (i % 2);
     spot(k, sin(a) * r, cos(a) * r, a + PI + (i % 2 ? 0.2 : -0.25), () => {
-      soul(k, { ...still(player({ seed: 150 + i, kit: kit(i % 2), hand: i % 3 ? 1 : -1, size: 1 })), scale: 0.62, rank: 0.5, move: skater, t: i * 0.3, o: { k: 0, look: 0.3, cheer: i === 3 ? 1 : 0 } });
+      soul(k, {
+        ...still(player({ seed: 150 + i, kit: kit(i % 2), hand: i % 3 ? 1 : -1, size: 1 })),
+        scale: 0.62,
+        rank: 0.5,
+        move: skater,
+        t: i * 0.3,
+        o: { k: 0, look: 0.3, cheer: i === 3 ? 1 : 0 },
+      });
     });
   }
-  spot(k, sin(4.02) * 1.47, cos(4.02) * 1.47, 4.02 + PI, () => soul(k, { seed: 162, as: 'plain', hat: 'cap', hatColor: 'signal', top: 'coat', topColor: 'signal', rank: 0.5, move: 'clap', t: 1.2 }));
+  spot(k, sin(4.02) * 1.47, cos(4.02) * 1.47, 4.02 + PI, () =>
+    soul(k, { seed: 162, as: 'plain', hat: 'cap', hatColor: 'signal', top: 'coat', topColor: 'signal', rank: 0.5, move: 'clap', t: 1.2 }),
+  );
 }
 /** A cup of silver nearly as tall as the man who polishes it. */
 function cup(k) {
@@ -284,7 +435,25 @@ function cup(k) {
       k.lathe([[0, 0], [0.033, 0], [0.033, 0.022], [0.029, 0.024], [0.029, 0.045], [0.025, 0.047], [0.025, 0.066], [0.012, 0.076], [0.009, 0.084], [0.013, 0.09], [0.032, 0.105], [0.037, 0.122], [0.034, 0.122], [0.026, 0.108], [0, 0.1]], silver); // prettier-ignore
       if (k.d) for (const s of [-1, 1]) k.tube([[s * 0.034, 0.112, 0], [s * 0.052, 0.112, 0], [s * 0.05, 0.095, 0], [s * 0.024, 0.093, 0]], 0.0024, { steps: 8, ...silver, seg: 6 }); // prettier-ignore
     });
-    k.at([0.115, 0, -0.03], [0, -1.35, 0], () => soul(k, { seed: 171, as: 'plain', rank: 0.5, hat: '', top: 'coat', topColor: 'ink', trim: 'felt', hands: 'felt', legColor: 'ink', move: 'work', t: 2 }), INSIDE);
+    k.at(
+      [0.115, 0, -0.03],
+      [0, -1.35, 0],
+      () =>
+        soul(k, {
+          seed: 171,
+          as: 'plain',
+          rank: 0.5,
+          hat: '',
+          top: 'coat',
+          topColor: 'ink',
+          trim: 'felt',
+          hands: 'felt',
+          legColor: 'ink',
+          move: 'work',
+          t: 2,
+        }),
+      INSIDE,
+    );
     if (!k.d) return;
     for (const s of [-1, 1]) {
       k.cyl(0.012, 0.014, 0.006, { at: [s * 0.17, 0.008, 0.16], seg: 12, kind: 'metal', color: 'brass', snow: 0 });
@@ -306,7 +475,8 @@ function workshop(k) {
         c = ['board', 'pineLight', 'signal', 'ink'][floor(R() * 4)],
         q = (R() - 0.5) * 0.08;
       k.box(0.0055, 0.2, 0.0065, { at: [x, 0.115, 0.012], rot: [0.12, 0, q], kind: 'wood', color: c, snow: 0 });
-      if (k.d) k.box(0.006, 0.014, 0.034, { at: [x + q * 0.1, 0.218, 0.012 + 0.028], rot: [0.1, 0, q], kind: 'cloth', color: 'ink', snow: 0 });
+      if (k.d)
+        k.box(0.006, 0.014, 0.034, { at: [x + q * 0.1, 0.218, 0.012 + 0.028], rot: [0.1, 0, q], kind: 'cloth', color: 'ink', snow: 0 });
     }
     // the grinder, and the man who knows every edge
     k.at([0.34, 0, 0.09], [0, -0.35, 0], () => {
@@ -314,10 +484,32 @@ function workshop(k) {
       for (const x of [-0.07, 0.07]) k.box(0.012, 0.096, 0.07, { at: [x, 0.048, 0], kind: 'wood', color: 'board', snow: 0, bevel: 0 });
       k.box(0.045, 0.03, 0.035, { at: [-0.02, 0.12, 0], kind: 'metal', color: 'pine', snow: 0 });
       k.cyl(0.021, 0.021, 0.01, { at: [0.022, 0.128, 0], rot: [0, 0, PI / 2], seg: 16, kind: 'stone', color: 'canvasDark', snow: 0 });
-      k.at([0, 0, -0.095], null, () => soul(k, { seed: 181, as: 'plain', rank: 0.5, hat: 'cap', hatColor: 'ink', top: 'apron', topColor: 'leather', move: 'work', t: 0.4 }), INSIDE);
+      k.at(
+        [0, 0, -0.095],
+        null,
+        () =>
+          soul(k, {
+            seed: 181,
+            as: 'plain',
+            rank: 0.5,
+            hat: 'cap',
+            hatColor: 'ink',
+            top: 'apron',
+            topColor: 'leather',
+            move: 'work',
+            t: 0.4,
+          }),
+        INSIDE,
+      );
     });
   });
-  for (const [x, z, h, c] of [[-1.3, -0.42, 1.4, 'signal'], [-1.31, -0.2, 1.7, 'ink'], [-1.3, 0.34, 1.5, 'riverBlue'], [-1.28, 0.55, 1.2, 'ink']]) { // prettier-ignore
+  for (const [x, z, h, c] of [
+    [-1.3, -0.42, 1.4, 'signal'],
+    [-1.31, -0.2, 1.7, 'ink'],
+    [-1.3, 0.34, 1.5, 'riverBlue'],
+    [-1.28, 0.55, 1.2, 'ink'],
+  ]) {
+    // prettier-ignore
     k.at([x, Y, z], [0, h, 0], () => {
       k.box(0.19, 0.072, 0.085, { at: [0, 0.036, 0], bevel: 0.024, kind: 'cloth', color: c, snow: 0, wob: 0.003 });
       if (!k.d) return;
@@ -334,7 +526,9 @@ function judges(k) {
     k.cyl(0.004, 0.004, 0.24, { at: [x, Y + 0.12, z - s * 0.05], seg: 7, kind: 'metal', color: 'steel', snow: 0 });
     k.cyl(0.017, 0.02, 0.01, { at: [x, Y + 0.243, z - s * 0.05], seg: 12, kind: 'metal', color: 'iron', snow: 0 });
     k.ball(0.0165, { at: [x, Y + 0.257, z - s * 0.05], sub: 2, scale: [1, 1.15, 1], kind: 'skin', color: 'oxblood', rough: 0.2, snow: 0 });
-    spot(k, x + 0.1, z + s * 0.02, s > 0 ? PI : 0, () => soul(k, { seed: 200 + s, as: 'plain', rank: 0.5, top: 'coat', topColor: 'signal', hat: 'cap', hatColor: 'ink', move: 'work' }));
+    spot(k, x + 0.1, z + s * 0.02, s > 0 ? PI : 0, () =>
+      soul(k, { seed: 200 + s, as: 'plain', rank: 0.5, top: 'coat', topColor: 'signal', hat: 'cap', hatColor: 'ink', move: 'work' }),
+    );
   }
 }
 
@@ -384,7 +578,12 @@ export default {
     ink.region('crest0', 128, 128, (c) => {
       c.lineJoin = 'round';
       trace(c, FLAME, 68, 64, 50);
-      for (const [tone, wide] of [['amber', 14], ['felt', 8], ['ink', 0]]) { // prettier-ignore
+      for (const [tone, wide] of [
+        ['amber', 14],
+        ['felt', 8],
+        ['ink', 0],
+      ]) {
+        // prettier-ignore
         c.strokeStyle = c.fillStyle = css(tone);
         c.lineWidth = wide;
         if (wide) c.stroke();
@@ -393,14 +592,23 @@ export default {
     });
     ink.region('crest1', 128, 128, (c) => {
       c.lineJoin = 'round';
-      for (const [tone, r] of [['ink', 52], ['silver', 46]]) { // prettier-ignore
+      for (const [tone, r] of [
+        ['ink', 52],
+        ['silver', 46],
+      ]) {
+        // prettier-ignore
         c.fillStyle = css(tone);
         c.beginPath();
         c.arc(64, 64, r, 0, TAU);
         c.fill();
       }
       trace(c, BOLT, 63, 64, 58);
-      for (const [tone, wide] of [['ink', 14], ['felt', 7], [BOLT_BLUE, 0]]) { // prettier-ignore
+      for (const [tone, wide] of [
+        ['ink', 14],
+        ['felt', 7],
+        [BOLT_BLUE, 0],
+      ]) {
+        // prettier-ignore
         c.strokeStyle = c.fillStyle = css(tone);
         c.lineWidth = wide;
         if (wide) c.stroke();
@@ -456,7 +664,12 @@ export default {
       const team = i > 5 ? 1 : 0,
         o = { seed: 11 + i * 7, kit: kit(team), ink: ctx.ink.region(`n${n}`), crest: ctx.ink.region(`crest${team}`) };
       if (i % 6 === 5) return keeper(o);
-      return player({ ...o, letter: CAPTAINS.includes(n) ? ctx.ink.region(`captain${team}`) : null, hand: HANDS[i], shaft: ['board', 'rawhide', 'ink'][i % 3] });
+      return player({
+        ...o,
+        letter: CAPTAINS.includes(n) ? ctx.ink.region(`captain${team}`) : null,
+        hand: HANDS[i],
+        shaft: ['board', 'rawhide', 'ink'][i % 3],
+      });
     });
     const PUCK = 14,
       MACHINE = 15,
@@ -505,7 +718,9 @@ export default {
     pane.renderOrder = 3;
 
     // ---- the game ----------------------------------------------------------------------------------
-    const red = [1, -1].map((s) => h.spot({ at: lamp(s), to: [0, Y + 0.1, 0], color: 'neonRed', power: 0, angle: 0.5, soft: 0.6, reach: 1.6 })),
+    const red = [1, -1].map((s) =>
+        h.spot({ at: lamp(s), to: [0, Y + 0.1, 0], color: 'neonRed', power: 0, angle: 0.5, soft: 0.6, reach: 1.6 }),
+      ),
       eyes = h.spot({ at: [0.1, Y + 1.0, -0.5], to: [-0.03, Y, -GOAL], color: 'canvas', power: 0, angle: 0.3, soft: 0.7, reach: 2.4 }); // where everybody looks
     let glow = 0, //    seconds the red lamp still burns
       end = 1, //       at which end
@@ -538,7 +753,10 @@ export default {
           }
         },
         hit(x, z, how) {
-          h.play(how === 'post' ? 'puck.post' : 'puck.hit', { at: [x, Y, z], gain: { boards: 0.45, post: 0.8, skate: 0.6, pad: 0.7 }[how] ?? 0.3 });
+          h.play(how === 'post' ? 'puck.post' : 'puck.hit', {
+            at: [x, Y, z],
+            gain: { boards: 0.45, post: 0.8, skate: 0.6, pad: 0.7 }[how] ?? 0.3,
+          });
         },
         shot(i) {
           h.play('puck.hit', { at: [game.p[i].x, Y, game.p[i].z], gain: 0.8 });
@@ -611,12 +829,13 @@ export default {
     }
     /** And then back, to where one sees the whole bowl and the board. Not if somebody has taken the camera meanwhile. */
     function lift() {
-      if (led != null && ctx.rig.taken === led) h.look([0, 0.75, -0.3], { dist: 2.9, az: DOME.h - 0.05, el: 0.3, seconds: ctx.calm ? undefined : 3.2 });
+      if (led != null && ctx.rig.taken === led)
+        h.look([0, 0.75, -0.3], { dist: 2.9, az: DOME.h - 0.05, el: 0.3, seconds: ctx.calm ? undefined : 3.2 });
       led = null;
     }
 
     // ---- the machine -------------------------------------------------------------------------------
-    const drive = { s: -1, x: 0, z: 0, h: 0, open: 0, wave: 0, rush: 0 };
+    const drive = { s: -1, x: 0, z: 0, h: 0, open: 0, wave: 0, rush: 0, v: 0 };
     let next = 70; // seconds of play until it comes for the first time
     function rounds(dt) {
       if (game.phase === 'stop' && game.time > next && game.clock < 0.2 && drive.s < 0) game.pause();
@@ -626,13 +845,16 @@ export default {
       if (drive.s < 0) return;
       drive.rush = max(0, drive.rush - dt);
       drive.wave = max(0, drive.wave - dt);
-      drive.s += dt * (drive.s < 0.8 || drive.s > WAY.long - 0.9 ? 0.26 : 0.43) * (drive.rush > 0 ? 1.8 : 1) * (ctx.calm ? 0.8 : 1);
+      const v = (drive.s < 0.8 || drive.s > WAY.long - 0.9 ? 0.26 : 0.43) * (later ? 3 : drive.rush > 0 ? 1.8 : 1) * (ctx.calm ? 0.8 : 1);
+      drive.v += (v - drive.v) * min(1, dt * 2.5);
+      drive.s += dt * drive.v;
       WAY.at(drive.s, drive);
       if (abs(drive.z) < RINK.z) wear.wipe(drive.x - sin(drive.h) * 0.19, drive.z - cos(drive.h) * 0.19, drive.h);
       game.eye.x = drive.x;
       game.eye.z = drive.z;
       if (drive.s >= WAY.long) {
         drive.s = -1;
+        drive.v = 0;
         next = game.time + 170;
         game.resume();
       }
@@ -644,8 +866,12 @@ export default {
         later = true;
         if (drive.s >= 0) {
           drive.wave = 3;
-          drive.rush = 3;
           h.play('chime', { at: [drive.x, Y + 0.1, drive.z], gain: 0.5 });
+          ctx.dome.board(['ONE MOMENT', 'WET ICE'], 4);
+        } else {
+          // it has not even come out yet, and can do that afterwards
+          next = game.time + 60;
+          game.resume();
         }
       } else if (game.tale || game.phase === 'goal') crowd(0.8);
       else {
@@ -711,7 +937,18 @@ export default {
 
     // ---- the pictures ------------------------------------------------------------------------------
     const sinner = { up: 0 },
-      pose = Array.from({ length: 22 }, () => ({ x: 0, y: Y, z: 0, h: 0, lean: 0, tip: 0, move: 'stand', t: 0, scale: SIZE, o: { seed: undefined } })),
+      pose = Array.from({ length: 22 }, () => ({
+        x: 0,
+        y: Y,
+        z: 0,
+        h: 0,
+        lean: 0,
+        tip: 0,
+        move: 'stand',
+        t: 0,
+        scale: SIZE,
+        o: { seed: undefined },
+      })),
       blade = { x: 0, z: 0 };
     for (const i of [MACHINE, DRIVER, LEAF, LEAF + 1, BULB, BULB + 1, SINNER]) pose[i].scale = 1;
     pose[PUCK].scale = 1;
@@ -734,7 +971,8 @@ export default {
           q.t = p.t;
           o.whistle += ((game.phase === 'stop' && game.clock < 1.6 && i === 12 ? 1 : 0) - (o.whistle ?? 0)) * 0.2;
           if (!(o.whistle >= 0)) o.whistle = 0;
-          o.point = (o.point ?? 0) + ((game.phase === 'goal' && game.clock > 0.5 && game.clock < 5 && i === 12 ? 1 : 0) - (o.point ?? 0)) * 0.2;
+          o.point =
+            (o.point ?? 0) + ((game.phase === 'goal' && game.clock > 0.5 && game.clock < 5 && i === 12 ? 1 : 0) - (o.point ?? 0)) * 0.2;
           q.lean = max(-0.3, min(0.3, -p.turn * p.speed * 0.12));
         } else if (p.role === 5) {
           q.move = goalie;
@@ -854,7 +1092,8 @@ export default {
           ctx.dome.crowd.wear(null);
           dyed = false;
         }
-        if (later && game.phase === 'play') {
+        // no need to line up for this one: a goalie in his net is enough
+        if (later && game.phase !== 'break' && hypot(game.p[11].x, game.p[11].z + GOAL) < 0.2) {
           later = false;
           ask();
         }

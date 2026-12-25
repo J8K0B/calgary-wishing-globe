@@ -51,9 +51,19 @@ const GUESTS = TABLES.flatMap((t, i) => {
 });
 const NEAR = GUESTS.map((_, i) => i).filter((i) => GUESTS[i][3] < 5), // these clap; the others sit in the dark and are drawn into the room
   FAR = GUESTS.map((_, i) => i).filter((i) => !NEAR.includes(i));
-const guestLook = (i) => ({ seed: 300 + i * 7, as: ['plain', 'winter', 'western', 'plain'][i % 4], hat: ['', 'toque', '', 'cowboy', ''][i % 5], hands: undefined });
+const guestLook = (i) => ({
+  seed: 300 + i * 7,
+  as: ['plain', 'winter', 'western', 'plain'][i % 4],
+  hat: ['', 'toque', '', 'cowboy', ''][i % 5],
+  hands: undefined,
+});
 
-const LINES = ['The river wears its winter coat,', 'the bridge has pulled its collar high,', 'and I have got one mitten left', 'and half a moon to see me by.'];
+const LINES = [
+  'The river wears its winter coat,',
+  'the bridge has pulled its collar high,',
+  'and I have got one mitten left',
+  'and half a moon to see me by.',
+];
 
 export default {
   id: 'songs',
@@ -178,7 +188,13 @@ export default {
       c.fillStyle = '#f0e6cf';
       c.textAlign = 'center';
       c.textBaseline = 'middle';
-      for (const [s, y, hi] of [['Songs', 0.2, 0.2], ['tonight', 0.38, 0.17], ['Boots off,', 0.62, 0.12], ['please', 0.75, 0.12]]) { // prettier-ignore
+      for (const [s, y, hi] of [
+        ['Songs', 0.2, 0.2],
+        ['tonight', 0.38, 0.17],
+        ['Boots off,', 0.62, 0.12],
+        ['please', 0.75, 0.12],
+      ]) {
+        // prettier-ignore
         fitText(c, s, w * 0.78, h * hi, HAND, 700);
         c.fillText(s, w / 2, h * y);
       }
@@ -189,13 +205,39 @@ export default {
     crisp(k);
     const on = (x, z, turn, fn, y = UP) => k.at([x, Y + y, z], [0, turn, 0], fn, INSIDE),
       R = rng('songs');
-    boards(k, { r: 1.7, w: 0.075, long: 0.9, color: 'walnut', dark: 'leatherDark', tones: 0.55, turn: 0.5, rough: 0.5, skip: (x, z) => hypot(x - C[0] * cos(0.5), z) < 0.12 });
+    boards(k, {
+      r: 1.7,
+      w: 0.075,
+      long: 0.9,
+      color: 'walnut',
+      dark: 'leatherDark',
+      tones: 0.55,
+      turn: 0.5,
+      rough: 0.5,
+      skip: (x, z) => hypot(x - C[0] * cos(0.5), z) < 0.12,
+    });
     // the little stage, of older wood, with a brass edge
-    k.at([C[0], UP, C[1]], null, () => boards(k, { r: 0.5, w: 0.06, long: 0.5, color: 'cedarwood', dark: 'walnut', tones: 0.5, turn: 1.57, rough: 0.42, gs: 2.2 }));
-    k.cyl(0.5, 0.5, UP - 0.014, { at: [C[0], Y + UP / 2 - 0.006, C[1]], seg: 64, open: true, kind: 'wood', color: 'walnut', rough: 0.5, snow: 0 });
+    k.at([C[0], UP, C[1]], null, () =>
+      boards(k, { r: 0.5, w: 0.06, long: 0.5, color: 'cedarwood', dark: 'walnut', tones: 0.5, turn: 1.57, rough: 0.42, gs: 2.2 }),
+    );
+    k.cyl(0.5, 0.5, UP - 0.014, {
+      at: [C[0], Y + UP / 2 - 0.006, C[1]],
+      seg: 64,
+      open: true,
+      kind: 'wood',
+      color: 'walnut',
+      rough: 0.5,
+      snow: 0,
+    });
     if (k.d) k.cyl(0.502, 0.502, 0.007, { at: [C[0], Y + UP - 0.008, C[1]], seg: 64, open: true, kind: 'metal', color: 'brass', snow: 0 });
     k.at([C[0] - 0.02, Y + UP + 0.0022, C[1] + 0.07], [-PI / 2, 0, 0.14], () => {
-      k.sheet((u, v) => [(u - 0.5) * 0.62, (v - 0.5) * 0.465, 0.0012 * sin(u * 23 + v * 9) * sin(v * 17)], 12, 9, { kind: 'cloth', color: 'oxblood', ink: ctx.ink.region('rug'), snow: 0, rough: 0.95 });
+      k.sheet((u, v) => [(u - 0.5) * 0.62, (v - 0.5) * 0.465, 0.0012 * sin(u * 23 + v * 9) * sin(v * 17)], 12, 9, {
+        kind: 'cloth',
+        color: 'oxblood',
+        ink: ctx.ink.region('rug'),
+        snow: 0,
+        rough: 0.95,
+      });
       if (k.d === 2) for (const s of [-1, 1]) for (let i = 0; i < 46; i++) k.box(0.0115 + 0.005 * R(), 0.0022, 0.0015, { at: [s * 0.3165, (i / 45 - 0.5) * 0.455, 0], rot: [0, 0, (R() - 0.5) * 0.4], kind: 'cloth', color: 'canvas', bevel: 0, snow: 0 }); // prettier-ignore
     });
 
@@ -216,7 +258,12 @@ export default {
         const a = (i / 4) * TAU + PI / 4;
         k.tube([[sin(a) * 0.02, STOOL - 0.01, cos(a) * 0.02], [sin(a) * 0.036, 0, cos(a) * 0.036]], 0.0042, { straight: true, steps: 1, seg: 6, kind: 'wood', color: 'walnut', snow: 0 }); // prettier-ignore
       }
-      if (k.d) k.tube(Array.from({ length: 9 }, (_, i) => [sin((i / 9) * TAU) * 0.03, 0.045, cos((i / 9) * TAU) * 0.03]), 0.0028, { closed: true, steps: 18, seg: 5, kind: 'metal', color: 'brass', snow: 0 });
+      if (k.d)
+        k.tube(
+          Array.from({ length: 9 }, (_, i) => [sin((i / 9) * TAU) * 0.03, 0.045, cos((i / 9) * TAU) * 0.03]),
+          0.0028,
+          { closed: true, steps: 18, seg: 5, kind: 'metal', color: 'brass', snow: 0 },
+        );
     });
     on(HER[0] + 0.004, HER[1] + 0.082, 0, () => stand(k, { h: 0.27 }));
     on(HER[0] - 0.115, HER[1] + 0.05, 0.75 + PI, () => {
@@ -247,12 +294,23 @@ export default {
           // a metronome that is never used, and a picture in a frame
           k.lathe([[0.021, 0], [0.011, 0.055], [0, 0.056]], { at: [0.135, 0, 0.01], seg: 8, kind: 'wood', color: 'cedarwood', snow: 0, crease: 0.4 }); // prettier-ignore
           k.box(0.044, 0.052, 0.005, { at: [-0.05, 0.026, 0.02], rot: [-0.16, 0, 0], kind: 'metal', color: 'brass', snow: 0 });
-          k.box(0.036, 0.044, 0.002, { at: [-0.05, 0.026, 0.0168], rot: [-0.16, 0, 0], kind: 'paper', color: 'canvasDark', bevel: 0, snow: 0 });
+          k.box(0.036, 0.044, 0.002, {
+            at: [-0.05, 0.026, 0.0168],
+            rot: [-0.16, 0, 0],
+            kind: 'paper',
+            color: 'canvasDark',
+            bevel: 0,
+            snow: 0,
+          });
         }
       });
     });
     // two more guitars, waiting for their turn
-    for (const [x, z, turn, color] of [[-0.42, -0.36, 1.0, 'cedarwood'], [-0.36, -0.5, 0.8, 'ember']]) // prettier-ignore
+    for (const [x, z, turn, color] of [
+      [-0.42, -0.36, 1.0, 'cedarwood'],
+      [-0.36, -0.5, 0.8, 'ember'],
+    ])
+      // prettier-ignore
       on(x, z, turn, () => {
         k.at([0.062, -0.085, -0.03], [-0.16, 0, 1.16], () => guitar({ color, dark: 'walnut' }).chest(k, { strap: false }));
         if (k.d) for (const s of [-1, 1]) k.tube([[0.01, 0.16, -0.02], [s * 0.045, 0, 0.035]], 0.0028, { straight: true, steps: 1, seg: 5, kind: 'metal', color: 'ink', snow: 0 }); // prettier-ignore
@@ -264,7 +322,15 @@ export default {
     TABLES.forEach((t, i) => {
       const [x, z] = place(t);
       spot(k, x, z, i, () => {
-        k.cyl(0.076, 0.076, 0.009, { at: [0, TABLE - 0.0045, 0], seg: 22, bevel: 0.002, kind: 'wood', color: mix('walnut', 'cedarwood', 0.4), rough: 0.35, snow: 0 });
+        k.cyl(0.076, 0.076, 0.009, {
+          at: [0, TABLE - 0.0045, 0],
+          seg: 22,
+          bevel: 0.002,
+          kind: 'wood',
+          color: mix('walnut', 'cedarwood', 0.4),
+          rough: 0.35,
+          snow: 0,
+        });
         k.lathe([[0.045, 0], [0.04, 0.008], [0.008, 0.02], [0.007, TABLE - 0.012], [0.026, TABLE - 0.004]], { seg: 12, kind: 'metal', color: 'iron', snow: 0, crease: 0.8 }); // prettier-ignore
         k.at([0, TABLE, 0], null, () => {
           candle(k, { h: 0.03 + 0.012 * (i % 3), r: 0.0075 });
@@ -285,7 +351,14 @@ export default {
       chair(k, { color: 'cedarwood', seat: 'signal' });
       k.at([0, BENCH + 0.001, 0.004], [0, PI + 0.12, 0], () => {
         k.box(0.044, 0.026, 0.0012, { at: [0, 0.0125, 0], rot: [-0.42, 0, 0], kind: 'paper', color: 'paper', bevel: 0, snow: 0 });
-        k.quad(0.044, 0.026, { at: [0, 0.0128, 0.0009], rot: [-0.42, 0, 0], kind: 'paper', color: 'paper', snow: 0, ink: ctx.ink.region('card') });
+        k.quad(0.044, 0.026, {
+          at: [0, 0.0128, 0.0009],
+          rot: [-0.42, 0, 0],
+          kind: 'paper',
+          color: 'paper',
+          snow: 0,
+          ink: ctx.ink.region('card'),
+        });
       });
     });
     couch(k);
@@ -500,7 +573,11 @@ export default {
         else cast.hide(SHADE);
         main.set({ power: 1.9 * lamp * hush });
         moon.set({ power: 0.15 + 0.3 * (1 - lamp) });
-        warm.forEach((w, i) => w.set({ power: 0.62 * (0.9 + 0.1 * sin(t * (5.1 + i) + i * 2) * sin(t * 2.3 + i)) * (0.94 + 0.06 * draught) * (1 - 0.35 * (1 - lamp)) }));
+        warm.forEach((w, i) =>
+          w.set({
+            power: 0.62 * (0.9 + 0.1 * sin(t * (5.1 + i) + i * 2) * sin(t * 2.3 + i)) * (0.94 + 0.06 * draught) * (1 - 0.35 * (1 - lamp)),
+          }),
+        );
         beam.power = 0.34 * lamp * hush;
         above.power = 0.16 * lamp * hush;
         beams.set(0, beam);

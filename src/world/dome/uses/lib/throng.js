@@ -38,7 +38,8 @@ function figure(k, sticks) {
     is(1, 1, () => k.tube([[s * 0.046, 0.31, 0], [s * 0.066, 0.372, 0.012], [s * 0.056, 0.432, 0.026]], 0.0125, { seg: near ? 9 : 11, steps: near ? 3 : 4, caps: false, ...c })); // prettier-ignore
     is(3, 1, () => k.ball(0.014, { at: [s * 0.055, 0.443, 0.028], sub: near ? 1 : 2, ...c, kind: 'skin' }));
   }
-  if (sticks) for (const s of [-1, 1]) is(8, 1, () => k.cyl(0.0062, 0.0062, 0.085, { at: [s * 0.058, 0.488, 0.036], rot: [0.2, 0, -s * 0.12], seg: near ? 9 : 11, kind: 'neon', color: 'window', snow: 0 })); // prettier-ignore
+  if (sticks)
+    for (const s of [-1, 1]) is(8, 1, () => k.cyl(0.0062, 0.0062, 0.085, { at: [s * 0.058, 0.488, 0.036], rot: [0.2, 0, -s * 0.12], seg: near ? 9 : 11, kind: 'neon', color: 'window', snow: 0 })); // prettier-ignore
   else is(7, 1, () => k.ball(0.0125, { at: [-0.055, 0.466, 0.034], sub: near ? 1 : 2, kind: 'neon', color: 'window', snow: 0 }));
   return parts;
 }

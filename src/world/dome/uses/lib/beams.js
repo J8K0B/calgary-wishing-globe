@@ -47,7 +47,16 @@ export class Beams {
       depthWrite: false,
       blending: AdditiveBlending,
       side: DoubleSide,
-      uniforms: { uTime: ctx.u.uTime, uRing: h.own.uRing, uA: this.a, uB: this.b, uC: this.c, uLevel: this.level, uHaze: { value: haze }, uFirst: { value: first } },
+      uniforms: {
+        uTime: ctx.u.uTime,
+        uRing: h.own.uRing,
+        uA: this.a,
+        uB: this.b,
+        uC: this.c,
+        uLevel: this.level,
+        uHaze: { value: haze },
+        uFirst: { value: first },
+      },
       vertexShader: /* glsl */ `
         uniform vec4 uA[${MOST}], uB[${MOST}], uC[${MOST}]; uniform float uFirst; varying vec3 vP, vC, vN; varying float vT; ${RIPPLE}
         void main(){

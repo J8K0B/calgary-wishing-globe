@@ -29,8 +29,8 @@ export const HOUND_HINGE = [1, -1].map(
 );
 export const HOUND_MOUTH = [0, -sT, cT, cT * POLL[2] - sT * POLL[1] + 0.03]; // the plane across the head at the corner of the mouth
 /** Where the tongue lies: its root, and the place where it leaves over the lower lip. Both belong to the jaw. */
-export const TONGUE_ROOT = F(0.03, -0.0225),
-  TONGUE_LIP = F(0.1225, -0.0245);
+export const TONGUE_ROOT = F(0.03, -0.0205),
+  TONGUE_LIP = F(0.1255, -0.0225);
 
 const EAR = [-0.004, 0.0285, 0.0365]; // s, up, x of its root
 const BONES = {
@@ -115,9 +115,9 @@ const neck = (c) =>
   });
 function bodyClay() {
   const c = new Flesh({ blend: 0.034, color: 'wool' });
-  c.ball([0, 0.192, 0.044], 0.078, { scale: [0.82, 1.0, 1.1], bone: B.chest, skinBlend: 0.06 });
-  c.ball([0, 0.198, -0.028], 0.076, { scale: [0.82, 0.88, 1.3], bone: B.spine, blend: 0.045, skinBlend: 0.06 });
-  c.ball([0, 0.2, -0.09], 0.068, { scale: [0.82, 0.84, 1.15], bone: B.spine, blend: 0.045, skinBlend: 0.06 });
+  c.ball([0, 0.192, 0.044], 0.079, { scale: [0.92, 1.0, 1.1], bone: B.chest, skinBlend: 0.06 });
+  c.ball([0, 0.197, -0.028], 0.078, { scale: [0.92, 0.9, 1.3], bone: B.spine, blend: 0.045, skinBlend: 0.06 });
+  c.ball([0, 0.199, -0.09], 0.07, { scale: [0.9, 0.86, 1.15], bone: B.spine, blend: 0.045, skinBlend: 0.06 });
   c.ball([0, 0.202, -0.13], 0.066, { scale: [0.88, 0.92, 0.86], bone: B.hips, blend: 0.042, skinBlend: 0.056 });
   // the back: broad and level, one could put a child on it
   c.chain(
@@ -241,8 +241,8 @@ function headClay() {
     c.spindle(F(0.05, -0.012, s * 0.024), F(-0.016, -0.02, s * 0.041), 0.027, { flat: 0.8, belly: 0.62, blend: 0.02 }); // cheek
     c.ball(F(0.0525, 0.0305, s * 0.0205), 0.0122, { scale: [1.2, 0.72, 1.1], rot, blend: 0.012 }); // brow
     c.ball(eyeAt(s), EYE_R * 1.22, { blend: 0.007 });
-    c.spindle(F(0.064, -0.013, s * 0.0195), F(0.1325, -0.0175, s * 0.0128), 0.0182, { flat: 0.62, belly: 0.56, blend: 0.011 }); // the lips hang over the jaw
-    c.ball(F(0.1225, -0.0105, s * 0.0108), 0.0118, { scale: [0.95, 0.9, 1.15], rot, blend: 0.007 }); // where the whiskers grow
+    c.spindle(F(0.06, -0.0135, s * 0.0215), F(0.1345, -0.0178, s * 0.0142), 0.02, { flat: 0.62, belly: 0.56, blend: 0.011 }); // the lips hang over the jaw
+    c.ball(F(0.124, -0.0102, s * 0.0122), 0.0126, { scale: [0.95, 0.9, 1.15], rot, blend: 0.007 }); // where the whiskers grow
   });
   c.ball(F(0.09, -0.0385), 0.0148, { scale: [0.92, 0.86, 3.3], rot, cut: true, blend: 0.005 }); // the roof of the mouth
   c.ball(F(NOSE[0] - 0.004, NOSE[1] - 0.001), 0.0105, { scale: [1.1, 0.86, 0.9], rot, blend: 0.006 });
@@ -262,8 +262,9 @@ function jawClay() {
     h(0.004, -0.0285, 0, 0.0285, 0.0135),
     h(0.045, -0.0335, 0, 0.0215, 0.011),
     h(0.085, -0.0335, 0, 0.0172, 0.0092),
-    h(0.1155, -0.032, 0, 0.014, 0.0078),
+    h(0.1155, -0.032, 0, 0.0148, 0.0078),
   ]);
+  c.ball(F(0.088, -0.0192), 0.0135, { scale: [0.98, 0.56, 4], rot, cut: true, blend: 0.004 }); // a bed for the tongue
   return c;
 }
 
@@ -281,7 +282,8 @@ const C = {
 const SEAM = (y, z) => 0.8 * y + 0.6 * z,
   CUT = 0.3165; // height along the neck where head and body meet
 /** How far a place is from the nearest brown spot; inside of one it is negative. The edges are not drawn with a compass. */
-const rag = (x, y, z) => 0.0035 * Math.sin(x * 210 + z * 90) + 0.003 * Math.sin(z * 170 - y * 130 + 1.7) + 0.0018 * Math.sin(y * 330 + x * 140);
+const rag = (x, y, z) =>
+  0.0035 * Math.sin(x * 210 + z * 90) + 0.003 * Math.sin(z * 170 - y * 130 + 1.7) + 0.0018 * Math.sin(y * 330 + x * 140);
 const spot = (x, y, z, [a, b, c], [p, q, r]) => {
   const u = (x - a) / p,
     v = (y - b) / q,
@@ -308,7 +310,7 @@ const whiteness = (x, y, z) => {
   if (SEAM(y, z) < CUT - 0.012) return spots(x, y, z);
   const e = eyeAt(1),
     d = Math.hypot(Math.abs(x) - e[0], y - e[1], z - e[2]);
-  return Math.min(face(s, up, x), d - 0.0118, s > 0.034 ? up + 0.0312 : 1, Math.hypot(s - NOSE[0] + 0.001, up - NOSE[1], x) - 0.0128);
+  return Math.min(face(s, up, x), d - 0.0118, s > 0.034 ? up + 0.0312 : 1, Math.hypot(s - NOSE[0] + 0.001, up - NOSE[1], x) - 0.0112);
 };
 const white = (x, y, z) => mark(whiteness(x, y, z));
 function faceOf(x, y, z, i, nx = 0, ny = 0, nz = 0) {
@@ -317,7 +319,7 @@ function faceOf(x, y, z, i, nx = 0, ny = 0, nz = 0) {
     d = Math.hypot(Math.abs(x) - e[0], y - e[1], z - e[2]);
   let c = mix3(C.brown, C.dark, 0.5 * ss(0.03, 0.0, s));
   c = mix3(c, C.black, 0.95 * ss(0.0128, 0.0104, d));
-  c = mix3(c, C.black, ss(0.0142, 0.0124, Math.hypot(s - NOSE[0] + 0.001, up - NOSE[1], x)));
+  c = mix3(c, C.black, ss(0.0132, 0.0112, Math.hypot(s - NOSE[0] + 0.001, up - NOSE[1], x)));
   if (s > 0.03) c = mix3(c, C.black, 0.9 * ss(-0.0285, -0.0315, up));
   const under = -(ny * cT + nz * sT);
   return mix3(c, C.gum, ss(0.45, 0.75, under) * ss(0.03, 0.04, s) * ss(0.0155, 0.0125, Math.abs(x))); // the roof of the mouth
@@ -364,8 +366,8 @@ export function buildHound(k) {
     { body, head, jaw } = mould(),
     r = makeRng('hound'),
     pick = (...a) => a[D];
-  const c0 = pick(0.044, 0.0335, 0.0205),
-    c1 = pick(0.02, 0.0205, 0.0132),
+  const c0 = pick(0.044, 0.0335, 0.0222),
+    c1 = pick(0.02, 0.0205, 0.0142),
     c2 = pick(0.0245, 0.0165, 0.0094),
     low = 0.148,
     up = (y, z) => SEAM(y, z) > CUT - c2 * 0.55;
@@ -426,7 +428,9 @@ export function buildHound(k) {
   const near = (x, y, z, m) => {
       const e = eyeAt(1),
         [s, u] = unF(x, y, z);
-      return (s > 0.112 + m && u > -0.03) || (s > 0.07 + m && u < -0.017 - m) || Math.hypot(Math.abs(x) - e[0], y - e[1], z - e[2]) < 0.019 - m;
+      return (
+        (s > 0.112 + m && u > -0.03) || (s > 0.07 + m && u < -0.017 - m) || Math.hypot(Math.abs(x) - e[0], y - e[1], z - e[2]) < 0.019 - m
+      );
     },
     lo = [-0.068, 0.23, 0.08],
     hi = [0.068, 0.376, 0.31],
@@ -489,16 +493,16 @@ export function buildHound(k) {
       Y = norm(headward(1, 0.16)),
       Q = turned(
         [
-          [0.0004, 0.0092],
-          [0.0062, 0.0078],
-          [0.0102, 0.0036],
-          [0.0098, -0.0022],
-          [0.0066, -0.006],
+          [0.0004, 0.0096],
+          [0.0066, 0.0084],
+          [0.0114, 0.0042],
+          [0.0114, -0.002],
+          [0.0082, -0.007],
         ],
         pick(0, 7, 16),
         { flat: 0.76 },
       );
-    lay(k, pose(Q, [N[0], N[1], N[2] - 0.003], [1, 0, 0], Y, norm(cross([1, 0, 0], Y))), {
+    lay(k, pose(Q, [N[0], N[1], N[2] + 0.0008], [1, 0, 0], Y, norm(cross([1, 0, 0], Y))), {
       kind: 'skin',
       color: 0x1b1416,
       bones: B.head,
@@ -509,7 +513,7 @@ export function buildHound(k) {
     if (D === 2)
       for (const s of [1, -1]) {
         // nostrils
-        const at = F(NOSE[0] + 0.005, NOSE[1] - 0.0012, s * 0.0048),
+        const at = F(NOSE[0] + 0.0088, NOSE[1] - 0.0012, s * 0.0054),
           d = turned(
             [
               [0.0002, 0.0008],
@@ -548,7 +552,7 @@ function leather(k, D, s, c, r, pick) {
       [0.021, -0.115, 0.0115],
     ],
     HALF = [[0.015], [0.0195], [0.0245], [0.028], [0.0265], [0.021]],
-    end = (v) => Math.sqrt(Math.max(0, 1 - (clamp((v - 0.78) / 0.22) ** 2) * 0.985)),
+    end = (v) => Math.sqrt(Math.max(0, 1 - clamp((v - 0.78) / 0.22) ** 2 * 0.985)),
     at = (a, v) => {
       const p = through(LINE, v),
         w = through(HALF, v)[0] * end(v),
@@ -582,7 +586,7 @@ function leather(k, D, s, c, r, pick) {
     bones: (x, y, z, i) => bones(Math.floor(i / W) / nv),
     paint: (x, y, z, i, nx) => {
       const v = Math.floor(i / W) / nv,
-        inner = nx * s < -0.2;
+        inner = nx * s < -0.55;
       return inner ? mix3(C.inner, C.dark, 0.45 + 0.4 * v) : mix3(C.brown, C.dark, 0.35 + 0.5 * ss(0.3, 1, v));
     },
     flow: () => down,
@@ -592,17 +596,21 @@ function leather(k, D, s, c, r, pick) {
     snow: 0.3,
   });
   if (!D) return;
-  // and a fringe
-  for (let i = 0, n = pick(0, 5, 15); i < n; i++) {
+  // and a fringe, down one edge and up the other
+  for (let i = 0, n = pick(0, 7, 21); i < n; i++) {
     const u = i / (n - 1),
-      a = lerp(-0.75, 0.75, u) * Math.PI,
-      v = 0.62 + 0.36 * Math.cos(a * 0.62),
-      p = at(a > 0 ? Math.acos(Math.cos(a)) * 0 + (1 - Math.min(1, Math.abs(a) / 1.6)) * 1.5 : Math.PI - (1 - Math.min(1, Math.abs(a) / 1.6)) * 1.5, v),
-      out = [s, 0, 0],
-      len = r.range(0.018, 0.026) * pick(0, 1.3, 1),
-      d = norm(headward(0.35 * Math.sin(a) * 0.6, -1, 0.05 * s)),
-      pts = [0, 0.5, 1].map((q) => [...p.map((e, j) => e + d[j] * len * q), ...out]);
-    tuft(k, pts, pick(0, 0.0105, 0.0056), 0.0018, { bones: bones(v), paint: () => C.dark, dark: 0.85, snow: 0.2 });
+      front = u < 0.5,
+      v = lerp(0.42, 0.97, 1 - Math.abs(2 * u - 1)),
+      p = at(front ? 0.25 : Math.PI - 0.25, v),
+      len = r.range(0.018, 0.026) * pick(0, 1.4, 1),
+      d = norm(headward((front ? 0.5 : -0.5) * (1 - 0.8 * ss(0.8, 0.97, v)), -1, 0.06 * s)),
+      pts = [-0.12, 0.45, 1].map((q) => [...p.map((e, j) => e + d[j] * len * q), s, 0, 0]);
+    tuft(k, pts, pick(0, 0.0105, 0.0064), 0.0018, {
+      bones: bones(v),
+      paint: () => mix3(C.brown, C.dark, 0.35 + 0.5 * ss(0.3, 1, v)),
+      dark: 0.95,
+      snow: 0.2,
+    });
   }
   // the fold at the top is hairy too
   if (D === 2)
@@ -648,10 +656,8 @@ function mouth(k, D, jaw, pick) {
   );
   for (const s of [1, -1])
     for (const [a, b, x, dir, bone, size] of [
-      [0.1205, -0.0225, 0.0108, -1, B.head, 1],
-      [0.1235, -0.0275, 0.0098, 1, B.jaw, 0.85],
-      [0.1, -0.0262, 0.0132, 1, B.jaw, 0.5],
-      [0.086, -0.0262, 0.0146, 1, B.jaw, 0.5],
+      [0.1205, -0.0225, 0.0118, -1, B.head, 1],
+      [0.1205, -0.0278, 0.0128, 1, B.jaw, 0.9],
     ]) {
       const Y = norm(headward(0.1, dir, s * 0.12)),
         X = norm(cross(Y, [0, 0, 1])),
@@ -899,12 +905,26 @@ function fluff(k, D, body, head, jaw, r, pick) {
     // eyebrows: they do most of the talking
     row(5, (u) => {
       const p = head.cast(F(0.05, 0.012, s * lerp(0.013, 0.031, u)), headward(0.62, 1, s * 0.1 * u), -0.002);
-      on(head, p, [s * lerp(0.15, 0.9, u), ...headward(1, lerp(0.5, 0.05, u)).slice(1)], { len: 0.0165 * r.range(0.9, 1.1), w: 0.0052, stiff: 0.8, lift: 0.0022, snow: 0.3 });
+      on(head, p, [s * lerp(0.15, 0.9, u), ...headward(1, lerp(0.5, 0.05, u)).slice(1)], {
+        len: 0.0165 * r.range(0.9, 1.1),
+        w: 0.0052,
+        stiff: 0.8,
+        lift: 0.0022,
+        snow: 0.3,
+      });
     });
     // the moustache hangs over the lips
     row(8, (u, i) => {
       const p = head.cast(F(lerp(0.128, 0.072, u), -0.008 - 0.005 * (i % 2), 0), [s, ...headward(0.05, -0.25).slice(1)], -0.002);
-      if (p) on(head, p, [s * 0.35, ...headward(-0.7, -0.9).slice(1)], { len: 0.023 * r.range(0.85, 1.15), w: 0.0056, stiff: 0.86, lift: 0.0012, snow: 0, white: () => mark(0.02) });
+      if (p)
+        on(head, p, [s * 0.35, ...headward(-0.7, -0.9).slice(1)], {
+          len: 0.023 * r.range(0.85, 1.15),
+          w: 0.0056,
+          stiff: 0.86,
+          lift: 0.0012,
+          snow: 0,
+          white: () => mark(0.02),
+        });
     });
   }
   // a small beard

@@ -48,7 +48,16 @@ export function guitar({ kind = 'acoustic', color = 'board', dark = 'walnut' } =
       k.extrude(shape(w, h, loud), d, { at: at(0, 0), rot: [0, 0, LEAN], bevel: n === 2 ? 0.0024 : 0, smooth: true, ...wood });
       const metal = { kind: 'metal', color: 'silver', snow: 0, ...b };
       if (loud) for (const x of [-0.012, 0.006]) k.box(0.007, 0.022, 0.003, { at: at(x, d / 2 + 0.001), rot: [0, 0, LEAN], ...metal });
-      else k.cyl(0.0125, 0.0125, 0.0012, { at: at(0.014, d / 2 + 0.0004), rot: [PI / 2, 0, 0], seg: 16, kind: 'wood', color: 'ink', snow: 0, ...b });
+      else
+        k.cyl(0.0125, 0.0125, 0.0012, {
+          at: at(0.014, d / 2 + 0.0004),
+          rot: [PI / 2, 0, 0],
+          seg: 16,
+          kind: 'wood',
+          color: 'ink',
+          snow: 0,
+          ...b,
+        });
       k.box(0.008, 0.026, 0.003, { at: at(-0.03, d / 2 + 0.001), rot: [0, 0, LEAN], ...wood, color: dark });
       const neck = { kind: 'wood', color: dark, snow: 0, ...b };
       k.box(long, 0.0098, 0.0062, { at: at(w * 0.4 + long / 2 - 0.004, d / 2 - 0.002), rot: [0, 0, LEAN], ...neck });
@@ -89,7 +98,12 @@ export function strum(b, t = 0, o = {}) {
   b.head.ry = 0.3 * sin(t * 0.21 + seed * 9);
   const f = mixed(FRET - 0.028, FRET + 0.028, c);
   reach(b, 'L', BODY[0] + NECK[0] * f + 0.004, BODY[1] + NECK[1] * f - 0.006, BODY[2] + 0.004, { chest: true, out: 1, down: 1, back: 0.1 });
-  reach(b, 'R', BODY[0] - 0.004 + 0.004 * u, BODY[1] + 0.004 + 0.021 * u * (0.5 + 0.5 * hard), BODY[2] + 0.023, { chest: true, out: 1, down: 0.7, back: 0.2 });
+  reach(b, 'R', BODY[0] - 0.004 + 0.004 * u, BODY[1] + 0.004 + 0.021 * u * (0.5 + 0.5 * hard), BODY[2] + 0.023, {
+    chest: true,
+    out: 1,
+    down: 0.7,
+    back: 0.2,
+  });
 }
 
 // ---- a fiddle --------------------------------------------------------------------------------------
@@ -130,7 +144,15 @@ export function bow(b, t = 0, o = {}) {
 /** The microphone in the right hand. */
 export const mic = () => ({
   foreR(k, b) {
-    k.cyl(0.0044, 0.0062, 0.032, { at: [-0.066, 0.182, 0.016], rot: [PI / 2 - 0.35, 0, 0], seg: 9, kind: 'metal', color: 'iron', snow: 0, ...b });
+    k.cyl(0.0044, 0.0062, 0.032, {
+      at: [-0.066, 0.182, 0.016],
+      rot: [PI / 2 - 0.35, 0, 0],
+      seg: 9,
+      kind: 'metal',
+      color: 'iron',
+      snow: 0,
+      ...b,
+    });
     k.ball(0.0082, { at: [-0.066, 0.176, 0.035], sub: 1, kind: 'metal', color: 'silver', rough: 0.5, snow: 0, ...b });
   },
 });
@@ -231,7 +253,8 @@ export function drum(b, t = 0, o = {}) {
   b.head.rx = 0.1 + 0.16 * (0.5 - 0.5 * cos(t * TAU)) * hard;
   b.head.ry = 0.3 * sin(t * 0.17);
   // the tip of the stick is where the drum is: the hand stays some way behind it
-  const go = (side, [x, y, z], up) => reach(b, side, x * 0.72, y + 0.045 + 0.05 * up * (0.5 + hard), z - 0.055, { out: 1, down: 0.7, back: 0.2 });
+  const go = (side, [x, y, z], up) =>
+    reach(b, side, x * 0.72, y + 0.045 + 0.05 * up * (0.5 + hard), z - 0.055, { out: 1, down: 0.7, back: 0.2 });
   go('R', A, r);
   go('L', B, l);
 }
@@ -252,7 +275,15 @@ export function amp(k, { w = 0.15, h = 0.13, color = 'ink', cloth = 'canvasDark'
   k.box(w * 0.88, h * 0.66, 0.004, { at: [0, h * 0.42, 0.037], kind: 'cloth', color: cloth, snow: 0 });
   if (!k.d) return;
   k.box(w * 0.88, h * 0.16, 0.004, { at: [0, h * 0.86, 0.037], kind: 'metal', color: 'silver', snow: 0 });
-  for (let i = 0; i < 5; i++) k.cyl(0.004, 0.004, 0.004, { at: [(i - 2) * w * 0.15, h * 0.86, 0.041], rot: [PI / 2, 0, 0], seg: 7, kind: 'skin', color: 'ink', snow: 0 });
+  for (let i = 0; i < 5; i++)
+    k.cyl(0.004, 0.004, 0.004, {
+      at: [(i - 2) * w * 0.15, h * 0.86, 0.041],
+      rot: [PI / 2, 0, 0],
+      seg: 7,
+      kind: 'skin',
+      color: 'ink',
+      snow: 0,
+    });
   k.ball(0.003, { at: [w * 0.38, h * 0.86, 0.041], sub: 1, kind: 'neon', color: 'neonRed', snow: 0 });
 }
 /** An upright piano; whoever plays it sits at 0, 0 and looks along +z. */
@@ -271,7 +302,8 @@ export function piano(k, { color = 'walnut', open = true } = {}) {
     for (let i = 0; i < 25; i++) if (![2, 6].includes(i % 7)) k.box(0.0066, 0.006, 0.025, { at: [-0.166 + i * 0.0138, 0.177, -0.043], kind: 'skin', color: 'ink', snow: 0, bevel: 0 }); // prettier-ignore
     if (k.d === 2) for (let i = 1; i < 26; i++) k.box(0.0008, 0.0066, 0.042, { at: [-0.18 + i * 0.0138, 0.1724, -0.052], kind: 'skin', color: 'slate', snow: 0, bevel: 0 }); // prettier-ignore
     if (open) k.box(0.13, 0.085, 0.004, { at: [0, 0.226, -0.022], rot: [0.18, 0, 0], kind: 'paper', color: 'paper', snow: 0 });
-    for (const s of [-1, 1]) k.cyl(0.0055, 0.0055, 0.006, { at: [s * 0.022, 0.012, -0.022], rot: [PI / 2, 0, 0], seg: 8, kind: 'metal', color: 'brass', snow: 0 });
+    for (const s of [-1, 1])
+      k.cyl(0.0055, 0.0055, 0.006, { at: [s * 0.022, 0.012, -0.022], rot: [PI / 2, 0, 0], seg: 8, kind: 'metal', color: 'brass', snow: 0 });
   });
 }
 /** Both hands walk over the keys. */
@@ -286,6 +318,10 @@ export function play(b, t = 0, o = {}) {
   const x = 0.075 + 0.03 * sin(t * 0.37),
     y = 0.196;
   reach(b, 'L', x + 0.012 * sin(a), y + 0.008 * max(0, sin(a * 2)), 0.115, { out: 0.9, down: 1, back: 0.4 });
-  reach(b, 'R', -0.05 - 0.05 * sin(t * 0.29 + 2) + 0.012 * cos(a), y + 0.008 * max(0, -sin(a * 2)), 0.115, { out: 0.9, down: 1, back: 0.4 });
+  reach(b, 'R', -0.05 - 0.05 * sin(t * 0.29 + 2) + 0.012 * cos(a), y + 0.008 * max(0, -sin(a * 2)), 0.115, {
+    out: 0.9,
+    down: 1,
+    back: 0.4,
+  });
 }
 export { crouch };

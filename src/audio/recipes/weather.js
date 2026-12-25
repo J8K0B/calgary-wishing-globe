@@ -2,7 +2,7 @@ import { TAU, hill } from './dsp.js';
 
 // Snow, ice, water, wind and fire.
 
-/** Snow that gives way: hundreds of grains slide and break. Below ten degrees of frost it also squeaks, kyu, because the grains stick before they slip. */
+/** Snow that gives way: hundreds of grains slide and break. Below ten degrees of frost it also squeaks, because the grains stick before they slip. */
 export function crunch(T, at, seconds, a, { dense = 2600, low = 900, high = 7200, body = 1, squeak = 0 } = {}) {
   const { r } = T;
   T.scatter(
@@ -69,43 +69,6 @@ export default {
       T.done({ fade: 0.1 });
     },
   },
-  'sheep.shake': {
-    // ears first (they slap), then the fleece, then the snow comes down. The gesture runs at 6.6 swings a second
-    seconds: 1.6,
-    make(T) {
-      const { r } = T;
-      for (let i = 0; i < 13; i++) {
-        const t = 0.06 + i / 13.2,
-          a = hill((t - 0.02) / 1.02, 0.18, 0.5);
-        T.hiss(t, 0.042, { type: 'lp', f: r.range(620, 1050), q: 1.1, a: (u) => a * 0.62 * Math.min(1, u * 6) * (1 - u) ** 2 });
-        T.ring(t, r.range(180, 260), 0.03, a * 0.3, { soft: 0.003 });
-      }
-      T.hiss(0.1, 1.05, { f: 1250, q: 0.5, a: (u, t) => 0.12 * hill(u, 0.3, 0.5) * (0.4 + 0.6 * Math.abs(Math.sin(TAU * 6.6 * t))) });
-      T.scatter(
-        0.22,
-        1.45,
-        (u) => 900 * hill(u, 0.18, 0.8),
-        (t) => T.ring(t, 1500 * 4.5 ** r(), r.range(0.002, 0.005), 0.05 * (0.2 + r() ** 3 * 2), { ph: r() * TAU }),
-      );
-      T.done({ fade: 0.2 });
-    },
-  },
-  munch: {
-    // small teeth, something crisp
-    seconds: 0.95,
-    make(T) {
-      const { r } = T;
-      let t = 0.01;
-      for (let i = 0; i < 3; i++) {
-        const a = r.range(0.6, 1);
-        crunch(T, t, r.range(0.09, 0.13), a, { low: 520, high: 3400, dense: 620, body: 0.5 });
-        T.hiss(t + 0.13, 0.05, { f: 850, q: 1.4, a: (u) => 0.07 * a * hill(u, 0.4) });
-        t += r.range(0.25, 0.31);
-      }
-      T.done({ fade: 0.12 });
-    },
-  },
-
   /** A drop falls into still water. What sings is not the drop but the bubble it pulls under. */
   drop: {
     seconds: 0.7,
@@ -119,7 +82,34 @@ export default {
     },
   },
 
-  // ---- ice. A lake that freezes is a drum skin of glass; see chirp() in dsp.js for why it whistles.
+  /** Something large meets the water: the slap, the hole that closes behind it, and then the drops that were thrown up come down again. */
+  splash: {
+    seconds: 1.9,
+    stereo: true,
+    make(T) {
+      const { r } = T;
+      for (const pan of [-1, 1]) {
+        T.hiss(0, 0.5, { type: 'lp', f: (u) => 2600 * (1 - u) ** 2 + 420, q: 0.7, a: (u) => 0.9 * Math.min(1, u * 40) * (1 - u) ** 2.2, pan });
+        T.hiss(0.07, 0.8, { f: (u) => 1500 + 900 * u, q: 0.6, a: (u) => 0.22 * hill(u, 0.16, 0.8), pan });
+      }
+      T.modes(0, [[118, 0.08, 1], [204, 0.06, 0.7]], 0.5, { soft: 0.003 }); // prettier-ignore
+      T.scatter(
+        0.05,
+        0.8,
+        (u) => 170 * (1 - u) ** 1.3,
+        (t, u) => T.bubble(t, r.range(1.6, 8) * (1 - 0.5 * u), r.range(0.05, 0.3) * (1 - 0.6 * u), { rise: 0.18, pan: r.range(-0.7, 0.7) }),
+      );
+      T.scatter(
+        0.3,
+        1.6,
+        (u) => 80 * hill(u, 0.25, 0.7),
+        (t) => T.bubble(t, r.range(0.9, 2.6), r.range(0.02, 0.1), { rise: 0.1, pan: r.range(-0.9, 0.9) }),
+      );
+      T.done({ fade: 0.4 });
+    },
+  },
+
+  // ---- ice. A river that freezes is a drum skin of glass; see chirp() in dsp.js for why it whistles.
   'ice.knock': {
     seconds: 0.8,
     make(T) {
@@ -138,31 +128,6 @@ export default {
       T.chirp(0, { late: 0.011, top: 7000, low: 170, seconds: 0.3, t60: 0.26, a: 0.42 });
       T.chirp(0.075, { late: 0.05, top: 5000, low: 150, seconds: 0.6, t60: 0.6, a: 0.09 });
       T.done({ fade: 0.2 });
-    },
-  },
-  'ice.answer': {
-    // the same, from the other side
-    seconds: 1.5,
-    make(T) {
-      const { r } = T;
-      T.modes(
-        0,
-        [
-          [118, 0.24, 1],
-          [187, 0.18, 0.7],
-          [305, 0.11, 0.32],
-        ],
-        1,
-        { rate: r.range(0.96, 1.04), soft: 0.004 },
-      );
-      T.chirp(0.004, { late: 0.03, top: 900, low: 120, seconds: 0.5, t60: 0.4, a: 0.12 });
-      T.sift('lp', 520, 0.8);
-      let t = r.range(0.3, 0.4);
-      for (let i = 0; i < 3; i++) {
-        T.bubble(t, r.range(6.5, 10), 0.2 - 0.05 * i, { rise: 0.22 });
-        t += r.range(0.09, 0.2);
-      }
-      T.done({ fade: 0.3 });
     },
   },
   'ice.crack': {
@@ -192,7 +157,7 @@ export default {
       T.done({ fade: 0.6 });
     },
   },
-  /** The lake by itself, at night: cracks far out, each one arriving as a long falling note, and a groan under them. */
+  /** The river by itself, at night: cracks far out, each one arriving as a long falling note, and a groan under them. */
   'ice.sing': {
     seconds: 8,
     slow: 2,
@@ -361,8 +326,11 @@ export default {
   '~air.2': { seconds: 11.9, slow: 2, stereo: true, make: air },
   '~hush.1': { seconds: 7.4, make: hush },
   '~hush.2': { seconds: 5.3, make: hush },
-  '~water.1': { seconds: 8.9, make: water },
-  '~water.2': { seconds: 6.7, make: water },
+  '~water.1': { seconds: 9.3, slow: 2, stereo: true, make: water },
+  '~water.2': { seconds: 7.1, slow: 2, stereo: true, make: water },
+  '~warm.1': { seconds: 11.3, slow: 4, stereo: true, make: warm },
+  '~warm.2': { seconds: 8.6, slow: 4, stereo: true, make: warm },
+  ...Object.fromEntries([1, 2, 3].map((i) => [`~drip.${i}`, { seconds: 0.45, make: drip }])),
   '~steam.1': { seconds: 6.9, make: steam },
   '~steam.2': { seconds: 5.3, make: steam },
   '~ember.1': { seconds: 10.7, make: ember },
@@ -387,33 +355,64 @@ function air(T) {
   });
   even(T.wrap(0.5));
 }
-/** Falling snow makes almost no sound, and the word for that is shin-shin. What there is: flakes that touch flakes, high, dry and very small. */
+/** Falling snow makes almost no sound. What there is: flakes that touch flakes, high, dry and very small. */
 function hush(T) {
   const { r } = T;
   T.scatter(0, T.seconds - 0.01, 150, (t) => T.ring(t, 2900 * 3.6 ** r(), r.range(0.003, 0.016), 0.05 + 0.5 * r() ** 7, { ph: r() * TAU }));
   T.hiss(0, T.seconds, { f: 4300, q: 0.7, a: (u, t) => 0.028 * (1 + 0.35 * Math.sin(t * 1.9)) });
   even(T.wrap(0.5));
 }
-/** A thread of water from a bamboo spout into a stone bowl. Nearly all of its sound is air: bubbles of half a millimetre to five, each singing its own note (Minnaert). */
+/** A river under its ice: it goes on, in the dark, and one hears it through a hand's breadth of glass. Nearly all of the sound of water is air: bubbles, each
+ *  singing its own note (Minnaert). The large ones come through; along the edge, where it stays open, the small ones do too. */
 function water(T) {
-  const { r } = T;
+  const { r } = T,
+    X = T.spare();
   let busy = 1;
-  T.scatter(0, T.seconds - 0.05, 150, (t) => {
+  X.scatter(0, X.seconds - 0.05, 120, (t) => {
     busy += 0.05 * (r.range(0.2, 1.8) - busy);
     if (r() > busy) return;
-    const mm = 0.55 * 9 ** (r() ** 1.5);
-    T.bubble(t, mm, 0.05 * mm ** 0.9 * r.range(0.2, 1), { rise: r.range(0.02, 0.22) });
+    const mm = 2.4 * 5.5 ** r();
+    X.bubble(t, mm, 0.05 * mm ** 0.7 * r.range(0.2, 1), { rise: r.range(0.04, 0.24), pan: r.range(-0.8, 0.8) });
   });
-  T.hiss(0, T.seconds, { f: 2600, q: 0.5, a: (u, t) => 0.02 * (1 + 0.4 * Math.sin(t * 5.3) * Math.sin(t * 2.1)) });
-  const x = T.L.slice();
-  // and the bowl hums along
-  T.drive(x, 0, [
-    [412, 0.05, 0.022],
-    [655, 0.04, 0.015],
-  ]);
-  even(T.wrap(0.4));
+  for (const pan of [-1, 1])
+    X.hiss(0, X.seconds, { type: 'lp', f: (u, t) => 240 + 60 * Math.sin(t * 1.1 + pan), q: 0.9, a: (u, t) => 0.13 * (1 + 0.3 * Math.sin(t * 2.3 + pan)), pan });
+  X.sift('lp', 950, 0.8);
+  T.lay(X.L, 0, 1, -1 + 1e-9);
+  T.R.forEach((v, i) => {
+    T.R[i] = v + X.R[i];
+  });
+  T.scatter(0, T.seconds - 0.05, 60, (t) => {
+    const mm = 0.7 * 4 ** r();
+    T.bubble(t, mm, 0.017 * mm ** 0.8 * r.range(0.2, 1), { rise: r.range(0.02, 0.2), pan: r.range(-0.9, 0.9) });
+  });
+  even(T.wrap(0.5));
 }
-/** One snap of the fire: the coal splits, and crumbs fly after it. */
+/** The chinook: air that has come down a mountain. It has no edge, it leans on the house, lets go, and leans on it again. */
+function warm(T) {
+  const { r } = T,
+    L = T.seconds - 0.8, // it has to come round
+    a = TAU / L,
+    [p, q] = [r() * TAU, r() * TAU],
+    lean = (t) => 0.5 + 0.28 * Math.sin(2 * a * t + p) + 0.16 * Math.sin(5 * a * t + q) + 0.08 * Math.sin(11 * a * t);
+  for (const pan of [-1, 1]) {
+    const late = 0.12 * pan;
+    T.hiss(0, T.seconds, { type: 'lp', f: (u, t) => 170 + 380 * lean(t + late), q: 0.8, a: (u, t) => 0.4 + 0.75 * lean(t + late), pan });
+    T.hiss(0, T.seconds, { f: (u, t) => 520 + 760 * lean(t + late), q: 0.7, a: (u, t) => 0.3 * Math.max(0, lean(t + late)) ** 2, pan });
+  }
+  // somewhere a gap between two boards has a note
+  T.hiss(0, T.seconds, { f: (u, t) => 330 + 190 * lean(t), q: 13, a: (u, t) => 0.5 * Math.max(0, lean(t) - 0.45) ** 1.5, pan: 0.4 });
+  even(T.wrap(0.8));
+}
+/** From the edge of a roof into the hole it has made in the snow. */
+function drip(T) {
+  const { r } = T;
+  T.hiss(0, 0.005, { f: 3000, q: 0.8, a: (u) => 0.16 * (1 - u) });
+  T.bubble(r.range(0.008, 0.016), r.range(2, 4.2), 1, { rise: 0.1 });
+  if (r() < 0.5) T.bubble(r.range(0.06, 0.11), r.range(1.4, 2.2), 0.3, { rise: 0.1 });
+  T.modes(0, [[430, 0.02, 0.2], [910, 0.012, 0.14]], 1, { soft: 6e-4 }); // prettier-ignore
+  T.done({ fade: 0.12 });
+}
+/** One snap of the fire: the log splits, and sparks fly after it. */
 function snap(T) {
   const { r } = T;
   T.hiss(0, r.range(0.002, 0.005), { f: r.range(1400, 4200), q: 1, a: (u) => 1 - u });
@@ -430,7 +429,7 @@ function snap(T) {
   );
   T.done({ fade: 0.05 });
 }
-/** A pot that is kept just below the boil: breath through a wooden lid, and slow round bubbles far down. */
+/** A coffee pot that is kept just below the boil: breath from under the lid, and slow round bubbles far down. */
 function steam(T) {
   const { r } = T;
   let g = 0.5;
@@ -446,14 +445,27 @@ function steam(T) {
   T.scatter(0, T.seconds - 0.2, 7, (t) => T.bubble(t, r.range(5, 11), r.range(0.05, 0.22), { rise: 0.12 }));
   even(T.wrap(0.4));
 }
-/** Charcoal: a breath, a tick, a tick. The snaps are apart (~snap), because an ear would know them again; see Loop in voices.js. */
+/** Logs, or gas: the flame beats, softly and never twice alike; and a tick, and a tick. The snaps are apart (~snap), because an ear would know them again; see
+ *  Loop in voices.js. */
 function ember(T) {
   const { r } = T;
+  let g = 0.5,
+    to = 0.5;
   T.scatter(0, T.seconds - 0.1, 8, (t) => {
-    const a = 0.05 + 0.22 * r() ** 3;
+    const a = 0.04 + 0.18 * r() ** 3;
     T.hiss(t, r.range(0.0012, 0.004), { f: r.range(1200, 5200), q: 1, a: (u) => a * (1 - u) });
   });
-  T.hiss(0, T.seconds, { type: 'lp', f: 130, q: 0.7, a: (u, t) => 0.11 * (1 + 0.5 * Math.sin(t * 6.1) * Math.sin(t * 2.7)) });
+  T.hiss(0, T.seconds, {
+    type: 'lp',
+    f: () => 110 + 170 * g,
+    q: 0.8,
+    a: () => {
+      if (r() < 0.03) to = r.range(0.2, 1);
+      g += 0.09 * (to - g);
+      return 0.17 + 0.3 * g;
+    },
+  });
+  T.hiss(0, T.seconds, { f: 520, q: 0.6, a: () => 0.03 + 0.05 * g });
   T.hiss(0, T.seconds, { f: 2400, q: 0.4, a: 0.004 });
   even(T.wrap(0.4));
 }

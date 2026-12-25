@@ -123,10 +123,31 @@ const SINGER = 0,
   FANS = 8; //   and so on
 const BAND = [
   { seed: 211, as: 'band', skin: 0x9a6645, hair: 0x241811, locks: 'curls', beard: '', hat: 'cowboy', hatColor: 'felt', band: 'signal', top: 'coat', topColor: 'paper', trim: 'signal', legs: 'trousers', legColor: 'paper', feet: 'western', footColor: 'signal', glasses: false, size: 1.06, carry: mic() }, // prettier-ignore
-  { seed: 212, as: 'band', hat: '', locks: 'long', beard: '', top: 'vest', topColor: 'ink', legColor: 'denim', carry: guitar({ kind: 'electric', color: 'signal', dark: 'board' }) },
+  {
+    seed: 212,
+    as: 'band',
+    hat: '',
+    locks: 'long',
+    beard: '',
+    top: 'vest',
+    topColor: 'ink',
+    legColor: 'denim',
+    carry: guitar({ kind: 'electric', color: 'signal', dark: 'board' }),
+  },
   { seed: 213, as: 'band', hat: 'cowboy', hatColor: 'ink', beard: 'full', top: 'shirt', topColor: 'amber', legColor: 'ink', carry: guitar({ kind: 'bass', color: 'turquoise', dark: 'walnut' }) }, // prettier-ignore
   { seed: 214, as: 'band', hat: 'cap', hatColor: 'signal', beard: 'moustache', locks: 'short', top: 'shirt', topColor: 'denim', legColor: 'ink', carry: guitar({ color: 'board', dark: 'walnut' }) }, // prettier-ignore
-  { seed: 215, as: 'band', hat: '', locks: 'braids', beard: '', top: 'shirt', topColor: 'crimson', legs: 'trousers', legColor: 'ink', carry: fiddle() },
+  {
+    seed: 215,
+    as: 'band',
+    hat: '',
+    locks: 'braids',
+    beard: '',
+    top: 'shirt',
+    topColor: 'crimson',
+    legs: 'trousers',
+    legColor: 'ink',
+    carry: fiddle(),
+  },
   { seed: 216, as: 'band', hat: '', locks: 'short', beard: 'full', top: 'vest', topColor: 'barn', legColor: 'ink', carry: sticks() },
   { seed: 217, as: 'band', hat: '', locks: 'bun', beard: '', top: 'coat', topColor: 'gold', legColor: 'gold' },
   { seed: 218, as: 'band', hat: '', locks: 'curls', beard: '', top: 'coat', topColor: 'gold', legColor: 'gold' },
@@ -252,7 +273,12 @@ export default {
       c.textAlign = 'center';
       c.textBaseline = 'middle';
       c.fillStyle = css('ink');
-      for (const [s, y, hi] of [['THE', 0.27, 0.1], ['BLOCK', 0.44, 0.22], ['HEATERS', 0.64, 0.19]]) { // prettier-ignore
+      for (const [s, y, hi] of [
+        ['THE', 0.27, 0.1],
+        ['BLOCK', 0.44, 0.22],
+        ['HEATERS', 0.64, 0.19],
+      ]) {
+        // prettier-ignore
         fitText(c, s, w * 0.74, h * hi, SHOW);
         c.fillText(s, w / 2, h * y);
       }
@@ -285,7 +311,17 @@ export default {
       c.fillRect(0, 0, w, h);
       c.fillStyle = '#1d1a18';
       c.textBaseline = 'middle';
-      ['PLUG IN YOUR TRUCK', 'MITTENS ON A STRING', 'EIGHTH AVENUE', '(talk about the weather)', 'CHINOOK HEADACHE', 'the one about the truck', 'the one about the truck', '  again'].forEach((s, i) => { // prettier-ignore
+      [
+        'PLUG IN YOUR TRUCK',
+        'MITTENS ON A STRING',
+        'EIGHTH AVENUE',
+        '(talk about the weather)',
+        'CHINOOK HEADACHE',
+        'the one about the truck',
+        'the one about the truck',
+        '  again',
+      ].forEach((s, i) => {
+        // prettier-ignore
         fitText(c, s, w * 0.86, h * 0.09, HAND, 700);
         c.fillText(s, w * 0.07, h * (0.09 + i * 0.118));
       });
@@ -333,7 +369,15 @@ export default {
     deck(k, -WIDE, WIDE, -1.28, FRONT, UP);
     deck(k, -0.105, 0.105, FRONT - 0.01, TIP[1], UP, { edge: null });
     k.cyl(0.2, 0.2, UP - 0.01, { at: [TIP[0], Y + (UP - 0.01) / 2, TIP[1]], seg: 40, open: true, kind: 'cloth', color: 'ink', snow: 0 });
-    k.cyl(0.205, 0.205, 0.012, { at: [TIP[0], Y + UP - 0.0055, TIP[1]], seg: 48, bevel: 0.002, kind: 'skin', color: 'ink', rough: 0.24, snow: 0 });
+    k.cyl(0.205, 0.205, 0.012, {
+      at: [TIP[0], Y + UP - 0.0055, TIP[1]],
+      seg: 48,
+      bevel: 0.002,
+      kind: 'skin',
+      color: 'ink',
+      rough: 0.24,
+      snow: 0,
+    });
     deck(k, -0.22, 0.22, -1.27, -0.98, RISER, { skirt: 'signal' });
     if (k.d) {
       for (const [x, z] of [[-0.42, -0.8], [0.44, -0.82], [-0.72, -0.84], [0.72, -0.8], [0, -0.66]]) for (const q of [0.6, -0.6]) k.box(0.03, 0.001, 0.005, { at: [x, Y + UP + 0.0008, z + 0.02], rot: [0, q, 0], ...tape }); // prettier-ignore
@@ -357,7 +401,15 @@ export default {
     for (let i = -3; i <= 3; i++) {
       const a = PI + i * 0.19;
       k.box(0.27, 0.8, 0.02, { at: [sin(a) * 1.455, Y + 0.62, cos(a) * 1.455], rot: [0, a, 0], bevel: 0.004, ...black });
-      if (k.d) k.box(0.012, 0.86, 0.03, { at: [sin(a + 0.095) * 1.475, Y + 0.6, cos(a + 0.095) * 1.475], rot: [0, a, 0], kind: 'metal', color: 'silver', bevel: 0, snow: 0 });
+      if (k.d)
+        k.box(0.012, 0.86, 0.03, {
+          at: [sin(a + 0.095) * 1.475, Y + 0.6, cos(a + 0.095) * 1.475],
+          rot: [0, a, 0],
+          kind: 'metal',
+          color: 'silver',
+          bevel: 0,
+          snow: 0,
+        });
     }
     k.at([0, Y + 0.68, -1.512], [0, PI, 0], () => {
       k.box(0.98, 0.32, 0.022, { bevel: 0.004, ...black });
@@ -378,11 +430,42 @@ export default {
     for (const [x, z, h] of [[0, -0.655, 0.335], [-0.42, -0.77, 0.33], [0.62, -1.06, 0.325]]) at(x, z, 0, () => stand(k, { h })); // prettier-ignore
     for (const [x, turn] of [[-0.24, 0.2], [0.24, -0.2], [-0.58, 0.3], [0.58, -0.3]]) at(x, FRONT + 0.035, turn + PI, () => k.box(0.12, 0.062, 0.075, { at: [0, 0.026, 0], rot: [0.45, 0, 0], ...black })); // prettier-ignore
     if (k.d) {
-      at(0.07, -0.7, 0, () => k.quad(0.05, 0.07, { at: [0, 0.0014, 0], rot: [-PI / 2, 0, 0.2], kind: 'paper', color: 'paper', snow: 0, ink: ctx.ink.region('setlist') }));
+      at(0.07, -0.7, 0, () =>
+        k.quad(0.05, 0.07, {
+          at: [0, 0.0014, 0],
+          rot: [-PI / 2, 0, 0.2],
+          kind: 'paper',
+          color: 'paper',
+          snow: 0,
+          ink: ctx.ink.region('setlist'),
+        }),
+      );
       for (const [x, z] of [[-0.05, -0.68], [-0.5, -0.76], [0.36, -0.78]]) at(x, z, 0, () => k.cyl(0.0075, 0.0075, 0.03, { at: [0, 0.015, 0], seg: 8, kind: 'skin', color: 'riverBlue', rough: 0.2, snow: 0 })); // prettier-ignore
       // cables, which are most of a stage
       const R = rng('music:cable');
-      for (const [a, b] of [[[-0.42, -0.8], [-0.42, -1.02]], [[0.44, -0.84], [0.46, -1.02]], [[-0.72, -0.84], [-0.7, -0.99]], [[0, -0.67], [-0.3, -0.71]], [[0.72, -0.82], [0.62, -1.05]]]) { // prettier-ignore
+      for (const [a, b] of [
+        [
+          [-0.42, -0.8],
+          [-0.42, -1.02],
+        ],
+        [
+          [0.44, -0.84],
+          [0.46, -1.02],
+        ],
+        [
+          [-0.72, -0.84],
+          [-0.7, -0.99],
+        ],
+        [
+          [0, -0.67],
+          [-0.3, -0.71],
+        ],
+        [
+          [0.72, -0.82],
+          [0.62, -1.05],
+        ],
+      ]) {
+        // prettier-ignore
         const m = Array.from({ length: 6 }, (_, i) => [a[0] + ((b[0] - a[0]) * i) / 5 + (i % 5 ? (R() - 0.5) * 0.1 : 0), Y + UP + 0.002, a[1] + ((b[1] - a[1]) * i) / 5 + (i % 5 ? (R() - 0.5) * 0.05 : 0)]);
         k.tube(m, 0.0019, { steps: 22, seg: 5, kind: 'leather', color: 'ink', snow: 0 });
       }
@@ -397,14 +480,39 @@ export default {
     k.at([0, Y + 0.035, 1.1], [0, PI, 0], () => desk(k, { w: 0.5 }), INSIDE);
     spot(k, 0, 0.96, PI, () => fence(k, 1.05, { h: 0.16 }));
     k.box(0.09, 0.012, 0.95, { at: [-1.38, Y + 0.006, 0.05], rot: [0, 0.32, 0], bevel: 0.003, ...tape, color: 'ink' });
-    if (k.d) for (let i = 0; i < 9; i++) k.box(0.092, 0.0125, 0.045, { at: [-1.38 + sin(0.32) * (i - 4) * 0.1, Y + 0.0062, 0.05 + cos(0.32) * (i - 4) * 0.1], rot: [0, 0.32, 0], ...tape });
+    if (k.d)
+      for (let i = 0; i < 9; i++)
+        k.box(0.092, 0.0125, 0.045, {
+          at: [-1.38 + sin(0.32) * (i - 4) * 0.1, Y + 0.0062, 0.05 + cos(0.32) * (i - 4) * 0.1],
+          rot: [0, 0.32, 0],
+          ...tape,
+        });
     // cases, and people who carry them
-    for (const [x, z, turn, w, h] of [[1.28, -0.5, 0.5, 0.26, 0.17], [1.36, -0.32, 1.3, 0.2, 0.2], [-1.3, -0.46, -0.7, 0.24, 0.16], [0.44, 1.2, 0.3, 0.22, 0.17]]) // prettier-ignore
+    for (const [x, z, turn, w, h] of [
+      [1.28, -0.5, 0.5, 0.26, 0.17],
+      [1.36, -0.32, 1.3, 0.2, 0.2],
+      [-1.3, -0.46, -0.7, 0.24, 0.16],
+      [0.44, 1.2, 0.3, 0.22, 0.17],
+    ])
+      // prettier-ignore
       spot(k, x, z, turn, () => {
         flightcase(k, { w, h, d: 0.13 });
         if (k.d) k.quad(w * 0.8, h * 0.5, { at: [0, h * 0.45 + 0.018, 0.0672], kind: 'skin', color: 'ink', snow: 0, ink: ctx.ink.region('case') });
       });
-    spot(k, 1.28, -0.5, 0.5, () => soul(k, { at: [-0.02, 0.19, 0.02], h: 0.4, seed: 233, as: 'crew', hat: 'cap', topColor: 'ink', move: 'eat', o: { h: 0.02 }, t: 3.4, rank: 1 }));
+    spot(k, 1.28, -0.5, 0.5, () =>
+      soul(k, {
+        at: [-0.02, 0.19, 0.02],
+        h: 0.4,
+        seed: 233,
+        as: 'crew',
+        hat: 'cap',
+        topColor: 'ink',
+        move: 'eat',
+        o: { h: 0.02 },
+        t: 3.4,
+        rank: 1,
+      }),
+    );
     k.at([0, Y + 0.035, 1.1], [0, PI, 0], () => {
       soul(k, { at: [-0.1, 0, -0.09], h: 0.1, seed: 231, as: 'plain', hat: 'cap', hatColor: 'ink', topColor: 'ink', beard: 'full', move: 'work', t: 1.2, rank: 2 });
       soul(k, { at: [0.12, 0, -0.1], h: -0.2, seed: 232, as: 'plain', topColor: 'denim', move: 'lift', t: 2, rank: 1 });
@@ -441,12 +549,20 @@ export default {
       uHotA = { value: col('signal').clone() },
       uHotB = { value: col('amber').clone() },
       uBeat = h.own.uBeat;
-    const wall = screen(ctx, { name: 'music', dots: [232, 108], bright: 1.7, uniforms: { uBeat, uShow, uHotA, uHotB }, pars: SHOW_PARS, show: SHOW_MAIN });
+    const wall = screen(ctx, {
+      name: 'music',
+      dots: [232, 108],
+      bright: 1.7,
+      uniforms: { uBeat, uShow, uHotA, uHotB },
+      pars: SHOW_PARS,
+      show: SHOW_MAIN,
+    });
     h.mesh(
       'wall',
       (k) => {
         curved(k, { r: 1.435, a0: PI + 0.62, a1: PI - 0.62, y0: 0.215, y1: 1.02, n: 30 });
-        for (const s of [-1, 1]) curved(k, { r: 1.47, a0: PI - s * 0.67 + 0.03, a1: PI - s * 0.67 - 0.03, y0: 0.13, y1: 0.98, n: 3, part: 0.4 + 0.1 * s });
+        for (const s of [-1, 1])
+          curved(k, { r: 1.47, a0: PI - s * 0.67 + 0.03, a1: PI - s * 0.67 - 0.03, y0: 0.13, y1: 0.98, n: 3, part: 0.4 + 0.1 * s });
         // a line of light along the stage and round the tongue
         const y0 = UP - 0.034,
           y1 = UP - 0.02;
@@ -460,15 +576,44 @@ export default {
         };
         const e = 0.004;
         run([[-WIDE, FRONT + e], [-0.105 - e, FRONT + e], [-0.105 - e, TIP[1] - 0.16]]); // prettier-ignore
-        run(Array.from({ length: 25 }, (_, i) => [sin(-2.55 + (i / 24) * 5.1) * 0.206 + TIP[0], cos(-2.55 + (i / 24) * 5.1) * 0.206 + TIP[1]]));
+        run(
+          Array.from({ length: 25 }, (_, i) => [
+            sin(-2.55 + (i / 24) * 5.1) * 0.206 + TIP[0],
+            cos(-2.55 + (i / 24) * 5.1) * 0.206 + TIP[1],
+          ]),
+        );
         run([[0.105 + e, TIP[1] - 0.16], [0.105 + e, FRONT + e], [WIDE, FRONT + e]]); // prettier-ignore
       },
       { material: wall, detail: 2 },
     );
 
-    const follow = h.spot({ at: [0.35, Y + 1.3, 1.3], to: [0, Y + 0.2, -0.65], color: 'canvas', power: 3, angle: 0.1, soft: 0.35, reach: 5 }),
-      left = h.spot({ at: [-0.95, Y + 1.15, -0.1], to: [-0.42, Y + UP, -0.98], color: 'signal', power: 1.6, angle: 0.42, soft: 0.75, reach: 3 }),
-      right = h.spot({ at: [0.95, Y + 1.15, -0.1], to: [0.42, Y + UP, -0.98], color: 'amber', power: 1.6, angle: 0.42, soft: 0.75, reach: 3 }),
+    const follow = h.spot({
+        at: [0.35, Y + 1.3, 1.3],
+        to: [0, Y + 0.2, -0.65],
+        color: 'canvas',
+        power: 3,
+        angle: 0.1,
+        soft: 0.35,
+        reach: 5,
+      }),
+      left = h.spot({
+        at: [-0.95, Y + 1.15, -0.1],
+        to: [-0.42, Y + UP, -0.98],
+        color: 'signal',
+        power: 1.6,
+        angle: 0.42,
+        soft: 0.75,
+        reach: 3,
+      }),
+      right = h.spot({
+        at: [0.95, Y + 1.15, -0.1],
+        to: [0.42, Y + UP, -0.98],
+        color: 'amber',
+        power: 1.6,
+        angle: 0.42,
+        soft: 0.75,
+        reach: 3,
+      }),
       rim = h.spot({ at: [-0.7, Y + 1.0, -1.05], to: [0.25, Y, 0.35], color: 'signal', power: 1.6, angle: 0.75, soft: 0.9, reach: 3.2 }),
       rim2 = h.spot({ at: [0.7, Y + 1.0, -1.05], to: [-0.25, Y, 0.35], color: 'amber', power: 1.6, angle: 0.75, soft: 0.9, reach: 3.2 }),
       above = h.spot({ at: [0, Y + 1.0, -1.0], to: [0, Y + RISER, -1.16], color: 'canvas', power: 0.8, angle: 0.5, soft: 0.8, reach: 1.8 });
@@ -626,7 +771,18 @@ export default {
         answer = max(answer, 2.2);
         ctx.dome.crowd.cheer(0.6);
         say('whoop', { at: q, gain: 0.7 });
-        paper.burst({ at: [q[0], Y + 0.25, q[2]], n: 14, go: [0, 0.7, 0], spread: 0.25, color: ['signal', 'felt', 'goldLeaf'], size: 0.009, life: 2.6, fall: 0.9, drag: 1.6, spin: 7 });
+        paper.burst({
+          at: [q[0], Y + 0.25, q[2]],
+          n: 14,
+          go: [0, 0.7, 0],
+          spread: 0.25,
+          color: ['signal', 'felt', 'goldLeaf'],
+          size: 0.009,
+          life: 2.6,
+          fall: 0.9,
+          drag: 1.6,
+          spin: 7,
+        });
         return true;
       },
       update(dt, t) {
@@ -700,15 +856,24 @@ export default {
         }
         const turn = atan2(-HIGH[0], -0.4 - HIGH[1]);
         put(TOP + 1, HIGH[0], HIGH[1], turn, FANMOVES.carries, beats, Y);
-        put(TOP, HIGH[0] - sin(turn) * 0.008, HIGH[1] - cos(turn) * 0.008, turn, FANMOVES.shoulders, beats, Y + 0.315 * INSIDE - 0.02 * INSIDE);
+        put(
+          TOP,
+          HIGH[0] - sin(turn) * 0.008,
+          HIGH[1] - cos(turn) * 0.008,
+          turn,
+          FANMOVES.shoulders,
+          beats,
+          Y + 0.315 * INSIDE - 0.02 * INSIDE,
+        );
         throng.update();
         paper.update();
 
         // ---- lamps ---------------------------------------------------------------------------------
-        const slow = calm ? 0.4 : 1;
+        const slow = calm ? 0.4 : 1,
+          front = max(hard, min(1, bows * 1.5)); // nobody bows in the dark
         follow.set({ to: [x, Y + UP + 0.12, z], power: light * (0.62 + 0.2 * quiet), angle: 0.085 });
-        left.set({ color: s.a, power: light * (0.8 + 1.0 * hard) * (1 - 0.75 * quiet) });
-        right.set({ color: s.b, power: light * (0.8 + 0.85 * hard) * (1 - 0.75 * quiet) });
+        left.set({ color: s.a, power: light * (0.8 + 1.0 * front) * (1 - 0.75 * quiet) });
+        right.set({ color: s.b, power: light * (0.8 + 0.85 * front) * (1 - 0.75 * quiet) });
         rim.set({ color: s.a, power: light * (0.4 + 0.85 * hard + 0.4 * kick) * (1 - 0.6 * quiet) });
         rim2.set({ color: s.b, power: light * (0.4 + 0.75 * hard + 0.4 * kick) * (1 - 0.6 * quiet) });
         above.set({ power: light * (0.2 + 0.18 * hard + (solo ? 0.22 : 0)) * (1 - 0.5 * quiet) });

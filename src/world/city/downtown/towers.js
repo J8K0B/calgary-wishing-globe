@@ -115,7 +115,7 @@ export function bankersHall(k, { h: H = 3.74, hat = 'silver', lot = 1 } = {}) {
     ];
   tiers.forEach(([w, a, b], i) => {
     const foot = stepped(w, 0.05);
-    block(k, foot, a, b, wall(rose, { lot: lot * 4 + i, aux: 0 }));
+    block(k, foot, a, b, wall(rose, { lot: lot * 4 + i, aux: 0, metal: 0.3 }));
     if (d) parapet(k, foot, b, 0.016, 0.012, stone(mixColor(rose, 'plaster', 0.4)));
   });
   // the hat: ribbed metal, floodlit from its brim
@@ -192,7 +192,7 @@ export function palliser(k) {
 /** Stephen Avenue Place: precast stone of the seventies on eight sides, deep windows, a plain brow, and since lately a string of lamps along it. */
 export function stephenAvenue(k, { h: H = 2.95 } = {}) {
   const { d } = k,
-    pale = mixColor('concrete', 'sandstone', 0.35),
+    pale = mixColor(mixColor('plaster', 'sandstone', 0.35), 'concrete', 0.3),
     foot = rect(0.5, 0.5, 0.13),
     brow = H - 0.2;
   block(k, foot, -0.03, brow, wall(pale, { lot: 11, gs: 1.25, aux: 0 }), null);
@@ -309,12 +309,12 @@ export function telusLights(k) {
     }
 }
 
-/** The west tower of Suncor, and its smaller sister to the east: red granite in long rows, the corners cut, and the top cut again, aslant. */
+/** The west tower of Suncor, and its smaller sister to the east: brown-red granite in long rows, the corners cut, and the top cut again, aslant. */
 export function suncor(k, { h: H = 4.1, w = 0.56, t = 0.5, way = 1, lot = 16 } = {}) {
   const { d } = k,
     c = w * 0.23,
     foot = rect(w, t, c),
-    red = mixColor('oxblood', 'brick', 0.42),
+    red = mixColor(mixColor('brick', 'walnut', 0.62), 'oxblood', 0.16),
     fall = w * 0.62,
     top = (x) => H - fall * clamp((way * x + w * 0.1) / (w * 0.6)) ** 1.35 - fall * 0.22 * clamp((-way * x - w * 0.27) / (w * 0.23));
   block(k, foot, -0.03, top, rows(red, { lot, aux: 0.05 }), { kind: 'facade', color: red, aux: 1, phase: 0, metal: 1, snow: 0.5 });
@@ -463,7 +463,7 @@ export function theBow(k, { h: H = 4.4 } = {}) {
   if (d < 2) return;
   // three gardens behind the glass, far up, where one can have lunch under a tree
   for (const y of [1.86, 3.25, 4.12]) {
-    k.sheet((u, v) => { const [x, z] = outside(-F * 0.9 + F * 1.8 * u, R + 0.0015); return [x, y + 0.13 * v, z]; }, 18, 1, { exact: true, kind: 'window', color: 'window', snow: 0 }); // prettier-ignore
+    k.sheet((u, v) => { const [x, z] = outside(-F * 0.9 + F * 1.8 * u, R + 0.0015); return [x, y + 0.13 * v, z]; }, 18, 1, { exact: true, kind: 'flood', color: mixColor('glass', 'pineLight', 0.25), aux: 0.5, rough: 0.15, metal: 0.3, snow: 0 }); // prettier-ignore
     for (let i = 0; i < 9; i++) {
       const [x, z] = outside(-F * 0.8 + (F * 1.6 * i) / 8, R + 0.003);
       k.ball(0.021, { at: [x, y + 0.042 + 0.012 * (i % 2), z], scale: [0.9, 1.5, 0.35], sub: 2, lump: { amp: 0.25, freq: 3, seed: i }, kind: 'leaf', color: 'pineLight', snow: 0 }); // prettier-ignore

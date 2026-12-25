@@ -1,6 +1,6 @@
 import { TAU, hill } from './dsp.js';
 
-// Paper, hands, ink and silk. A sheet does not rustle, it cracks: every fold that jumps from one shape to another is a click of a
+// Paper, ink and small light. A sheet does not rustle, it cracks: every fold that jumps from one shape to another is a click of a
 // few thousandths of a second, most of them tiny and a few large. How many and how large is what tells tissue from card.
 
 /** Small cracks. rate(u) a second, f the range of pitches, size: how much larger the rare ones are. */
@@ -16,7 +16,7 @@ function crackle(T, at, seconds, rate, a, { low = 700, high = 5600, size = 0.55,
 
 export default {
   paper: {
-    // washi, taken up and let go
+    // a sheet, taken up and let go
     seconds: 0.72,
     make(T) {
       const { r } = T,
@@ -47,7 +47,7 @@ export default {
     },
   },
   page: {
-    // a stiff double leaf of a folding book: lifted, carried over, laid down
+    // a stiff leaf of the Brand Book: lifted, carried over, laid down
     seconds: 0.95,
     make(T) {
       const { r } = T;
@@ -73,7 +73,7 @@ export default {
     },
   },
   brush: {
-    // hair on wood: a bundle of tiny drags, wet at first and dry at the end
+    // a mitten over snow and wood: a bundle of tiny drags
     seconds: 0.36,
     make(T) {
       const { r } = T,
@@ -92,7 +92,7 @@ export default {
     },
   },
   stamp: {
-    // the seal comes down on paper over a pad, and is peeled off
+    // rubber on paper over a pad, and it peels off again
     seconds: 0.5,
     make(T) {
       const { r } = T;
@@ -115,55 +115,30 @@ export default {
       T.done({ fade: 0.12 });
     },
   },
-  /** Kashiwade: two hands before the hall, slightly cupped, the right a little below the left. */
-  clap: {
-    seconds: 0.5,
+  /** A pencil, a chalk or a hard brush, whatever somebody has in his hand: four or five strokes, the last one under it all. */
+  pen: {
+    seconds: 1.25,
     make(T) {
       const { r } = T,
-        x = new Float32Array(Math.ceil(0.03 * T.rate));
-      let t = 0;
-      // the skin does not close all at once
-      for (let i = 0; i < 4; i++) {
-        const n = Math.round(t * T.rate),
-          L = Math.round(0.0016 * T.rate);
-        for (let j = 0; j < L; j++) x[n + j] += T.noise() * (1 - j / L) * (1 - i * 0.2);
-        t += r.range(0.0014, 0.0034);
+        n = r.int(4, 5);
+      let t = 0.01;
+      for (let i = 0; i < n; i++) {
+        const L = i === n - 1 ? r.range(0.24, 0.32) : r.range(0.09, 0.17),
+          f = r.range(2500, 3700),
+          w = r.range(150, 230);
+        let g = 0.7;
+        T.hiss(t, L, {
+          f: (u) => f * (0.86 + 0.3 * hill(u, 0.4)),
+          q: 1.2,
+          a: (u, s) => {
+            g += 0.3 * (r() - g);
+            return 0.4 * hill(u, 0.22, 0.4) * (0.45 + 0.6 * g) * (0.75 + 0.25 * Math.sin(TAU * w * s)); // the grain of the paper
+          },
+        });
+        T.modes(t, [[286, 0.03, 0.5], [610, 0.02, 0.4], [1420, 0.01, 0.24]], 0.2, { soft: 7e-4 }); // prettier-ignore
+        t += L + r.range(0.03, 0.09);
       }
-      T.drive(
-        x,
-        0,
-        [
-          [840, 0.022, 0.8],
-          [1190, 0.026, 1.2],
-          [1760, 0.018, 0.8],
-          [2540, 0.012, 0.6],
-          [3700, 0.008, 0.4],
-        ],
-        1,
-        { rate: r.range(0.94, 1.08) },
-      );
-      T.lay(x, 0, 0.35);
-      T.hiss(0.004, 0.09, { f: 1500, q: 0.6, a: (u) => 0.12 * (1 - u) ** 3 });
-      T.modes(0, [[164, 0.03, 0.5]], 1, { soft: 0.002 });
-      T.done({ fade: 0.1 });
-    },
-  },
-  /** A thread of silk drawn tight and let go: D, a string and a wooden bridge. */
-  thread: {
-    seconds: 1.9,
-    make(T) {
-      const { r } = T;
-      T.string(0.004, 293.66 * r.range(0.997, 1.003), 1.5, 1, { where: r.range(0.17, 0.24), soft: 0.5 });
-      T.modes(
-        0,
-        [
-          [214, 0.05, 0.05],
-          [430, 0.03, 0.03],
-        ],
-        1,
-        { soft: 0.001 },
-      );
-      T.sift('lp', 3800, 0.6).done({ fade: 0.5 });
+      T.done({ fade: 0.12, low: 100 });
     },
   },
   /** A cork of air: round, soft, a little puff behind it. */
@@ -183,32 +158,22 @@ export default {
       T.done({ fade: 0.1, rise: 0.001 });
     },
   },
-  /** Paper opens along a rib, and something wet unrolls. */
-  tongue: {
-    seconds: 0.95,
+  /** Light that runs along a wire: static first, then a glimmer. In the scale of the music box. */
+  spark: {
+    seconds: 1.1,
     make(T) {
       const { r } = T;
-      crackle(T, 0, 0.16, (u) => 420 * (1 - u), 0.5, { low: 1100, high: 5200 });
-      T.voice(0.12, 0.62, {
-        f0: (u) => 96 + 60 * hill(u, 0.4),
-        a: (u, t) => 0.5 * hill(u, 0.2, 0.5) * (0.55 + 0.45 * Math.sin(TAU * 11 * t) ** 2),
-        breath: 0.85,
-        rough: 0.6,
-        open: 0.7,
-        dark: 1500,
-        mouth: (u) => [
-          [340 + 420 * hill(u, 0.35), 110],
-          [820 + 900 * hill(u, 0.55), 130],
-          [2300, 260],
-        ],
-      });
-      T.scatter(
-        0.14,
-        0.72,
-        (u) => 46 * hill(u, 0.3),
-        (t) => T.bubble(t, r.range(1.6, 5), r.range(0.03, 0.12), { rise: 0.3 }),
+      let t = 0.002;
+      for (let i = 0; i < 15; i++) {
+        const a = (1 - i / 17) * r.range(0.25, 1);
+        T.hiss(t, r.range(8e-4, 0.0025), { f: r.range(2400, 8000), q: 0.8, a: (u) => 0.9 * a * (1 - u) });
+        T.ring(t, r.range(1500, 3600), 0.007, 0.16 * a, { ph: r() * TAU });
+        t += 0.003 + 0.011 * r() ** 2 * (1 + i * 0.25);
+      }
+      [1567.98, 2349.32, 3135.96, 4698.63].forEach((hz, i) =>
+        T.ring(0.035 + i * 0.034 * r.range(0.8, 1.2), hz * r.range(0.998, 1.002), 0.55 - 0.08 * i, 0.085, { soft: 1e-4 }),
       );
-      T.done({ fade: 0.2 });
+      T.done({ fade: 0.3 });
     },
   },
 };

@@ -17,7 +17,11 @@ const BONES = {
   tail: ['hips', [0, 0.36, -0.182]],
   tail2: ['tail', [0, 0.275, -0.222]],
 };
-for (const [s, c] of [[1, 'L'], [-1, 'R']]) { // prettier-ignore
+for (const [s, c] of [
+  [1, 'L'],
+  [-1, 'R'],
+]) {
+  // prettier-ignore
   BONES[`fore${c}`] = ['chest', [s * 0.043, 0.285, 0.112]];
   BONES[`knee${c}`] = [`fore${c}`, [s * 0.042, 0.145, 0.114]];
   BONES[`pas${c}`] = [`knee${c}`, [s * 0.042, 0.05, 0.108]];
@@ -53,9 +57,21 @@ function draw(k, on, c, cloth, trim, plume) {
   m.limb([[0, 0.488, 0.222, 0.029], [0, 0.458, 0.268, 0.0245], [0, 0.425, 0.311, 0.0185]], { bone: B('head'), blend: 0.02 }); // prettier-ignore
   m.ball([0, 0.4155, 0.327], 0.0185, { scale: [1.05, 0.95, 1.1], bone: B('head'), blend: 0.014, color: c.nose });
   m.ball([0, 0.452, 0.248], 0.025, { scale: [0.85, 1, 1.1], bone: B('head') });
-  if (c.blaze) m.ball([0, 0.468, 0.291], 0.012, { scale: [0.62, 2.1, 0.8], rot: [-0.86, 0, 0], bone: B('head'), blend: 0.004, color: c.blaze, hard: true });
+  if (c.blaze)
+    m.ball([0, 0.468, 0.291], 0.012, {
+      scale: [0.62, 2.1, 0.8],
+      rot: [-0.86, 0, 0],
+      bone: B('head'),
+      blend: 0.004,
+      color: c.blaze,
+      hard: true,
+    });
   if (c.patches) for (const [x, y, z, r] of [[0.055, 0.33, -0.09, 0.052], [-0.05, 0.31, 0.03, 0.05], [0.045, 0.31, 0.105, 0.04], [-0.03, 0.4, 0.17, 0.034], [-0.05, 0.33, -0.13, 0.036]]) m.ball([x, y, z], r, { scale: [0.72, 1, 1], bone: B(z > 0.06 ? 'chest' : 'hips'), blend: 0.002, color: c.patches, hard: true }); // prettier-ignore
-  for (const [s, e] of [[1, 'L'], [-1, 'R']]) { // prettier-ignore
+  for (const [s, e] of [
+    [1, 'L'],
+    [-1, 'R'],
+  ]) {
+    // prettier-ignore
     m.limb([[s * 0.038, 0.295, 0.11, 0.037], [s * 0.043, 0.222, 0.107, 0.0235], [s * 0.042, 0.15, 0.114, 0.0155]], { bone: B(`fore${e}`), blend: 0.026 }); // prettier-ignore
     m.limb([[s * 0.042, 0.145, 0.114, 0.0155], [s * 0.042, 0.095, 0.111, 0.0108], [s * 0.042, 0.054, 0.108, 0.0122]], { bone: B(`knee${e}`), blend: 0.008, color: c.legs }); // prettier-ignore
     m.limb([[s * 0.042, 0.05, 0.108, 0.0118], [s * 0.042, 0.026, 0.117, 0.0112]], { bone: B(`pas${e}`), blend: 0.006, color: c.socks ?? c.legs }); // prettier-ignore
@@ -66,7 +82,11 @@ function draw(k, on, c, cloth, trim, plume) {
   }
   k.clay(m, { kind: 'fur', cells: [0.032, 0.0135, 0.0125], rough: 0.62, snow: 0 });
   // hooves and eyes
-  for (const [s, e] of [[1, 'L'], [-1, 'R']]) { // prettier-ignore
+  for (const [s, e] of [
+    [1, 'L'],
+    [-1, 'R'],
+  ]) {
+    // prettier-ignore
     for (const [n, x, z] of [[`pas${e}`, 0.042, 0.121], [`heel${e}`, 0.045, -0.143]]) k.cyl(0.0165, 0.0125, 0.023, { at: [s * x, 0.0115, z], seg: 13, kind: 'leather', color: 'leatherDark', ...on(n) }); // prettier-ignore
     k.ball(0.0052, { at: [s * 0.0222, 0.475, 0.258], sub: 2, kind: 'skin', color: 'black', rough: 0.12, ...on('head') });
   }
@@ -92,7 +112,14 @@ function draw(k, on, c, cloth, trim, plume) {
   k.tube(Array.from({ length: 12 }, (_, i) => [sin((i / 12) * TAU) * 0.0755, 0.302 + cos((i / 12) * TAU) * 0.0775, 0.038]), 0.0035, { closed: true, steps: 22, seg: 5, kind: 'leather', color: 'leatherDark', ...on('chest') }); // prettier-ignore
   if (k.d) {
     k.tube([[-0.034, 0.375, -0.05], [-0.022, 0.4, -0.058], [0.022, 0.4, -0.058], [0.034, 0.375, -0.05]], 0.0068, { steps: 8, seg: 7, kind: 'leather', color: 'leatherDark', ...on('chest') }); // prettier-ignore
-    k.cyl(0.0042, 0.0042, 0.026, { at: [0, 0.401, 0.041], rot: [0.35, 0, 0], seg: 8, kind: 'leather', color: 'leatherDark', ...on('chest') });
+    k.cyl(0.0042, 0.0042, 0.026, {
+      at: [0, 0.401, 0.041],
+      rot: [0.35, 0, 0],
+      seg: 8,
+      kind: 'leather',
+      color: 'leatherDark',
+      ...on('chest'),
+    });
     k.ball(0.0078, { at: [0, 0.415, 0.046], sub: 2, kind: 'leather', color: 'leatherDark', ...on('chest') });
   }
   // bridle

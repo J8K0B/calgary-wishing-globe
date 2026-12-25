@@ -20,8 +20,22 @@ const RING = { x: 0.29, z: 0, r: 0.33 }, //     it goes round here. Its nose rea
   LEFT = RING.x - RING.r;
 /** Soft places to fall, out of the way of hooves. */
 export const SPOTS = [[-0.05, 0.62], [0.47, 0.6], [-0.23, -0.44], [0.7, -0.22]]; // prettier-ignore
-/** Beside the chute, where one climbs up. */
-export const FOOT = [-0.2, -0.66];
+/** Beside the chute, where one climbs up: on whichever side he comes from, so that nobody crosses the way of a horse. */
+export const FOOT = { left: [-0.2, -0.66], right: [0.15, -0.6] };
+const OFF = [LEFT + 0.19, 0.13]; // one gets off a horse on its left side
+
+/** Where somebody on foot is, k of the way from r.from to r.to: in a gentle bow round the horse. Returns which way he faces. */
+export function along(r, k, out) {
+  const [ax, az] = r.from,
+    [bx, bz] = r.to,
+    s = bx < 0 ? -1 : 1,
+    mx = s * max(0.22, s * ((ax + bx) / 2)),
+    mz = (az + bz) / 2,
+    j = 1 - k;
+  out[0] = j * j * ax + 2 * j * k * mx + k * k * bx;
+  out[1] = j * j * az + 2 * j * k * mz + k * k * bz;
+  return Math.atan2(j * (mx - ax) + k * (bx - mx), j * (mz - az) + k * (bz - mz));
+}
 
 /** The way of the bronc: q units from where it stands in the chute. */
 export function way(q, out) {
@@ -143,8 +157,8 @@ export class Ride {
       // the first jump takes it out of the chute
       v =
         (0.08 + 0.72 * air) * (0.42 + 0.58 * b.k) * smoothstep(0, 0.25, T) + 1.5 * smoothstep(0, 0.12, T) * (1 - smoothstep(0.24, 0.55, T));
-      // once in the middle of it all it turns on the spot
-      b.spin = -TAU * smoothstep(3.7, 5.1, T);
+      // once in the middle of it all it turns on the spot, and what it has begun it finishes
+      if (b.spin || this.phase === 'ride') b.spin = -TAU * smoothstep(3.7, 5.1, T);
       if (over > (this.phase === 'made' ? 1.0 : 1.7)) {
         b.way = 'run';
         b.t = 0;
@@ -163,7 +177,7 @@ export class Ride {
         b.q = JOIN; // the same place, and the whole way lies behind it again
         v = 0;
         if (this.phase === 'made') {
-          this.#rider('off', [b.x, b.z], [LEFT - 0.2, 0.2], 0.62);
+          this.#rider('off', [b.x, b.z], OFF, 0.62);
           this.on('off');
         }
       }
@@ -203,11 +217,12 @@ export class Ride {
     else if (r.is === 'bow' && t >= 2.9) this.#run(r.to);
     else if (r.is === 'run' && t >= r.long) this.#rider('by');
     else if (r.is === 'by' && b.way === 'in' && b.t > 0.5 && t > 0.3) {
-      this.#rider('leap', FOOT, [0, HOME], 0.75);
+      this.#rider('leap', r.to, [0, HOME], 0.75);
       this.on('leap');
     } else if (r.is === 'leap' && t >= r.long) this.#rider('up');
   }
   #run(from) {
-    this.#rider('run', from, FOOT, max(0.4, hypot(FOOT[0] - from[0], FOOT[1] - from[1]) / 0.62));
+    const to = from[0] < 0 ? FOOT.left : FOOT.right;
+    this.#rider('run', from, to, max(0.4, hypot(to[0] - from[0], to[1] - from[1]) / 0.6));
   }
 }

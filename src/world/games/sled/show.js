@@ -13,7 +13,7 @@ import { HOME, LINE, OUT, READY, STOP, course, rim, way } from './shape.js';
 // stopped, they climbed out, and then they walked beside it to the finish. Nobody who saw it has forgotten that walk, so here it takes its time.
 //
 //   run.go()               somebody has pushed. Resolves at the end of the cheering     run.busy
-//   run.onStart, .onTip, .onWalk, .onLine       called on the way, with a place in the world
+//   run.on(what)           called on the way: 'off', 'high', 'down', 'walk', 'line', 'home'     run.gone     they are down there and have to come back up
 //   run.joy = seconds      the people at the fence are happy
 const { sin, cos, PI, min, max, hypot, atan2 } = Math;
 const HEAD = 0.36; // where one looks at a person
@@ -39,7 +39,7 @@ class Man {
 export class Run {
   constructor(ctx, h) {
     const ground = groundOf(ctx, h);
-    Object.assign(this, { ctx, h, ground, track: course(ground), joy: 0, glad: 0, gasp: 0, held: 0, busy: false, hot: 0, gone: false });
+    Object.assign(this, { ctx, h, ground, track: course(ground), joy: 0, gasp: 0, held: 0, first: 0, warm: 0, idle: 0, busy: false, gone: false });
     this.men = CREW.map((_, i) => new Man(this, i));
     this.sled = { s: READY, w: 0, yaw: 0, own: 0, flat: 0 };
     const [at, turn] = deckAt(this.track);
@@ -104,6 +104,11 @@ export class Run {
     const e = this.sm.elements;
     return this.at(V.set(e[12], e[13], e[14]), up);
   }
+  /** Is somebody looking at this place? */
+  watched(p) {
+    const { rig } = this.ctx;
+    return !!rig.project?.(p)?.visible && rig.sees?.(p, 0.3) !== false;
+  }
   /** Everything back to how it was before anybody pushed. */
   rest() {
     Object.assign(this.sled, { s: READY, w: 0, yaw: 0, own: 0, flat: 0 });
@@ -167,7 +172,6 @@ export class Run {
       });
     });
     // back, and forward, and back: so they do it in every winter sport they have never tried
-    this.onStart?.(this.where());
     audio.play('clap', { at: this.where(), gain: 0.3 });
     const walk = (move, o) =>
       men.forEach((m, i) => {
@@ -183,6 +187,7 @@ export class Run {
       walk(hold, { rock: r });
     });
     // and off
+    this.on?.('off');
     audio.play('sled', { at: this.where(), gain: 0.5, caption: 'Runners on ice' });
     let steps = 0;
     yield* this.over(1.75, (u, dt) => {
@@ -208,7 +213,7 @@ export class Run {
     const s1 = sled.s;
     yield* speed(s1, OUT - 1.36, 0.42, 0, 0.1);
     yield* speed(OUT - 1.36, OUT - 1.0, 0.36, 0.1, 0.33);
-    this.onTip?.();
+    this.on?.('high');
     this.held = 9;
     ctx.say('Too high!', { who: 'crowd', seconds: 1.6, fresh: 1.2 });
     // too high. For a moment they weigh nothing at all
@@ -232,7 +237,7 @@ export class Run {
     const hit = this.where(0.03);
     audio.play('sled.tip', { at: hit, gain: 0.7, caption: 'The sled tips over' });
     vapour.puff({ at: hit, count: 12, size: 0.05, spread: 0.26, color: 'snow', seconds: 1.2, opacity: 0.6 });
-    this.onSlide?.();
+    this.on?.('down');
     // and out of the bend, slower and slower
     let puffs = 0;
     yield* this.over(2.3, (u, dt) => {
@@ -313,7 +318,8 @@ export class Run {
       });
     });
     // THE WALK
-    this.onWalk?.(this.where());
+    this.on?.('walk');
+    ctx.say('So they walk it home.', { who: 'narrator', seconds: 4.5, fresh: 3 });
     const s3 = sled.s,
       long = HOME - s3,
       seconds = long / 0.092;
@@ -340,28 +346,29 @@ export class Run {
         claps = 1.5;
         audio.play('applause', { at: this.where(), gain: 0.18 + 0.5 * this.warm });
       }
-      if (!over && sled.s > LINE - 0.06) {
+      if (!over && sled.s > LINE - 0.02) {
         over = true;
         this.joy = 12;
         audio.play('crowd.cheer', { at: this.where(), gain: 0.85, caption: 'Everybody at the finish cheers' });
-        this.onLine?.(this.where(0.3));
+        this.on?.('line');
       }
     });
-    // over the line, and one arm round the next man
+    // all of them are over the line. Behind their sled, under the gate, each puts his arm round the next
+    this.on?.('home');
     const end = men.map(({ x, z, h }) => ({ x, z, h }));
     yield* this.over(1.1, (u, dt) => {
       men.forEach((m, i) => {
-        const p = this.beside([0.128, -0.128, 0.043, -0.043][i], 0.36, P),
+        const p = this.beside([0.129, -0.129, 0.043, -0.043][i], -0.35, P),
           q = smoothstep(0, 1, u),
           a = end[i],
-          c = this.beside([0.15, -0.15, 0.13, -0.13][i], 0.1, V),
+          c = this.beside([0.15, -0.15, 0.045, -0.045][i], [-0.15, -0.15, -0.35, -0.35][i], V),
           x = (1 - q) ** 2 * a.x + 2 * q * (1 - q) * c.x + q * q * p.x,
           z = (1 - q) ** 2 * a.z + 2 * q * (1 - q) * c.z + q * q * p.z,
           d = hypot(x - m.x, z - m.z);
         m.h += angleDelta(m.h, way(HOME, Q).h) * (1 - Math.exp(-dt * 9));
         m.stand(x, p.y, z, m.h);
-        m.steps += d / 0.18;
-        m.act('walk', m.steps);
+        m.steps -= d / 0.18; // backwards
+        m.act('walk', m.steps, { k: smoothstep(0, 0.2, d / dt / 0.1) });
       });
     });
     this.joy = max(this.joy, 7);
@@ -372,6 +379,47 @@ export class Run {
     this.busy = false;
     this.warm = 0;
     this.gone = true; // from here on they stand and talk, until nobody looks
+    this.idle = 0;
+  }
+  /** Wind and snow blow over the finish, and when one sees again, nobody is there. And up at the start a sled comes out of the hut. */
+  *back() {
+    const { ctx, men, sled } = this,
+      side = [1, -1, 0, 0],
+      at = this.where(0.15);
+    ctx.audio.play('gust', { at, gain: 0.3 });
+    for (const x of [-0.12, 0, 0.12]) ctx.vapour.puff({ at: [at[0] + x, at[1], at[2] + 0.1], count: 14, size: 0.09, spread: 0.4, color: 'snow', seconds: 1.9, opacity: 0.85 });
+    yield* this.over(0.45, () => {});
+    this.rest();
+    const fire = men.map(({ x, z, h }) => ({ x, z, h }));
+    yield* this.over(3.2, (u) => {
+      const before = sled.s;
+      sled.s = lerp(-0.32, READY, smoothstep(0, 1, u));
+      men.forEach((m, i) => {
+        const p = this.beside(...POSTS[i], P);
+        m.steps += (sled.s - before) / 0.17;
+        m.stand(p.x, p.y, p.z, way(sled.s, Q).h);
+        m.act(home, m.steps, { side: side[i], k: smoothstep(1, 0.85, u), wave: 0, look: 0, tall: 0.7 });
+      });
+    });
+    const now = men.map(({ x, z }) => ({ x, z }));
+    yield* this.over(1.7, (u, dt) => {
+      men.forEach((m, i) => {
+        const q = smoothstep(0, 1, clamp(u * 1.3 - [0.3, 0, 0.15, 0.2][i])),
+          a = now[i],
+          b = fire[i],
+          c = i === 0 ? this.from(0, 0.38, V) : V.set((a.x + b.x) / 2, 0, (a.z + b.z) / 2),
+          x = (1 - q) ** 2 * a.x + 2 * q * (1 - q) * c.x + q * q * b.x,
+          z = (1 - q) ** 2 * a.z + 2 * q * (1 - q) * c.z + q * q * b.z,
+          d = hypot(x - m.x, z - m.z);
+        m.h += angleDelta(m.h, d > 1e-4 && q < 0.85 ? atan2(x - m.x, z - m.z) : b.h) * (1 - Math.exp(-dt * 9));
+        m.stand(x, m.y, z, m.h);
+        m.steps += d / 0.18;
+        if (q < 0.95) m.act('walk', m.steps);
+        else m.act(fireside, this.t, { look: 0 });
+      });
+    });
+    this.busy = false;
+    this.rest();
   }
   /** Where he walks beside the sled. */
   post(i) {
@@ -411,14 +459,19 @@ export class Run {
     }
     this.pose();
     if (!this.gen && !this.gone) {
-      this.hot = max(0, this.hot - dt);
       men.forEach((m) => m.act(fireside, t, { look: 0.45 * sin(t * 0.4 + m.i * 1.9) * smoothstep(0.2, 0.6, sin(t * 0.13 + m.i * 0.7)) }));
     } else if (this.gone && !this.gen) {
       men.forEach((m) => m.act('stand', t + m.i * 9, { look: 0 }));
+      this.idle += dt;
+      if (this.idle > 40 || (this.idle > 5 && (far > 6 || !this.watched(this.where(0.2))))) {
+        this.busy = true;
+        this.gone = false;
+        void this.play(this.back());
+      }
     }
     this.joy = max(0, this.joy - dt);
     this.held = max(0, this.held - dt);
-    this.first = max(0, (this.first ?? 0) - dt);
+    this.first = max(0, this.first - dt);
     this.gasp = damp(this.gasp, this.held > 0 ? 1 : 0, this.held > 0 ? 9 : 3.5, dt);
     if (far > 18 && cast.on != null && !cast.on) return void cast.update();
     // the four

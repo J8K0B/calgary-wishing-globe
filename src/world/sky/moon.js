@@ -15,6 +15,7 @@ import { LAYER } from '../../core/layers.js';
 import { GLSL_NOISE } from '../../core/glsl.js';
 import { clamp, smoothstep, lerp, damp } from '../../core/random.js';
 import { AT } from './hours.js';
+import { GLSL_CLOUDS } from './clouds.glsl.js';
 
 // The moon: a disc of the true phase, with the seas where they really are and turned with its own north. Whoever comes close sees the craters, brought up
 // by a lamp from the side.
@@ -80,6 +81,10 @@ export function makeMoon(ctx, S) {
     uAlpha: v(new Vector3(1, 1, 1)),
     uNear: v(0),
     uPulse: v(0),
+    uCloud: S.uCloud,
+    uCloudRun: S.uCloudRun,
+    uLens: S.uLens,
+    uRoof: S.uRoof,
   };
   const mat = new ShaderMaterial({
     name: 'moon',
@@ -92,15 +97,16 @@ export function makeMoon(ctx, S) {
     blendSrcAlpha: OneFactor,
     blendDstAlpha: OneMinusSrcAlphaFactor,
     vertexShader: /* glsl */ `
-      varying vec3 vN, vV;
+      varying vec3 vN, vV, vW;
       void main(){
-        vec4 w = modelMatrix*vec4(position, 1.); vN = position; // the matrix is a rotation and one scale: its transpose turns directions back
+        vec4 w = modelMatrix*vec4(position, 1.); vN = position; vW = w.xyz; // the matrix is a rotation and one scale: its transpose turns directions back
         vV = transpose(mat3(modelMatrix))*(cameraPosition - w.xyz); gl_Position = projectionMatrix*viewMatrix*w;
       }`,
     fragmentShader: /* glsl */ `
-      varying vec3 vN, vV; uniform vec2 uNorth; uniform vec4 uA[${N}], uB[${N}]; uniform vec3 uL, uLit, uAsh, uVeil, uAlpha; uniform float uNear, uPulse;
+      varying vec3 vN, vV, vW; uniform vec2 uNorth; uniform vec4 uA[${N}], uB[${N}]; uniform vec3 uL, uLit, uAsh, uVeil, uAlpha; uniform float uNear, uPulse;
       const vec3 LAMP = vec3(-.600,.640,.480);
       ${GLSL_NOISE}
+      ${GLSL_CLOUDS}
       vec2 sel(float x, float y){ return vec2(x*uNorth.y + y*uNorth.x, -x*uNorth.x + y*uNorth.y); } // moon's own axes -> face
       /** Sunlight on a dusty ball: as bright at the rim as in the middle when the sun stands behind you. */
       float sunlit(vec3 n, vec3 n0, float nv){ float nl = dot(n,uL), a = max(nl,0.); return mix(clamp(2.*a/(a+nv+1e-4),0.,1.35)*smoothstep(-.02,.10,dot(n0,uL)), a*1.12, .35); }
@@ -145,6 +151,7 @@ export function makeMoon(ctx, S) {
         float lit = sunlit(n, n0, max(dot(n, V), .05)), side = mix(1., .20 + .98*k, uNear);
         vec3 c = (alb*uLit*lit*side*mix(1., .92, uNear) + alb*uAsh + uVeil*(1. - .6*min(lit,1.)))*(1. + .35*uPulse); // the air of the night lies before the dark side too
         float shown = clamp(uAlpha.x + (1.-uAlpha.x)*smoothstep(0., .35, lit)*uAlpha.y, 0., 1.)*smoothstep(1., .975, sqrt(r2))*uAlpha.z; // by day only the lit part shows
+        float veil = cloudCover(vW); shown *= 1. - .40*veil - .60*smoothstep(.72, 1., veil); // thin clouds pass before it like gauze; under the roof of a chinook it is gone
         gl_FragColor = vec4(c*shown, shown); if (shown < .004) discard;
       }`,
   });

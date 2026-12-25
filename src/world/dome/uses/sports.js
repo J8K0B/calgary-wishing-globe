@@ -92,7 +92,10 @@ function climbing(k, ctx) {
           f = [c[0] - a[0], c[1] - a[1], c[2] - a[2]],
           n = [e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0]],
           l = hypot(...n);
-        k.emit({ p: [...a, ...b, ...c], n: [...n, ...n, ...n].map((x) => x / l), g: [a[0], a[1], b[0], b[1], c[0], c[1]], i: [0, 1, 2] }, { kind: 'skin', color, rough: 0.6, snow: 0 });
+        k.emit(
+          { p: [...a, ...b, ...c], n: [...n, ...n, ...n].map((x) => x / l), g: [a[0], a[1], b[0], b[1], c[0], c[1]], i: [0, 1, 2] },
+          { kind: 'skin', color, rough: 0.6, snow: 0 },
+        );
       }
     }
   // things to hold on to, in all the colours of a sweet shop
@@ -103,19 +106,36 @@ function climbing(k, ctx) {
       u = on ? ROUTE[i % 2] + (R() - 0.5) * 0.2 : 0.05 + 0.9 * R(),
       v = on ? 0.06 + (0.9 * i) / (n * 0.45) : 0.05 + 0.9 * R(),
       s = 0.013 + 0.015 * R();
-    k.ball(s, { at: [(u - 0.5) * WALL.w, v * WALL.t, face(u, v) + 0.003], rot: [R() * 3, R() * 3, 0], scale: [1.25, 0.8, 0.85], sub: 1, kind: 'skin', color: on ? bright[(i % 2) * 2] : bright[floor(R() * 7)], rough: 0.5, snow: 0 });
+    k.ball(s, {
+      at: [(u - 0.5) * WALL.w, v * WALL.t, face(u, v) + 0.003],
+      rot: [R() * 3, R() * 3, 0],
+      scale: [1.25, 0.8, 0.85],
+      sub: 1,
+      kind: 'skin',
+      color: on ? bright[(i % 2) * 2] : bright[floor(R() * 7)],
+      rough: 0.5,
+      snow: 0,
+    });
   }
   // a crown with its name, the beam the ropes hang from, and what holds it up behind
   k.box(WALL.w + 0.04, 0.17, 0.05, { at: [0, WALL.t + 0.075, 0.06], bevel: 0.008, kind: 'wood', color: 'signal', snow: 0 });
   k.quad(WALL.w - 0.1, 0.13, { at: [0, WALL.t + 0.075, 0.0862], kind: 'wood', color: 'signal', snow: 0, ink: ctx.ink.region('up') });
-  for (const u of ROUTE) k.box(0.02, 0.02, 0.22, { at: [(u - 0.5) * WALL.w, WALL.t + 0.0, 0.15], bevel: 0.003, kind: 'metal', color: 'iron', snow: 0 });
+  for (const u of ROUTE)
+    k.box(0.02, 0.02, 0.22, { at: [(u - 0.5) * WALL.w, WALL.t + 0.0, 0.15], bevel: 0.003, kind: 'metal', color: 'iron', snow: 0 });
   for (const x of [-0.46, 0, 0.46]) {
     k.box(0.04, WALL.t + 0.1, 0.04, { at: [x * WALL.w, WALL.t / 2 + 0.04, -0.015], kind: 'wood', color: 'board', bevel: 0.004, snow: 0 });
     if (k.d) k.tube([[x * WALL.w, WALL.t * 0.94, -0.03], [x * WALL.w, 0.02, -0.34]], 0.017, { straight: true, steps: 1, seg: 6, kind: 'wood', color: 'board', snow: 0 }); // prettier-ignore
   }
   k.box(WALL.w, WALL.t, 0.012, { at: [0, WALL.t / 2, 0.006], bevel: 0, kind: 'wood', color: 'board', snow: 0 });
   // something soft to land on
-  for (const x of [-0.375, 0.375]) k.box(WALL.w / 2 - 0.01, 0.045, 0.36, { at: [x, 0.0225, 0.3], bevel: 0.012, kind: 'leather', color: x < 0 ? 'signal' : 'wine', snow: 0 });
+  for (const x of [-0.375, 0.375])
+    k.box(WALL.w / 2 - 0.01, 0.045, 0.36, {
+      at: [x, 0.0225, 0.3],
+      bevel: 0.012,
+      kind: 'leather',
+      color: x < 0 ? 'signal' : 'wine',
+      snow: 0,
+    });
 }
 function trampoline(k, r) {
   const R = r / INSIDE;
@@ -211,7 +231,13 @@ export default {
     const R = rng('sports'),
       line = { kind: 'skin', color: 'felt', rough: 0.5 };
     // ---- the track
-    rounds(k, k.d ? EDGE - 0.02 : 0, 1.71, { cell: 0.13, seg: [48, 72, 128][k.d], kind: 'skin', color: mix('ember', 'leather', 0.5), rough: 0.9 });
+    rounds(k, k.d ? EDGE - 0.02 : 0, 1.71, {
+      cell: 0.13,
+      seg: [48, 72, 128][k.d],
+      kind: 'skin',
+      color: mix('ember', 'leather', 0.5),
+      rough: 0.9,
+    });
     const turns = [40, 72, 128][k.d];
     for (const r of [EDGE + 0.015, LANE, 1.615]) stripe(k, arc(0, 0, r, 0, TAU, turns).slice(0, -1), 0.009, 0.0022, line, true);
     for (let i = 0; i < 4; i++) stripe(k, [[sin(0.62) * (EDGE + 0.02 + i * 0.001), cos(0.62) * EDGE], [sin(0.62) * 1.61, cos(0.62) * 1.61]].map(([x, z]) => [x + i * 0.034, z - i * 0.024]), 0.012, 0.0024, line); // prettier-ignore
@@ -243,7 +269,13 @@ export default {
           for (const c of [-1, 1]) {
             const p = [x + (s * L) / 2 - s * 0.01, Y, z + (c * W) / 2 - c * 0.01];
             k.cyl(0.0022, 0.0022, 0.075, { at: [p[0], Y + 0.037, p[2]], seg: 5, kind: 'skin', color: 'felt', snow: 0 });
-            k.sheet((u, v) => [u * 0.038, -v * 0.024, 0.002 * sin(u * 9)], 4, 1, { at: [p[0], Y + 0.075, p[2]], kind: 'cloth', color: 'signal', two: true, snow: 0 });
+            k.sheet((u, v) => [u * 0.038, -v * 0.024, 0.002 * sin(u * 9)], 4, 1, {
+              at: [p[0], Y + 0.075, p[2]],
+              kind: 'cloth',
+              color: 'signal',
+              two: true,
+              snow: 0,
+            });
           }
       }
     }
@@ -259,7 +291,9 @@ export default {
       for (const s of [-1, 1]) {
         stripe(k, [[x + s * L * 0.17, z - W / 2], [x + s * L * 0.17, z + W / 2]], 0.013, y, { ...line, color: 'riverBlue' }); // prettier-ignore
         stripe(k, [[x + s * (L / 2 - 0.06), z - W / 2 + 0.03], [x + s * (L / 2 - 0.06), z + W / 2 - 0.03]], 0.006, y, { ...line, color: 'signal' }); // prettier-ignore
-        k.at([x + s * (L / 2 - 0.055), Y + 0.004, z], [0, (-s * PI) / 2, 0], () => goal(k, { w: ICE.goal, h: 0.085, d: 0.045, color: 'signal' }));
+        k.at([x + s * (L / 2 - 0.055), Y + 0.004, z], [0, (-s * PI) / 2, 0], () =>
+          goal(k, { w: ICE.goal, h: 0.085, d: 0.045, color: 'signal' }),
+        );
       }
       stripe(k, arc(x, z, 0.09, 0, TAU, k.d ? 28 : 14).slice(0, -1), 0.007, y, { ...line, color: 'riverBlue' }, true);
       const n = ring.length;
@@ -270,12 +304,42 @@ export default {
         if (l < 1e-4) continue;
         const at = [(a[0] + b[0]) / 2, 0, (a[1] + b[1]) / 2],
           turn = Math.atan2(b[0] - a[0], b[1] - a[1]);
-        k.box(0.016, 0.052, l + 0.004, { at: [at[0], Y + 0.027, at[2]], rot: [0, turn, 0], bevel: k.d === 2 ? 0.003 : 0, kind: 'skin', color: 'felt', rough: 0.4, snow: 0 });
-        k.box(0.0185, 0.007, l + 0.004, { at: [at[0], Y + 0.054, at[2]], rot: [0, turn, 0], bevel: 0, kind: 'skin', color: 'riverBlue', snow: 0 });
-        if (k.d) k.box(0.0175, 0.009, l + 0.004, { at: [at[0], Y + 0.0085, at[2]], rot: [0, turn, 0], bevel: 0, kind: 'skin', color: 'amber', snow: 0 });
+        k.box(0.016, 0.052, l + 0.004, {
+          at: [at[0], Y + 0.027, at[2]],
+          rot: [0, turn, 0],
+          bevel: k.d === 2 ? 0.003 : 0,
+          kind: 'skin',
+          color: 'felt',
+          rough: 0.4,
+          snow: 0,
+        });
+        k.box(0.0185, 0.007, l + 0.004, {
+          at: [at[0], Y + 0.054, at[2]],
+          rot: [0, turn, 0],
+          bevel: 0,
+          kind: 'skin',
+          color: 'riverBlue',
+          snow: 0,
+        });
+        if (k.d)
+          k.box(0.0175, 0.009, l + 0.004, {
+            at: [at[0], Y + 0.0085, at[2]],
+            rot: [0, turn, 0],
+            bevel: 0,
+            kind: 'skin',
+            color: 'amber',
+            snow: 0,
+          });
       }
       for (const [s, id] of [[1, 'small'], [-1, 'slow']]) k.quad(0.44, 0.03, { at: [x, Y + 0.031, z - s * (W / 2 - 0.0095)], rot: [0, s > 0 ? 0 : PI, 0], kind: 'skin', color: 'felt', rough: 0.4, snow: 0, ink: ctx.ink.region(id) }); // prettier-ignore
-      k.quad(0.44, 0.03, { at: [x, Y + 0.031, z + W / 2 + 0.0095], kind: 'skin', color: 'felt', rough: 0.4, snow: 0, ink: ctx.ink.region('small') });
+      k.quad(0.44, 0.03, {
+        at: [x, Y + 0.031, z + W / 2 + 0.0095],
+        kind: 'skin',
+        color: 'felt',
+        rough: 0.4,
+        snow: 0,
+        ink: ctx.ink.region('small'),
+      });
     }
     // the court
     {
@@ -285,7 +349,11 @@ export default {
       const rz = COURT.z - 0.36,
         y = 0.0052;
       field(k, rect(x - 0.105, z0, x + 0.105, rz + 0.2), 0.0042, { kind: 'skin', color: 'signal', rough: 0.4 });
-      field(k, arc(x, rz + 0.2, 0.105, -PI / 2, PI / 2, k.d ? 14 : 6), 0.0042, { kind: 'skin', color: mix('signal', 'felt', 0.16), rough: 0.4 });
+      field(k, arc(x, rz + 0.2, 0.105, -PI / 2, PI / 2, k.d ? 14 : 6), 0.0042, {
+        kind: 'skin',
+        color: mix('signal', 'felt', 0.16),
+        rough: 0.4,
+      });
       stripe(k, rect(x - w / 2 + 0.008, z0 + 0.008, x + w / 2 - 0.008, z1 - 0.008), 0.009, y, line, true);
       stripe(k, [[x - 0.105, z0], [x - 0.105, rz + 0.2], [x + 0.105, rz + 0.2], [x + 0.105, z0]], 0.007, y, line); // prettier-ignore
       stripe(k, arc(x, rz + 0.2, 0.105, -PI / 2, PI / 2, k.d ? 14 : 7), 0.007, y, line);
@@ -309,7 +377,20 @@ export default {
     const row = (x, z, turn, len, list) =>
       spot(k, x, z, turn, () => {
         bench(k, len, { color: 'board' });
-        list.forEach(([dx, seed, move, o = {}]) => soul(k, { at: [dx, 0, 0], h: (R() - 0.5) * 0.5, seed, as: 'winter', hat: seed % 3 ? undefined : '', move, o: { h: o.scale ? 0.145 : 0.105, seed: R() }, t: R() * 9, rank: 0.5, ...o }));
+        list.forEach(([dx, seed, move, o = {}]) =>
+          soul(k, {
+            at: [dx, 0, 0],
+            h: (R() - 0.5) * 0.5,
+            seed,
+            as: 'winter',
+            hat: seed % 3 ? undefined : '',
+            move,
+            o: { h: o.scale ? 0.145 : 0.105, seed: R() },
+            t: R() * 9,
+            rank: 0.5,
+            ...o,
+          }),
+        );
       });
     const kid = { scale: 0.7 };
     row(1.115, 0.4, -PI / 2, 0.72, [[-0.27, 501, 'sit'], [-0.1, 502, 'sitcheer', kid], [0.08, 503, 'eat', { hair: 0xe4e0d8 }], [0.26, 504, 'sit', { hair: 0xa8a49d, glasses: true }]]); // prettier-ignore
@@ -321,7 +402,16 @@ export default {
       // orange slices: every team has somebody who thinks of them
       spot(k, 0.92, 0.98, -2.4, () => {
         trestle(k, 0.26, { w: 0.12, y: 0.12, color: 'board' });
-        for (let i = 0; i < (k.d === 2 ? 14 : 5); i++) k.ball(0.011, { at: [(R() - 0.5) * 0.2, 0.124, (R() - 0.5) * 0.08], scale: [1.3, 0.8, 0.7], rot: [0, R() * 6, 0], sub: 1, kind: 'skin', color: 'ember', snow: 0 });
+        for (let i = 0; i < (k.d === 2 ? 14 : 5); i++)
+          k.ball(0.011, {
+            at: [(R() - 0.5) * 0.2, 0.124, (R() - 0.5) * 0.08],
+            scale: [1.3, 0.8, 0.7],
+            rot: [0, R() * 6, 0],
+            sub: 1,
+            kind: 'skin',
+            color: 'ember',
+            snow: 0,
+          });
       });
       for (const [x, z, h, c] of [[-0.95, 0.95, 0.7, 'signal'], [-1.02, 0.86, 1.1, 'riverBlue'], [-0.14, 1.17, 0.3, 'ink'], [0.15, 1.18, -0.4, 'turquoise']]) spot(k, x, z, h, () => kit(k, c)); // prettier-ignore
       // a rack of balls
@@ -340,8 +430,31 @@ export default {
   setup(ctx, h) {
     const random = rng('sports:games'),
       small = [0.7, 0.62, 0.66, 0.72],
-      turf = (i) => ({ seed: 520 + i * 3, as: 'plain', hat: i % 5 === 1 ? 'cap' : '', hatColor: 'amber', beard: '', glasses: i === 6, top: 'jersey', topColor: i % 4 === 0 ? (i ? 'felt' : 'amber') : i < 4 ? 'ember' : 'turquoise', trim: 'felt', legColor: i < 4 ? 'ink' : 'felt', footColor: 'ink', size: small[i % 4], scarf: '' }),
-      ice = (i) => player({ seed: 560 + i * 5, color: i < 3 ? 'signal' : 'riverBlue', trim: i < 3 ? 'amber' : 'felt', hand: i % 2 ? 1 : -1, size: 0.62 + 0.05 * (i % 3), wide: 1.3, ink: ctx.ink.region(`n${i < 3 ? i : i + 1}`) }),
+      turf = (i) => ({
+        seed: 520 + i * 3,
+        as: 'plain',
+        hat: i % 5 === 1 ? 'cap' : '',
+        hatColor: 'amber',
+        beard: '',
+        glasses: i === 6,
+        top: 'jersey',
+        topColor: i % 4 === 0 ? (i ? 'felt' : 'amber') : i < 4 ? 'ember' : 'turquoise',
+        trim: 'felt',
+        legColor: i < 4 ? 'ink' : 'felt',
+        footColor: 'ink',
+        size: small[i % 4],
+        scarf: '',
+      }),
+      ice = (i) =>
+        player({
+          seed: 560 + i * 5,
+          color: i < 3 ? 'signal' : 'riverBlue',
+          trim: i < 3 ? 'amber' : 'felt',
+          hand: i % 2 ? 1 : -1,
+          size: 0.62 + 0.05 * (i % 3),
+          wide: 1.3,
+          ink: ctx.ink.region(`n${i < 3 ? i : i + 1}`),
+        }),
       ball = (r, kind, color, seams) => ({
         thing(k, on) {
           const R = r / INSIDE;
@@ -352,27 +465,188 @@ export default {
         },
       }),
       rope = { thing: (k, on) => k.cyl(0.0032, 0.0032, 1, { at: [0, -0.5, 0], seg: 9, kind: 'cloth', color: 'amber', ...on('root') }) },
-      bed = { thing: (k, on) => k.cyl((JUMPS[0].r / INSIDE) * 0.815, (JUMPS[0].r / INSIDE) * 0.815, 0.003, { seg: 40, kind: 'cloth', color: 'ink', ...on('root') }) };
+      bed = {
+        thing: (k, on) =>
+          k.cyl((JUMPS[0].r / INSIDE) * 0.815, (JUMPS[0].r / INSIDE) * 0.815, 0.003, {
+            seg: 40,
+            kind: 'cloth',
+            color: 'ink',
+            ...on('root'),
+          }),
+      };
     const people = [
       ...Array.from({ length: 8 }, (_, i) => turf(i)),
       ...Array.from({ length: 6 }, (_, i) => ice(i)),
       // basketball: a grandmother who never misses, one on wheels who seldom does
-      { seed: 601, as: 'plain', hat: '', hair: 0xe4e0d8, locks: 'bun', beard: '', glasses: true, top: 'jersey', topColor: 'wine', legColor: 'slate', size: 0.92, scarf: '' },
-      { seed: 604, as: 'plain', hat: '', locks: 'curls', beard: '', top: 'jersey', topColor: 'amber', legColor: 'ink', size: 0.78, scarf: '' },
-      { seed: 607, as: 'plain', hat: '', beard: '', locks: 'braids', top: 'jersey', topColor: 'felt', legColor: 'denim', size: 0.9, scarf: '', carry: wheelchair('signal', { sport: false }) },
-      { seed: 610, as: 'plain', hat: 'cap', hatColor: 'riverBlue', beard: '', top: 'jersey', topColor: 'riverBlue', legColor: 'ink', size: 0.72, scarf: '' },
-      { seed: 613, as: 'plain', hat: '', locks: 'short', beard: 'full', top: 'jersey', topColor: 'amber', legColor: 'ink', size: 1.08, scarf: '' },
+      {
+        seed: 601,
+        as: 'plain',
+        hat: '',
+        hair: 0xe4e0d8,
+        locks: 'bun',
+        beard: '',
+        glasses: true,
+        top: 'jersey',
+        topColor: 'wine',
+        legColor: 'slate',
+        size: 0.92,
+        scarf: '',
+      },
+      {
+        seed: 604,
+        as: 'plain',
+        hat: '',
+        locks: 'curls',
+        beard: '',
+        top: 'jersey',
+        topColor: 'amber',
+        legColor: 'ink',
+        size: 0.78,
+        scarf: '',
+      },
+      {
+        seed: 607,
+        as: 'plain',
+        hat: '',
+        beard: '',
+        locks: 'braids',
+        top: 'jersey',
+        topColor: 'felt',
+        legColor: 'denim',
+        size: 0.9,
+        scarf: '',
+        carry: wheelchair('signal', { sport: false }),
+      },
+      {
+        seed: 610,
+        as: 'plain',
+        hat: 'cap',
+        hatColor: 'riverBlue',
+        beard: '',
+        top: 'jersey',
+        topColor: 'riverBlue',
+        legColor: 'ink',
+        size: 0.72,
+        scarf: '',
+      },
+      {
+        seed: 613,
+        as: 'plain',
+        hat: '',
+        locks: 'short',
+        beard: 'full',
+        top: 'jersey',
+        topColor: 'amber',
+        legColor: 'ink',
+        size: 1.08,
+        scarf: '',
+      },
       // on the wall, and at the other end of the rope
-      { seed: 620, as: 'plain', hat: 'helmet', hatColor: 'signal', locks: 'short', beard: '', top: 'shirt', topColor: 'amber', legColor: 'ink', size: 0.68, scarf: '', belt: 'signal' },
-      { seed: 623, as: 'plain', hat: '', hair: 0xa8a49d, locks: 'long', beard: '', top: 'shirt', topColor: 'felt', legColor: 'wine', size: 0.98, scarf: '', belt: 'riverBlue' },
+      {
+        seed: 620,
+        as: 'plain',
+        hat: 'helmet',
+        hatColor: 'signal',
+        locks: 'short',
+        beard: '',
+        top: 'shirt',
+        topColor: 'amber',
+        legColor: 'ink',
+        size: 0.68,
+        scarf: '',
+        belt: 'signal',
+      },
+      {
+        seed: 623,
+        as: 'plain',
+        hat: '',
+        hair: 0xa8a49d,
+        locks: 'long',
+        beard: '',
+        top: 'shirt',
+        topColor: 'felt',
+        legColor: 'wine',
+        size: 0.98,
+        scarf: '',
+        belt: 'riverBlue',
+      },
       { seed: 626, as: 'plain', hat: 'cap', hatColor: 'ink', top: 'vest', topColor: 'turquoise', legColor: 'canvasDark', scarf: '' },
       // in the air
-      { seed: 630, as: 'plain', hat: '', locks: 'braids', beard: '', top: 'shirt', topColor: 'signal', legColor: 'denim', size: 0.7, scarf: '' },
-      { seed: 633, as: 'plain', hat: '', locks: 'curls', beard: '', top: 'shirt', topColor: 'felt', legColor: 'turquoise', size: 0.76, scarf: '' },
-      { seed: 636, as: 'winter', hat: 'cap', hatColor: 'signal', top: 'coat', topColor: 'ink', trim: 'felt', legColor: 'ink', scarf: '', carry: { ...bag('amber', 1), chest: whistle } },
-      { seed: 640, as: 'winter', hat: '', hair: 0xe4e0d8, locks: 'curls', beard: 'moustache', glasses: true, top: 'coat', topColor: 'signal', trim: 'felt', legColor: 'ink', scarf: '', carry: { chest: whistle } },
-      { seed: 643, as: 'plain', hat: 'cap', hatColor: 'felt', hair: 0xe4e0d8, beard: 'full', top: 'shirt', topColor: 'riverBlue', legColor: 'ink', scarf: '' },
-      { seed: 646, as: 'plain', hat: '', locks: 'braids', beard: '', top: 'shirt', topColor: 'amber', legColor: 'wine', size: 0.66, scarf: '' },
+      {
+        seed: 630,
+        as: 'plain',
+        hat: '',
+        locks: 'braids',
+        beard: '',
+        top: 'shirt',
+        topColor: 'signal',
+        legColor: 'denim',
+        size: 0.7,
+        scarf: '',
+      },
+      {
+        seed: 633,
+        as: 'plain',
+        hat: '',
+        locks: 'curls',
+        beard: '',
+        top: 'shirt',
+        topColor: 'felt',
+        legColor: 'turquoise',
+        size: 0.76,
+        scarf: '',
+      },
+      {
+        seed: 636,
+        as: 'winter',
+        hat: 'cap',
+        hatColor: 'signal',
+        top: 'coat',
+        topColor: 'ink',
+        trim: 'felt',
+        legColor: 'ink',
+        scarf: '',
+        carry: { ...bag('amber', 1), chest: whistle },
+      },
+      {
+        seed: 640,
+        as: 'winter',
+        hat: '',
+        hair: 0xe4e0d8,
+        locks: 'curls',
+        beard: 'moustache',
+        glasses: true,
+        top: 'coat',
+        topColor: 'signal',
+        trim: 'felt',
+        legColor: 'ink',
+        scarf: '',
+        carry: { chest: whistle },
+      },
+      {
+        seed: 643,
+        as: 'plain',
+        hat: 'cap',
+        hatColor: 'felt',
+        hair: 0xe4e0d8,
+        beard: 'full',
+        top: 'shirt',
+        topColor: 'riverBlue',
+        legColor: 'ink',
+        scarf: '',
+      },
+      {
+        seed: 646,
+        as: 'plain',
+        hat: '',
+        locks: 'braids',
+        beard: '',
+        top: 'shirt',
+        topColor: 'amber',
+        legColor: 'wine',
+        size: 0.66,
+        scarf: '',
+      },
     ];
     const cast = h.folk(
       [
@@ -407,7 +681,20 @@ export default {
         ctx.dome.crowd.cheer(1);
         h.play('crowd.cheer', { gain: 0.8 });
         h.play('whoop', { at: at(f, x, 0), gain: 0.8 });
-        flakes.burst({ at: [f.x + x, Y + 0.5, f.z], n: 60, go: [0, 0.35, 0], spread: 0.3, area: 0.2, color: ['signal', 'amber', 'felt', 'turquoise'], size: 0.011, life: 3.2, fall: 0.5, drag: 1.6, spin: 7, late: 0.5 });
+        flakes.burst({
+          at: [f.x + x, Y + 0.5, f.z],
+          n: 60,
+          go: [0, 0.35, 0],
+          spread: 0.3,
+          area: 0.2,
+          color: ['signal', 'amber', 'felt', 'turquoise'],
+          size: 0.011,
+          life: 3.2,
+          fall: 0.5,
+          drag: 1.6,
+          spin: 7,
+          late: 0.5,
+        });
       };
     const soccer = new Kickabout(random, {
       ...TURF,
@@ -743,7 +1030,7 @@ export default {
           if (w.wait > 0) w.wait -= go;
           else if (w.down) {
             w.v -= go * 0.2;
-            if (w.v < 0.02) (w.v = 0.02), (w.down = false), (w.wait = 1.4);
+            if (w.v < 0.02) ((w.v = 0.02), (w.down = false), (w.wait = 1.4));
           } else {
             // from hold to hold, with a think in between
             const step = max(0, sin(w.t * 1.1 * 2));

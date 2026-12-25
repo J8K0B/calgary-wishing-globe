@@ -85,7 +85,8 @@ export function flown(k, at, turn, n = 8, { w = 0.15, h = 0.036, tilt = 0.012 } 
       k.at([0, y, z], [q, 0, 0], () => {
         k.box(w, h * 0.95, 0.062, { at: [0, -h / 2, 0], bevel: 0.003, kind: 'plaster', color: 'ink', snow: 0 });
         if (k.d) k.box(w * 0.94, h * 0.8, 0.003, { at: [0, -h / 2, 0.0312], bevel: 0, kind: 'metal', color: 'slate', rough: 0.6, snow: 0 });
-        if (k.d === 2) k.box(w * 0.3, h * 0.82, 0.004, { at: [0, -h / 2, 0.0315], bevel: 0, kind: 'metal', color: 'iron', rough: 0.4, snow: 0 });
+        if (k.d === 2)
+          k.box(w * 0.3, h * 0.82, 0.004, { at: [0, -h / 2, 0.0315], bevel: 0, kind: 'metal', color: 'iron', rough: 0.4, snow: 0 });
       });
       y -= h * cos(q);
       z -= h * sin(q);
@@ -97,7 +98,9 @@ export function woofer(k, { w = 0.2, h = 0.13, d = 0.16 } = {}) {
   k.box(w, h, d, { at: [0, h / 2, 0], bevel: 0.006, kind: 'plaster', color: 'ink', snow: 0 });
   if (!k.d) return;
   k.box(w * 0.93, h * 0.88, 0.004, { at: [0, h / 2, d / 2], kind: 'metal', color: 'slate', rough: 0.6, bevel: 0, snow: 0 });
-  if (k.d === 2) for (const s of [-1, 1]) k.box(0.02, 0.012, 0.004, { at: [s * w * 0.35, h * 0.9, d / 2 + 0.002], kind: 'metal', color: 'silver', snow: 0 });
+  if (k.d === 2)
+    for (const s of [-1, 1])
+      k.box(0.02, 0.012, 0.004, { at: [s * w * 0.35, h * 0.9, d / 2 + 0.002], kind: 'metal', color: 'silver', snow: 0 });
 }
 /** The road case in which everything travels. In a frame of the street. */
 export function flightcase(k, { w = 0.2, h = 0.15, d = 0.12, color = 'ink' } = {}) {
@@ -137,7 +140,15 @@ export function desk(k, { w = 0.44, color = 'ink' } = {}) {
   });
   for (const s of [-1, 1]) {
     k.box(0.13, 0.085, 0.006, { at: [s * w * 0.25, 0.27, 0.105], rot: [0.12, 0, 0], kind: 'plaster', color: 'ink', snow: 0 });
-    k.box(0.12, 0.074, 0.002, { at: [s * w * 0.25, 0.27, 0.1005], rot: [0.12, PI, 0], kind: 'skin', color: s > 0 ? 'riverBlue' : 'turquoise', glow: 0.18, bevel: 0, snow: 0 });
+    k.box(0.12, 0.074, 0.002, {
+      at: [s * w * 0.25, 0.27, 0.1005],
+      rot: [0.12, PI, 0],
+      kind: 'skin',
+      color: s > 0 ? 'riverBlue' : 'turquoise',
+      glow: 0.18,
+      bevel: 0,
+      snow: 0,
+    });
   }
 }
 /** A lamp that turns its head, hung under a truss. at: its lens. */

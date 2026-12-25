@@ -15,6 +15,7 @@ import { moonDome, TURN } from './arc.js';
 // Beyond the services in core/services.js, ctx.sky offers:
 //   shift(hours, seconds)   the sky (not the clock) drifts to an hour of day, or back to the present with null
 //   shifted                 true while it is away from the present
+//   borrow(hour, seconds)   the same for a show that gives the hour back: { there: a promise, back(seconds) }. back() does nothing if somebody has moved the sky since
 //   palette                 linear colours of this moment (hours.js: AT)
 //   dark, moonlight         0..1: how much of night there is, and how much of it the moon lights; sunAlt in degrees
 const SNOW = [0.8, 0.85, 0.92]; // mean albedo of settled snow: the ambient light is set so that this looks like `shade`
@@ -53,7 +54,7 @@ export default {
       halo: [0, 0, 0],
     };
     const still = { gloom: 0, haze: 0.004, mist: 0, arch: 0 }; // until the weather system says otherwise
-    const drift = { now: 0, from: 0, to: 0, t: 1, span: 1 }; // hours added to the clock while an omen performs
+    const drift = { now: 0, from: 0, to: 0, t: 1, span: 1, turns: 0 }; // hours added to the clock while an omen performs
     let lastAt = -1e9,
       lastScrub = null,
       lastShift = 0,
@@ -284,6 +285,7 @@ export default {
         drift.to = d;
         drift.t = 0;
         drift.span = Math.max(0.01, seconds);
+        drift.turns++;
         drift.done?.();
         return new Promise((r) => {
           drift.done = r;
@@ -292,8 +294,11 @@ export default {
       get shifted() {
         return drift.now !== 0 || drift.t < 1;
       },
-      flare() {},
-      async firstLight() {}, // omens.system.js
+      borrow(hour, seconds = 5) {
+        const there = sky.shift(hour, seconds),
+          mine = drift.turns;
+        return { there, back: (s = 7) => (mine === drift.turns ? sky.shift(null, s) : null) };
+      },
       stars: { find: stars.find, light: stars.light, about: stars.about },
     });
     sky.refresh();

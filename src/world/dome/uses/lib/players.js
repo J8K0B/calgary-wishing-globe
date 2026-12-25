@@ -40,7 +40,8 @@ function stick(k, b, { color = 'board', tape = 'ink', hand = 1 } = {}) {
 }
 const gloves = (color) => ({
   foreL: (k, b) => k.ball(0.0205, { at: [0.0675, 0.187, 0.002], scale: [0.85, 1.15, 1.02], sub: 2, kind: 'leather', color, snow: 0, ...b }),
-  foreR: (k, b) => k.ball(0.0205, { at: [-0.0675, 0.187, 0.002], scale: [0.85, 1.15, 1.02], sub: 2, kind: 'leather', color, snow: 0, ...b }),
+  foreR: (k, b) =>
+    k.ball(0.0205, { at: [-0.0675, 0.187, 0.002], scale: [0.85, 1.15, 1.02], sub: 2, kind: 'leather', color, snow: 0, ...b }),
 });
 const back = (ink, color) => (k, b) => {
   if (k.d && ink) k.quad(0.05, 0.05, { at: [0, 0.263, -0.0415], rot: [-0.07, PI, 0], kind: 'cloth', color, ink, snow: 0, ...b });
@@ -52,7 +53,18 @@ export const BOLT_BLUE = 0x1c4f9e;
 /** As they were worn in the Saddledome that June: the home side in red, the visitors in white with black shoulders. bands: at the hem and on the sleeves, from below, [colour, how high]. */
 export const KITS = {
   flames: { body: 'signal', helmet: 'signal', trim: 'ink', bands: [['amber', 2.6], ['felt', 2.6], ['ink', 13], ['felt', 2.6], ['amber', 2.6]], pads: ['signal', 'ink'] }, // prettier-ignore
-  lightning: { body: 'felt', helmet: 'felt', trim: 'ink', yoke: 'ink', bands: [['silver', 5], [BOLT_BLUE, 8], ['ink', 8]], pads: [BOLT_BLUE, 'ink'] },
+  lightning: {
+    body: 'felt',
+    helmet: 'felt',
+    trim: 'ink',
+    yoke: 'ink',
+    bands: [
+      ['silver', 5],
+      [BOLT_BLUE, 8],
+      ['ink', 8],
+    ],
+    pads: [BOLT_BLUE, 'ink'],
+  },
 };
 const sew = { kind: 'cloth', snow: 0 };
 /** How wide the body of a jersey is at this height (people.js). */
@@ -117,7 +129,19 @@ const both = (a, b) => (k, o) => {
   b(k, o);
 };
 
-export function player({ seed = 1, kit = null, color = 'signal', trim = 'amber', legs = 'ink', ink = null, crest = null, letter = null, hand = 1, shaft = 'board', ...own }) {
+export function player({
+  seed = 1,
+  kit = null,
+  color = 'signal',
+  trim = 'amber',
+  legs = 'ink',
+  ink = null,
+  crest = null,
+  letter = null,
+  hand = 1,
+  shaft = 'board',
+  ...own
+}) {
   const g = gloves('ink'),
     wide = own.wide ?? 1.16,
     j = kit && jersey(kit, { ink, crest, letter, wide });
@@ -152,7 +176,8 @@ export function keeper({ seed = 1, kit = null, color = 'signal', trim = 'amber',
       k.box(0.047, 0.112, 0.026, { at: [s * 0.026, 0.06, 0.026], bevel: 0.009, ...o });
       if (k.d) for (const y of [0.032, 0.058, 0.084]) k.box(0.0485, 0.008, 0.0275, { at: [s * 0.026, y, 0.0262], bevel: 0.002, ...o, color: y === 0.058 ? middle : stripe }); // prettier-ignore
     },
-    thigh = (s) => (k, b) => k.box(0.044, 0.05, 0.024, { at: [s * 0.0255, 0.135, 0.022], bevel: 0.008, kind: 'skin', rough: 0.55, color: 'felt', snow: 0, ...b }),
+    thigh = (s) => (k, b) =>
+      k.box(0.044, 0.05, 0.024, { at: [s * 0.0255, 0.135, 0.022], bevel: 0.008, kind: 'skin', rough: 0.55, color: 'felt', snow: 0, ...b }),
     // the trapper on the left, the blocker on the right
     trapper = (k, b) => {
       const o = { kind: 'skin', rough: 0.55, color: 'felt', snow: 0, ...b };

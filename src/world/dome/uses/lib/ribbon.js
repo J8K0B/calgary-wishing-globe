@@ -4,7 +4,17 @@
 //   ribbon({ long: 2, wide: .07, fold: .3, screw: 5 })                 gathered silk that turns about itself on the way down: it is never seen edge on
 //   cast.put(0, { x, y, z, h, tip, move: waves, t, o: { k: .2, long: 1.3, bend: 0 } })        k: how far it swings, long: how far apart the waves are
 const { sin, cos } = Math;
-export function ribbon({ long = 1, wide = 0.04, color = 'signal', trim = null, n = 7, taper = 0.3, fold = 0.1, screw = 0, kind = 'cloth' } = {}) {
+export function ribbon({
+  long = 1,
+  wide = 0.04,
+  color = 'signal',
+  trim = null,
+  n = 7,
+  taper = 0.3,
+  fold = 0.1,
+  screw = 0,
+  kind = 'cloth',
+} = {}) {
   const bones = { root: [null, [0, 0, 0]] };
   for (let i = 1; i < n; i++) bones[`s${i}`] = [i > 1 ? `s${i - 1}` : 'root', [0, (-long * i) / n, 0]];
   const names = Object.keys(bones);

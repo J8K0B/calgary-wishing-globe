@@ -3,84 +3,30 @@ import { TAU, hill, path } from './dsp.js';
 // Voices. Every animal here is a pair of folds that open and close, and a mouth that moves while they do; every take rolls its
 // own pitch, length, vowel and trembling, and is thrown away after one use, so no two calls are alike.
 
-/** What a sheep may mean: how often, seconds, and the line of its voice. */
-const MOODS = [
-  [4, [0.82, 0.95], [0, 0.93], [0.24, 1.05], [0.62, 1], [1, 0.8]], //                                 here I am
-  [2, [0.62, 0.76], [0, 0.82], [0.35, 0.97], [0.75, 1.12], [1, 1.05]], //                             where are you?
-  [2, [0.9, 0.98], [0, 1], [0.1, 1.17], [0.42, 1.04], [1, 0.66]], //                                  nobody ever listens to me
-  [1, [0.8, 0.92], [0, 0.94], [0.32, 1.03], [0.336, 1.42], [0.42, 1.36], [0.436, 1.02], [1, 0.82]], //  and the voice breaks
-];
+/** A dog's bark and a coyote's yip are the same gesture: the voice jumps up, the jaw opens after it, and both fall back. */
+function yip(T, t, L, F, { a = 1, top = 1, fall = 0.56, pan = 0, breath = 0.18, rough = 0.2, jaw = 1, dark = 7000 } = {}) {
+  const f0 = path([0, 0.55], [0.26, top], [0.5, 0.97 * top], [1, fall]);
+  T.voice(t, L, {
+    f0: (u) => F * f0(u),
+    a: (u) => a * hill(u, 0.14, 0.55),
+    breath,
+    rough,
+    open: 0.5,
+    dark,
+    pan,
+    mouth: (u) => {
+      const o = hill(u, 0.35, 0.6) * jaw;
+      return [
+        [Math.max(620 + 520 * o, F * f0(u) * 1.02), 190],
+        [1650 + 420 * o, 250],
+        [3000, 340],
+        [4300, 420],
+      ];
+    },
+  });
+}
 
 export default {
-  /** A sheep of about 24 cm from larynx to lips: resonances near 700, 1550, 2500, 3500 Hz with the mouth open, 270 and 950 while it is
-   *  still an m. The bleat trembles eight times a second, in loudness more than in pitch; the jaw one sees does the same (creatures/sheep/body.js). */
-  'sheep.bleat': {
-    seconds: 1.05,
-    make(T) {
-      const { r } = T,
-        [, long, ...line] = r.pick(MOODS.flatMap((m) => Array(m[0]).fill(m))),
-        F = 214 * r.range(0.87, 1.13),
-        L = r.range(...long),
-        shake = r.range(7.8, 8.8),
-        deep = r.range(0.44, 0.76),
-        wob = r.range(0.03, 0.075),
-        ph = r.range(-0.4, 0.4),
-        m = r.range(0.05, 0.24),
-        e = r.range(0.9, 1.13),
-        f0 = path(...line.map(([x, y]) => [x, y * r.range(0.96, 1.04)]));
-      const open = (u) => hill(u, m * 1.6, 0.42) ** 0.7,
-        beat = (t) => {
-          const p = (t * shake + ph) % 1;
-          return p < 0.38 ? 0.5 - 0.5 * Math.cos((Math.PI * p) / 0.38) : 0.5 + 0.5 * Math.cos((Math.PI * (p - 0.38)) / 0.62);
-        },
-        on = (u) => Math.min(1, u / 0.2);
-      T.voice(0.005, L, {
-        f0: (u, t) => F * f0(u) * (1 + wob * on(u) * (2 * beat(t) - 1)),
-        a: (u, t) => Math.min(1, u / 0.05) * Math.min(1, (1 - u) / 0.16) * (0.5 + 0.5 * open(u)) * (1 - deep * on(u) * (1 - beat(t))),
-        breath: (u) => 0.1 + 0.16 * u,
-        rough: (u) => 0.13 + 0.3 * Math.max(0, u - 0.62),
-        open: 0.42,
-        dark: (u) => 2600 + 8400 * open(u),
-        mouth: (u, t) => {
-          const o = open(u) * (0.9 + 0.1 * beat(t));
-          return [
-            [265 + 450 * o, 110 + 110 * o],
-            [(940 + 640 * o) * e, 115],
-            [2330 + 190 * o, 140],
-            [3480, 200],
-          ];
-        },
-      });
-      T.sift('hp', 300, 0.6).done({ fade: 0.08, low: 90 }); // a head that small does not send out its lowest note
-    },
-  },
-  'sheep.low': {
-    // not worth opening the mouth for
-    seconds: 1.05,
-    make(T) {
-      const { r } = T,
-        F = 121 * r.range(0.93, 1.08),
-        shake = r.range(6.2, 7.2),
-        f0 = path([0, 0.96], [0.2, 1.06], [1, 0.8]);
-      T.voice(0.005, r.range(0.88, 0.98), {
-        f0: (u, t) => F * f0(u) * (1 + 0.035 * Math.sin(TAU * shake * t)),
-        a: (u, t) => hill(u, 0.12, 0.34) * (0.72 + 0.28 * Math.sin(TAU * shake * t + 0.6)),
-        breath: 0.14,
-        rough: 0.28,
-        open: 0.5,
-        dark: 3200,
-        mouth: (u) => {
-          const o = hill(u, 0.45, 0.5);
-          return [
-            [285 + 170 * o, 120],
-            [900 + 210 * o, 170],
-            [2200, 260],
-          ];
-        },
-      });
-      T.sift('hp', 170, 0.6).done({ fade: 0.1, low: 60 });
-    },
-  },
   /** A nicker: lips closed, the breath let out in flutters, falling. Sometimes the nostrils have the last word. */
   'horse.nicker': {
     seconds: 1.95,
@@ -123,170 +69,170 @@ export default {
       T.done({ fade: 0.12, low: 60 });
     },
   },
-  'fox.yip': {
-    // twice, high and a little hoarse, the second one higher
-    seconds: 0.78,
+  /** Nine hundred kilograms breathe out through the nose, and there is a little voice in it. */
+  'bull.snort': {
+    seconds: 1.15,
     make(T) {
       const { r } = T,
-        F = r.range(1010, 1160);
-      let t = 0.005;
-      for (let i = 0; i < 2; i++) {
-        const L = r.range(0.125, 0.165) * (i ? 0.88 : 1),
-          k = F * (i ? r.range(1.06, 1.13) : 1),
-          f0 = path([0, 0.55], [0.26, 1], [0.5, 0.97], [1, 0.56]);
-        T.voice(t, L, {
-          f0: (u) => k * f0(u),
-          a: (u) => (i ? 0.85 : 1) * hill(u, 0.14, 0.55),
-          breath: 0.2,
-          rough: 0.2,
-          open: 0.5,
-          dark: 7000,
-          mouth: (u) => {
-            const o = hill(u, 0.35, 0.6);
-            return [
-              [760 + 520 * o, 200],
-              [1850 + 420 * o, 260],
-              [3300, 340],
-              [4700, 420],
-            ];
-          },
-        });
-        t += L + r.range(0.13, 0.19);
+        L = r.range(0.62, 0.8),
+        w = r.range(24, 31);
+      T.hiss(0, L, {
+        f: (u) => 760 - 330 * u,
+        q: 0.8,
+        a: (u, t) => 0.9 * hill(u, 0.1, 0.72) * (0.42 + 0.58 * Math.max(0, Math.sin(TAU * w * (1 - 0.35 * u) * t)) ** 1.4),
+      });
+      T.hiss(0, L, { f: (u) => 2300 - 900 * u, q: 0.8, a: (u) => 0.17 * hill(u, 0.08, 0.7) });
+      T.voice(0.02, L * 0.9, {
+        f0: (u) => 88 - 30 * u,
+        a: (u) => 0.3 * hill(u, 0.16, 0.6),
+        breath: 0.5,
+        rough: 0.7,
+        open: 0.6,
+        dark: 900,
+        mouth: () => [
+          [240, 90],
+          [610, 140],
+          [1400, 240],
+        ],
+      });
+      T.hiss(0.02, L + 0.2, { type: 'lp', f: 190, q: 0.9, a: (u) => 0.5 * hill(u, 0.1, 0.8) });
+      T.done({ fade: 0.25, rise: 0.004, low: 40 });
+    },
+  },
+
+  /** One of them, and it sounds like five: short yaps that follow each other faster, and a small howl that breaks. */
+  'coyote.yip': {
+    seconds: 1.7,
+    make(T) {
+      const { r } = T,
+        n = r.int(4, 6),
+        F = r.range(860, 1010);
+      let t = 0.005,
+        gap = r.range(0.17, 0.2);
+      for (let i = 0; i < n; i++) {
+        const L = r.range(0.085, 0.12);
+        yip(T, t, L, F * (1 + 0.05 * i) * r.range(0.95, 1.06), { a: 0.7 + (0.3 * i) / n, rough: 0.25 });
+        t += gap;
+        gap *= 0.93;
       }
-      T.done({ fade: 0.1, low: 200 });
+      const L = r.range(0.42, 0.58),
+        k = F * r.range(1.15, 1.3),
+        w = r.range(9, 12),
+        f0 = path([0, 0.6], [0.16, 1], [0.5, 1.06], [1, 0.62]);
+      T.voice(t, L, {
+        f0: (u, s) => k * f0(u) * (1 + 0.045 * u * Math.sin(TAU * w * s)),
+        a: (u, s) => 0.95 * hill(u, 0.12, 0.5) * (1 - 0.3 * u * (0.5 + 0.5 * Math.sin(TAU * w * s))),
+        breath: 0.14,
+        rough: 0.12,
+        open: 0.5,
+        dark: 6500,
+        mouth: (u) => [
+          [Math.max(700 + 400 * hill(u, 0.4), k * f0(u) * 1.03), 170],
+          [1750, 240],
+          [3000, 320],
+        ],
+      });
+      T.done({ fade: 0.15, low: 250 });
     },
   },
-  /** Tobi (鳶), the black kite over every Japanese harbour: pii, hyororororo. One long whistle, then it tumbles down in little loops. */
-  'hawk.cry': {
-    seconds: 2.9,
+  /** Head back: the voice climbs in one breath, holds, leans over a break in the middle, and comes down like a sledge. */
+  'coyote.howl': {
+    seconds: 3.7,
     make(T) {
       const { r } = T,
-        k = r.range(0.95, 1.05),
-        hold = r.range(0.62, 0.82),
-        w = r.range(8.6, 10.2),
-        n = r.int(5, 8),
-        end = hold + 0.12 + n / w,
-        lead = path([0, 2250], [0.07, 3120], [0.2, 3180], [hold, 2930]),
-        drop = path([0, 2860], [1, 2280]);
-      const loop = (t) => {
-        const p = ((t - hold - 0.12) * w) % 1;
-        return p < 0.3 ? p / 0.3 : 1 - (p - 0.3) / 0.7;
-      };
-      T.whistle(0.005, end, {
-        f: (u, t) =>
-          k *
-          (t < hold
-            ? lead(t) + 26 * Math.sin(TAU * 6 * t) * Math.min(1, t * 2)
-            : t < hold + 0.12
-              ? 2930 - 620 * Math.sin((Math.PI * (t - hold)) / 0.24)
-              : drop((t - hold - 0.12) / (end - hold - 0.12)) - 270 + 560 * loop(t)),
-        a: (u, t) =>
-          Math.min(1, t / 0.03) *
-          (t < hold
-            ? 0.8 + 0.2 * hill(t / hold, 0.6)
-            : (0.42 + 0.58 * loop(Math.max(t, hold + 0.12))) * (1 - 0.62 * ((t - hold) / (end - hold))) * Math.min(1, (end - t) / 0.05)),
-        rasp: (u, t) => 0.05 + 0.5 * Math.max(0, 1 - t / 0.11) + 0.08 * u,
-        h2: 0.09,
-        h3: 0.035,
-        breath: 0.05,
-      });
-      T.done({ fade: 0.15, low: 400 });
-    },
-  },
-  /** Kamaitachi ride a whirlwind, three of them: one trips you, one cuts, one puts ointment on it. Three small cries going round your head. */
-  kiai: {
-    seconds: 2.3,
-    stereo: true,
-    make(T) {
-      const { r } = T;
-      for (const s of [-1, 1])
-        T.hiss(0, 2.2, {
-          f: (u, t) => 720 + 900 * hill(u, 0.5) * (1 + 0.35 * Math.sin(TAU * 2.1 * t + s)),
-          q: 2.4,
-          a: (u, t) => 0.13 * hill(u, 0.35, 0.6) * (0.5 + 0.5 * s * Math.sin(TAU * 2.1 * t)),
-          pan: s,
-        });
-      [
-        [0.16, 1, -0.75],
-        [0.56, 1.19, 0.75],
-        [0.93, 1.5, 0],
-      ].forEach(([t, k, pan], i) => {
-        const F = 830 * k * r.range(0.97, 1.03),
-          L = r.range(0.26, 0.34) + (i === 2 ? 0.12 : 0),
-          f0 = path([0, 0.66], [0.45, 1.12], [0.7, 1.18], [1, i === 2 ? 1.02 : 0.8]);
-        T.voice(t, L, {
-          f0: (u) => F * f0(u),
-          a: (u) => 0.62 * hill(u, 0.22, 0.5),
-          breath: 0.34,
-          rough: 0.12,
-          open: 0.66,
-          dark: 5200,
-          pan,
-          mouth: (u) => [
-            [480 + 260 * hill(u, 0.6), 160],
-            [1700 + 900 * u, 240],
-            [3300, 340],
-          ],
-        });
-      });
-      T.done({ fade: 0.4, low: 160 });
-    },
-  },
-  /** Something very long turns over in the deep water: a rumble that is almost a voice, and over it a tone like a finger on wet glass. */
-  dragon: {
-    seconds: 8.5,
-    slow: 2,
-    stereo: true,
-    make(T) {
-      const { r } = T,
-        F = r.range(38, 43),
-        g = path([0, 0.86], [0.35, 1.12], [0.7, 0.96], [1, 0.74]);
-      T.voice(0.05, 7.6, {
-        f0: (u, t) => F * g(u) * (1 + 0.05 * Math.sin(TAU * 0.63 * t)),
-        a: (u, t) => 0.9 * hill(u, 0.4, 0.55) * (0.75 + 0.25 * Math.sin(TAU * 1.7 * t)),
-        breath: 0.55,
-        rough: 0.55,
-        open: 0.7,
-        dark: 700,
+        F = r.range(720, 830),
+        L = r.range(2.9, 3.3),
+        breakAt = r.range(0.42, 0.56),
+        up = r.range(1.1, 1.22),
+        w = r.range(5, 6.4),
+        f0 = path(
+          [0, 0.5],
+          [0.09, 0.86],
+          [0.24, 1],
+          [breakAt - 0.012, 1.02],
+          [breakAt, up],
+          [breakAt + 0.2, up * 0.99],
+          [0.86, 0.84],
+          [1, 0.52],
+        );
+      T.voice(0.01, L, {
+        f0: (u, t) => F * f0(u) * (1 + 0.013 * hill(u, 0.5) * Math.sin(TAU * w * t)),
+        a: (u) => hill(u, 0.12, 0.4) * (Math.abs(u - breakAt) < 0.012 ? 0.55 : 1),
+        breath: (u) => 0.07 + 0.12 * u,
+        rough: 0.04,
+        open: 0.55,
+        dark: 4200,
         mouth: (u) => {
-          const o = hill(u, 0.45);
+          const hz = F * f0(u);
           return [
-            [165 + 95 * o, 70],
-            [395 + 190 * o, 110],
-            [880 + 160 * o, 190],
+            [Math.max(430 + 330 * hill(u, 0.3, 0.6), hz * 1.04), 150],
+            [1250 + 300 * hill(u, 0.4), 210],
+            [2700, 300],
           ];
         },
       });
-      for (const s of [-1, 1])
-        T.hiss(0, 8.2, {
-          type: 'lp',
-          f: (u) => 85 + 60 * hill(u, 0.45),
-          q: 1.4,
-          a: (u, t) => 0.42 * hill(u, 0.4) * (0.8 + 0.2 * Math.sin(t * 2.3 + s)),
-          pan: s,
-        });
-      for (const [hz, a, pan, w] of [
-        [587.33, 1, -0.35, 4.1],
-        [880, 0.62, 0.4, 4.7],
-        [1174.66, 0.3, 0, 5.3],
-      ])
-        T.whistle(1.1, 6.6, {
-          f: (u, t) => hz * (0.985 + 0.015 * hill(u, 0.35, 0.3)) * (1 + 0.0022 * Math.sin(TAU * w * t)),
-          a: (u, t) => 0.05 * a * hill(u, 0.45, 0.5) * (1 + 0.25 * Math.sin(TAU * w * t)),
-          h2: 0,
-          h3: 0,
-          breath: 0.03,
-          pan,
-        });
-      T.done({ fade: 1.2, rise: 0.05, low: 30 });
+      T.hall({ t60: 1.6, wet: 0.16, dark: 1500, late: 0.09, size: 90 });
+      T.done({ fade: 0.3, low: 200 });
     },
   },
-  /** Something in the farmhouse yard, for whoever needs it: an owl, whose name sounds like "no hardship". Hoo, hoo-hoo, hoo. */
+  /** Scolding. Wock, wock, wock-wock: hardly any tone in it, seven a second, and every one of them is meant. */
+  magpie: {
+    seconds: 1.75,
+    make(T) {
+      const { r } = T,
+        n = r.int(6, 10),
+        F = r.range(1180, 1420);
+      let t = 0.005,
+        gap = r.range(0.13, 0.155);
+      for (let i = 0; i < n && t < 1.6; i++) {
+        const L = r.range(0.062, 0.085),
+          k = F * r.range(0.94, 1.07);
+        T.voice(t, L, {
+          f0: (u) => k * (0.8 + 0.28 * hill(u, 0.3, 0.7)),
+          a: (u) => hill(u, 0.16, 0.6) * r.range(0.92, 1),
+          breath: 0.75,
+          rough: 0.95,
+          open: 0.4,
+          dark: 9000,
+          mouth: (u) => [
+            [1900 + 500 * hill(u, 0.4), 420],
+            [3300, 520],
+            [4700, 700],
+          ],
+        });
+        T.hiss(t, L, { f: 3000, q: 1.1, a: (u) => 0.3 * hill(u, 0.1, 0.7) });
+        t += r() < 0.18 ? gap * 1.9 : gap * r.range(0.92, 1.08);
+      }
+      T.sift('lp', 4800, 0.8).done({ fade: 0.08, low: 400 });
+    },
+  },
+  /** The red-tailed hawk, which every film borrows for its eagles: one hoarse scream that slides down for two seconds. Keeee-errr. */
+  'hawk.cry': {
+    seconds: 2.7,
+    make(T) {
+      const { r } = T,
+        k = r.range(0.95, 1.05),
+        L = r.range(1.75, 2.15),
+        line = path([0, 2050], [0.05, 3150], [0.16, 3320], [0.5, 2920], [0.86, 2320], [1, 1950]);
+      T.whistle(0.005, L, {
+        f: (u, t) => k * line(u) * (1 + 0.006 * Math.sin(TAU * 27 * t)),
+        a: (u) => Math.min(1, u / 0.03) * (0.75 + 0.25 * hill(u, 0.3)) * Math.min(1, (1 - u) / 0.22),
+        rasp: (u) => 0.75 - 0.25 * u,
+        h2: 0.3,
+        h3: 0.12,
+        breath: 0.14,
+      });
+      T.hiss(0.005, L, { f: (u) => k * line(u) * 1.02, q: 4, a: (u) => 0.4 * hill(u, 0.06, 0.4) });
+      T.hall({ t60: 1.4, wet: 0.14, dark: 2600, late: 0.12, size: 110 });
+      T.done({ fade: 0.3, low: 500 });
+    },
+  },
+  /** The great horned owl, the bird of Alberta: hoo, hoo-hoo, hoooo. Deep, soft, and heard across half the valley. */
   'owl.hoot': {
     seconds: 2.4,
     make(T) {
       const { r } = T,
-        F = r.range(395, 425);
+        F = r.range(305, 345);
       for (const [t, L, a, k] of [
         [0.01, 0.34, 0.9, 1],
         [0.78, 0.17, 0.7, 1.02],
@@ -296,12 +242,118 @@ export default {
         T.whistle(t, L, {
           f: (u) => F * k * (0.93 + 0.07 * hill(u, 0.3, 0.6)),
           a: (u) => a * hill(u, 0.22, 0.5),
-          h2: 0.05,
-          h3: 0.03,
+          h2: 0.07,
+          h3: 0.035,
           rasp: 0.03,
           breath: 0.06,
         });
       T.done({ fade: 0.2, low: 150 });
+    },
+  },
+
+  /** A very good dog of forty kilograms. Woof, and because nobody has thrown anything yet: woof. */
+  'hound.bark': {
+    seconds: 1,
+    make(T) {
+      const { r } = T,
+        F = r.range(330, 385);
+      let t = 0.005;
+      for (let i = 0; i < 2; i++) {
+        const L = r.range(0.15, 0.19),
+          k = F * (i ? r.range(1.02, 1.1) : 1),
+          f0 = path([0, 0.6], [0.24, 1.12], [0.5, 1], [1, 0.42]);
+        T.voice(t, L, {
+          f0: (u) => k * f0(u),
+          a: (u) => (i ? 1 : 0.85) * hill(u, 0.1, 0.6),
+          breath: 0.3,
+          rough: 0.55,
+          open: 0.45,
+          dark: 5200,
+          mouth: (u) => {
+            const o = hill(u, 0.35, 0.6);
+            return [
+              [430 + 330 * o, 150],
+              [1080 + 260 * o, 200],
+              [2350, 300],
+              [3300, 380],
+            ];
+          },
+        });
+        T.modes(t, [[96, 0.06, 0.6], [171, 0.05, 0.4]], 0.5, { soft: 0.004 }); // prettier-ignore
+        t += L + r.range(0.19, 0.27);
+      }
+      T.done({ fade: 0.12, low: 80 });
+    },
+  },
+  /** Ha-ha-ha-ha, with the tongue out: in and out four times a second. */
+  'hound.pant': {
+    seconds: 1.9,
+    make(T) {
+      const { r } = T,
+        n = 7,
+        w = r.range(0.225, 0.25);
+      for (let i = 0; i < n; i++)
+        for (const [d, f, a, L] of [
+          [0, 1, 1, 0.5],
+          [0.52, 1.36, 0.55, 0.42],
+        ]) {
+          const t = 0.01 + (i + d) * w,
+            k = r.range(0.94, 1.06),
+            lv = a * hill((i + 0.8) / (n + 0.6), 0.2, 0.3);
+          T.hiss(t, w * L, { f: (u) => 900 * f * k * (1 + 0.15 * hill(u, 0.4)), q: 2, a: (u) => 0.6 * lv * hill(u, 0.35, 0.6) });
+          T.hiss(t, w * L, { f: 2300 * f * k, q: 1.4, a: (u) => 0.3 * lv * hill(u, 0.35, 0.6) });
+        }
+      T.done({ fade: 0.1, low: 200 });
+    },
+  },
+  /** A hind foot on the ground, twice: somebody has been seen. */
+  'rabbit.thump': {
+    seconds: 0.62,
+    make(T) {
+      const { r } = T;
+      for (const [t, a] of [
+        [0, 1],
+        [r.range(0.17, 0.22), 0.8],
+      ]) {
+        T.modes(t, [[92, 0.09, 1], [149, 0.07, 0.9], [287, 0.045, 0.6], [520, 0.028, 0.4]], a, { soft: 0.0018, bend: 0.12 }); // prettier-ignore
+        T.hiss(t, 0.07, { type: 'lp', f: 900, a: (u) => 0.4 * a * (1 - u) ** 2 });
+        T.scatter(t + 0.01, t + 0.11, 700, (q) => T.ring(q, r.range(1200, 5200), 0.004, 0.09 * a * r() ** 2, { ph: r() * TAU }));
+      }
+      T.done({ fade: 0.12 });
+    },
+  },
+  /** Something very large turns over in its sleep and breathes: in for as long as one can hold one's own breath, and out. */
+  rumble: {
+    seconds: 7.6,
+    slow: 2,
+    stereo: true,
+    make(T) {
+      const { r } = T,
+        F = r.range(33, 38);
+      for (const [t, L, k, a] of [
+        [0.05, 2.7, 1, 0.55],
+        [3.1, 4, 0.86, 1],
+      ]) {
+        T.voice(t, L, {
+          f0: (u, s) => F * k * (1 + 0.14 * hill(u, 0.4) + 0.05 * Math.sin(TAU * 0.9 * s)),
+          a: (u, s) => a * hill(u, 0.4, 0.55) * (0.75 + 0.25 * Math.sin(TAU * 3.1 * s)),
+          breath: 0.6,
+          rough: 0.6,
+          open: 0.7,
+          dark: 620,
+          mouth: (u) => {
+            const o = hill(u, 0.45);
+            return [
+              [130 + 90 * o, 60],
+              [330 + 150 * o, 100],
+              [760 + 160 * o, 180],
+            ];
+          },
+        });
+        for (const pan of [-1, 1])
+          T.hiss(t, L, { f: (u) => (k === 1 ? 420 : 300) + 170 * hill(u, 0.4), q: 0.8, a: (u) => 0.16 * a * hill(u, 0.42, 0.55), pan });
+      }
+      T.warm(1.3).done({ fade: 0.8, rise: 0.05, low: 26 });
     },
   },
 };

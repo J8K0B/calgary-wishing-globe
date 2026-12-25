@@ -170,27 +170,21 @@ export function leans(b, t, { seed = 0, look = 0, joy = 0 } = {}) {
   arm(b, 'R', lerp(0.14, 2.5, joy), lerp(0.95, 0.1, joy), 0.55);
   b.foreR.rz = 0.5 * sin(t * 6) * joy;
 }
-/** The man in the barrel. down: 0..1 only the hat is left. joy, look as above. shrug: 0..1 */
+/** The man in the barrel. down: 0..1 only the hat is left. joy, look as above. shrug: 0..1. His hands lie on the rim: see RIM. */
 export function inBarrel(b, t, { down = 0, joy = 0, look = 0, shrug = 0 } = {}) {
   MOVES.stand(b, t, { seed: 0.4 });
   b.root.y = -0.225 * down + 0.03 * joy * abs(sin(t * 6));
-  // hands on the rim
-  const rim = 1 - max(joy, shrug, down);
-  arm(b, 'L', lerp(0.35, 0.42, rim), lerp(0.2, 0.52, rim), lerp(0.3, 0.9, rim));
-  arm(b, 'R', lerp(0.35, 0.42, rim), lerp(0.2, 0.52, rim), lerp(0.3, 0.9, rim));
-  if (joy > 0 || shrug > 0)
-    for (const [c, s] of [
-      ['L', 1],
-      ['R', -1],
-    ]) {
-      // prettier-ignore
-      b[`arm${c}`].rz = lerp(b[`arm${c}`].rz, s * lerp(0.75, 2.6, joy), max(joy, shrug));
-      b[`fore${c}`].rx = lerp(b[`fore${c}`].rx, lerp(-1.7, -0.3, joy), max(joy, shrug));
-    }
-  if (down > 0) for (const c of ['L', 'R']) { b[`arm${c}`].rz *= 1 - down; b[`arm${c}`].rx *= 1 - down; } // prettier-ignore
+  for (const [c, s] of [['L', 1], ['R', -1]]) arm(b, c, lerp(0.75, 2.6 + 0.2 * s * sin(t * 5), joy), 0.1, lerp(1.7, 0.3, joy)); // prettier-ignore
   b.head.ry = look * (1 - down);
   b.head.rz = 0.16 * shrug;
   b.chest.rz = 0.07 * sin(t * 1.3) * (1 - down);
+}
+/** Where his hands are, in his own frame: on the rim, or round his own knees when he is down there. */
+export function rim(side, down, out) {
+  out[0] = side * lerp(0.063, -0.012, down);
+  out[1] = lerp(0.176, 0.036, down);
+  out[2] = lerp(0.028, 0.046, down);
+  return out;
 }
 /** At the microphone. talk: 0..1 */
 export function speaks(b, t, { talk = 0, look = 0, seed = 0 } = {}) {
@@ -201,12 +195,11 @@ export function speaks(b, t, { talk = 0, look = 0, seed = 0 } = {}) {
   arm(b, 'L', 0.3 + 0.5 * talk * max(0, sin(t * 1.9)), 0.8 + 0.4 * talk * sin(t * 2.7), 0.9);
   arm(b, 'R', 0.12, 0.85, 1.15);
 }
-/** On the catwalk with the rope of the gate in both hands. pull: 0..1 */
+/** On the top rail of a chute with the rope of the gate in both hands. pull: 0..1 */
 export function pulls(b, t, { pull = 0, joy = 0, look = 0, seed = 0 } = {}) {
-  MOVES.stand(b, t, { seed });
-  b.chest.rx = lerp(0.12, -0.3, pull);
-  b.hips.rx = -0.12 * pull;
-  legs(b, 0.12 + 0.2 * pull, 0.2 + 0.3 * pull, 0.12);
+  MOVES.sit(b, t, { seed, h: 0.1 });
+  b.chest.rx = lerp(0.12, -0.34, pull);
+  for (const [c, u] of [['L', 0], ['R', 1.3]]) b[`shin${c}`].rx += 0.16 * sin(t * 1.1 + u) - 0.3 * pull; // prettier-ignore      his boots swing
   arm(b, 'L', lerp(0.08, 2.5, joy), lerp(1.0, 0.4, pull) * (1 - joy), lerp(0.4, 1.5, pull) * (1 - joy) + 0.3 * joy);
   arm(b, 'R', 0.08, lerp(0.85, 0.3, pull), lerp(0.55, 1.6, pull));
   b.head.rx = 0.2 - 0.15 * pull;

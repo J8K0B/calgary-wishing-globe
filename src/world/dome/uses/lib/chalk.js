@@ -86,7 +86,8 @@ export class Drawing {
     return out;
   }
   build(k) {
-    for (const { ways } of this.hands) for (const w of ways) if (w.p) ribbon(k, w.p, w.wide, (j) => (w.t0 + ((w.t1 - w.t0) * j) / (w.p.length - 1)) / 64, 0, w.tone);
+    for (const { ways } of this.hands)
+      for (const w of ways) if (w.p) ribbon(k, w.p, w.wide, (j) => (w.t0 + ((w.t1 - w.t0) * j) / (w.p.length - 1)) / 64, 0, w.tone);
   }
 }
 /** when(j): the moment point j is drawn, as aUv.x. The colour goes into aUv.y, with the way across. */
@@ -107,13 +108,16 @@ function ribbon(k, p, wide, when, aux, tone = 0) {
   }
   // whichever way it runs, one looks at it from above
   const [ax, , az, bx, , bz, cx, , cz] = [raw.i[0], raw.i[1], raw.i[2]].flatMap((q) => raw.p.slice(q * 3, q * 3 + 3));
-  if ((bz - az) * (cx - ax) - (bx - ax) * (cz - az) < 0) for (let i = 0; i < raw.i.length; i += 3) [raw.i[i + 1], raw.i[i + 2]] = [raw.i[i + 2], raw.i[i + 1]];
+  if ((bz - az) * (cx - ax) - (bx - ax) * (cz - az) < 0)
+    for (let i = 0; i < raw.i.length; i += 3) [raw.i[i + 1], raw.i[i + 2]] = [raw.i[i + 2], raw.i[i + 1]];
   k.emit(raw, { snow: 0, aux });
 }
 
 // ---- what one can draw ---------------------------------------------------------------------------------
-export const ring = (x, z, r, a0 = 0, a1 = TAU, n = 40) => Array.from({ length: n + 1 }, (_, i) => [x + sin(a0 + ((a1 - a0) * i) / n) * r, z + cos(a0 + ((a1 - a0) * i) / n) * r]);
-export const move = (pts, x, z, s = 1, turn = 0) => pts.map(([a, b]) => [x + (a * cos(turn) + b * sin(turn)) * s, z + (-a * sin(turn) + b * cos(turn)) * s]);
+export const ring = (x, z, r, a0 = 0, a1 = TAU, n = 40) =>
+  Array.from({ length: n + 1 }, (_, i) => [x + sin(a0 + ((a1 - a0) * i) / n) * r, z + cos(a0 + ((a1 - a0) * i) / n) * r]);
+export const move = (pts, x, z, s = 1, turn = 0) =>
+  pts.map(([a, b]) => [x + (a * cos(turn) + b * sin(turn)) * s, z + (-a * sin(turn) + b * cos(turn)) * s]);
 export const heart = (n = 30) => Array.from({ length: n + 1 }, (_, i) => { const a = (i / n) * TAU; return [0.94 * sin(a) ** 3, -(0.8 * cos(a) - 0.32 * cos(2 * a) - 0.13 * cos(3 * a) - 0.05 * cos(4 * a))]; }); // prettier-ignore
 export const star = () => Array.from({ length: 11 }, (_, i) => { const a = (i / 10) * TAU; return [sin(a) * (i % 2 ? 0.42 : 1), -cos(a) * (i % 2 ? 0.42 : 1)]; }); // prettier-ignore
 export const shoe = () => Array.from({ length: 21 }, (_, i) => { const a = -2.45 + (4.9 * i) / 20; return [sin(a) * (0.72 + 0.1 * cos(a)), -cos(a) * 0.86]; }); // prettier-ignore
@@ -138,7 +142,16 @@ const LETTERS = {
 export function word(text, x, z, s, turn = 0, gap = 0.95) {
   const out = [];
   [...text].forEach((ch, i) => {
-    for (const l of LETTERS[ch] ?? []) out.push(move(l.map(([a, b]) => [a + i * gap, -b]), x, z, s, turn));
+    for (const l of LETTERS[ch] ?? [])
+      out.push(
+        move(
+          l.map(([a, b]) => [a + i * gap, -b]),
+          x,
+          z,
+          s,
+          turn,
+        ),
+      );
   });
   return out;
 }

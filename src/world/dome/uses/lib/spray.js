@@ -23,7 +23,7 @@ export function part(g, of) {
   const n = g.attributes.position.count,
     a = new Float32Array(n * 2);
   for (let i = 0; i < n; i++) a.set(of(i), i * 2);
-  g.setAttribute('aPart', new (g.attributes.position.constructor)(a, 2));
+  g.setAttribute('aPart', new g.attributes.position.constructor(a, 2));
   return g;
 }
 
@@ -51,7 +51,20 @@ export class Spray {
     h.group.add(this.mesh);
     this.r = Math.random;
   }
-  burst({ at, n = 10, go = [0, 0.6, 0], spread = 0.3, area = 0.01, color = 'snow', size = 0.007, life = 0.7, fall = 2.6, drag = 0.6, spin = 5, late = 0 }) {
+  burst({
+    at,
+    n = 10,
+    go = [0, 0.6, 0],
+    spread = 0.3,
+    area = 0.01,
+    color = 'snow',
+    size = 0.007,
+    life = 0.7,
+    fall = 2.6,
+    drag = 0.6,
+    spin = 5,
+    late = 0,
+  }) {
     const { data, r } = this,
       now = this.ctx.u.uTime.value,
       colours = Array.isArray(color) ? color : null;

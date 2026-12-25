@@ -44,6 +44,12 @@ export function bob(k, b, ink) {
       [1.16, 1.31, GOLD],
     ])
       k.sheet((u, v) => { const z = lerp(Z0 + 0.004, 0.235, v), a = s * lerp(a0, a1, s > 0 ? u : 1 - u); return skin(a, z, 0.0012); }, k.d ? 2 : 1, nz, { exact: true, color, ...lack }); // prettier-ignore
+  // and one over the hood
+  for (const [r, color, out] of [
+    [0.5, GREEN, 0.0012],
+    [0.2, GOLD, 0.002],
+  ])
+    k.sheet((u, v) => skin(PI + lerp(-r, r, u) * (1 - 0.35 * v), lerp(0.083, 0.252, v), out), k.d ? 4 : 1, [3, 6, 14][k.d], { exact: true, color, ...lack });
   // the floor they sit on, and the wall behind the last one
   k.sheet((u, v) => [lerp(0.05, -0.05, u), 0.03, lerp(Z0 + 0.01, 0.1, v)], 1, 1, { exact: true, two: true, kind: 'metal', color: 'iron', snow: 0, ...b });
   if (k.d) {

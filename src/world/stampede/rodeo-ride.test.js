@@ -53,5 +53,5 @@ test('it stays in the ring and off the clown', () => {
     if (q > 0.8) assert.ok(Math.hypot(nose[0] / OVAL.a, nose[1] / OVAL.b) < 0.93, `nose at ${nose}`);
     assert.ok(Math.hypot(nose[0] - BARREL[0], nose[1] - BARREL[1]) > 0.12, `nose and barrel at ${nose}`);
   }
-  for (const [x, z] of [...SPOTS, FOOT]) assert.ok(Math.hypot(x / OVAL.a, z / OVAL.b) < 0.9);
+  for (const [x, z] of [...SPOTS, FOOT.left, FOOT.right]) assert.ok(Math.hypot(x / OVAL.a, z / OVAL.b) < 0.9);
 });

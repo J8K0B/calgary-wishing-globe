@@ -54,7 +54,12 @@ const N = HORSES.length,
 const rope = { kind: 'straw', color: 'straw', snow: 0 };
 /** A loop of rope r wide, lying flat, and how it hangs together with a hand. */
 const loop = (r, y) => ({
-  tool: (k, b) => k.tube(Array.from({ length: 24 }, (_, i) => [sin((i / 24) * TAU) * r, y, cos((i / 24) * TAU) * r]), 0.0046, { closed: true, steps: 60, seg: 6, ...rope, ...b }),
+  tool: (k, b) =>
+    k.tube(
+      Array.from({ length: 24 }, (_, i) => [sin((i / 24) * TAU) * r, y, cos((i / 24) * TAU) * r]),
+      0.0046,
+      { closed: true, steps: 60, seg: 6, ...rope, ...b },
+    ),
 });
 
 export default {
@@ -97,7 +102,15 @@ export default {
     for (let i = 0; i < n; i++) {
       const a = GATE + ((TAU - 2 * GATE) * (i + 0.5)) / n,
         w = (((TAU - 2 * GATE) * CURB) / n) * 0.985;
-      k.box(w, 0.062, 0.034, { at: [sin(a) * CURB, Y + 0.031, cos(a) * CURB], rot: [0, a, 0], bevel: 0.006, kind: 'skin', color: i % 2 ? 'felt' : 'signal', rough: 0.4, snow: 0 });
+      k.box(w, 0.062, 0.034, {
+        at: [sin(a) * CURB, Y + 0.031, cos(a) * CURB],
+        rot: [0, a, 0],
+        bevel: 0.006,
+        kind: 'skin',
+        color: i % 2 ? 'felt' : 'signal',
+        rough: 0.4,
+        snow: 0,
+      });
     }
     // the fence they jump, two ears of wheat on its posts
     k.at([sin(FENCE) * RING, Y, cos(FENCE) * RING], [0, FENCE + PI / 2, 0], () => {
@@ -113,8 +126,20 @@ export default {
     k.cyl(0.19, 0.175, 0.062, { at: [0, Y + 0.031, 0], seg: 40, bevel: 0.006, kind: 'skin', color: 'barn', rough: 0.35, snow: 0 });
     k.cyl(0.193, 0.193, 0.01, { at: [0, Y + 0.054, 0], seg: 40, kind: 'metal', color: 'goldLeaf', snow: 0 });
     k.cyl(0.178, 0.178, 0.003, { at: [0, Y + 0.0632, 0], seg: 40, kind: 'skin', color: 'signal', rough: 0.4, snow: 0 });
-    k.extrude(Array.from({ length: 10 }, (_, i) => [sin((i / 10) * TAU) * (i % 2 ? 0.07 : 0.16), -cos((i / 10) * TAU) * (i % 2 ? 0.07 : 0.16)]), 0.002, { at: [0, Y + 0.0652, 0], rot: [-PI / 2, 0, 0], kind: 'skin', color: 'felt', rough: 0.4, snow: 0 });
-    if (k.d) for (let i = 0; i < 16; i++) k.ball(0.0075, { at: [sin((i / 16) * TAU) * 0.186, Y + 0.03, cos((i / 16) * TAU) * 0.186], sub: 1, kind: 'neon', color: 'window', snow: 0 });
+    k.extrude(
+      Array.from({ length: 10 }, (_, i) => [sin((i / 10) * TAU) * (i % 2 ? 0.07 : 0.16), -cos((i / 10) * TAU) * (i % 2 ? 0.07 : 0.16)]),
+      0.002,
+      { at: [0, Y + 0.0652, 0], rot: [-PI / 2, 0, 0], kind: 'skin', color: 'felt', rough: 0.4, snow: 0 },
+    );
+    if (k.d)
+      for (let i = 0; i < 16; i++)
+        k.ball(0.0075, {
+          at: [sin((i / 16) * TAU) * 0.186, Y + 0.03, cos((i / 16) * TAU) * 0.186],
+          sub: 1,
+          kind: 'neon',
+          color: 'window',
+          snow: 0,
+        });
     // torches all round, and strings of small flags up to the ring from which the silk hangs
     TORCH.forEach((a, i) => {
       const x = sin(a) * 1.53,
@@ -122,13 +147,24 @@ export default {
       k.at([x, Y, z], [0, a, 0], () => {
         k.cyl(0.011, 0.014, 0.42, { at: [0, 0.21, 0], seg: 9, kind: 'wood', color: 'walnut', snow: 0 });
         k.lathe([[0.012, 0.4], [0.03, 0.425], [0.036, 0.462], [0.031, 0.462], [0.02, 0.43], [0, 0.428]], { seg: 12, kind: 'metal', color: 'iron', snow: 0, crease: 0.7 }); // prettier-ignore
-        if (k.d) for (const y of [0.12, 0.33]) k.cyl(0.0165, 0.0165, 0.012, { at: [0, y, 0], seg: 9, kind: 'metal', color: 'brass', snow: 0 });
+        if (k.d)
+          for (const y of [0.12, 0.33]) k.cyl(0.0165, 0.0165, 0.012, { at: [0, y, 0], seg: 9, kind: 'metal', color: 'brass', snow: 0 });
         flame(k, [0, 0.436, 0], 0.024, 'amber');
         flame(k, [0.007, 0.44, 0.005], 0.014, 'window');
       });
-      if (i % 2 === 0) bunting(k, [x * 0.99, Y + 0.405, z * 0.99], [sin(a) * 0.3, Y + TOP - 0.12, cos(a) * 0.3], { n: 15, sag: 0.13, size: 0.034, colors: ['signal', 'felt', 'amber', 'turquoise'] });
+      if (i % 2 === 0)
+        bunting(k, [x * 0.99, Y + 0.405, z * 0.99], [sin(a) * 0.3, Y + TOP - 0.12, cos(a) * 0.3], {
+          n: 15,
+          sag: 0.13,
+          size: 0.034,
+          colors: ['signal', 'felt', 'amber', 'turquoise'],
+        });
     });
-    k.tube(Array.from({ length: 20 }, (_, i) => [sin((i / 20) * TAU) * 0.3, Y + TOP - 0.11, cos((i / 20) * TAU) * 0.3]), 0.009, { closed: true, steps: 40, seg: 6, kind: 'metal', color: 'goldLeaf', snow: 0 });
+    k.tube(
+      Array.from({ length: 20 }, (_, i) => [sin((i / 20) * TAU) * 0.3, Y + TOP - 0.11, cos((i / 20) * TAU) * 0.3]),
+      0.009,
+      { closed: true, steps: 40, seg: 6, kind: 'metal', color: 'goldLeaf', snow: 0 },
+    );
     for (const s of [0, 1, 2]) k.tube([[sin((s / 3) * TAU) * 0.3, Y + TOP - 0.11, cos((s / 3) * TAU) * 0.3], [0, Y + TOP + 0.03, 0]], 0.0028, { straight: true, steps: 1, seg: 4, kind: 'metal', color: 'iron', snow: 0 }); // prettier-ignore
     k.cyl(0.004, 0.004, 0.42, { at: [0, Y + TOP + 0.22, 0], seg: 5, kind: 'metal', color: 'iron', snow: 0 });
     // the way in
@@ -141,8 +177,21 @@ export default {
     }
     k.at([0, Y + 0.5, 1.44], null, () => {
       k.box(0.72, 0.135, 0.022, { bevel: 0.005, kind: 'wood', color: 'walnut', snow: 0 });
-      for (const s of [-1, 1]) k.quad(0.69, 0.118, { at: [0, 0, s * 0.0116], rot: [0, s > 0 ? 0 : PI, 0], kind: 'skin', color: 'barn', rough: 0.5, glow: 0.16, snow: 0, ink: ctx.ink.region('arch') });
-      if (k.d) for (let i = 0; i < 17; i++) for (const s of [-1, 1]) k.ball(0.0062, { at: [(i / 16 - 0.5) * 0.7, s * 0.0655, -0.012], sub: 1, kind: 'neon', color: 'lantern', snow: 0 });
+      for (const s of [-1, 1])
+        k.quad(0.69, 0.118, {
+          at: [0, 0, s * 0.0116],
+          rot: [0, s > 0 ? 0 : PI, 0],
+          kind: 'skin',
+          color: 'barn',
+          rough: 0.5,
+          glow: 0.16,
+          snow: 0,
+          ink: ctx.ink.region('arch'),
+        });
+      if (k.d)
+        for (let i = 0; i < 17; i++)
+          for (const s of [-1, 1])
+            k.ball(0.0062, { at: [(i / 16 - 0.5) * 0.7, s * 0.0655, -0.012], sub: 1, kind: 'neon', color: 'lantern', snow: 0 });
     });
     // bales with children on them, along the curb
     const kids = [0.62, 0.98, 1.7, 2.12, 2.6, 3.72, 4.1, 4.62, 5.35, 5.68];
@@ -152,7 +201,17 @@ export default {
         const two = i % 3 !== 1;
         for (let j = 0; j < (two ? 2 : 1); j++) {
           const small = (i + j) % 3 !== 0;
-          soul(k, { at: [two ? (j - 0.5) * 0.105 : 0, 0, 0.012], h: (R() - 0.5) * 0.5, seed: 400 + i * 3 + j, as: i % 2 ? 'western' : 'winter', scale: small ? 0.7 : 1, move: R() < 0.4 ? 'sitcheer' : 'sit', o: { h: small ? 0.145 : 0.105, seed: R() }, t: R() * 9, rank: 0.5 });
+          soul(k, {
+            at: [two ? (j - 0.5) * 0.105 : 0, 0, 0.012],
+            h: (R() - 0.5) * 0.5,
+            seed: 400 + i * 3 + j,
+            as: i % 2 ? 'western' : 'winter',
+            scale: small ? 0.7 : 1,
+            move: R() < 0.4 ? 'sitcheer' : 'sit',
+            o: { h: small ? 0.145 : 0.105, seed: R() },
+            t: R() * 9,
+            rank: 0.5,
+          });
         }
       });
     });
@@ -164,8 +223,14 @@ export default {
         k.box(0.03, 0.03, 0.26, { at: [x, 0.062, 0], kind: 'wood', color: 'walnut', snow: 0 });
         for (const z of [-0.15, 0.15]) {
           k.at([x, 0.062, z], [PI / 2, 0, 0], () => {
-            k.tube(Array.from({ length: 18 }, (_, i) => [sin((i / 18) * TAU) * 0.054, 0, cos((i / 18) * TAU) * 0.054]), 0.0062, { closed: true, steps: 26, seg: 6, kind: 'wood', color: 'goldLeaf', snow: 0 });
-            if (k.d) for (let i = 0; i < 4; i++) k.box(0.104, 0.005, 0.006, { rot: [0, (i / 4) * PI, 0], kind: 'wood', color: 'goldLeaf', bevel: 0, snow: 0 });
+            k.tube(
+              Array.from({ length: 18 }, (_, i) => [sin((i / 18) * TAU) * 0.054, 0, cos((i / 18) * TAU) * 0.054]),
+              0.0062,
+              { closed: true, steps: 26, seg: 6, kind: 'wood', color: 'goldLeaf', snow: 0 },
+            );
+            if (k.d)
+              for (let i = 0; i < 4; i++)
+                k.box(0.104, 0.005, 0.006, { rot: [0, (i / 4) * PI, 0], kind: 'wood', color: 'goldLeaf', bevel: 0, snow: 0 });
             k.cyl(0.012, 0.012, 0.02, { seg: 9, kind: 'metal', color: 'iron', snow: 0 });
           });
         }
@@ -173,7 +238,15 @@ export default {
       // the tall one stands by itself: a bass
       k.at([0.2, 0.093, 0.01], [-0.12, 0.2, 0], () => bass(k));
     });
-    bake(k, { house: 1, lamps: TORCH.filter((_, i) => k.d === 2 || i % 2 === 0).map((a) => ({ at: [sin(a) * 1.5, Y + 0.45, cos(a) * 1.5], color: 'amber', power: 0.5, radius: 0.6 })) });
+    bake(k, {
+      house: 1,
+      lamps: TORCH.filter((_, i) => k.d === 2 || i % 2 === 0).map((a) => ({
+        at: [sin(a) * 1.5, Y + 0.45, cos(a) * 1.5],
+        color: 'amber',
+        power: 0.5,
+        radius: 0.6,
+      })),
+    });
   },
 
   setup(ctx, h) {
@@ -181,15 +254,90 @@ export default {
       people = [
         ...HORSES.map((q) => horse(q)),
         // whoever rides
-        western({ seed: 421, hat: 'cowboy', hatColor: 'felt', top: 'shirt', topColor: 'signal', trim: 'goldLeaf', legColor: 'felt', footColor: 'signal', scarf: '', carry: reins(0.12) }),
-        western({ seed: 422, hat: '', locks: 'braids', beard: '', top: 'shirt', topColor: 'turquoise', legColor: 'ink', footColor: 'amber', carry: banner() }),
-        western({ seed: 423, hat: 'cowboy', hatColor: 'wine', beard: '', locks: 'long', top: 'shirt', topColor: 'wine', legColor: 'wine', footColor: 'felt' }),
+        western({
+          seed: 421,
+          hat: 'cowboy',
+          hatColor: 'felt',
+          top: 'shirt',
+          topColor: 'signal',
+          trim: 'goldLeaf',
+          legColor: 'felt',
+          footColor: 'signal',
+          scarf: '',
+          carry: reins(0.12),
+        }),
+        western({
+          seed: 422,
+          hat: '',
+          locks: 'braids',
+          beard: '',
+          top: 'shirt',
+          topColor: 'turquoise',
+          legColor: 'ink',
+          footColor: 'amber',
+          carry: banner(),
+        }),
+        western({
+          seed: 423,
+          hat: 'cowboy',
+          hatColor: 'wine',
+          beard: '',
+          locks: 'long',
+          top: 'shirt',
+          topColor: 'wine',
+          legColor: 'wine',
+          footColor: 'felt',
+        }),
         western({ seed: 424, hat: '', beard: 'moustache', locks: 'short', top: 'vest', topColor: 'amber', legColor: 'denim', carry: HAT }),
-        western({ seed: 425, hat: 'cowboy', hatColor: 'ink', top: 'shirt', topColor: 'felt', legColor: 'ink', scarf: 'signal', carry: loop(0.15, 0.62) }),
+        western({
+          seed: 425,
+          hat: 'cowboy',
+          hatColor: 'ink',
+          top: 'shirt',
+          topColor: 'felt',
+          legColor: 'ink',
+          scarf: 'signal',
+          carry: loop(0.15, 0.62),
+        }),
         // and whoever does not
-        western({ seed: 426, hat: 'cowboy', hatColor: 'signal', beard: '', locks: 'curls', top: 'coat', topColor: 'signal', trim: 'goldLeaf', legColor: 'felt', footColor: 'ink' }),
-        western({ seed: 427, hat: 'cowboy', hatColor: 'felt', beard: '', locks: 'long', top: 'shirt', topColor: 'denim', legColor: 'canvasDark', carry: loop(0.17, 0) }),
-        { seed: 428, as: 'plain', hat: '', locks: 'bun', beard: '', top: 'shirt', topColor: 'goldLeaf', legColor: 'goldLeaf', feet: 'boots', footColor: 'goldLeaf', scarf: '', glasses: false, carry: WRAP },
+        western({
+          seed: 426,
+          hat: 'cowboy',
+          hatColor: 'signal',
+          beard: '',
+          locks: 'curls',
+          top: 'coat',
+          topColor: 'signal',
+          trim: 'goldLeaf',
+          legColor: 'felt',
+          footColor: 'ink',
+        }),
+        western({
+          seed: 427,
+          hat: 'cowboy',
+          hatColor: 'felt',
+          beard: '',
+          locks: 'long',
+          top: 'shirt',
+          topColor: 'denim',
+          legColor: 'canvasDark',
+          carry: loop(0.17, 0),
+        }),
+        {
+          seed: 428,
+          as: 'plain',
+          hat: '',
+          locks: 'bun',
+          beard: '',
+          top: 'shirt',
+          topColor: 'goldLeaf',
+          legColor: 'goldLeaf',
+          feet: 'boots',
+          footColor: 'goldLeaf',
+          scarf: '',
+          glasses: false,
+          carry: WRAP,
+        },
         { seed: 431, as: 'band', hat: 'cowboy', hatColor: 'canvasDark', beard: 'full', carry: fiddle() },
         { seed: 432, as: 'band', hat: '', beard: '', locks: 'braids', topColor: 'crimson', carry: guitar({ color: 'board' }) },
         { seed: 433, as: 'band', hat: 'cowboy', hatColor: 'ink', topColor: 'denim' },
@@ -393,7 +541,17 @@ export default {
         h.play('gallop', { at: q, gain: 0.8 });
         h.play('whoop', { at: q, gain: 0.6 });
         ctx.dome.crowd.cheer(0.6);
-        sand.burst({ at: [q[0], Y + 0.02, q[2]], n: 18, go: [0, 0.6, 0], spread: 0.3, area: 0.05, color: ['sand', 'straw'], size: 0.0075, life: 0.8, fall: 2.4 });
+        sand.burst({
+          at: [q[0], Y + 0.02, q[2]],
+          n: 18,
+          go: [0, 0.6, 0],
+          spread: 0.3,
+          area: 0.05,
+          color: ['sand', 'straw'],
+          size: 0.0075,
+          life: 0.8,
+          fall: 2.4,
+        });
         return true;
       },
       update(dt, t) {
@@ -448,7 +606,8 @@ export default {
         h.follow(roman, lookAt.x, Y + 0.3, lookAt.z);
         own[ROMAN].k = hurry ? 1 : 0;
         put(ROMAN, lookAt.x, (A.p[1] + B.p[1]) / 2 - 0.004, lookAt.z, A.h, ridesTwo, A.t, -0.05);
-        const on = (i, s, move, dy, turn = 0, t0 = s.t, back = 0) => put(i, s.p[0] - sin(s.h) * back, s.p[1] + dy, s.p[2] - cos(s.h) * back, s.h + turn, move, t0, turn ? -s.lean : s.lean);
+        const on = (i, s, move, dy, turn = 0, t0 = s.t, back = 0) =>
+          put(i, s.p[0] - sin(s.h) * back, s.p[1] + dy, s.p[2] - cos(s.h) * back, s.h + turn, move, t0, turn ? -s.lean : s.lean);
         on(BANNER, seats[2], stands, 0);
         on(KNEELS, seats[3], kneels, 0);
         cast.where(KNEELS, 'foreL', FIST[0], hands[0]);
@@ -473,7 +632,16 @@ export default {
         const c = cos(WAGON[2]),
           d = sin(WAGON[2]),
           beats = t * 2.05 * (calm ? 0.7 : 1),
-          w = (i, x, z, move, turn) => put(BAND + i, WAGON[0] + (c * x + d * z) * INSIDE, Y + 0.093 * INSIDE, WAGON[1] + (-d * x + c * z) * INSIDE, WAGON[2] + turn, move, beats);
+          w = (i, x, z, move, turn) =>
+            put(
+              BAND + i,
+              WAGON[0] + (c * x + d * z) * INSIDE,
+              Y + 0.093 * INSIDE,
+              WAGON[1] + (-d * x + c * z) * INSIDE,
+              WAGON[2] + turn,
+              move,
+              beats,
+            );
         w(0, -0.2, 0.05, bow, 0.15 + 0.1 * sin(t * 0.3));
         w(1, -0.055, 0.02, strum, 0);
         w(2, 0.135, -0.03, plucks, -0.2);
@@ -498,7 +666,9 @@ export default {
         // ---- lamps -----------------------------------------------------------------------------------
         lead.set({ to: [lookAt.x, Y + 0.2, lookAt.z] });
         up.set({ to: [0, Y + y, 0] });
-        fire.forEach((f, i) => f.set({ power: 0.72 * (0.86 + 0.14 * sin(t * (7.1 + i) + i) * sin(t * 3.1 + i * 2)) * (1 + 0.4 * min(1, hurry)) }));
+        fire.forEach((f, i) =>
+          f.set({ power: 0.72 * (0.86 + 0.14 * sin(t * (7.1 + i) + i) * sin(t * 3.1 + i * 2)) * (1 + 0.4 * min(1, hurry)) }),
+        );
         mid.set({ power: 0.8 });
         beam.color = 'canvas';
         beam.at = FAR;
@@ -557,7 +727,15 @@ const banner = () => ({
 });
 /** One turn round the waist and two round the knee: that is all that holds her. */
 const turn = (k, b, r, x, y, thick) =>
-  k.tube(Array.from({ length: 10 }, (_, i) => [x + sin((i / 10) * TAU) * r, y + 0.2 * r * sin((i / 10) * TAU + 1), cos((i / 10) * TAU) * r * 0.86]), thick, { closed: true, steps: 20, seg: 6, kind: 'cloth', color: 'signal', snow: 0, ...b });
+  k.tube(
+    Array.from({ length: 10 }, (_, i) => [
+      x + sin((i / 10) * TAU) * r,
+      y + 0.2 * r * sin((i / 10) * TAU + 1),
+      cos((i / 10) * TAU) * r * 0.86,
+    ]),
+    thick,
+    { closed: true, steps: 20, seg: 6, kind: 'cloth', color: 'signal', snow: 0, ...b },
+  );
 const WRAP = {
   hips: (k, b) => turn(k, b, 0.048, 0, 0.206, 0.0085),
   shinL: (k, b) => {
@@ -567,7 +745,8 @@ const WRAP = {
 const HAT = { foreR: (k, b) => k.lathe([[0.062, 0.006], [0.034, 0], [0.028, 0.04], [0, 0.044]], { at: [-0.066, 0.165, 0.01], rot: [2.6, 0, 0.2], seg: 16, crease: 0.9, two: true, kind: 'cloth', color: 'canvasDark', snow: 0, ...b }) }; // prettier-ignore
 const spoons = () => ({
   foreL: (k, b) => k.box(0.012, 0.075, 0.004, { at: [0.066, 0.17, 0.03], rot: [1.3, 0, 0], kind: 'metal', color: 'silver', snow: 0, ...b }),
-  foreR: (k, b) => k.box(0.012, 0.075, 0.004, { at: [-0.066, 0.17, 0.03], rot: [1.3, 0, 0], kind: 'metal', color: 'silver', snow: 0, ...b }),
+  foreR: (k, b) =>
+    k.box(0.012, 0.075, 0.004, { at: [-0.066, 0.17, 0.03], rot: [1.3, 0, 0], kind: 'metal', color: 'silver', snow: 0, ...b }),
 });
 /** Taller than whoever plays it. */
 function bass(k) {
@@ -581,5 +760,7 @@ function bass(k) {
   k.extrude(out, 0.05, { smooth: true, bevel: k.d === 2 ? 0.003 : 0, ...wood });
   k.box(0.016, 0.24, 0.012, { at: [0, 0.35, 0.026], ...wood, color: 'ink' });
   k.box(0.02, 0.05, 0.016, { at: [0, 0.485, 0.022], ...wood });
-  if (k.d) for (const s of [-1.5, -0.5, 0.5, 1.5]) k.box(0.0014, 0.38, 0.0014, { at: [s * 0.0034, 0.27, 0.036], kind: 'metal', color: 'silver', bevel: 0, snow: 0 });
+  if (k.d)
+    for (const s of [-1.5, -0.5, 0.5, 1.5])
+      k.box(0.0014, 0.38, 0.0014, { at: [s * 0.0034, 0.27, 0.036], kind: 'metal', color: 'silver', bevel: 0, snow: 0 });
 }

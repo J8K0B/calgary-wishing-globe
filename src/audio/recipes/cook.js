@@ -7,6 +7,7 @@ import crowd from './crowd.js';
 import arena from './arena.js';
 import city from './city.js';
 import stampede from './stampede.js';
+import games from './games.js';
 import weather from './weather.js';
 import beasts from './beasts.js';
 import wonders from './wonders.js';
@@ -14,20 +15,7 @@ import rooms from './rooms.js';
 
 // The kitchen: every sound of the globe as a recipe that fills a Tape. A name that starts with ~ is an ingredient, not a sound.
 //   seconds   length     slow   made at 1/2 or 1/4 of the rate, for what has no high notes: half the work, half the memory     stereo   two channels
-export const RECIPES = {
-  ...bells,
-  ...comb,
-  ...wood,
-  ...paper,
-  ...crowd,
-  ...arena,
-  ...city,
-  ...stampede,
-  ...weather,
-  ...beasts,
-  ...wonders,
-  ...rooms,
-};
+export const RECIPES = Object.assign({}, bells, comb, wood, paper, crowd, arena, city, stampede, games, weather, beasts, wonders, rooms);
 export const NAMES = Object.keys(RECIPES);
 
 /** Make one take. The same seed gives the same take, on every machine. */

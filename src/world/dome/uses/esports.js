@@ -68,7 +68,16 @@ const horsehead = {
       k.ball(0.0075, { at: [s * 0.031, 0.392, 0.036], sub: 1, kind: 'skin', color: 'felt', snow: 0, ...b });
       k.ball(0.0042, { at: [s * 0.035, 0.392, 0.041], sub: 1, kind: 'skin', color: 'ink', snow: 0, ...b });
     }
-    for (let i = 0; i < 6; i++) k.ball(0.0145, { at: [0, 0.448 - i * 0.022, -0.028 - 0.012 * sin(i * 0.6)], scale: [0.6, 1, 1], sub: 1, kind: 'cloth', color: 'ink', snow: 0, ...b });
+    for (let i = 0; i < 6; i++)
+      k.ball(0.0145, {
+        at: [0, 0.448 - i * 0.022, -0.028 - 0.012 * sin(i * 0.6)],
+        scale: [0.6, 1, 1],
+        sub: 1,
+        kind: 'cloth',
+        color: 'ink',
+        snow: 0,
+        ...b,
+      });
   },
 };
 /** And somebody has spent three weekends on this one, with two rolls of tape. */
@@ -81,7 +90,15 @@ const robot = {
   },
   chest: (k, b) => {
     k.box(0.118, 0.12, 0.092, { at: [0, 0.252, 0], bevel: 0.006, kind: 'paper', color: 'silver', rough: 0.4, snow: 0, ...b });
-    for (let i = 0; i < 6; i++) k.box(0.012, 0.012, 0.004, { at: [((i % 3) - 1) * 0.024, 0.27 - floor(i / 3) * 0.026, 0.0465], bevel: 0.002, kind: 'neon', color: ['amber', 'neonGreen', 'neonRed'][(i * 2) % 3], snow: 0, ...b });
+    for (let i = 0; i < 6; i++)
+      k.box(0.012, 0.012, 0.004, {
+        at: [((i % 3) - 1) * 0.024, 0.27 - floor(i / 3) * 0.026, 0.0465],
+        bevel: 0.002,
+        kind: 'neon',
+        color: ['amber', 'neonGreen', 'neonRed'][(i * 2) % 3],
+        snow: 0,
+        ...b,
+      });
   },
 };
 const STICKS = (color) => Object.fromEntries([['foreL', 1], ['foreR', -1]].map(([bone, s]) => [bone, (k, b) => k.cyl(0.0068, 0.0068, 0.1, { at: [s * 0.0675, 0.128, 0.006], rot: [0.15, 0, 0], seg: 11, kind: 'neon', color, snow: 0, ...b })])); // prettier-ignore
@@ -120,7 +137,13 @@ function throne(k, color) {
     k.box(0.01, 0.008, 0.055, { at: [s * 0.055, 0.145, 0], bevel: 0.002, ...black });
   }
   k.cyl(0.006, 0.006, 0.07, { at: [0, 0.052, 0], seg: 7, kind: 'metal', color: 'silver', snow: 0 });
-  for (let i = 0; k.d === 2 && i < 5; i++) k.box(0.011, 0.008, 0.052, { at: [sin((i / 5) * TAU) * 0.026, 0.014, cos((i / 5) * TAU) * 0.026], rot: [0, (i / 5) * TAU, 0], bevel: 0, ...black });
+  for (let i = 0; k.d === 2 && i < 5; i++)
+    k.box(0.011, 0.008, 0.052, {
+      at: [sin((i / 5) * TAU) * 0.026, 0.014, cos((i / 5) * TAU) * 0.026],
+      rot: [0, (i / 5) * TAU, 0],
+      bevel: 0,
+      ...black,
+    });
 }
 /** First prize: one boot, size eleven. */
 function boot(k, on) {
@@ -167,8 +190,17 @@ export default {
       for (let i = 0; i < 8; i++) {
         const team = i % 2,
           up = [1, 3, 0, 2, 4, 1, 3, 0][i], // no two of them touch the ground together
-          paint = { w: '#f6efe0', c: css(TEAMS[team].color), h: team ? '#d9c3a0' : '#a5602f', H: team ? '#b59a74' : '#7e4522', t: team ? '#8a5530' : '#ecdcb9', k: '#4a3a30' };
-        BEHIND.forEach((row, y) => [...row].forEach((q, x) => q !== '.' && dot(i * 10 + 0.5 + x, h / P - 2 - BEHIND.length - up + y, paint[q])));
+          paint = {
+            w: '#f6efe0',
+            c: css(TEAMS[team].color),
+            h: team ? '#d9c3a0' : '#a5602f',
+            H: team ? '#b59a74' : '#7e4522',
+            t: team ? '#8a5530' : '#ecdcb9',
+            k: '#4a3a30',
+          };
+        BEHIND.forEach((row, y) =>
+          [...row].forEach((q, x) => q !== '.' && dot(i * 10 + 0.5 + x, h / P - 2 - BEHIND.length - up + y, paint[q])),
+        );
       }
     });
     ctx.ink.region('cup', 256, 64, (c, { w, h }) => {
@@ -194,10 +226,21 @@ export default {
         arcs = { arc: 2 * HALF, arcStart: a0, seg: 40 },
         hot = t ? BLUE : RED;
       k.lathe([[RIM[1], Y], [RIM[1], Y + UP], [RIM[0], Y + UP], [RIM[0], Y]], { ...arcs, ...black, rough: 0.28, crease: 0.4 }); // prettier-ignore
-      for (const a of [a0, a0 + 2 * HALF]) k.box(0.006, UP, RIM[1] - RIM[0], { at: [(sin(a) * (RIM[0] + RIM[1])) / 2, Y + UP / 2, (cos(a) * (RIM[0] + RIM[1])) / 2], rot: [0, a, 0], bevel: 0, ...black });
+      for (const a of [a0, a0 + 2 * HALF])
+        k.box(0.006, UP, RIM[1] - RIM[0], {
+          at: [(sin(a) * (RIM[0] + RIM[1])) / 2, Y + UP / 2, (cos(a) * (RIM[0] + RIM[1])) / 2],
+          rot: [0, a, 0],
+          bevel: 0,
+          ...black,
+        });
       // tubes that draw its edge
       const m = [8, 14, 20][k.d],
-        line = (r, y, w) => k.tube(Array.from({ length: m + 1 }, (_, i) => [sin(a0 + (2 * HALF * i) / m) * r, Y + y, cos(a0 + (2 * HALF * i) / m) * r]), w, { straight: true, steps: m, seg: 6, caps: false, kind: 'neon', color: hot, snow: 0 });
+        line = (r, y, w) =>
+          k.tube(
+            Array.from({ length: m + 1 }, (_, i) => [sin(a0 + (2 * HALF * i) / m) * r, Y + y, cos(a0 + (2 * HALF * i) / m) * r]),
+            w,
+            { straight: true, steps: m, seg: 6, caps: false, kind: 'neon', color: hot, snow: 0 },
+          );
       line(RIM[0] - 0.004, UP + 0.002, 0.0042);
       line(RIM[0] - 0.003, 0.006, 0.0042);
       line(RIM[1] + 0.003, UP - 0.01, 0.0042);
@@ -208,7 +251,24 @@ export default {
       }
       // the coach walks up and down behind them, and does not help
       const a = SIDE[t] + 0.24;
-      k.at([sin(a) * 1.25, Y + UP, cos(a) * 1.25], [0, a + PI - 0.3, 0], () => soul(k, { seed: 651 + t, as: 'plain', hat: 'cap', hatColor: hot, top: 'jersey', topColor: hot, legColor: 'ink', move: t ? 'clap' : 'stand', t: 3, rank: 1 }), INSIDE);
+      k.at(
+        [sin(a) * 1.25, Y + UP, cos(a) * 1.25],
+        [0, a + PI - 0.3, 0],
+        () =>
+          soul(k, {
+            seed: 651 + t,
+            as: 'plain',
+            hat: 'cap',
+            hatColor: hot,
+            top: 'jersey',
+            topColor: hot,
+            legColor: 'ink',
+            move: t ? 'clap' : 'stand',
+            t: 3,
+            rank: 1,
+          }),
+        INSIDE,
+      );
     }
     // ---- the two who tell everybody what they see
     k.at([0, Y, -0.99], null, () => {
@@ -233,10 +293,29 @@ export default {
     for (let i = 0; i < n; i++) {
       const a = PI - WALL.half + (2 * WALL.half * (i + 0.5)) / n,
         w = (2 * WALL.half * (WALL.r + 0.02)) / n;
-      k.box(w * 1.01, WALL.y1 - WALL.y0 + 0.04, 0.018, { at: [sin(a) * (WALL.r + 0.016), Y + (WALL.y0 + WALL.y1) / 2, cos(a) * (WALL.r + 0.016)], rot: [0, a, 0], bevel: 0.003, ...black });
-      if (k.d) k.box(0.018, WALL.y1 + 0.02, 0.034, { at: [sin(a) * (WALL.r + 0.042), Y + WALL.y1 / 2, cos(a) * (WALL.r + 0.042)], rot: [0, a, 0], kind: 'metal', color: 'silver', bevel: 0, snow: 0 });
+      k.box(w * 1.01, WALL.y1 - WALL.y0 + 0.04, 0.018, {
+        at: [sin(a) * (WALL.r + 0.016), Y + (WALL.y0 + WALL.y1) / 2, cos(a) * (WALL.r + 0.016)],
+        rot: [0, a, 0],
+        bevel: 0.003,
+        ...black,
+      });
+      if (k.d)
+        k.box(0.018, WALL.y1 + 0.02, 0.034, {
+          at: [sin(a) * (WALL.r + 0.042), Y + WALL.y1 / 2, cos(a) * (WALL.r + 0.042)],
+          rot: [0, a, 0],
+          kind: 'metal',
+          color: 'silver',
+          bevel: 0,
+          snow: 0,
+        });
     }
-    k.sheet((u, v) => [sin(PI - 0.38 + 0.76 * u) * 1.578, Y + 0.56 + 0.27 * v, cos(PI - 0.38 + 0.76 * u) * 1.578], 10, 1, { exact: true, kind: 'neon', color: DIM, snow: 0, ink: ctx.ink.region('behind') });
+    k.sheet((u, v) => [sin(PI - 0.38 + 0.76 * u) * 1.578, Y + 0.56 + 0.27 * v, cos(PI - 0.38 + 0.76 * u) * 1.578], 10, 1, {
+      exact: true,
+      kind: 'neon',
+      color: DIM,
+      snow: 0,
+      ink: ctx.ink.region('behind'),
+    });
     const e = [12, 20, 30][k.d],
       edge = (y, c) => k.tube(Array.from({ length: e + 1 }, (_, i) => [PI - WALL.half + (2 * WALL.half * i) / e, y]).map(([a, h]) => [sin(a) * (WALL.r - 0.004), Y + h, cos(a) * (WALL.r - 0.004)]), 0.006, { straight: true, steps: e, seg: 6, kind: 'neon', color: c, snow: 0 }); // prettier-ignore
     edge(WALL.y1 + 0.018, 'amber');
@@ -255,7 +334,8 @@ export default {
       const neon = { kind: 'neon', snow: 0, straight: false, seg: 7 };
       k.tube(Array.from({ length: 17 }, (_, i) => { const x = i / 8 - 1; return [x * 0.3, 0.052 + 0.075 * x * x - 0.02 * x, 0]; }), 0.0085, { steps: [8, 14, 28][k.d], ...neon, color: RED }); // prettier-ignore
       k.tube(Array.from({ length: 15 }, (_, i) => { const a = -2.35 + (4.7 * i) / 14; return [sin(a) * 0.066, -0.035 - cos(a) * 0.072, 0]; }), 0.0085, { steps: [9, 16, 26][k.d], ...neon, color: 'amber' }); // prettier-ignore
-      if (k.d) for (const x of [-0.2, 0.2]) k.box(0.008, 0.2, 0.008, { at: [x, -0.04, -0.012], kind: 'metal', color: 'iron', bevel: 0, snow: 0 });
+      if (k.d)
+        for (const x of [-0.2, 0.2]) k.box(0.008, 0.2, 0.008, { at: [x, -0.04, -0.012], kind: 'metal', color: 'iron', bevel: 0, snow: 0 });
     });
     // ---- behind the scenes
     if (k.d) {
@@ -286,7 +366,15 @@ export default {
         if (r > 1.55 || r < FLAT + 0.1 || atan2(abs(x), z) > 1.06) continue;
         if (hypot(x - 0.03, z - 0.7) < 0.16 || ROW.some(([a, b]) => hypot(x - a, z - b) < 0.095)) continue;
         if (crowd.some((p) => hypot(p.x - x, p.z - z) < 0.094 + 0.02 * r)) continue;
-        crowd.push({ x, z, h: PI + atan2(x, z + 0.3) + (R() - 0.5) * 0.3, energy: 0.5 + 0.5 * R(), arms: 0.35 + 0.65 * R(), hat: R() < 0.28 ? 1 : 0, color: x + (R() - 0.5) * 0.3 > 0 ? RED : BLUE });
+        crowd.push({
+          x,
+          z,
+          h: PI + atan2(x, z + 0.3) + (R() - 0.5) * 0.3,
+          energy: 0.5 + 0.5 * R(),
+          arms: 0.35 + 0.65 * R(),
+          hat: R() < 0.28 ? 1 : 0,
+          color: x + (R() - 0.5) * 0.3 > 0 ? RED : BLUE,
+        });
       }
     }
     const people = [
@@ -305,13 +393,58 @@ export default {
         ...(i === 6 && { size: 0.86 }),
         carry: { head: headset(tone(i)) },
       })),
-      { seed: 701, as: 'plain', hat: '', hair: 0x3d281b, locks: 'short', beard: 'moustache', top: 'coat', topColor: 'goldLeaf', trim: 'ink', legColor: 'ink', scarf: '', carry: { head: headset('amber') } },
-      { seed: 704, as: 'plain', hat: '', hair: 0x8f4522, locks: 'curls', beard: '', top: 'coat', topColor: 'wine', trim: 'felt', legColor: 'ink', scarf: '', carry: { head: headset('amber') } },
+      {
+        seed: 701,
+        as: 'plain',
+        hat: '',
+        hair: 0x3d281b,
+        locks: 'short',
+        beard: 'moustache',
+        top: 'coat',
+        topColor: 'goldLeaf',
+        trim: 'ink',
+        legColor: 'ink',
+        scarf: '',
+        carry: { head: headset('amber') },
+      },
+      {
+        seed: 704,
+        as: 'plain',
+        hat: '',
+        hair: 0x8f4522,
+        locks: 'curls',
+        beard: '',
+        top: 'coat',
+        topColor: 'wine',
+        trim: 'felt',
+        legColor: 'ink',
+        scarf: '',
+        carry: { head: headset('amber') },
+      },
       ...ROW.map(([x, , what], i) => {
         const color = x > 0 ? RED : BLUE,
           look = { seed: 720 + i, as: 'plain', top: 'shirt', topColor: color, legColor: 'ink', scarf: '' };
-        if (what === 'horse') return { ...look, hat: '', locks: 'bald', beard: '', glasses: false, topColor: 'denim', carry: { ...STICKS(color), ...horsehead } };
-        if (what === 'robot') return { ...look, hat: '', locks: 'bald', beard: '', glasses: false, topColor: 'slate', legColor: 'slate', carry: { ...STICKS(color), ...robot } };
+        if (what === 'horse')
+          return {
+            ...look,
+            hat: '',
+            locks: 'bald',
+            beard: '',
+            glasses: false,
+            topColor: 'denim',
+            carry: { ...STICKS(color), ...horsehead },
+          };
+        if (what === 'robot')
+          return {
+            ...look,
+            hat: '',
+            locks: 'bald',
+            beard: '',
+            glasses: false,
+            topColor: 'slate',
+            legColor: 'slate',
+            carry: { ...STICKS(color), ...robot },
+          };
         if (what === 'sign') return { ...look, hat: '', hair: 0xe4e0d8, locks: 'bun', beard: '', glasses: true, topColor: 'amber', carry: { tool: (k, b) => {
           k.box(0.3, 0.15, 0.006, { at: [0, 0.5, 0.075], bevel: 0, kind: 'paper', color: 'canvas', snow: 0, ...b });
           for (const s of [1, -1]) k.quad(0.296, 0.146, { at: [0, 0.5, 0.075 + s * 0.0036], rot: [0, s > 0 ? 0 : PI, 0], kind: 'paper', color: 'paper', snow: 0, ink: ctx.ink.region('sign'), ...b });
@@ -319,7 +452,13 @@ export default {
         return { ...look, carry: STICKS(color) };
       }),
     ];
-    const cast = h.folk([...people.map((p, i) => (i > 11 && ['horse', 'robot'].includes(ROW[i - FRONT]?.[2]) ? p : faced(p))), { thing: (k, on) => boot(k, on('root')) }], { faces: 4 }),
+    const cast = h.folk(
+        [
+          ...people.map((p, i) => (i > 11 && ['horse', 'robot'].includes(ROW[i - FRONT]?.[2]) ? p : faced(p))),
+          { thing: (k, on) => boot(k, on('root')) },
+        ],
+        { faces: 4 },
+      ),
       BOOT = people.length,
       own = people.map((_, i) => ({ seed: (i * 0.618) % 1, k: 0, up: 0, sad: 0, set: 0, look: 0, talk: 0, h: 0.105 })),
       throng = new Throng(ctx, h, crowd, { sticks: true }),
@@ -351,7 +490,21 @@ export default {
         h.play('crowd.cheer', { gain: 1 });
         h.play('pop', { gain: 0.8 });
         const a = SIDE[team];
-        for (const d of [-0.5, 0, 0.5]) paper.burst({ at: [sin(a + d) * 0.8, Y + 0.3, cos(a + d) * 0.8], n: 60, go: [-sin(a) * 0.2, 1.5, -cos(a) * 0.2], spread: 0.5, area: 0.05, color: [TEAMS[team].color, 'goldLeaf', 'felt'], size: 0.0105, life: 4.6, fall: 0.8, drag: 1.7, spin: 7, late: 0.4 });
+        for (const d of [-0.5, 0, 0.5])
+          paper.burst({
+            at: [sin(a + d) * 0.8, Y + 0.3, cos(a + d) * 0.8],
+            n: 60,
+            go: [-sin(a) * 0.2, 1.5, -cos(a) * 0.2],
+            spread: 0.5,
+            area: 0.05,
+            color: [TEAMS[team].color, 'goldLeaf', 'felt'],
+            size: 0.0105,
+            life: 4.6,
+            fall: 0.8,
+            drag: 1.7,
+            spin: 7,
+            late: 0.4,
+          });
       },
     });
     const film = picture(race, (c) => col(c).clone().multiplyScalar(1.15)),
@@ -406,7 +559,17 @@ export default {
     );
 
     // ---- lamps ---------------------------------------------------------------------------------------
-    const wash = [0, 1].map((t) => h.spot({ at: [sin(SIDE[t]) * 0.3, Y + 1.35, cos(SIDE[t]) * 0.3], to: [sin(SIDE[t]) * 1.06, Y + UP, cos(SIDE[t]) * 1.06], color: t ? BLUE : RED, power: 1.5, angle: 0.5, soft: 0.8, reach: 3 })),
+    const wash = [0, 1].map((t) =>
+        h.spot({
+          at: [sin(SIDE[t]) * 0.3, Y + 1.35, cos(SIDE[t]) * 0.3],
+          to: [sin(SIDE[t]) * 1.06, Y + UP, cos(SIDE[t]) * 1.06],
+          color: t ? BLUE : RED,
+          power: 1.5,
+          angle: 0.5,
+          soft: 0.8,
+          reach: 3,
+        }),
+      ),
       glow = h.spot({ at: [0, Y + 0.34, -0.5], color: 'canvas', power: 0.5, reach: 1.5 }),
       prize = h.spot({ at: [0.25, Y + 1.35, 0.6], to: [0, Y + 0.25, 0], color: 'lantern', power: 2.2, angle: 0.09, soft: 0.5, reach: 5 }),
       two = h.spot({ at: [0, Y + 1.3, -0.2], to: [0, Y + 0.2, -1.03], color: 'canvas', power: 1.3, angle: 0.24, soft: 0.7, reach: 3 }),
@@ -529,7 +692,19 @@ export default {
       act: () => {
         gold = 3;
         h.play('chime', { at: [0, Y + 0.3, 0], gain: 0.9 });
-        paper.burst({ at: [0, Y + 0.32, 0], n: 26, go: [0, 0.6, 0], spread: 0.25, area: 0.03, color: ['goldLeaf', 'amber'], size: 0.006, life: 1.6, fall: 0.9, drag: 1, spin: 8 });
+        paper.burst({
+          at: [0, Y + 0.32, 0],
+          n: 26,
+          go: [0, 0.6, 0],
+          spread: 0.25,
+          area: 0.03,
+          color: ['goldLeaf', 'amber'],
+          size: 0.006,
+          life: 1.6,
+          fall: 0.9,
+          drag: 1,
+          spin: 8,
+        });
       },
     });
 
@@ -564,7 +739,7 @@ export default {
           d = 9;
         race.pos.forEach((x, i) => {
           const e = abs(((((x * TAU - a) % TAU) + TAU + PI) % TAU) - PI);
-          if (e < d) (d = e), (best = i);
+          if (e < d) ((d = e), (best = i));
         });
         race.boost(best);
         oh = 1;
@@ -623,7 +798,10 @@ export default {
 
         // ---- lamps
         const kick = abs(cos(beats * PI)) ** 5 * hard * (calm ? 0.3 : 1);
-        for (const s of [0, 1]) wash[s].set({ power: (won ? (race.team === s ? 2.2 : 0.35) : 1.25 + 0.5 * kick) * (phase === 'wake' ? min(1, race.t * 0.3) : 1) });
+        for (const s of [0, 1])
+          wash[s].set({
+            power: (won ? (race.team === s ? 2.2 : 0.35) : 1.25 + 0.5 * kick) * (phase === 'wake' ? min(1, race.t * 0.3) : 1),
+          });
         glow.set({ power: 0.4 + 0.12 * kick });
         two.set({ power: 1.2 });
         prize.set({ power: (phase === 'race' ? 1.6 : 2.6) + gold });

@@ -500,7 +500,11 @@ export class Shinny {
     p.z += (z - p.z) * k;
     p.h += turnTo(p.h, atan2(puck.x - p.x, abs(puck.z) > GOAL ? -home * 0.4 : puck.z - p.z)) * min(1, dt * 7);
     p.look += (max(-0.9, min(0.9, turnTo(p.h, atan2(puck.x - p.x, puck.z - p.z)))) - p.look) * min(1, dt * 8);
-    const down = danger || tale || (puck.who === p.i && this.phase === 'stop' && this.clock < 1.4) || (this.phase === 'goal' && this.clock < 2 && this.p[this.by].team !== p.team);
+    const down =
+      danger ||
+      tale ||
+      (puck.who === p.i && this.phase === 'stop' && this.clock < 1.4) ||
+      (this.phase === 'goal' && this.clock < 2 && this.p[this.by].team !== p.team);
     p.drop += ((down ? 1 : 0) - p.drop) * min(1, dt * (down ? 13 : 4));
     p.glove = max(0, p.glove - dt * 0.8);
     p.speed = 0;
@@ -715,7 +719,8 @@ export class Shinny {
         return false;
       };
     // the others stay out of the picture
-    if (tale.at !== 'hush') for (const p of all) if (p !== hero && p !== from && p.role !== 5 && p.tz < -0.45 && abs(p.tx) < 0.36) p.tx = p.x < 0 ? -0.4 : 0.4;
+    if (tale.at !== 'hush')
+      for (const p of all) if (p !== hero && p !== from && p.role !== 5 && p.tz < -0.45 && abs(p.tx) < 0.36) p.tx = p.x < 0 ? -0.4 : 0.4;
     if (tale.at === 'rush' || tale.at === 'pass') {
       // one of them has him in sight, and is half a step late
       const q = all[this.near(1, hero.x, hero.z)];
@@ -725,7 +730,8 @@ export class Shinny {
       [hero.tx, hero.tz] = tale.at === 'rush' ? LANE : CREASE;
     }
     if (tale.at === 'rush') {
-      const there = puck.who === tale.from && hypot(from.x - PASS[0], from.z - PASS[1]) < 0.24 && hypot(hero.x - LANE[0], hero.z - LANE[1]) < 0.16;
+      const there =
+        puck.who === tale.from && hypot(from.x - PASS[0], from.z - PASS[1]) < 0.24 && hypot(hero.x - LANE[0], hero.z - LANE[1]) < 0.16;
       if (!there && tale.t < 4.2) return;
       if (puck.who === tale.from) {
         from.swing = 0.6;

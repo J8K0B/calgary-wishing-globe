@@ -12,7 +12,7 @@ const N = 92, //    rings from the root to the tip
   K = 10, //        points in a ring
   COIL = 48, //     so many of the rings for the roll, while there is one
   TIP = 9,
-  HALF = 0.0215, // half its width and its thickness, for a dog of size 1
+  HALF = 0.0245, // half its width and its thickness, for a dog of size 1
   THICK = 0.0078;
 const v = new Vector3(),
   T = new Vector3(),
@@ -39,7 +39,7 @@ export class Tongue {
       for (let i = 0; i < K; i++) {
         const a = j * K + i,
           b = j * K + ((i + 1) % K);
-        raw.i.push(a, b + K, b, a, a + K, b + K);
+        raw.i.push(a, b, b + K, a, b + K, a + K);
       }
     lay(k, raw, {
       kind: 'skin',
@@ -48,10 +48,10 @@ export class Tongue {
       paint: (x, y, z, i) => {
         const c = Math.abs(Math.cos(((i % K) / K) * TAU)),
           up = Math.sin(((i % K) / K) * TAU) > -0.1,
-          e = up ? ss(0, 0.9, c) : 0.2;
-        return [lerp(178, 226, e), lerp(16, 40, e), lerp(26, 46, e)];
+          e = up ? ss(0, 0.7, c) : 0.2;
+        return [lerp(118, 208, e), lerp(2, 20, e), lerp(9, 26, e)];
       },
-      rough: 0.24,
+      rough: 0.56,
       phase: 0.2,
       snow: 0,
       wind: 0,
@@ -220,6 +220,8 @@ export class Tongue {
       );
     }
     const air = W[(n - 1) * 7 + 6];
+    this.hang = air - inner; //   from the lip to where it touches down
+    this.from = floor ? floor.a[start] : 0;
     if (floor) {
       for (let i = start + 1; i < floor.n && n < 399; i++) {
         add(floor.p[i * 3], floor.p[i * 3 + 1], floor.p[i * 3 + 2], cx, cy, cz);
@@ -318,7 +320,12 @@ export class Tongue {
       X.addScaledVector(T, -X.dot(T)).normalize();
       Y.crossVectors(T, X);
       const e = clamp(1 - left / tip),
-        w = HALF * S * Math.max(0.04, Math.sqrt(Math.max(0, 1 - e * e))) * lerp(0.82, 1, ss(0, inner, M - left)) * (1 + 0.035 * Math.sin((M - left) * 21)),
+        w =
+          HALF *
+          S *
+          Math.max(0.04, Math.sqrt(Math.max(0, 1 - e * e))) *
+          lerp(0.62, 1, ss(inner * 0.5, inner * 1.5, M - left)) *
+          (1 + 0.035 * Math.sin((M - left) * 21)),
         t = h * lerp(1, 0.45, e * e) * 0.5;
       for (let i = 0; i < K; i++) {
         const c = RIM[i * 2],
@@ -378,7 +385,10 @@ export function floorLine(points, marks = []) {
         q = [0, 1, 2].map(
           (k) =>
             0.5 *
-            (2 * B[k] + (C[k] - A[k]) * u + (2 * A[k] - 5 * B[k] + 4 * C[k] - D[k]) * u * u + (3 * B[k] - A[k] - 3 * C[k] + D[k]) * u * u * u),
+            (2 * B[k] +
+              (C[k] - A[k]) * u +
+              (2 * A[k] - 5 * B[k] + 4 * C[k] - D[k]) * u * u +
+              (3 * B[k] - A[k] - 3 * C[k] + D[k]) * u * u * u),
         ),
         m = a.length;
       a.push(m ? a[m - 1] + Math.hypot(q[0] - p[m * 3 - 3], q[1] - p[m * 3 - 2], q[2] - p[m * 3 - 1]) : 0);

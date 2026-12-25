@@ -57,7 +57,7 @@ export const HOOF = [['heelL', [0.046, 0, -0.14]], ['heelR', [-0.046, 0, -0.14]]
 
 export const COATS = {
   grey: { coat: 'canvasDark', legs: 'steel', hair: 'silver', nose: 'slate', dark: 0.1 },
-  gold: { coat: 'amber', legs: 'canvasDark', hair: 'canvas', nose: 'leatherDark', blaze: 'felt', dark: 0.42 },
+  gold: { coat: 'gold', legs: 'canvasDark', hair: 'canvas', nose: 'leatherDark', blaze: 'felt', dark: 0.42 },
   bay: { coat: 'leather', legs: 'ink', hair: 'ink', nose: 'leatherDark', blaze: 'felt', dark: 0.18 },
   black: { coat: 'leatherDark', legs: 'ink', hair: 'ink', nose: 'ink', blaze: 'felt', socks: 'felt', dark: 0.2 },
   dun: { coat: 'strawDark', legs: 'leatherDark', hair: 'leatherDark', nose: 'leatherDark', dark: 0.25 },

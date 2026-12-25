@@ -70,7 +70,13 @@ export class Race {
     for (let i = 0; i < 10; i++) {
       dash[i] = max(0, dash[i] - dt);
       trip[i] = max(0, trip[i] - dt);
-      const own = 1 + 0.15 * sin(this.t * 0.36 + this.seed[i]) + 0.05 * sin(this.t * 1.3 + this.seed[i] * 3) + (mean - pos[i]) * 0.3 + (dash[i] ? 0.22 : 0) - (trip[i] ? 0.5 * trip[i] : 0);
+      const own =
+        1 +
+        0.15 * sin(this.t * 0.36 + this.seed[i]) +
+        0.05 * sin(this.t * 1.3 + this.seed[i] * 3) +
+        (mean - pos[i]) * 0.3 +
+        (dash[i] ? 0.22 : 0) -
+        (trip[i] ? 0.5 * trip[i] : 0);
       if (run) pos[i] += dt * PACE * own * min(1, 0.25 + this.t * 0.6);
       if (run && r() < dt * 0.018 && this.t > 3) trip[i] = 1;
       if (run && r() < dt * 0.03 && pos[i] < mean) dash[i] = 1.8;
@@ -105,7 +111,20 @@ export class Race {
 
 // ---- letters: seven rows of five --------------------------------------------------------------------
 const FONT = { A: '0e11111f111111', B: '1e11111e11111e', C: '0e11101010110e', D: '1e11111111111e', E: '1f10101e10101f', F: '1f10101e101010', G: '0e11101711110f', H: '1111111f111111', I: '0e04040404040e', J: '0702020202120c', K: '11121418141211', L: '1010101010101f', M: '111b1515111111', N: '11111915131111', O: '0e11111111110e', P: '1e11111e101010', Q: '0e11111115120d', R: '1e11111e141211', S: '0f10100e01011e', T: '1f040404040404', U: '1111111111110e', V: '11111111110a04', W: '1111111515150a', X: '11110a040a1111', Y: '11110a04040404', Z: '1f01020408101f', 0: '0e11131519110e', 1: '040c040404040e', 2: '0e11010204081f', 3: '1f02040201110e', 4: '02060a121f0202', 5: '1f101e0101110e', 6: '0608101e11110e', 7: '1f010204080808', 8: '0e11110e11110e', 9: '0e11110f01020c', '!': '04040404040004', '.': '00000000000c0c', '-': '0000001f000000', '/': '01020204080810' }; // prettier-ignore
-const LINES = ['BARREL RACER', 'PRESS START', 'PIXELS', 'BYTES', 'LAP', '0123456789', 'WIN!', 'READY', 'GO!', 'PRAIRIE PIXELS', 'BOW RIVER BYTES', 'YEEHAW'];
+const LINES = [
+  'BARREL RACER',
+  'PRESS START',
+  'PIXELS',
+  'BYTES',
+  'LAP',
+  '0123456789',
+  'WIN!',
+  'READY',
+  'GO!',
+  'PRAIRIE PIXELS',
+  'BOW RIVER BYTES',
+  'YEEHAW',
+];
 function letters() {
   const w = 96,
     h = LINES.length * 8,
@@ -262,7 +281,14 @@ export function picture(race, color) {
     bright: 1.55,
     pars: PARS,
     show: SHOW,
-    uniforms: { uText: { value: text }, uRun, uGame, uScore, uTeam0: { value: color(TEAMS[0].color) }, uTeam1: { value: color(TEAMS[1].color) } },
+    uniforms: {
+      uText: { value: text },
+      uRun,
+      uGame,
+      uScore,
+      uTeam0: { value: color(TEAMS[0].color) },
+      uTeam1: { value: color(TEAMS[1].color) },
+    },
     update(music) {
       race.pos.forEach((x, i) => uRun.value[i].set(x, race.trip[i], race.dash[i], 0));
       uGame.value.set(race.cam, { wake: 0, ready: 1, race: 2, win: 3 }[race.phase], race.t, race.lap);

@@ -122,8 +122,11 @@ export default {
         c = ctx.coyote;
       if (!s.drawn || s.gone || !RANKS[s.rank].kick || !helper()) return;
       const ran = await act(30, async () => {
-        if (!c.visible) await beat.within(12, c.sit());
-        await there(c.touch, 1.6);
+        // wherever they are about, they come to their place beside the mailbox, and so does the camera
+        const come = c.sit();
+        await there(ctx.touch.get('mailbox') ?? c.touch);
+        await beat.within(12, come);
+        await there(c.touch, 1.3);
         c.note(true, { to: name(), kind: 'postcard' });
         ctx.audio.play('card', { gain: 0.4, caption: ' ' });
         ctx.say('Give it here. I know a place where nobody digs.', { who: 'coyote' });

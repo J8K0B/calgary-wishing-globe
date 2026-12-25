@@ -251,13 +251,12 @@ export default {
     let next = 25 + 60 * wait();
 
     ctx.eggs.define('aurora', async () => {
-      const day = !dark();
+      if ((ctx.weather.mix?.gloom ?? 0) > 0.3 || (S.uRoof.value.y || 0) > 0.3) ctx.weather.set('clear', 4);
+      const night = (ctx.sky.dark || 0) > 0.55 ? null : ctx.sky.borrow(ctx.clock.hours() < 9 ? 5 : 22.5, 5);
+      await night?.there;
       ctx.discover('aurora');
-      if (day && !ctx.sky.shifted) {
-        await ctx.sky.shift(ctx.clock.hours() < 12 ? 4 : 23, 5);
-        await raise(48);
-        ctx.sky.shift(null, 7);
-      } else await raise(48);
+      await raise(48);
+      night?.back(7);
     });
     extend(ctx.sky.aurora, {
       get level() {

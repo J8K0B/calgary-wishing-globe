@@ -41,10 +41,10 @@ export function stripe(k, pts, w, y, o = {}, closed = false) {
     let ax = p[0] - a[0], az = p[1] - a[1], bx = b[0] - p[0], bz = b[1] - p[1]; // prettier-ignore
     const la = hypot(ax, az) || 1,
       lb = hypot(bx, bz) || 1;
-    if (la === 1 && !ax && !az) (ax = bx / lb), (az = bz / lb);
-    else (ax /= la), (az /= la);
-    if (lb === 1 && !bx && !bz) (bx = ax), (bz = az);
-    else (bx /= lb), (bz /= lb);
+    if (la === 1 && !ax && !az) ((ax = bx / lb), (az = bz / lb));
+    else ((ax /= la), (az /= la));
+    if (lb === 1 && !bx && !bz) ((bx = ax), (bz = az));
+    else ((bx /= lb), (bz /= lb));
     const tx = ax + bx,
       tz = az + bz,
       l = hypot(tx, tz) || 1,
@@ -60,10 +60,12 @@ export function stripe(k, pts, w, y, o = {}, closed = false) {
   for (let i = 0; i + 1 < m; i++) raw.i.push(i * 2, i * 2 + 3, i * 2 + 1, i * 2, i * 2 + 2, i * 2 + 3);
   // whichever way the points went round, it looks up
   const [a, b, c] = [raw.i[0], raw.i[1], raw.i[2]].map((q) => [raw.p[q * 3], raw.p[q * 3 + 2]]);
-  if ((b[1] - a[1]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[1] - a[1]) < 0) for (let i = 0; i < raw.i.length; i += 3) [raw.i[i + 1], raw.i[i + 2]] = [raw.i[i + 2], raw.i[i + 1]];
+  if ((b[1] - a[1]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[1] - a[1]) < 0)
+    for (let i = 0; i < raw.i.length; i += 3) [raw.i[i + 1], raw.i[i + 2]] = [raw.i[i + 2], raw.i[i + 1]];
   k.emit(raw, { kind: 'skin', color: 'felt', rough: 0.45, snow: 0, ...o });
 }
-export const arc = (x, z, r, a0, a1, n = 24) => Array.from({ length: n + 1 }, (_, i) => [x + sin(a0 + ((a1 - a0) * i) / n) * r, z + cos(a0 + ((a1 - a0) * i) / n) * r]);
+export const arc = (x, z, r, a0, a1, n = 24) =>
+  Array.from({ length: n + 1 }, (_, i) => [x + sin(a0 + ((a1 - a0) * i) / n) * r, z + cos(a0 + ((a1 - a0) * i) / n) * r]);
 export const rect = (x0, z0, x1, z1) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]]; // prettier-ignore
 /** Soft bricks along points, two colours in turn: what separates two games. */
 export function bricks(k, pts, { w = 0.03, h = 0.045, long = 0.11, colors = ['signal', 'felt'], ...o } = {}) {

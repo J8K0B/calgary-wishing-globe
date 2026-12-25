@@ -15,7 +15,7 @@ export function tooth(T, at, f, a = 1, { pan = 0, long = 1, zip = 0, board = 1 }
   T.ring(at, f * 3.006, t60 * 0.22, a * 0.03, { soft, pan });
   T.ring(at, f * 6.267, t60 * 0.16, a * 0.42 * r.range(0.7, 1.2), { soft: 2e-5, pan });
   T.ring(at, f * 17.55, t60 * 0.05, a * 0.12, { soft: 1e-5, pan });
-  // the base of lacquered wood answers
+  // the wooden base answers
   if (board)
     T.modes(
       at,

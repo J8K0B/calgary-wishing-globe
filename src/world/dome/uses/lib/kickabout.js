@@ -8,7 +8,10 @@ const { hypot, atan2, sin, cos, min, max, abs, exp, sign, PI } = Math;
 const near = (a, b) => ((((b - a) % (PI * 2)) + PI * 3) % (PI * 2)) - PI;
 
 export class Kickabout {
-  constructor(random, { L = 1, W = 0.8, goal = 0.2, each = 4, pace = 0.3, turn = 7, grip = 5, roll = 1.1, kick = 0.62, keepers = true, on = {} } = {}) {
+  constructor(
+    random,
+    { L = 1, W = 0.8, goal = 0.2, each = 4, pace = 0.3, turn = 7, grip = 5, roll = 1.1, kick = 0.62, keepers = true, on = {} } = {},
+  ) {
     Object.assign(this, { r: random, L, W, goal, pace, turn, grip, roll, power: kick, on });
     this.ball = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, spin: 0 };
     this.p = Array.from({ length: each * 2 }, (_, i) => ({ team: i < each ? 0 : 1, keeper: keepers && i % each === 0, n: i % each, x: 0, z: 0, vx: 0, vz: 0, h: 0, k: 0, t: random() * 9, kick: 0, wait: 0, joy: 0, look: 0, seed: random(), quick: 0.85 + 0.3 * random() })); // prettier-ignore
@@ -58,7 +61,7 @@ export class Kickabout {
     if (ball.tx != null) {
       ball.vx = (ball.tx - ball.x) * 2.2;
       ball.vz = (ball.tz - ball.z) * 2.2;
-      if (hypot(ball.tx - ball.x, ball.tz - ball.z) < 0.012) (ball.tx = null), (ball.vx = ball.vz = 0);
+      if (hypot(ball.tx - ball.x, ball.tz - ball.z) < 0.012) ((ball.tx = null), (ball.vx = ball.vz = 0));
     }
     const f = exp(-dt * (ball.slow ? 0.12 : this.roll));
     ball.vx *= f;
@@ -106,7 +109,7 @@ export class Kickabout {
           if (q.team !== t || q.keeper) continue;
           const d = hypot(q.x - ball.x, q.z - ball.z) / q.quick,
             [a, b] = chase[t];
-          if (a < 0 || d < p[a].d) (chase[t][1] = a), (chase[t][0] = i);
+          if (a < 0 || d < p[a].d) ((chase[t][1] = a), (chase[t][0] = i));
           else if (b < 0 || d < p[b].d) chase[t][1] = i;
           q.d = d;
         }
@@ -193,7 +196,7 @@ export class Kickabout {
         const dx = q.x - p[j].x,
           dz = q.z - p[j].z,
           d = hypot(dx, dz);
-        if (d < 0.075 && d > 1e-5) (ox += (dx / d) * (0.075 - d) * 14), (oz += (dz / d) * (0.075 - d) * 14);
+        if (d < 0.075 && d > 1e-5) ((ox += (dx / d) * (0.075 - d) * 14), (oz += (dz / d) * (0.075 - d) * 14));
       }
       const dx = x - q.x,
         dz = z - q.z,

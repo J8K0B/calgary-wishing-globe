@@ -17,15 +17,15 @@ function hoof(T) {
   X.modes(
     0,
     [
-      [58, 0.1, 1],
-      [94, 0.085, 1],
-      [161, 0.065, 0.8],
-      [335, 0.045, 0.6],
-      [610, 0.03, 0.5],
-      [1080, 0.02, 0.32],
+      [58, 0.1, 0.7],
+      [94, 0.085, 0.9],
+      [161, 0.065, 1],
+      [335, 0.045, 1],
+      [610, 0.03, 0.9],
+      [1080, 0.02, 0.7],
     ],
     1,
-    { rate: r.range(0.9, 1.12), soft: 0.0014, bend: 0.12 },
+    { rate: r.range(0.9, 1.12), soft: 0.0008, bend: 0.12 },
   );
   crunch(X, 0.004, r.range(0.1, 0.16), 0.55, { body: 0.7, dense: 1500, high: 5200 });
   X.scatter(0.05, 0.32, 60, (t) => X.ring(t, r.range(500, 1900), 0.006, 0.09 * r(), { ph: r() * TAU })); // clods
@@ -49,7 +49,7 @@ function gallop(T) {
         [0.45, 0.85],
       ]) {
         const t = from + (i + q) * stride + r.gauss() * 0.006;
-        if (t < T.seconds - 0.02) T.lay(r.pick(feet), t, a * r.range(0.75, 1.1) * (h ? 0.75 : 1), pan);
+        if (t < T.seconds - 0.02) T.lay(r.pick(feet), t, a * r.range(0.75, 1.1) * (h ? 0.45 : 1), pan);
       }
   });
   T.wrap(0.4).done({ fade: 0, rise: 0, low: 32 });
@@ -62,14 +62,14 @@ function wagon(T) {
       type: 'lp',
       f: 150,
       q: 1.1,
-      a: (u, t) => 0.8 * (1 + 0.3 * Math.sin(TAU * 4.4 * t) + 0.2 * Math.sin(TAU * 1.9 * t + pan)),
+      a: (u, t) => 0.5 * (1 + 0.3 * Math.sin(TAU * 4.4 * t) + 0.2 * Math.sin(TAU * 1.9 * t + pan)),
       pan,
     });
     T.hiss(0, T.seconds, { f: 520, q: 0.8, a: (u, t) => 0.1 * (1 + 0.5 * Math.sin(TAU * 4.4 * t + 1)), pan });
   }
-  T.scatter(0, T.seconds - 0.1, 17, (t) => board(T, t, 0.04 + 0.16 * r() ** 2, r.range(0.7, 1.5), r.range(-0.6, 0.6)));
-  T.scatter(0, T.seconds - 0.15, 5, (t) => pot(T, t, 0.02 + 0.05 * r() ** 2, r.range(0.7, 1.3), r.range(-0.4, 0.4)));
-  T.scatter(0, T.seconds - 0.1, 22, (t) => T.ring(t, r.range(3600, 7400), 0.05, 0.012 * r(), { pan: r.range(-0.7, 0.7) })); // harness
+  T.scatter(0, T.seconds - 0.1, 17, (t) => board(T, t, 0.1 + 0.4 * r() ** 2, r.range(0.7, 1.5), r.range(-0.6, 0.6)));
+  T.scatter(0, T.seconds - 0.15, 5, (t) => pot(T, t, 0.03 + 0.1 * r() ** 2, r.range(0.7, 1.3), r.range(-0.4, 0.4)));
+  T.scatter(0, T.seconds - 0.1, 22, (t) => T.ring(t, r.range(3600, 7400), 0.05, 0.03 * r(), { pan: r.range(-0.7, 0.7) })); // harness
   T.scatter(0, T.seconds - 0.2, 2.4, (t) => T.hiss(t, 0.11, { f: 900, q: 0.8, a: (u) => 0.12 * hill(u, 0.2), pan: r.range(-0.5, 0.5) })); // the canvas
   T.wrap(0.4).done({ fade: 0, rise: 0, low: 36 });
 }
@@ -83,12 +83,12 @@ function griddle(T) {
       q: 0.6,
       a: () => {
         g += 0.02 * (r.range(0.35, 1) - g);
-        return 0.09 * g;
+        return 0.04 * g;
       },
       pan,
     });
   T.scatter(0, T.seconds - 0.02, 420, (t) => {
-    const a = 0.02 + 0.16 * r() ** 5;
+    const a = 0.02 + 0.3 * r() ** 5;
     T.hiss(t, r.range(0.0008, 0.0026), { f: r.range(2200, 8800), q: 0.9, a: (u) => a * (1 - u), pan: r.range(-0.8, 0.8) });
   });
   T.scatter(0, T.seconds - 0.05, 9, (t) => T.bubble(t, r.range(1.4, 3.2), r.range(0.006, 0.03), { rise: 0.2, pan: r.range(-0.5, 0.5) }));
@@ -239,8 +239,8 @@ export default {
       T.done({ fade: 0.3 });
     },
   },
-  '~griddle.1': { seconds: 7.4, stereo: true, make: griddle },
-  '~griddle.2': { seconds: 5.6, stereo: true, make: griddle },
+  '~griddle.1': { seconds: 7.4, slow: 2, stereo: true, make: griddle },
+  '~griddle.2': { seconds: 5.6, slow: 2, stereo: true, make: griddle },
   /** Forty tons of steel, a bearing, and twenty below. */
   'wheel.creak': {
     seconds: 2.3,
@@ -341,7 +341,7 @@ export default {
       click(T, 0, 0.3);
       T.reed(0.05, 2.5, {
         f: (u, t) => 74 * Math.min(1, 0.35 + t * 1.6) * (1 + 0.01 * Math.sin(TAU * 3.1 * t)),
-        a: (u) => 0.1 * hill(u, 0.14, 0.3),
+        a: (u) => 0.03 * hill(u, 0.14, 0.3),
         g: 0.66,
         rough: 0.2,
       });

@@ -12,7 +12,23 @@ export class Hoops {
     this.ball = { x: 0, y: 0.1, z: 0.1, vx: 0, vy: 0, vz: 0, r, turn: 0 };
     this.p = Array.from({ length: n }, (_, i) => {
       const [x, z] = this.place(i, n);
-      return { x, z, gx: x, gz: z, vx: 0, vz: 0, h: PI, k: 0, t: random() * 9, mode: 0, joy: 0, hop: 0, seed: random(), wait: random() * 3, let: 0 };
+      return {
+        x,
+        z,
+        gx: x,
+        gz: z,
+        vx: 0,
+        vz: 0,
+        h: PI,
+        k: 0,
+        t: random() * 9,
+        mode: 0,
+        joy: 0,
+        hop: 0,
+        seed: random(),
+        wait: random() * 3,
+        let: 0,
+      };
     });
     this.score = 0;
     this.take(1 % n);
@@ -79,7 +95,13 @@ export class Hoops {
           q.h = atan2(g.x - q.x, g.z - q.z);
           q.let = 1;
           this.who = j;
-          this.fly([ball.x, ball.y, ball.z], () => this.hands(g, 0.1), 0.2 + 0.7 * hypot(g.x - q.x, g.z - q.z), 0.05, () => this.take(j));
+          this.fly(
+            [ball.x, ball.y, ball.z],
+            () => this.hands(g, 0.1),
+            0.2 + 0.7 * hypot(g.x - q.x, g.z - q.z),
+            0.05,
+            () => this.take(j),
+          );
         }
       }
     } else if (this.state === 'aim') {
@@ -134,14 +156,15 @@ export class Hoops {
         ball.vz *= 0.86;
       }
       const e = this.w / 2 - 0.02;
-      if (abs(ball.x) > e) (ball.vx *= -0.7), (ball.x = max(-e, min(e, ball.x)));
-      if (ball.z > this.z1 - 0.02 || ball.z < rim[2] - 0.03) (ball.vz *= -0.7), (ball.z = max(rim[2] - 0.03, min(this.z1 - 0.02, ball.z)));
+      if (abs(ball.x) > e) ((ball.vx *= -0.7), (ball.x = max(-e, min(e, ball.x))));
+      if (ball.z > this.z1 - 0.02 || ball.z < rim[2] - 0.03)
+        ((ball.vz *= -0.7), (ball.z = max(rim[2] - 0.03, min(this.z1 - 0.02, ball.z))));
       // whoever is nearest runs for it
       let best = -1,
         d = 9;
       for (let i = 0; i < p.length; i++) {
         const e = hypot(p[i].x - ball.x, p[i].z - ball.z) + (p[i].joy > 0 ? 0.5 : 0);
-        if (e < d) (d = e), (best = i);
+        if (e < d) ((d = e), (best = i));
       }
       const g = p[best];
       g.gx = ball.x;
@@ -175,7 +198,7 @@ export class Hoops {
         const ex = a.x - p[j].x,
           ez = a.z - p[j].z,
           e = hypot(ex, ez);
-        if (e < 0.1 && e > 1e-5) (ox += (ex / e) * (0.1 - e) * 2.4), (oz += (ez / e) * (0.1 - e) * 2.4);
+        if (e < 0.1 && e > 1e-5) ((ox += (ex / e) * (0.1 - e) * 2.4), (oz += (ez / e) * (0.1 - e) * 2.4));
       }
       const g = min(1, dt * 6);
       a.vx += ((d > 1e-3 ? (dx / d) * v : 0) + ox - a.vx) * g;
@@ -185,7 +208,10 @@ export class Hoops {
       const s = hypot(a.vx, a.vz);
       a.k += (min(1, s / this.pace) - a.k) * min(1, dt * 8);
       a.t += dt * (0.25 + s * 9);
-      const face = i === this.who && this.state !== 'loose' && this.state !== 'air' ? atan2(rim[0] - a.x, rim[2] - a.z) : atan2(ball.x - a.x, ball.z - a.z);
+      const face =
+        i === this.who && this.state !== 'loose' && this.state !== 'air'
+          ? atan2(rim[0] - a.x, rim[2] - a.z)
+          : atan2(ball.x - a.x, ball.z - a.z);
       a.h += near(a.h, a.k > 0.5 && this.state === 'loose' ? atan2(a.vx, a.vz) : face) * min(1, dt * 7);
       a.look = near(a.h, atan2(ball.x - a.x, ball.z - a.z));
     }

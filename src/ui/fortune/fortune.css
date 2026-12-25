@@ -88,6 +88,7 @@
 }
 @media (orientation: landscape) {
   .fortune.slip {
+    --room-for: min(100vh - 1.5rem, 53rem);
     width: calc(max(min(29rem, 45vw), min(22rem, 100vw - 1.2rem)) + var(--sr));
   }
 }

@@ -135,7 +135,14 @@ export function rink(k, { ads = [] } = {}) {
       }
     }
     for (const [x, z, nx, nz, h] of panes)
-      k.box(0.0055, h - HIGH, 0.0065, { at: [x, Y + (h + HIGH) / 2, z], rot: [0, Math.atan2(nx, nz), 0], kind: 'metal', color: 'silver', snow: 0, bevel: 0 });
+      k.box(0.0055, h - HIGH, 0.0065, {
+        at: [x, Y + (h + HIGH) / 2, z],
+        rot: [0, Math.atan2(nx, nz), 0],
+        kind: 'metal',
+        color: 'silver',
+        snow: 0,
+        bevel: 0,
+      });
   }
   for (const { x, z, turn, w, ink, color } of ads)
     k.quad(w, 0.055, { at: [x, Y + 0.0455, z], rot: [0, turn, 0], kind: 'skin', color: color ?? 'felt', rough: 0.35, ink, snow: 0 });
@@ -308,7 +315,13 @@ export function clear(k) {
       b = glass[j + 1],
       parts = max(1, round((b.s - a.s) / 0.1));
     for (let i = 0; i < parts; i++) {
-      const at = (t) => ({ ...a, x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t, nx: a.nx + (b.nx - a.nx) * t, nz: a.nz + (b.nz - a.nz) * t }),
+      const at = (t) => ({
+          ...a,
+          x: a.x + (b.x - a.x) * t,
+          z: a.z + (b.z - a.z) * t,
+          nx: a.nx + (b.nx - a.nx) * t,
+          nz: a.nz + (b.nz - a.nz) * t,
+        }),
         p = at(i / parts),
         q = at((i + 1) / parts),
         h = pane((p.x + q.x) / 2, (p.z + q.z) / 2);
@@ -364,7 +377,10 @@ export class Mirror {
       m.matrixAutoUpdate = false;
       m.boundingSphere = cast.sphere;
       // every point as far under the ice as it is over it
-      m.matrix.copy(h.matrix).invert().multiply(new Matrix4().set(1, 0, 0, 0, 0, -1, 0, y, 0, 0, 1, 0, 0, 0, 0, 1));
+      m.matrix
+        .copy(h.matrix)
+        .invert()
+        .multiply(new Matrix4().set(1, 0, 0, 0, 0, -1, 0, y, 0, 0, 1, 0, 0, 0, 0, 1));
       m.visible = false;
       h.group.add(m);
     });

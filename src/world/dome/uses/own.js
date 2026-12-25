@@ -47,7 +47,8 @@ HOP.rows.forEach((row, i) => {
   scotch.push(i === 0 || row.length > 1 ? [...box, box[0]] : box);
   if (row.length > 1) scotch.push([[a, z], [b, z]]); // prettier-ignore
   row.forEach((n, j) => {
-    for (const p of word(String(n), a + 0.042, z + (row.length > 1 ? (j ? -0.028 : 0.097) : 0.035), 0.07)) scotch.push({ p, tone: [1, 3, 2][n % 3], wide: 0.0095 });
+    for (const p of word(String(n), a + 0.042, z + (row.length > 1 ? (j ? -0.028 : 0.097) : 0.035), 0.07))
+      scotch.push({ p, tone: [1, 3, 2][n % 3], wide: 0.0095 });
   });
 });
 const plan = new Drawing([
@@ -279,9 +280,21 @@ export default {
     spot(k, SAW.x, SAW.z, SAW.h, () => {
       for (const x of [-0.15, 0.15]) k.at([x, 0, 0.13], null, () => sawhorse(k));
       k.box(0.56, 0.014, 0.075, { at: [0.03, BENCH + 0.007, 0.13], rot: [0, 0.04, 0], bevel: 0.002, ...wood });
-      k.box(0.44, 0.014, 0.05, { at: [0.0, 0.0085, 0.27], rot: [0, 0.21, 0], bevel: 0.002, ...wood, color: mix('board', 'canvasDark', 0.3) });
+      k.box(0.44, 0.014, 0.05, {
+        at: [0.0, 0.0085, 0.27],
+        rot: [0, 0.21, 0],
+        bevel: 0.002,
+        ...wood,
+        color: mix('board', 'canvasDark', 0.3),
+      });
       for (let i = 0; k.d && i < 5; i++) k.box(0.07 + 0.02 * ((i * 7) % 3), 0.014, 0.05, { at: [-0.29 + 0.03 * (i % 2), 0.008 + 0.0145 * (i >> 1), 0.17 + 0.05 * (i % 3)], rot: [0, i * 1.7, 0], bevel: 0.002, ...wood }); // prettier-ignore
-      strew(k, fine ? 90 : 0, (R) => [(R() - 0.5) * 0.3, 0.06 + R() * 0.2], { long: 0.016, wide: 0.003, colors: [mix('board', 'canvas', 0.5), 'board'], kind: 'wood', seed: 7 });
+      strew(k, fine ? 90 : 0, (R) => [(R() - 0.5) * 0.3, 0.06 + R() * 0.2], {
+        long: 0.016,
+        wide: 0.003,
+        colors: [mix('board', 'canvas', 0.5), 'board'],
+        kind: 'wood',
+        seed: 7,
+      });
       k.at([0.35, 0, 0.02], [0, -0.5, 0], () => toolbox(k));
     });
     // and what has not been sawn yet: one can sit on it
@@ -299,7 +312,14 @@ export default {
     spot(k, DESK.x, DESK.z, DESK.h, () => {
       trestle(k, 0.42, { w: 0.23, y: 0.182 });
       if (!k.d) return;
-      k.quad(0.2, 0.135, { at: [-0.085, 0.1835, 0.035], rot: [-PI / 2, 0, 0.12], kind: 'paper', color: 'paper', snow: 0, ink: ctx.ink.region('sheet') });
+      k.quad(0.2, 0.135, {
+        at: [-0.085, 0.1835, 0.035],
+        rot: [-PI / 2, 0, 0.12],
+        kind: 'paper',
+        color: 'paper',
+        snow: 0,
+        ink: ctx.ink.region('sheet'),
+      });
       k.at([0.03, 0.183, 0.02], null, () => {
         const card = { kind: 'paper', color: mix('rawhide', 'canvasDark', 0.45), snow: 0 };
         k.at([0, 0, 0], [0, -DESK.h, 0], () => {
@@ -313,8 +333,23 @@ export default {
       k.at([-0.185, 0.182, -0.06], [0, 0.6, 0], () => mug(k, { color: 'signal' }));
       k.box(0.034, 0.0022, 0.002, { at: [-0.06, 0.1846, 0.085], rot: [0, 0.5, 0], kind: 'wood', color: 'amber', bevel: 0, snow: 0 });
       // a lamp that looks over one's shoulder
-      k.tube([[-0.2, 0.182, 0.08], [-0.22, 0.28, 0.04], [-0.14, 0.335, 0.045]], 0.0036, { straight: true, seg: 5, kind: 'metal', color: 'signal', snow: 0 });
-      k.lathe([[0.03, -0.012], [0.012, 0.012], [0, 0.014]], { at: [-0.128, 0.33, 0.045], rot: [0, 0, -0.35], seg: 14, kind: 'metal', color: 'signal', snow: 0 });
+      k.tube(
+        [
+          [-0.2, 0.182, 0.08],
+          [-0.22, 0.28, 0.04],
+          [-0.14, 0.335, 0.045],
+        ],
+        0.0036,
+        { straight: true, seg: 5, kind: 'metal', color: 'signal', snow: 0 },
+      );
+      k.lathe(
+        [
+          [0.03, -0.012],
+          [0.012, 0.012],
+          [0, 0.014],
+        ],
+        { at: [-0.128, 0.33, 0.045], rot: [0, 0, -0.35], seg: 14, kind: 'metal', color: 'signal', snow: 0 },
+      );
       k.ball(0.0105, { at: [-0.131, 0.32, 0.045], sub: 1, kind: 'flame', color: 'lantern', snow: 0 });
       k.at([0.29, 0, 0.06], null, () => {
         // plans that have not been unrolled
@@ -332,7 +367,14 @@ export default {
       for (let i = 0; i < 8; i++) k.cyl(0.0085, 0.0105, 0.021, { at: [-0.03 + (i % 4) * 0.024, 0.194 + (i > 5 ? 0.02 : 0), (i >> 2) * 0.026 - 0.028], seg: 8, kind: 'paper', color: i % 3 ? 'felt' : 'signal', snow: 0 }); // prettier-ignore
       k.box(0.085, 0.012, 0.07, { at: [0.11, 0.189, 0.0], rot: [0, 0.2, 0], kind: 'paper', color: 'turquoise', bevel: 0, snow: 0 });
       for (let i = 0; i < 6; i++) k.at([0.11 + ((i % 3) - 1) * 0.025, 0.198, ((i >> 1) % 2 ? 1 : -1) * 0.015], [0, 0.2, 0], () => k.lathe([[0.004, 0], [0.0075, 0.0045], [0.011, 0], [0.0075, -0.0035], [0.004, 0]], { seg: 10, kind: 'paint', color: ['leather', 0xe88aa6, 'canvas'][i % 3], snow: 0 })); // prettier-ignore
-      k.quad(0.17, 0.052, { at: [0, 0.147, 0.081], rot: [-0.1, 0, 0], kind: 'paper', color: 'felt', snow: 0, ink: ctx.ink.region('coffee') });
+      k.quad(0.17, 0.052, {
+        at: [0, 0.147, 0.081],
+        rot: [-0.1, 0, 0],
+        kind: 'paper',
+        color: 'felt',
+        snow: 0,
+        ink: ctx.ink.region('coffee'),
+      });
       k.at([0.02, 0, -0.16], null, () => crate(k, { w: 0.13, h: 0.075, d: 0.09 }));
     });
 
@@ -341,9 +383,26 @@ export default {
       for (const s of [-1, 1]) {
         k.box(0.145, 0.2, 0.006, { at: [0, 0.103, s * 0.03], rot: [-s * 0.29, 0, 0], bevel: 0.002, ...wood, color: 'cedarwood' });
       }
-      k.quad(0.13, 0.155, { at: [0, 0.111, 0.0325], rot: [-0.29, 0, 0], kind: 'paint', color: 'ink', rough: 0.9, snow: 0, ink: ctx.ink.region('yours') });
+      k.quad(0.13, 0.155, {
+        at: [0, 0.111, 0.0325],
+        rot: [-0.29, 0, 0],
+        kind: 'paint',
+        color: 'ink',
+        rough: 0.9,
+        snow: 0,
+        ink: ctx.ink.region('yours'),
+      });
       k.at([0.13, 0, 0.06], null, () => {
-        k.lathe([[0.03, 0], [0.037, 0.05], [0.034, 0.05], [0.029, 0.01], [0, 0.01]], { seg: 14, kind: 'metal', color: 'signal', snow: 0, crease: 0.6 });
+        k.lathe(
+          [
+            [0.03, 0],
+            [0.037, 0.05],
+            [0.034, 0.05],
+            [0.029, 0.01],
+            [0, 0.01],
+          ],
+          { seg: 14, kind: 'metal', color: 'signal', snow: 0, crease: 0.6 },
+        );
         if (k.d) for (let i = 0; i < 13; i++) { const a = i * 2.4, r = 0.007 * (i % 4); k.cyl(0.0036, 0.0036, 0.045, { at: [sin(a) * r, 0.045 + 0.005 * (i % 3), cos(a) * r], rot: [cos(a) * r * 14, 0, -sin(a) * r * 14], seg: 6, kind: 'paper', color: ['paper', 0xe57d8a, 'amber', 0x6cb1dc][i % 4], snow: 0 }); } // prettier-ignore
       });
     });
@@ -377,7 +436,11 @@ export default {
       hangs = (u, v) => {
         const d = 1 - v,
           x = (u - 0.5) * CLOTH.w;
-        return [x * (1 - 0.006 * d), -0.012 - d * CLOTH.h - 0.012 * sin(u * PI * 8) ** 2 * (1 - d) * 0.4, 0.012 + 0.011 * sin(u * 17 + d * 1.6) * d + 0.007 * sin(u * 41) * (1 - d * 0.7)];
+        return [
+          x * (1 - 0.006 * d),
+          -0.012 - d * CLOTH.h - 0.012 * sin(u * PI * 8) ** 2 * (1 - d) * 0.4,
+          0.012 + 0.011 * sin(u * 17 + d * 1.6) * d + 0.007 * sin(u * 41) * (1 - d * 0.7),
+        ];
       },
       canvas = { exact: true, kind: 'cloth', color: mix('canvas', 'canvasDark', 0.22), gs: 0.6, snow: 0 };
     const banner = h.mesh(
@@ -403,7 +466,10 @@ export default {
     };
 
     // ---- who has come
-    const cast = h.folk(PEOPLE.map((p) => (p.thing ? p : faced(p))), { faces: 4 });
+    const cast = h.folk(
+      PEOPLE.map((p) => (p.thing ? p : faced(p))),
+      { faces: 4 },
+    );
     const dust = new Spray(ctx, h, { most: 200, shape: 'grain' });
     const pose = { x: 0, z: 0, h: 0, down: false, done: false };
     const hands = [
@@ -441,7 +507,14 @@ export default {
     h.spot({ at: [0, 1.1, -0.15], to: [0, 0.5, POLE.z], color: 0xffe9c6, power: 0.62, angle: 0.72, soft: 0.7 });
     h.spot({ at: [0, 1.15, POLE.z - 0.42], to: [0, 0.45, POLE.z], color: 0xffe2b8, power: 0.4, angle: 1.0, soft: 0.8 });
     h.spot({ at: [0, 1.18, 0.25], to: [0, Y, 0.12], color: 0xffdcae, power: 0.95, angle: 0.98, soft: 0.85 });
-    h.spot({ at: [DESK.x * 0.7, 0.75, DESK.z * 0.9], to: [DESK.x, Y + 0.05, DESK.z], color: 'lantern', power: 0.85, angle: 0.62, soft: 0.8 });
+    h.spot({
+      at: [DESK.x * 0.7, 0.75, DESK.z * 0.9],
+      to: [DESK.x, Y + 0.05, DESK.z],
+      color: 'lantern',
+      power: 0.85,
+      angle: 0.62,
+      soft: 0.8,
+    });
     h.spot({ at: [SAW.x * 0.66, 0.75, SAW.z + 0.2], to: [SAW.x, Y, SAW.z], color: 0xffdcae, power: 0.75, angle: 0.62, soft: 0.8 });
     h.spot({ at: [BULB[0], Y + 0.462 * S, BULB[1] + 0.02], color: 'lantern', power: 0.32, reach: 0.9 });
 
@@ -514,7 +587,17 @@ export default {
         uMark.value[mark % MARKS].set(p.x, p.z, ctx.u.uTime.value, (R() - 0.5) * 0.9);
         mark++;
         h.play('pen', { at: [q[0], Y, q[2]], gain: 0.7 });
-        dust.burst({ at: [q[0], Y + 0.01, q[2]], n: 7, go: [0, 0.12, 0], spread: 0.1, area: 0.05, color: 'felt', size: 0.0042, life: 0.7, fall: 0.5 });
+        dust.burst({
+          at: [q[0], Y + 0.01, q[2]],
+          n: 7,
+          go: [0, 0.12, 0],
+          spread: 0.1,
+          area: 0.05,
+          color: 'felt',
+          size: 0.0042,
+          life: 0.7,
+          fall: 0.5,
+        });
         joy = 1.6;
         return true;
       },
@@ -584,7 +667,17 @@ export default {
           hopper.y = hop >= n ? min(1, (q - n * long) * 2) * min(1, max(0, (every - 5 - q) * 2)) : 0; // look what I can do
           hopper.z = u;
           const back = i >= 7 && hop < n ? 1 : i === 6 ? e : 0;
-          put(cast, KID, x, HOP.z, PI / 2 + back * PI + (hop >= n ? PI * (1 + 0.5 * min(1, (q - n * long) * 2)) : 0), hops, t, hopper, Y + 0.075 * hopper.k * S);
+          put(
+            cast,
+            KID,
+            x,
+            HOP.z,
+            PI / 2 + back * PI + (hop >= n ? PI * (1 + 0.5 * min(1, (q - n * long) * 2)) : 0),
+            hops,
+            t,
+            hopper,
+            Y + 0.075 * hopper.k * S,
+          );
         } else {
           kid.play = 0;
           kid.stand(t);
@@ -600,7 +693,17 @@ export default {
           put(cast, LOOK + i, i ? 0.115 : -0.105, i ? -0.75 : -0.77, PI + (i ? 0.16 : -0.12) + 0.05 * sin(t * 0.3 + i * 2), admires, t, o);
         }
         // up there somebody has got hold of the pole, and one is never done with a border
-        put(cast, TIES, TOWER.x - 0.05, TOWER.z - 0.055, atan2(POLE.half - 0.03 - TOWER.x + 0.05, POLE.z - TOWER.z + 0.055), ties, t, O[TIES], Y + 0 + TOWER.up - Y);
+        put(
+          cast,
+          TIES,
+          TOWER.x - 0.05,
+          TOWER.z - 0.055,
+          atan2(POLE.half - 0.03 - TOWER.x + 0.05, POLE.z - TOWER.z + 0.055),
+          ties,
+          t,
+          O[TIES],
+          Y + 0 + TOWER.up - Y,
+        );
         put(cast, PAINTS, LADDER.x, LADDER.z - 0.012, PI, letters, t, O[PAINTS], LADDER.up);
 
         // ---- eight strokes, then one has to look whether it is straight
@@ -612,7 +715,17 @@ export default {
         cut = max(0, cut - dt);
         if (work > 0.6 && cut === 0) {
           cut = 0.4;
-          dust.burst({ at: [CUT[0], Y + BENCH * S, CUT[1]], n: 4, go: [0, 0.05, 0], spread: 0.09, area: 0.012, color: 'sand', size: 0.0036, life: 0.55, fall: 2.2 });
+          dust.burst({
+            at: [CUT[0], Y + BENCH * S, CUT[1]],
+            n: 4,
+            go: [0, 0.05, 0],
+            spread: 0.09,
+            area: 0.012,
+            color: 'sand',
+            size: 0.0036,
+            life: 0.55,
+            fall: 2.2,
+          });
         }
         put(cast, SAWS, SAWYER[0], SAWYER[1], SAW.h, saws, t, O[SAWS]);
 
@@ -643,7 +756,8 @@ export default {
             const flat = u < 1 ? hypot(B[0] - A[0], B[2] - A[2]) : 1;
             if (u < 1) o.y = atan2(B[0] - A[0], B[2] - A[2]);
             const gone = max(0, min(1, (25.5 - fly) * 1.5));
-            if (gone > 0) put(cast, DART, A[0], A[2], o.y, still, t, O[DART], A[1], max(0.05, gone), u < 1 ? -atan2(B[1] - A[1], flat) : 0, u < 1 ? 0.42 * min(1, (1 - u) * 5) : 0.12); // prettier-ignore
+            if (gone > 0)
+              put(cast, DART, A[0], A[2], o.y, still, t, O[DART], A[1], max(0.05, gone), u < 1 ? -atan2(B[1] - A[1], flat) : 0, u < 1 ? 0.42 * min(1, (1 - u) * 5) : 0.12); // prettier-ignore
             else cast.hide(DART);
           }
         }
@@ -706,7 +820,7 @@ class Follower {
       k = 1 / (S * this.size),
       px = (q.x - this.x) * k,
       pz = (q.z - this.z) * k,
-      near = !off && hypot(px, pz) < (ahead * k) * 1.7;
+      near = !off && hypot(px, pz) < ahead * k * 1.7;
     const tx = near ? px * c - pz * e : 0,
       tz = near ? px * e + pz * c : ahead * k;
     const w = 1 - exp(-dt * 30);
@@ -895,7 +1009,8 @@ const KEEP = 0,
   ROOF = 10,
   DART = 11;
 const cup = (color) => ({
-  foreR: (k, b) => k.at([-0.0695, 0.17, 0.012], [-1.45, 0, 0], () => k.cyl(0.0098, 0.0082, 0.024, { seg: 9, kind: 'paper', color, snow: 0, ...b })),
+  foreR: (k, b) =>
+    k.at([-0.0695, 0.17, 0.012], [-1.45, 0, 0], () => k.cyl(0.0098, 0.0082, 0.024, { seg: 9, kind: 'paper', color, snow: 0, ...b })),
 });
 /** Two wings and a keel, nose toward +z. */
 function dart(k, o) {
@@ -944,8 +1059,30 @@ const PEOPLE = [
     seed: 31, as: 'plain', size: 0.7, skin: 0xe8b48e, locks: 'braids', hair: 0x9a4a22, hat: '', top: 'shirt', topColor: 'amber', legs: 'trousers', legColor: 'riverBlue', feet: 'boots', footColor: 'signal',
     carry: { foreR: (k, b) => k.cyl(0.0052, 0.0052, 0.034, { at: [-0.0695, 0.166, 0.006], rot: [0.3, 0, 0], seg: 6, kind: 'paper', color: 0xe57d8a, snow: 0, ...b }) },
   }, // prettier-ignore
-  { seed: 44, as: 'western', skin: 0xb87a52, hat: 'cowboy', hatColor: 'felt', top: 'coat', topColor: 'leather', legColor: 'denim', carry: cup('signal') },
-  { seed: 58, as: 'plain', skin: 0xf0c4a2, locks: 'long', hair: 'silver', hat: '', top: 'coat', topColor: 'turquoise', legColor: 'ink', scarf: 'signal', carry: cup('felt') },
+  {
+    seed: 44,
+    as: 'western',
+    skin: 0xb87a52,
+    hat: 'cowboy',
+    hatColor: 'felt',
+    top: 'coat',
+    topColor: 'leather',
+    legColor: 'denim',
+    carry: cup('signal'),
+  },
+  {
+    seed: 58,
+    as: 'plain',
+    skin: 0xf0c4a2,
+    locks: 'long',
+    hair: 'silver',
+    hat: '',
+    top: 'coat',
+    topColor: 'turquoise',
+    legColor: 'ink',
+    scarf: 'signal',
+    carry: cup('felt'),
+  },
   { seed: 61, as: 'crew', skin: 0x6b4430, hat: 'helmet', hatColor: 'amber', top: 'vest', topColor: 'ember', legColor: 'denim' },
   {
     seed: 72, as: 'plain', skin: 0xd9a27c, locks: 'bald', hat: '', top: 'apron', topColor: 'canvas', legColor: 'riverBlue',
@@ -966,8 +1103,34 @@ const PEOPLE = [
       },
     },
   }, // prettier-ignore
-  { seed: 95, as: 'plain', skin: 0x9c6a48, locks: 'short', hair: 'felt', beard: 'full', hat: '', glasses: true, top: 'vest', topColor: 'wine', legColor: 'slate', carry: wheelchair('signal') },
-  { seed: 104, as: 'plain', size: 0.74, skin: 0x7a4c34, locks: 'curls', hair: 'ink', hat: '', top: 'jersey', topColor: 'signal', trim: 'amber', legColor: 'denim', footColor: 'felt' },
+  {
+    seed: 95,
+    as: 'plain',
+    skin: 0x9c6a48,
+    locks: 'short',
+    hair: 'felt',
+    beard: 'full',
+    hat: '',
+    glasses: true,
+    top: 'vest',
+    topColor: 'wine',
+    legColor: 'slate',
+    carry: wheelchair('signal'),
+  },
+  {
+    seed: 104,
+    as: 'plain',
+    size: 0.74,
+    skin: 0x7a4c34,
+    locks: 'curls',
+    hair: 'ink',
+    hat: '',
+    top: 'jersey',
+    topColor: 'signal',
+    trim: 'amber',
+    legColor: 'denim',
+    footColor: 'felt',
+  },
   {
     bones: { root: [null, [0, 0, 0]] },
     thing: (k, on) => {
@@ -995,7 +1158,15 @@ function tower(k) {
     for (const sx of [-1, 1])
       for (const sz of [-1, 1]) {
         pipe(k, [sx * a, y0, sz * b], [sx * a, up + 0.14, sz * b], 0.0062, n, tube);
-        if (k.d) k.cyl(0.017, 0.017, 0.011, { at: [sx * a, Y + 0.017, sz * b], rot: [0, 0, PI / 2], seg: 12, kind: 'leather', color: 'ink', snow: 0 });
+        if (k.d)
+          k.cyl(0.017, 0.017, 0.011, {
+            at: [sx * a, Y + 0.017, sz * b],
+            rot: [0, 0, PI / 2],
+            seg: 12,
+            kind: 'leather',
+            color: 'ink',
+            snow: 0,
+          });
       }
     for (let i = 0; i <= 3; i++) {
       const y = level(i);
@@ -1025,8 +1196,22 @@ function ladder(k, up) {
     lean = 0.085,
     wide = (y) => 0.075 - 0.03 * (y / top);
   for (const s of [-1, 1]) {
-    k.tube([[s * wide(0), 0, -0.012 - lean * 0.2], [s * wide(top), top, lean * 0.62]], 0.0062, { straight: true, steps: 1, seg: 5, ...side });
-    k.tube([[s * wide(0), 0, lean * 2.1], [s * wide(top), top, lean * 0.72]], 0.005, { straight: true, steps: 1, seg: 5, ...side });
+    k.tube(
+      [
+        [s * wide(0), 0, -0.012 - lean * 0.2],
+        [s * wide(top), top, lean * 0.62],
+      ],
+      0.0062,
+      { straight: true, steps: 1, seg: 5, ...side },
+    );
+    k.tube(
+      [
+        [s * wide(0), 0, lean * 2.1],
+        [s * wide(top), top, lean * 0.72],
+      ],
+      0.005,
+      { straight: true, steps: 1, seg: 5, ...side },
+    );
   }
   if (!k.d) return;
   const n = 7;
@@ -1047,7 +1232,15 @@ function sawhorse(k) {
   const o = { kind: 'wood', color: mix('board', 'signal', 0.0), snow: 0 };
   k.box(0.03, 0.026, 0.17, { at: [0, BENCH - 0.013, 0], bevel: 0.003, ...o });
   for (const s of [-1, 1]) {
-    for (const e of [-1, 1]) k.tube([[s * 0.048, 0, e * 0.076], [s * 0.01, BENCH - 0.012, e * 0.058]], 0.0072, { straight: true, steps: 1, seg: 4, ...o });
+    for (const e of [-1, 1])
+      k.tube(
+        [
+          [s * 0.048, 0, e * 0.076],
+          [s * 0.01, BENCH - 0.012, e * 0.058],
+        ],
+        0.0072,
+        { straight: true, steps: 1, seg: 4, ...o },
+      );
     if (k.d) k.box(0.006, 0.014, 0.13, { at: [s * 0.03, 0.06, 0], rot: [0, 0, s * 0.27], bevel: 0, ...o });
   }
 }
@@ -1056,6 +1249,13 @@ function toolbox(k) {
   k.box(0.13, 0.045, 0.06, { at: [0, 0.0225, 0], bevel: 0.003, ...red });
   if (!k.d) return;
   for (const s of [-1, 1]) k.box(0.004, 0.055, 0.03, { at: [s * 0.063, 0.065, 0], bevel: 0.001, ...red });
-  k.tube([[-0.063, 0.088, 0], [0.063, 0.088, 0]], 0.0045, { straight: true, steps: 1, seg: 6, kind: 'wood', color: 'cedarwood', snow: 0 });
+  k.tube(
+    [
+      [-0.063, 0.088, 0],
+      [0.063, 0.088, 0],
+    ],
+    0.0045,
+    { straight: true, steps: 1, seg: 6, kind: 'wood', color: 'cedarwood', snow: 0 },
+  );
   for (let i = 0; i < 5; i++) k.tube([[-0.045 + i * 0.022, 0.03, 0.01 * ((i % 3) - 1)], [-0.05 + i * 0.026, 0.075 + 0.012 * (i % 2), 0.012 * ((i % 3) - 1)]], 0.004, { straight: true, steps: 1, seg: 5, kind: i % 2 ? 'wood' : 'metal', color: ['amber', 'silver', 'cedarwood', 'steel', 'amber'][i], snow: 0 }); // prettier-ignore
 }
