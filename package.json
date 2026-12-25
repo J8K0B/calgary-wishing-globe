@@ -12,6 +12,9 @@
     "build": "vite build",
     "start": "node server/index.js",
     "test": "node --test \"test/**/*.test.js\" \"src/**/*.test.js\"",
+    "draw": "node server/tools/draw.js",
+    "tally": "node server/tools/tally.js",
+    "erase": "node server/tools/erase.js",
     "seed:demo": "node server/tools/seed-demo.js",
     "shots": "node tools/shots.mjs",
     "og": "node tools/og-image.mjs"

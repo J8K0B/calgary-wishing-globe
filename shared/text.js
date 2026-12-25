@@ -23,12 +23,15 @@ export function checkText(raw, most, what) {
   return { ok: true, value, code: '', reason: '' };
 }
 
+/** One line: a line break or a run of blanks becomes one space. */
+export const oneLine = (raw) => (typeof raw === 'string' ? raw : '').replace(/\s+/g, ' ');
+
 /** The line that says why. It may stay empty. */
-export const checkWhy = (raw) => checkText(raw, LIMITS.why, 'There is room for');
+export const checkWhy = (raw) => checkText(oneLine(raw), LIMITS.why, 'There is room for');
 
 /** An idea of one's own for the Dome. It may not stay empty. */
 export function checkIdea(raw) {
-  const idea = checkText(String(raw ?? '').replace(/\s+/g, ' '), LIMITS.idea, 'The line on the ballot holds');
+  const idea = checkText(oneLine(raw), LIMITS.idea, 'The line on the ballot holds');
   return idea.ok && !idea.value
     ? { ok: false, value: '', code: 'empty', reason: 'The line is still empty. What would you do with the Dome?' }
     : idea;

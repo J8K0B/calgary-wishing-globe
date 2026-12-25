@@ -1,6 +1,11 @@
 // LocalStore: the globe without a server. Its visitors live in local storage and follow the same rules as on the server (shared/ledger.js), with the
 // same changeover and the same one ballot each. But nobody collects these ballots: they are not counted, and they are not in the draw. `counted` says so,
-// and the page has to say so too. With ?demo=1 made-up voters come along (demo.js) and the draw is held here, to show what New Year will be like.
+// and the page has to say so too.
+//
+// For a look at New Year without a server there is a play with made-up voters (shared/crowd.js), in which the draw is held here. It keeps nothing:
+//   ?demo=1       you join a crowd that has voted      ?demo=voted   your ballot is in the hat as well, and somebody else is drawn
+//                                                      ?demo=won     your ballot is in the hat as well, and it is yours that is drawn
+// Together with ?time=2027-01-01T00:20:00 they show the three letters: missed, voted, won.
 import { screenWords } from '../../shared/care.js';
 import { Ledger, Problem, TABLES } from '../../shared/ledger.js';
 import { checkFirstName } from '../../shared/names.js';
@@ -86,8 +91,8 @@ function unseal(id) {
 export class LocalStore {
   kind = 'local';
   counted = false; // nobody collects these ballots
-  constructor(ctx, { keep = new Keep(), demo = false } = {}) {
-    this.keep = keep;
+  constructor(ctx, { keep = new Keep(), demo = '' } = {}) {
+    this.keep = demo ? new Keep(null) : keep; // made-up people never mix with what this browser really keeps
     this.demo = demo;
     this.ledger = new Ledger({ now: () => ctx.clock.now(), changeover: () => ctx.clock.changeover, newId });
     this.text = null; // the tables as they were last read or written
@@ -124,9 +129,10 @@ export class LocalStore {
   }
   /** Local storage does not wait, so reading, thinking and writing happen in one go and no other tab comes between. */
   async #do(work) {
+    if (this.demo) await (this.invited ??= this.#invite());
     try {
       this.#read();
-      if (this.demo) this.ledger.settle(random);
+      if (this.demo) this.#settle();
       const out = work(this.ledger);
       this.#write();
       return out;
@@ -174,6 +180,7 @@ export class LocalStore {
       while (l.byHatCheck(code));
       const v = l.addVisitor({ firstName, tz, hatCheck: code });
       this.keep.setSession('local', { visitorId: v.id });
+      if (this.demo) this.#join(l, v);
       return { visitor: this.#visitor(l, v.id), hatCheck: code };
     });
   }
@@ -187,20 +194,35 @@ export class LocalStore {
   }
   /** From now on nothing is written down. */
   async guest(firstName) {
-    this.keep = new Keep(null);
-    this.text = undefined;
-    if (this.demo) await this.#crowd();
+    if (!this.demo) {
+      this.keep = new Keep(null);
+      this.text = undefined;
+    }
     return this.#do((l) => {
       const v = l.addVisitor({ firstName, tz: zone() });
       this.keep.setSession('local', { visitorId: v.id });
+      if (this.demo) this.#join(l, v);
       return { visitor: this.#visitor(l, v.id) };
     });
   }
-  /** ?demo=1: a few hundred made-up people have voted already. */
-  async #crowd() {
-    const { voters } = await import('./demo.js');
-    this.#read();
-    if (!this.ledger.ballots.rows.size) this.ledger.load(voters(this.ledger.changeover()));
+
+  // ---- the play with made-up voters
+  async #invite() {
+    const { crowd } = await import('../../shared/crowd.js');
+    this.keep.set(GLOBE, JSON.stringify(crowd({ closesAt: this.ledger.changeover() })));
+  }
+  /** ?demo=voted, ?demo=won: the visitor's ballot is the last one that went into the hat. */
+  #join(l, v) {
+    if (this.demo === '1') return;
+    const ballots = [...l.ballots.rows.values()],
+      at = new Date(Math.min(l.now(), l.changeover() - 36e5)).toISOString();
+    v.created_at = at;
+    ballots.push({ number: ballots.length + 1, cast_at: at, visitor_id: v.id, first_name: v.first_name, use: 'music' });
+    l.load({ ballots });
+  }
+  #settle() {
+    if (this.demo === '1') this.ledger.settle(random);
+    else if (this.keep.session('local')) this.ledger.settle(this.demo === 'won' ? (n) => n - 1 : (n) => random(n - 1));
   }
 
   me() {
@@ -254,4 +276,7 @@ export class LocalStore {
   }
 }
 
-export const createLocalStore = (ctx, options = {}) => new LocalStore(ctx, { demo: ctx.flags?.params?.get('demo') === '1', ...options });
+export const createLocalStore = (ctx, options = {}) => {
+  const demo = ctx.flags?.params?.get('demo');
+  return new LocalStore(ctx, { demo: ['1', 'voted', 'won'].includes(demo) ? demo : '', ...options });
+};

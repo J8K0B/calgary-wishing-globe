@@ -1,8 +1,7 @@
-// Fills in what the page cannot know when it is built: the changeover, the helpline, whether an outside service reads the wishes,
-// and whose globe a link shows.
+// Fills in what the page cannot know when it is built: when the vote closes, the helpline, and whose globe a link shows.
 import { possessive } from '../shared/names.js';
 
-const escapeHtml = (s) =>
+export const escapeHtml = (s) =>
   String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 /** Sets <meta name="..."> or <meta property="...">, and adds it if the page has none. */
@@ -13,15 +12,14 @@ function meta(html, kind, name, content) {
 }
 
 /**
- * html: index.html. changeover in ms, helplineUrl, embeddings as in settings.js; owner: the first name behind a share link; friend: for whom, if it is a gift; origin: https://globe.example,
+ * html: index.html. changeover in ms, helplineUrl; owner: the first name behind a share link; friend: for whom, if it is a gift; origin: https://globe.example,
  * for the picture of a link preview, which has to be an absolute address.
  */
-export function fillPage(html, { changeover, helplineUrl, embeddings, owner = '', friend = '', origin = '' }) {
+export function fillPage(html, { changeover, helplineUrl, owner = '', friend = '', origin = '' }) {
   let out = meta(html, 'name', 'changeover', new Date(changeover).toISOString());
   out = meta(out, 'name', 'helpline', helplineUrl);
-  if (embeddings?.url) out = meta(out, 'name', 'meaning', 'outside'); // the page says so where it tells who can read a wish: src/ui/kept.js
   if (owner) {
-    const title = friend ? `${owner} shook this globe for you, ${friend}` : `You’re looking into ${possessive(owner)} globe`;
+    const title = friend ? `${owner} shook this globe for you, ${friend}` : `${possessive(owner)} Saddledome`;
     out = meta(meta(out, 'property', 'og:title', title), 'name', 'robots', 'noindex'); // a first name is no matter for search engines
   }
   if (origin)

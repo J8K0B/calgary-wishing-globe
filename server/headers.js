@@ -70,9 +70,12 @@ const NEAR =
   /^(?:::ffff:)?(?:127\.|10\.|192\.168\.|169\.254\.|172\.(?:1[6-9]|2\d|3[01])\.|100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.)|^(?:::1$|f[cd]|fe[89ab])/i;
 /** True if the address of this request belongs to a proxy nobody has told us about: then all visitors share it, and nothing that is meant for one of them may hang on it. */
 export const isShared = (req, proxies = 0) => !proxies && !!req.headers['x-forwarded-for'] && NEAR.test(req.socket.remoteAddress ?? '');
-/** Whoever asks, for nothing but telling their own wishes from those of strangers: behind such a proxy it is all that its header says, which is good enough for that and believed for nothing else. */
+/**
+ * Whoever casts a ballot, for the limit on first ballots alone. Behind a proxy nobody has told us about, that is the address the proxy has added at the end of
+ * its list. It is believed for nothing else, but the proxy's own address would stop everybody as soon as one person fills the hat.
+ */
 export const handOf = (req, proxies = 0) =>
-  isShared(req, proxies) ? addressKey(String(req.headers['x-forwarded-for'])) : addressOf(req, proxies);
+  isShared(req, proxies) ? addressKey(last(req.headers['x-forwarded-for'], 1)) : addressOf(req, proxies);
 
 /** True for a request that another site has sent. Programs without an Origin are fine: they carry nobody's session. */
 export function isForeign(req, proxies = 0) {

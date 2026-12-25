@@ -3,18 +3,16 @@
 //   const app = createApp({ dataDir, changeoverAt, helplineUrl, dev, now });
 //   http.createServer(app.handle)          app.close()          app.store
 //
-// Errors are { error: { code, message } }. Nothing about visitors is logged, and no route gives the text of a wish, or the
-// name it is about, to anyone but its author.
+// Errors are { error: { code, message } }. Nothing about visitors is logged. No route tells anybody what somebody else has voted for, and before the vote has
+// closed none tells how it stands. What the winner has sent in is answered to the winner alone, and without the name and the address.
 import { VERSION } from '../shared/config.js';
 import { Problem, warmUp } from '../shared/ledger.js';
-import { createMeaning } from './embeddings.js';
-import { API_HEADERS, addressOf, handOf, isForeign, isShared } from './headers.js';
+import { API_HEADERS, addressOf, handOf, isForeign } from './headers.js';
 import { createLimits } from './limits.js';
-import { createNumbers } from './numbers.js';
 import { readSettings } from './settings.js';
 import { Store } from './store.js';
 
-const MAX_BODY = 4096,
+const MAX_BODY = 16384, // the winner's letter is the longest: four answers in any script
   MAX_URL = 2048,
   DRAIN = 256 * 1024;
 
@@ -24,13 +22,13 @@ const inTime = (seconds) =>
 const tooMany = (seconds, what = 'That was a lot at once. Please try again') =>
   Object.assign(new Problem(429, 'rate-limited', `${what} ${inTime(seconds)}.`), { headers: { 'retry-after': String(seconds) } });
 
-/** Reads the body, at most 4 KB of it. A little more is swallowed, so that the refusal arrives before the line is cut. */
+/** Reads the body, at most 16 KB of it. A little more is swallowed, so that the refusal arrives before the line is cut. */
 const readBody = (req) =>
   new Promise((done, fail) => {
     const parts = [];
     let size = 0;
     const refuse = () =>
-      fail(Object.assign(new Problem(413, 'too-large', 'That is more than fits on a plaque.'), { headers: { connection: 'close' } }));
+      fail(Object.assign(new Problem(413, 'too-large', 'That is more than fits on a ballot.'), { headers: { connection: 'close' } }));
     if (Number(req.headers['content-length']) > DRAIN) {
       refuse();
       return;
@@ -62,13 +60,12 @@ async function readJson(req) {
 
 /**
  * The routes. `work(ledger, visitorId, asked)` runs in the queue of the store for a visitor who showed their token;
- * `open(ledger, asked)` needs none; `free(asked)` does as it likes. `asked` is { id, body, address, shared, hand, pay }:
- * shared if the address stands for everybody behind a proxy; hand is whoever asks, as numbers.js wants it; pay(limit) takes a
- * token for this address, once in a request, and refuses if there is none.
+ * `open(ledger, asked)` needs none; `free(asked)` does as it likes. `asked` is { id, body, address, hand, pay }: hand is whoever casts a ballot, see
+ * headers.js; pay(limit, what, key) takes a token for this address or for `key`, once in a request, and refuses if there is none.
  */
-const routes = ({ store, limits, numbers }) => ({
+const routes = ({ store, limits }) => ({
   health: { GET: { free: () => ({ ok: true, version: VERSION }) } },
-  stats: { GET: { open: (l, { hand }) => numbers.read(l, hand) } },
+  stats: { GET: { open: (l) => l.stats() } },
   'globes/:id': { GET: { open: (l, { id }) => l.globe(id) } },
   visitors: {
     POST: {
@@ -84,7 +81,7 @@ const routes = ({ store, limits, numbers }) => ({
         // three words can be guessed. So a guess is paid for before it is looked at, or a volley would be free; whoever was right gets it back
         let paid = false;
         try {
-          const out = await store.signIn(body.charmCode, () => {
+          const out = await store.signIn(body.hatCheck, () => {
             pay(limits.codes);
             paid = true;
           });
@@ -100,53 +97,29 @@ const routes = ({ store, limits, numbers }) => ({
   me: {
     GET: { work: (l, me) => l.me(me) },
     DELETE: {
-      work: (l, me, { hand }) => {
-        numbers.touched(
-          l.me(me).wishes.map((w) => w.id),
-          hand,
-        );
+      work: (l, me) => {
         l.erase(me);
       },
     },
   },
-  wishes: {
+  ballot: {
+    PUT: {
+      work: (l, me, { body, hand, pay }) => ({
+        ballot: l.cast(me, body, {
+          first: () =>
+            pay(limits.firstBallots, 'So many ballots have come from where you are that the hat needs a moment. Please come back', hand),
+        }),
+      }),
+    },
+  },
+  letter: {
     POST: {
-      work: (l, me, { body, shared, hand, pay }) => {
-        const wish = l.addWish(me, body, {
-          first: () => {
-            if (!shared)
-              pay(limits.firstWishes, 'So many wishes have come from where you are that the fox has to sort them first. Please hang yours');
-          },
-        });
-        numbers.touched([wish.id], hand);
-        return { wish };
-      },
-      after: () => {
-        store.learn();
+      work: (l, me) => {
+        l.letterRead(me);
       },
     },
   },
-  'wishes/:id': {
-    PATCH: {
-      work: (l, me, { id, body }) => {
-        if (body.status !== 'came_true') throw badRequest('A wish can only be marked as came_true.');
-        return { wish: l.cameTrue(me, id) };
-      },
-    },
-    DELETE: {
-      work: (l, me, { id, hand }) => {
-        l.removeWish(me, id);
-        numbers.touched([id], hand);
-      },
-    },
-  },
-  'notices/:id/seen': {
-    POST: {
-      work: (l, me, { id }) => {
-        l.seen(me, id);
-      },
-    },
-  },
+  claim: { POST: { work: (l, me, { body }) => ({ outcome: l.claim(me, body) }) } },
   discoveries: {
     POST: {
       work: (l, me, { body }) => {
@@ -166,19 +139,19 @@ const routes = ({ store, limits, numbers }) => ({
 export function createApp(options = {}) {
   const settings = readSettings(options),
     { proxies } = settings;
-  const now = options.now ?? Date.now,
-    warn = options.warn ?? ((text) => console.warn(`[globe] ${text}`));
-  const meaning = createMeaning(settings.embeddings, { warn, fetch: options.fetch });
+  const warn = options.warn ?? ((text) => console.warn(`[globe] ${text}`)),
+    say = options.say ?? options.warn ?? ((text) => console.log(`[globe] ${text}`));
   const store = new Store({
     dataDir: settings.dataDir,
-    now,
+    now: options.now,
     changeover: () => settings.changeover,
     warn,
-    meaning,
-    charmCost: options.charmCost,
+    say,
+    hatCost: options.hatCost,
+    pick: options.pick,
   });
-  const limits = createLimits({ scale: settings.limitScale, rates: settings.limits }),
-    table = routes({ store, limits, numbers: createNumbers() });
+  const limits = createLimits({ scale: settings.limitScale, rates: settings.limits, now: options.now }),
+    table = routes({ store, limits });
   store
     .open()
     .catch((e) => {
@@ -229,7 +202,7 @@ export function createApp(options = {}) {
       });
     const token = route.work && /^Bearer +([\w.~+/=-]+) *$/i.exec(req.headers.authorization ?? '')?.[1];
     if (route.work && !token) throw new Problem(401, 'unauthorized', 'This globe does not know you yet.');
-    const body = req.method === 'POST' || req.method === 'PATCH' ? await readJson(req) : {},
+    const body = req.method === 'POST' || req.method === 'PUT' ? await readJson(req) : {},
       paid = new Set();
     // the store may run the work again
     const pay = (limit, what, key = address) => {
@@ -238,16 +211,14 @@ export function createApp(options = {}) {
       if (s) throw tooMany(s, what);
       paid.add(limit);
     };
-    const asked = { id, body, address, pay, shared: isShared(req, proxies), hand: handOf(req, proxies) };
+    const asked = { id, body, address, pay, hand: handOf(req, proxies) };
     if (route.free) return route.free(asked);
     if (route.open) return store.run((l) => route.open(l, asked));
-    const result = await store.run((l) => {
+    return store.run((l) => {
       const me = store.visitorOf(l, token);
       pay(limits.visitor, undefined, me);
       return route.work(l, me, asked);
     });
-    route.after?.();
-    return result;
   }
 
   /** Answers a request. It never throws and never rejects. */

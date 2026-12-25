@@ -7,14 +7,15 @@
 //   One ballot for each visitor. It can be changed as often as one likes until the year turns; it stays the same ballot.
 //   Ballots are numbered in the order they came in. A number never changes: it says which lamp on the rim of the Dome this ballot has lit.
 //   Until the year turns only the number of voters is told, afterwards the count of every choice.
-//   When the year turns one voter is drawn at random (settle). Every voter is in the draw once, whatever they voted for and wherever they stand in the line.
+//   When the year turns one voter is drawn at random (settle), once. Every voter is in the draw once, whatever they voted for and wherever they stand in the line.
 //   The winner claims the prize with a contact address, and answers a small sum, as contests in Canada ask for.
+// shared/draw.js says all of this in plain words to the visitors.
 //
 // Rows are plain objects with the column names of the files. Whoever keeps the ledger asks each table what has to be
 // written: `added` rows can be appended, `stale` means the whole table has to be written again.
 import { LIMITS } from './config.js';
 import { checkFirstName, tidyName } from './names.js';
-import { checkIdea, checkText, checkWhy, tidyText } from './text.js';
+import { checkIdea, checkText, checkWhy, oneLine, tidyText } from './text.js';
 import { USES, useById } from './uses.js';
 import { screenWords } from './care.js';
 
@@ -75,25 +76,36 @@ export function checkZone(tz) {
 const HOME = 'America/Edmonton',
   zones = new Set();
 
-/** Times come back from a spreadsheet in many shapes: 2026-12-31T23:59:30.000Z, 2026-12-31 23:59, 31.12.2026 23:59, 12/31/2026. */
-function readTime(value, fallback) {
+const OWN_TIME = /^\d{4}-\d\d-\d\dT[\d:.]+Z$/,
+  DAY_ONE = Date.UTC(1899, 11, 30), // of spreadsheets, which count the days since then: 46388.25 is six in the morning of January 1, 2027
+  TYPED_TIME =
+    /^(?:(\d{4})-(\d\d?)-(\d\d?)|(\d\d?)([./])(\d\d?)[./](\d{4}))(?:[T, ]+(\d\d?):(\d\d)(?::(\d\d)(?:[.,]\d+)?)?\s*(?:([ap])\.?\s?m\.?)?)?\s*Z?$/i;
+/**
+ * Times come back from a spreadsheet in many shapes: 2026-12-31T23:59:30.000Z, 2026-12-31 23:59, 31.12.2026 23:59, 12/31/2026 11:59 PM.
+ * All of them are UTC, as the files say, in whatever zone this machine lives.
+ */
+export function readTime(value, fallback) {
   const v = cell(value);
   if (!v) return fallback;
-  const d = v.match(/^(\d{1,2})[./](\d{1,2})[./](\d{4})(?:,?\s+(\d{1,2}:\d{2}(?::\d{2})?))?$/);
-  let ms = d ? NaN : Date.parse(v);
-  if (d) {
-    const [day, month] = v.includes('.') || +d[1] > 12 ? [d[1], d[2]] : [d[2], d[1]];
-    ms = Date.parse(`${d[3]}-${month.padStart(2, '0')}-${day.padStart(2, '0')}T${(d[4] || '00:00').padStart(5, '0')}`);
-  }
-  return Number.isFinite(ms) ? (/^\d{4}-\d\d-\d\dT[\d:.]+Z$/.test(v) ? v : iso(ms)) : fallback;
+  if (OWN_TIME.test(v)) return Date.parse(v) ? v : fallback;
+  const m = TYPED_TIME.exec(v);
+  let ms = NaN;
+  if (m) {
+    const [day, month] = m[1] ? [m[3], m[2]] : m[5] === '.' || +m[4] > 12 ? [m[4], m[6]] : [m[6], m[4]],
+      hour = m[11] ? (+m[8] % 12) + (/p/i.test(m[11]) ? 12 : 0) : +(m[8] ?? 0);
+    ms = Date.UTC(+(m[1] ?? m[7]), month - 1, +day, hour, +(m[9] ?? 0), +(m[10] ?? 0));
+    if (new Date(ms).getUTCDate() !== +day || hour > 23) ms = NaN; // the 31st of February
+  } else if (/^\d{5}(?:[.,]\d+)?$/.test(v)) ms = DAY_ONE + Math.round(Number(v.replace(',', '.')) * 86400) * 1000;
+  else if (/\b20\d\d\b/.test(v)) ms = Date.parse(/(?:Z|GMT|UTC|[+-]\d\d:?\d\d)$/i.test(v) ? v : `${v} UTC`);
+  return ms > Date.UTC(2000, 0) && ms < Date.UTC(2100, 0) ? iso(ms) : fallback;
 }
 /** A choice as somebody may have typed it: its id or its title. '' if it is not on the ballot. */
 const readUse = (value) => {
   const v = cell(value).toLowerCase();
   return USES.find((u) => u.id === v || u.title.toLowerCase() === v)?.id ?? '';
 };
-/** A ballot counts unless the keeper has written something else into its status, "void" for instance. */
-const counts = (b) => b.status === 'active';
+/** A ballot counts while its status is "active" and its choice stands on the ballot. The keeper takes one out by writing "void". */
+const counts = (b) => b.status === 'active' && Object.hasOwn(useById, b.use);
 const yes = (v) => /^(1|y|yes|true)$/i.test(cell(v));
 
 class Table {
@@ -163,6 +175,7 @@ export class Ledger {
     for (const name of ['links', 'discoveries', 'sessions'])
       if (tables[name]) this.#take(name, tables[name], (raw) => TABLES[name].columns.slice(0, 2).every((c) => cell(raw[c])) && { ...raw });
     if (tables.ballots) this.#takeBallots(tables.ballots);
+    if (tables.claims) this.#take('claims', tables.claims, (raw) => cell(raw.draw_id) && { ...raw, draw_id: cell(raw.draw_id) });
     if (tables.draws)
       this.#take('draws', tables.draws, (raw) => {
         const id = cell(raw.id),
@@ -175,12 +188,12 @@ export class Ledger {
             voters: String(Number.parseInt(raw.voters, 10) || 0),
             visitor_id: cell(raw.visitor_id),
             first_name: nameIn(raw.first_name),
-            status: ['drawn', 'claimed'].includes(status) ? status : 'passed',
+            // Only this very word passes a prize on. A slip of the pen must not bring a second draw.
+            status: status === 'passed' ? 'passed' : status === 'claimed' || this.claims.get(id) ? 'claimed' : 'drawn',
             shown: yes(raw.shown) ? 'yes' : '',
           }
         );
       });
-    if (tables.claims) this.#take('claims', tables.claims, (raw) => cell(raw.draw_id) && { ...raw, draw_id: cell(raw.draw_id) });
   }
   #take(name, rows, read) {
     const t = this[name];
@@ -225,20 +238,24 @@ export class Ledger {
   #takeBallots(rows) {
     const t = this.ballots,
       late = [];
+    for (const { number } of t.added) this.#last = Math.min(this.#last, number - 1); // they were never written down, so their numbers are free again
     t.rows = new Map();
     t.written();
     this.#ballotOf.clear();
     for (const raw of rows) {
-      const number = Number.parseInt(raw.number, 10) || 0,
+      const number = Math.max(0, Number.parseInt(raw.number, 10) || 0),
         visitor = cell(raw.visitor_id),
         use = readUse(raw.use),
-        status = cell(raw.status).toLowerCase();
-      if (!use) this.warn(`ballots: the choice of number ${number || '?'} is not on the ballot, so it does not count`);
-      if (visitor && this.#ballotOf.has(visitor)) {
-        this.warn(`ballots: number ${number || '?'} is the second one of a visitor and is ignored`);
-        t.stale = true;
+        status = cell(raw.status).toLowerCase() || 'active',
+        first = visitor ? this.#ballotOf.get(visitor) : null;
+      if (first && first.number === number) {
+        t.stale = true; // the same row twice
         continue;
       }
+      const say = (text) => this.warn(`ballots: ${number ? `number ${number}` : 'a row without a number'} ${text}`);
+      if (first) say(`is the second one of a visitor. Only number ${first.number} counts`);
+      else if (!use) say('has a choice that is not on the ballot. It does not count until somebody puts that right');
+      else if (status !== 'active' && status !== 'void') say('has a status that is neither "active" nor "void". It does not count');
       const cast = readTime(raw.cast_at, iso(this.now()));
       const row = {
         ...raw,
@@ -250,11 +267,12 @@ export class Ledger {
         use: use || cell(raw.use),
         idea: tidyText(raw.idea),
         why: tidyText(raw.why),
-        status: use && (status === '' || status === 'active') ? 'active' : 'void',
+        status: first ? 'void' : status,
         flag: cell(raw.flag).toLowerCase(),
       };
-      if (visitor) this.#ballotOf.set(visitor, row);
-      if (number < 1 || t.rows.has(String(number))) late.push(row);
+      if (first) t.stale = true;
+      else if (visitor) this.#ballotOf.set(visitor, row);
+      if (!number || t.rows.has(String(number))) late.push(row);
       else {
         t.rows.set(String(number), row);
         this.#last = Math.max(this.#last, number);
@@ -264,7 +282,7 @@ export class Ledger {
       row.number = ++this.#last;
       t.rows.set(String(row.number), row);
       t.stale = true;
-      this.warn('ballots: a row without a number of its own gets a new one');
+      this.warn(`ballots: a row without a number of its own is number ${row.number} now`);
     }
   }
 
@@ -333,11 +351,10 @@ export class Ledger {
     };
   }
 
-  /** Forgets a visitor: nothing about them stays, in any table. If they were the winner, the next settle() draws again. */
+  /** Forgets a visitor: nothing about them stays, in any table. If they had been drawn, the prize goes back into the hat, and the next settle() draws again. */
   erase(visitorId) {
     this.#visitor(visitorId);
-    const ballot = this.#ballotOf.get(visitorId);
-    if (ballot) this.ballots.drop(String(ballot.number));
+    this.ballots.dropWhere((b) => b.visitor_id === visitorId);
     this.#ballotOf.delete(visitorId);
     this.visitors.drop(visitorId);
     this.links.dropWhere((l) => l.visitor_id === visitorId || l.friend_id === visitorId);
@@ -409,36 +426,56 @@ export class Ledger {
     for (const d of this.draws.rows.values()) if (d.status !== 'passed') last = d;
     return last;
   }
+  /** The number on a visitor's ballot, or null. */
+  numberOf(visitorId) {
+    return this.#ballotOf.get(visitorId)?.number ?? null;
+  }
 
   /**
-   * Draws the winner, once the year has turned and unless there is one. `pick(n)` gives a whole number from 0 to n - 1, from a source nobody
-   * can guess. Every visitor whose ballot counts is in the hat once; ballots that belong to nobody (typed into the file by hand) are counted but
-   * cannot win, and neither can somebody whose prize was passed on. Returns the new row, or null.
+   * The ballots in the hat: one for every visitor whose ballot counts. Ballots that belong to nobody (typed into the file by hand) are counted
+   * but cannot win, and neither can somebody who has been drawn before.
+   */
+  #hat() {
+    const before = new Set();
+    for (const d of this.draws.rows.values()) before.add(d.visitor_id);
+    return [...this.#ballotOf.values()].filter((b) => counts(b) && this.visitors.get(b.visitor_id) && !before.has(b.visitor_id));
+  }
+
+  /**
+   * Draws the winner, once the vote has closed and unless there is one. `pick(n)` gives a whole number from 0 to n - 1, from a source nobody
+   * can guess. Returns the new row, or null.
    */
   settle(pick) {
     if (!this.closed || this.winner) return null;
-    const passed = new Set([...this.draws.rows.values()].map((d) => d.visitor_id)),
-      hat = [...this.ballots.rows.values()].filter((b) => counts(b) && this.visitors.get(b.visitor_id) && !passed.has(b.visitor_id));
+    const hat = this.#hat();
     if (!hat.length) return null;
-    const { visitor_id, first_name } = hat[pick(hat.length)];
+    const drawn = hat[pick(hat.length)],
+      v = this.visitors.get(drawn.visitor_id);
+    // whoever has read already that it was somebody else gets a new letter
+    if (v.letter_at) {
+      v.letter_at = '';
+      this.visitors.stale = true;
+    }
     return this.draws.add({
       id: this.newId('draw'),
       drawn_at: iso(this.now()),
       voters: String(hat.length),
-      visitor_id,
-      first_name,
+      visitor_id: v.id,
+      first_name: v.first_name,
       status: 'drawn',
       shown: '',
     });
   }
-  /** For the keeper, when a winner cannot be reached: the prize goes back into the hat, and somebody else is drawn. */
+  /**
+   * For the keeper, when a winner does not answer: the prize goes back into the hat, and somebody else is drawn. What the first one has sent is
+   * deleted. Returns the new row, or null if there was no draw or nobody else is in the hat: then everything stays as it is.
+   */
   redraw(pick) {
     const before = this.winner;
-    if (before) {
-      before.status = 'passed';
-      before.shown = '';
-      this.draws.stale = true;
-    }
+    if (!this.closed || !before || !this.#hat().length) return null;
+    Object.assign(before, { status: 'passed', shown: '' });
+    this.draws.stale = true;
+    this.claims.drop(before.id);
     return this.settle(pick);
   }
 
@@ -459,7 +496,7 @@ export class Ledger {
       claim: won
         ? {
             question: skillTest(draw.id).question,
-            sentAt: claim?.sent_at ?? null,
+            sentAt: claim?.sent_at || (draw.status === 'claimed' ? draw.drawn_at : null), // the keeper deletes a claim once the prize has gone out
             inside: claim?.inside ?? '',
             plaque: claim?.plaque ?? '',
             shown: !!draw.shown,
@@ -472,9 +509,10 @@ export class Ledger {
   claim(visitorId, { fullName, contact, inside, plaque, answer, shown = false }) {
     const v = this.#visitor(visitorId),
       draw = this.closed ? this.winner : null;
-    if (draw?.visitor_id !== v.id) throw new Problem(403, 'not-yours', 'The globe in this draw belongs to somebody else.');
+    if (!draw) throw new Problem(403, 'not-yours', 'Nobody has been drawn yet. The hat waits for New Year.');
+    if (draw.visitor_id !== v.id) throw new Problem(403, 'not-yours', 'The globe in this draw belongs to somebody else.');
     const part = (raw, most, what) => {
-      const t = checkText(String(raw ?? ''), most, 'There is room for');
+      const t = checkText(raw, most, 'There is room for');
       if (!t.ok) throw new Problem(400, `invalid-${what}`, t.reason);
       return t.value;
     };
@@ -482,16 +520,17 @@ export class Ledger {
       draw_id: draw.id,
       sent_at: iso(this.now()),
       visitor_id: v.id,
-      full_name: part(fullName, LIMITS.fullName, 'full-name'),
-      contact: part(contact, LIMITS.contact, 'contact'),
+      full_name: part(oneLine(fullName), LIMITS.fullName, 'full-name'),
+      contact: part(oneLine(contact), LIMITS.contact, 'contact'),
       inside: part(inside, LIMITS.inside, 'inside'),
-      plaque: part(plaque, LIMITS.plaque, 'plaque') || v.first_name,
+      plaque: part(oneLine(plaque), LIMITS.plaque, 'plaque') || v.first_name,
       shown: shown === true ? 'yes' : '',
     };
     if (!row.full_name) throw new Problem(400, 'invalid-full-name', 'Please tell us your full name.');
     if (!/^\S+@\S+\.\S+$/.test(row.contact) && (row.contact.match(/\d/g) ?? []).length < 7)
       throw new Problem(400, 'invalid-contact', 'Please leave an email address or a phone number, so we can reach you.');
-    if (Number(cell(answer).replace(/\s/g, '')) !== skillTest(draw.id).answer || !cell(answer))
+    const said = typeof answer === 'number' || typeof answer === 'string' ? String(answer).replace(/\s/g, '') : '';
+    if (!/^\d{1,6}$/.test(said) || Number(said) !== skillTest(draw.id).answer)
       throw new Problem(400, 'wrong-answer', 'Not quite. Have another look at the sum.');
     this.claims.drop(draw.id);
     this.claims.add(row);

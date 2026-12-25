@@ -1,4 +1,4 @@
-// Which words are first names. care.js asks, for "I will kill Ben" is not "I will kill the lights".
+// Which words are first names. care.js asks, for "I will kill Sam" is not "I will kill the lights".
 import { foldName } from './names.js';
 
 // First names that are also everyday words. They only count as names when written with a capital inside a sentence:
@@ -124,38 +124,18 @@ const GIVEN = new Set(
  zoltan zoran zorica zoya zsofia zsolt zsuzsanna zulkifli zuzana zuzanna`.split(/\s+/),
 );
 
-/** Is this word surely a first name? `inside`: it does not open the text, so a capital letter says something. */
-export function isGivenName(word, inside = false) {
-  const n = foldName(word);
-  return GIVEN.has(n) && (!wordToo(n) || (inside && /^\p{Lu}/u.test(word)));
-}
-
-// Words that stand in no name, whichever language it is from: "Off", "Now" or "Join" may be somebody, but not in the middle of others.
-const SENTENCE = new Set(
-  `myself yourself himself herself itself themselves ourselves your yours his its they them their theirs these those who whose which what with about into onto over after before
- under through during between against around out up down off away while because when where why though although also being does did doing have had would shall should could might get gets getting making
- stay comes coming bring going gone really only again always forever please maybe here there thing things nothing something anything everything someone somebody nobody everybody everyone anyone anybody
- all every want wants wishes need needs now already less dont cant wont isnt arent aint didnt doesnt stop leave leaves left eat drink jump send saves vote join buy click visit follow text call help dirty dreckige blöde dumme`.split(
+// Everyday words that with a capital inside a sentence are nearly always somebody.
+const SOMEBODY = new Set(
+  `will grace hope joy mark rose faith dawn june jack rich chase grant drew frank gene miles pat ray rob sue penny ruby olive iris ivy lily daisy holly hunter mason cooper hazel amber pearl
+ jade heather violet jasmine poppy brooks glen dale rosemary clay buddy chuck earl willy jean dean don carol belle rod nick josh jimmy bob sam ty jackson madison taylor carter porter baker parker
+ tanner tyler taro dolores serena vittoria massimo guido hikari fleur viola teddy blanca milagros rosario kay eve noel robin wren summer autumn`.split(
     /\s+/,
   ),
 );
-const BETWEEN = new Set(
-  `da das de del dela della dello degli dei den der des di do dos du e el la las le lo los ten ter te the van vom von zu zum zur y i a af av al ad as ash abu bin bint ibn und et og och en and of from in`.split(
-    ' ',
-  ),
-);
 
-/**
- * Does this look like a name, and not like a sentence? 2: it does, being one word in any script, or several that begin with a name we
- * know. 1: it may, like "Thi Mai". 0: rather not, like "Give it another try", for a name goes on with capitals where a script has them.
- */
-export function nameLike(name) {
-  const words = String(name ?? '')
-      .trim()
-      .split(/\s+/),
-    [first, ...rest] = words;
-  if (!rest.length || isGivenName(first, true)) return 2;
-  const said = words.some((w) => SENTENCE.has(w.toLowerCase().replace(/['’]/g, ''))),
-    small = rest.some((w) => /^(?!\p{Script=Georgian})\p{Ll}/u.test(w) && !BETWEEN.has(w)); // Georgian letters count as small ones
-  return said || small ? 0 : 1;
+/** Is this word surely a first name? `inside`: it does not open the text, so a capital letter says something. */
+export function isGivenName(word, inside = false) {
+  const n = foldName(word),
+    capital = inside && /^\p{Lu}/u.test(word);
+  return (GIVEN.has(n) && !wordToo(n)) || (capital && (GIVEN.has(n) || SOMEBODY.has(n)));
 }

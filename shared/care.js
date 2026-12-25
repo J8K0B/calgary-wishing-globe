@@ -90,7 +90,7 @@ const FIGURES = every(
   '\\b(?:shoot|kill|hit|murder|destroy|beat|slaughter) (?:[a-z]+ ){1,3}(?:at|in|with|during|playing) (?:a |the |our )?(?:paint ?balls?|laser ?tag|water (?:pistol|gun|balloon)s?|snow ?balls?|nerf|air ?soft|pillow|among us|mafia|dodge ?ball)\\b',
   '\\bsuicide (?:squad|doors?|bomb\\w*|prevention|awareness|attacks?)\\b',
   '\\b(?:career|social|political|financial) suicide\\b',
-  '\\boverdos\\w+ (?:on|of) (?:\\w+ )?(?:chocolate|cuteness|love|caffeine|sugar|coffee|k ?pop|cake|cheese|anime|cats?|dogs?|puppies|kittens|books|happiness|joy|sushi|ramen|tea|sunshine)\\b',
+  '\\boverdos\\w+ (?:on|of) (?:\\w+ )?(?:chocolate|cuteness|love|caffeine|sugar|coffee|k ?pop|cake|cheese|anime|cats?|dogs?|puppies|kittens|books|happiness|joy|sushi|ramen|tea|sunshine|pancakes?|waffles?|syrup|bacon|poutine|beef|barbecue|bbq|donuts?|doughnuts?|popcorn|candy|ice cream|nachos|pizza|music|disco|hockey|art|culture|fun|glitter|nostalgia|snow)\\b',
   '\\b(?:beats?|beating) me (?:at|in|to|by|again at)\\b',
   '\\bhits? me (?:up|with|like|on|that|right|baby)\\b',
   '\\bhurts me (?:to|that|when|at)\\b',
@@ -110,7 +110,7 @@ const FIGURES = every(
   '\\b(?:useless|hopeless|worthless|a failure|failure|empty inside) (?:at|with|in|when it comes)\\b',
   '\\bkill bill\\b',
   '\\bkilling (?:me|us) (?:softly|with)\\b',
-  '\\b(?:kill|attack|slay|smother|shower) (?:him|her|them|you|people|everyone|everybody|my \\w+) with (?:kindness|love|laughter|hugs|kisses|my (?:smile|jokes|looks|outfit))\\b',
+  '\\b(?:kill|attack|slay|smother|shower) (?:him|her|them|you|people|everyone|everybody|qqname|my \\w+) with (?:kindness|love|laughter|hugs|kisses|my (?:smile|jokes|looks|outfit))\\b',
   '\\bknock (?:him|her|them|you|everyone) dead\\b',
   '\\bbreak a leg\\b',
   '\\bshoot(?:ing)? (?:him|her|them|you|people|everyone|my \\w+|the \\w+) (?:a|an|another) (?:message|text|email|mail|line|smile|look|dm|film|portrait|picture|photo)\\b',
@@ -615,7 +615,7 @@ export function careReply(flag, { firstName = '', helplineUrl = HELPLINE_URL } =
     };
   if (flag === 'threat')
     return {
-      text: 'Your vote is in the hat. We leave out words that would hurt somebody. If you are angry or afraid, talking helps. In Canada you can call or text 9-8-8 at any hour.',
+      text: 'Your vote is in the hat. Words that would hurt somebody do not go up on the Dome. If you are angry or afraid, talking helps. In Canada you can call or text 9-8-8 at any hour.',
       link,
     };
   return null;

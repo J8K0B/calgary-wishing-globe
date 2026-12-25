@@ -9,8 +9,9 @@
 //     aside. If there is no good state yet, at the start, the globe stays closed until somebody has mended the file
 //   - what was put aside is deleted after a week, and what a visitor has deleted is taken out of it at once
 // One queue for everything lives in store.js. The lock below is for the tools, which may run beside the server.
+import { randomInt } from 'node:crypto';
 import { constants } from 'node:fs';
-import { open, mkdir, readFile, readdir, realpath, rename, stat, unlink, writeFile } from 'node:fs/promises';
+import { chmod, link, open, mkdir, readFile, readdir, realpath, rename, stat, unlink, writeFile } from 'node:fs/promises';
 import { hostname } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { Unreadable, fresh, readCsv, writeCsv, writeRows } from './csv.js';
@@ -51,11 +52,12 @@ function isDead(holder) {
 
 export class Files {
   /**
-   * tables: { name: { columns, needs, wide, fits, opens, spare } }, each in <dir>/<name>.csv; the globe can start without a
-   * `spare` one that cannot be read. now() -> ms, for the date on what is put aside.
+   * tables: { name: { columns, needs, wide, fits, opens, spare, secret } }, each in <dir>/<name>.csv; the globe can start without a
+   * `spare` one that cannot be read, and nobody but the keeper may read a `secret` one. now() -> ms, for the date on what is put aside.
+   * A `reader` leaves nothing in the folder, not even a lock.
    */
-  constructor(dir, tables, warn = console.warn, now = Date.now) {
-    Object.assign(this, { dir, tables, warn, now });
+  constructor(dir, tables, { warn = console.warn, now = Date.now, reader = false } = {}) {
+    Object.assign(this, { dir, tables, warn, now, reader });
     this.known = new Map(); // name -> { mark, shape, broken, pieces }: what the file looked like when it was last read or written
     this.shut = null; //       name -> mark, for the files that keep the globe closed
     this.news = false; //      something was put aside since the last forget()
@@ -73,6 +75,13 @@ export class Files {
   path(name) {
     return join(this.dir, `${name}.csv`);
   }
+  /** A program that has saved a secret file may have given it the rights of any other. */
+  async #hide(name) {
+    if (this.reader) return;
+    const s = await stat(this.path(name)).catch(() => null);
+    if (s && s.mode & 0o077)
+      await chmod(this.path(name), 0o600).catch((e) => this.warn(`${name}.csv can be read by others on this machine: ${e.code}`));
+  }
 
   /**
    * The tables whose files changed since the last look, as { name: rows }. A file that is not there is an empty table. What
@@ -81,6 +90,19 @@ export class Files {
   async changed() {
     if (this.shut) for (const [name, mark] of this.shut) if ((await this.#mark(name)) === mark) throw new Unreadable(name); // still as it was: no need to read it all again
     this.shut = null;
+    const same = await Promise.all(
+      Object.keys(this.tables).map(async (name) => this.known.has(name) && (await this.#mark(name)) === this.known.get(name).mark),
+    );
+    if (same.every(Boolean)) return {};
+    // Another process may be writing just now, and what it writes belongs together: a draw stands in two files. A folder that cannot be locked can still be read.
+    const unlock = this.reader ? null : await this.#lock().catch(() => null);
+    try {
+      return await this.#read();
+    } finally {
+      await unlock?.();
+    }
+  }
+  async #read() {
     const out = {},
       shut = new Map();
     await Promise.all(
@@ -105,6 +127,7 @@ export class Files {
           return;
         }
         try {
+          if (table.secret) await this.#hide(name);
           const { text, utf8 } = decode(await readFile(this.path(name)));
           const { rows, slip, broken: pieces, ...shape } = readCsv(text, table);
           if (slip) this.warn(`${name}.csv: ${slip}. It was read as part of the text`);
@@ -146,14 +169,15 @@ export class Files {
   }
 
   /**
-   * Writes tables: { name: { rows, added } }. With `added`, only those rows are new and can be appended.
-   * Returns false, having written nothing, if a file changed since it was last read: then read it first and try again.
+   * Writes tables, in this order: { name: { rows, added } }. With `added`, only those rows are new and can be appended.
+   * Returns false, having written nothing, if one of these files or of those in `beside` changed since it was last read: then read them first
+   * and try again. `beside` names the tables the change was derived from: a draw from the ballots, for instance.
    */
-  async write(changes) {
+  async write(changes, beside = []) {
     const names = Object.keys(changes);
     if (!names.length) return true;
     return this.#alone(async () => {
-      for (const name of names) if ((await this.#mark(name)) !== this.known.get(name)?.mark) return false;
+      for (const name of new Set([...names, ...beside])) if ((await this.#mark(name)) !== this.known.get(name)?.mark) return false;
       for (const name of names) await this.#writeOne(name, changes[name]);
       return true;
     });
@@ -162,7 +186,8 @@ export class Files {
   async #writeOne(name, { rows, added }) {
     const file = this.known.get(name),
       { shape } = file,
-      path = this.path(name);
+      path = this.path(name),
+      { secret } = this.tables[name];
     if (file.broken) await this.#moveAside(name);
     else if (file.pieces?.length) await this.#putAside(name, file);
     if (added && file.mark && !file.broken && !file.pieces?.length && !shape.rewrite) {
@@ -182,7 +207,7 @@ export class Files {
     } else {
       const target = await realpath(path).catch(() => path),
         temp = `${target}.${process.pid}.tmp`;
-      const mode = Number((await stat(target).catch(() => null))?.mode ?? 0o600) & 0o777; // new files are for the keeper only; a file keeps the rights it was given
+      const mode = secret ? 0o600 : Number((await stat(target).catch(() => null))?.mode ?? 0o600) & 0o777; // new files are for the keeper only; a file keeps the rights it was given
       try {
         const h = await open(temp, 'w', mode);
         try {
@@ -215,7 +240,7 @@ export class Files {
 
   // ---------------------------------------------------------------- what was put aside
 
-  /** A free name for what cannot be read: wishes.unreadable-20261231-235930.csv */
+  /** A free name for what cannot be read: ballots.unreadable-20261231-235930.csv */
   async #aside(name) {
     const when = new Date(this.now()).toISOString().slice(0, 19).replace(/[-:]/g, '').replace('T', '-');
     let to = join(this.dir, `${name}.unreadable-${when}.csv`);
@@ -248,6 +273,11 @@ export class Files {
     return this.#alone(async () => {
       // whoever writes holds the lock, so a half written copy that lies here now is a leftover
       for (const { path, at } of await this.#copies()) if (this.now() - at >= WEEK) await unlink(path).catch(missing);
+      for (const f of await readdir(this.dir))
+        if (/^\.lock-\d+-\d+$/.test(f)) {
+          const s = await stat(join(this.dir, f)).catch(() => null); // a young one may be on its way back
+          if (s && Date.now() - s.mtimeMs > 60000) await unlink(join(this.dir, f)).catch(missing);
+        }
       for (const name of Object.keys(this.tables)) {
         const target = await realpath(this.path(name)).catch(() => this.path(name)),
           start = `${basename(target)}.`; // the file itself may lie elsewhere
@@ -276,8 +306,8 @@ export class Files {
         }
         for (const line of text.split(/(?<=\n)/))
           if (!rows.length || begins(line)) rows.push(line);
-          else rows[rows.length - 1] += line; // a wish can have several lines
-        const gone = rows.filter((r) => r.match(/[vw]_[2-9b-z]{16}/g)?.some(isGone));
+          else rows[rows.length - 1] += line; // what a winner has written can have several lines
+        const gone = rows.filter((r) => r.match(/v_[2-9b-z]{16}/g)?.some(isGone));
         if (!gone.length) continue;
         if (gone.every(begins) && gone.length < rows.length - 1) await writeFile(path, rows.filter((r) => !gone.includes(r)).join(''));
         else await unlink(path).catch(missing);
@@ -304,18 +334,26 @@ export class Files {
         return () => unlink(path).catch(() => {});
       } catch (e) {
         if (e.code !== 'EEXIST') throw e;
-        const s = await stat(path).catch(() => null),
+        const s = await stat(path, { bigint: true }).catch(() => null),
           dead = s && isDead(await readFile(path, 'utf8').catch(() => ''));
-        if (s && (dead || Date.now() - s.mtimeMs > 10000)) await unlink(path).catch(() => {});
+        if (s && (dead || Date.now() - Number(s.mtimeMs) > 10000)) await this.#clear(path, s);
         else await pause(10 + Math.min(i, 9) * 5);
       }
     }
   }
-
-  /** Deletes a file that has served its time. */
-  async drop(name) {
-    await unlink(this.path(name)).catch(missing);
-    this.known.set(name, { mark: '', shape: fresh(this.tables[name].columns) });
+  /** Takes an old lock away. Others may be at it too, and one of them may hold a new one by now: that one goes back where it was. */
+  async #clear(path, old) {
+    const mine = `${path}-${process.pid}-${randomInt(2 ** 40)}`;
+    if (
+      !(await rename(path, mine).then(
+        () => true,
+        () => false,
+      ))
+    )
+      return;
+    const s = await stat(mine, { bigint: true }).catch(() => null);
+    if (s && (s.ino !== old.ino || s.mtimeNs !== old.mtimeNs)) await link(mine, path).catch(() => {});
+    await unlink(mine).catch(() => {});
   }
 
   /** Makes the folder. True if it was not there. */

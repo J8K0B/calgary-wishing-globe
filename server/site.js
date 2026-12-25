@@ -1,4 +1,4 @@
-// Serves dist/. Only files that were there when the folder was read can be asked for, so no path leads out of it.
+// Serves dist/ and the page /draw. Only files that were there when the folder was read can be asked for, so no path leads out of it.
 // Texts are compressed once: with gzip before the first visitor, with brotli as soon as there is time.
 import { createHash } from 'node:crypto';
 import { readFile, readdir, stat } from 'node:fs/promises';
@@ -6,6 +6,7 @@ import { extname, join } from 'node:path';
 import { promisify } from 'node:util';
 import { brotliCompress, constants, gzip, gzipSync } from 'node:zlib';
 import { checkFirstName } from '../shared/names.js';
+import { drawPage, drawStyle, facesIn } from './draw-page.js';
 import { addressOf, originOf, pageHeaders } from './headers.js';
 import { fillPage } from './page.js';
 
@@ -50,11 +51,15 @@ const UNBUILT = note(
 const LOST = note('There is nothing here but snow', 'The globe stands <a href="/">over here</a>.');
 
 export class Site {
-  /** root: the folder; app: from createApp, for the name behind a share link; settings: { changeover, helplineUrl, proxies, embeddings }. */
-  constructor({ root, app, settings }) {
-    Object.assign(this, { root, app, settings });
+  /**
+   * root: the folder, or nothing where only /draw is wanted; app: from createApp, for the name behind a share link and the end of the vote;
+   * settings: from readSettings; faces: the typefaces of /draw, if they are not to be found in the folder.
+   */
+  constructor({ root, app, settings = app.settings, faces }) {
+    Object.assign(this, { root, app, settings, faces });
     this.files = new Map();
     this.page = null;
+    this.style = null; // of /draw, which uses the typefaces that were built
     this.seen = '';
     this.looking = null;
   }
@@ -62,7 +67,7 @@ export class Site {
   /** Reads the folder if index.html is new, so a build beside the running server is picked up. True if there is a page. */
   look() {
     return (this.looking ??= (async () => {
-      const s = await stat(join(this.root, 'index.html')).catch(() => null),
+      const s = this.root ? await stat(join(this.root, 'index.html')).catch(() => null) : null,
         mark = s ? `${s.mtimeMs} ${s.size}` : '';
       if (mark !== this.seen) {
         const files = new Map();
@@ -89,6 +94,7 @@ export class Site {
           }),
         );
         this.files = files;
+        this.style = null;
         this.page = page;
         this.seen = mark;
         this.packed = (async () => {
@@ -128,6 +134,14 @@ export class Site {
         await this.#sendPage(req, res);
         return;
       }
+      if (path === '/draw' || path === '/draw.css') {
+        await this.#sendDraw(req, res, path);
+        return;
+      }
+      if (path === '/draw/') {
+        this.#send(req, res, 308, { location: '/draw', 'content-type': TYPES.txt }, Buffer.from('/draw\n'));
+        return;
+      }
       let f = this.files.get(path);
       if (!f && (await this.look())) f = this.files.get(path);
       if (!f) {
@@ -154,20 +168,51 @@ export class Site {
     }
   }
 
+  /** The store, which knows from its folder when the vote closes. Where a file has to be mended first, the settings say it. */
+  async #store() {
+    const { store } = this.app;
+    await store.open().catch(() => {});
+    return store;
+  }
+
+  /** How the draw works. It can be read before the globe is built, too. */
+  async #sendDraw(req, res, path) {
+    await this.look();
+    const { sponsor, contact, rulesUrl } = this.settings,
+      store = await this.#store(),
+      css = path.endsWith('.css'),
+      icon = /<link\s+rel="icon"[^<>]*>/.exec(this.page ?? '')?.[0],
+      text = css
+        ? (this.style ??= drawStyle(this.faces ?? facesIn([...this.files.keys()])))
+        : drawPage({ closesAt: store.closesAt, closed: store.over, sponsor, contact, rulesUrl, icon }),
+      data = Buffer.from(text);
+    this.#send(req, res, 200, { 'content-type': css ? TYPES.css : TYPES.html, 'cache-control': 'no-cache' }, data, {
+      tag: tagOf(data),
+      gzip: gzipSync(data),
+    });
+  }
+
   async #sendPage(req, res) {
     if (!(await this.look())) {
       this.#send(req, res, 503, { 'content-type': TYPES.html, 'cache-control': 'no-store' }, Buffer.from(UNBUILT));
       return;
     }
-    const { proxies, changeover, helplineUrl, embeddings } = this.settings,
+    const { proxies, helplineUrl } = this.settings,
+      store = await this.#store(),
       q = new URLSearchParams(req.url.length < 2048 ? req.url.split('?')[1] : ''),
       share = q.get('g'),
       to = checkFirstName(q.get('for') ?? '');
     let owner = '';
     if (share && !this.app.limits?.address.take(addressOf(req, proxies)))
-      owner = await this.app.store.run((l) => l.globe(share).firstName).catch(() => ''); // an unknown link gets the plain page, and the page says so
+      owner = await store.run((l) => l.globe(share).firstName).catch(() => ''); // an unknown link gets the plain page, and the page says so
     const data = Buffer.from(
-      fillPage(this.page, { changeover, helplineUrl, embeddings, owner, friend: to.ok ? to.value : '', origin: originOf(req, proxies) }),
+      fillPage(this.page, {
+        changeover: store.closesAt,
+        helplineUrl,
+        owner,
+        friend: to.ok ? to.value : '',
+        origin: originOf(req, proxies),
+      }),
     );
     this.#send(req, res, 200, { 'content-type': TYPES.html, 'cache-control': 'no-cache' }, data, {
       tag: tagOf(data),

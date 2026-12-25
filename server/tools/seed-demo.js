@@ -1,69 +1,78 @@
-// npm run seed:demo: puts the visitors of the matching fixture into DATA_DIR, beside whatever is there, and prints their
-// charm codes. Run it as often as you like: visitors that are already there stay as they are, with the same codes.
-// It may run while the globe is open.
+// npm run seed:demo: fills a folder with made-up people who have voted, and prints the hat checks of eight of them, to open the globe as one of them.
+// Run it as often as you like: who is already there stays, with the same hat check. It may run while the globe is open.
+// A folder in which somebody real has voted is left alone, for made-up people would be in the draw. And the globe remembers what kind of folder this is.
 import { createHmac } from 'node:crypto';
-import { FIXTURE } from '../../shared/fixture.js';
-import { Problem } from '../../shared/ledger.js';
-import { charmCode } from '../../shared/words.js';
-import { hashCharm } from '../secrets.js';
-import { readSettings } from '../settings.js';
-import { Store } from '../store.js';
+import { crowd } from '../../shared/crowd.js';
+import { useById } from '../../shared/uses.js';
+import { hatCheck } from '../../shared/words.js';
+import { hashHatCheck, newId } from '../secrets.js';
+import { openFolder, say, stop } from './keeper.js';
 
-const DAY = 864e5,
-  settings = readSettings();
-let shift = 0; // Ivan made his first wish yesterday
-const store = new Store({
-  dataDir: settings.dataDir,
-  now: () => Date.now() - shift,
-  changeover: () => settings.changeover,
-  warn: (text) => console.warn(`! ${text}`),
-});
-await store.open().catch((e) => {
-  console.error(`! Nobody was added${e instanceof Problem ? '. Mend the file first' : `: ${e.message}`}.`);
-  process.exit(1);
-});
+const PEOPLE = [
+  { name: 'Riley', use: 'music', why: 'I can still hear the encore.' },
+  { name: 'Sam', use: 'own', idea: 'A roller rink with a disco ball', why: 'Because it is round.' },
+  { name: 'Noor', use: 'community', why: 'The science fair needs a bigger room.' },
+  { name: 'Mei', use: 'studios' },
+  { name: 'Kofi', use: 'sports', why: 'Ice time before six in the morning is no fun.' },
+  { name: 'Ana', use: 'breakfast', why: 'Pancakes!' },
+  { name: 'Dev', use: 'esports' },
+  { name: 'Joss', use: 'music', why: 'That roof.' },
+];
 
-/** The code of a demo visitor follows from the salt of this globe: the same on every run, unknown to anyone else. */
-function codeOf(name) {
+let at = Date.now();
+const { store, settings } = await openFolder('tool', { now: () => at, fresh: true });
+if (!store.demo && (await store.run((l) => l.visitors.rows.size + l.ballots.rows.size))) {
+  await store.close();
+  stop(
+    `Real visitors are in ${settings.dataDir}, and made-up ones would be in their draw. Nobody was added.`,
+    'Take a folder of its own: DATA_DIR=./data/demo npm run seed:demo',
+  );
+}
+await store.playground();
+
+/** Three words that follow from the salt of this folder: the same on every run, unknown to anybody else. */
+function wordsOf(name) {
   const digest = createHmac('sha256', store.salt).update(`demo ${name}`).digest();
-  let at = 0;
-  return charmCode((n) => {
-    const word = digest.readUInt32BE(at) % n;
-    at += 4;
+  let i = 0;
+  return hatCheck((n) => {
+    const word = digest.readUInt32BE(i) % n;
+    i += 4;
     return word;
   });
 }
 
-const names = [...new Set(FIXTURE.map((f) => f.firstName))],
-  lines = [];
-let fresh = 0;
-for (const name of names) {
-  const code = codeOf(name),
-    charmHash = await hashCharm(store.salt, code),
-    mine = FIXTURE.filter((f) => f.firstName === name);
+const closesAt = store.closesAt,
+  end = Math.min(Date.now(), closesAt - 36e5);
+let fresh = await store.run((l) => {
+  if (l.visitors.rows.size) return 0;
+  const { visitors, ballots } = crowd({ closesAt, now: end, newId });
+  for (const v of visitors) l.visitors.add(v);
+  l.load({ ballots });
+  l.ballots.stale = true;
+  return visitors.length;
+});
+const people = [];
+for (const [i, { name, use, idea, why }] of PEOPLE.entries()) {
+  const words = wordsOf(name),
+    hash = await hashHatCheck(store.salt, words);
+  at = end - (PEOPLE.length - i) * 6e5;
   fresh += await store.run((l) => {
-    if (l.byCharm(charmHash)) return 0;
-    shift = Math.max(...mine.map((f) => f.daysAgo ?? 0)) * DAY; // the first visit was no later than the first wish
-    const v = l.addVisitor({ firstName: name, tz: Intl.DateTimeFormat().resolvedOptions().timeZone, charmHash });
-    for (const f of mine) {
-      shift = (f.daysAgo ?? 0) * DAY;
-      l.addWish(v.id, f);
-    }
-    shift = 0;
+    if (l.byHatCheck(hash)) return 0;
+    const v = l.addVisitor({ firstName: name, tz: 'America/Edmonton', hatCheck: hash });
+    l.cast(v.id, { use, idea, why });
     return 1;
   });
-  lines.push([name, code, mine.map((f) => `"${f.text}"${f.aboutName ? ` (about ${f.aboutName})` : ''}`).join(' and ')]);
+  people.push([name, words, idea ? `"${idea}"` : useById[use].title]);
 }
-const { matches } = await store.run((l) => ({ matches: l.matches.rows.size }));
+at = Date.now();
+const { voterCount } = await store.run((l) => l.stats());
 await store.close();
 
-const wide = (i) => Math.max(...lines.map((l) => l[i].length)) + 2;
-for (const l of lines) console.log(l[0].padEnd(wide(0)) + l[1].padEnd(wide(1)) + l[2]);
-console.log(
-  `\n${fresh ? `${fresh} demo visitors are new` : 'All demo visitors were already there'} in ${settings.dataDir}; matches.csv holds ${matches} matches.`,
+const wide = (i) => Math.max(...people.map((p) => p[i].length)) + 2;
+say(
+  ...people.map((p) => p[0].padEnd(wide(0)) + p[1].padEnd(wide(1)) + p[2]),
+  '',
+  `${fresh ? `${fresh} made-up people are new` : 'Everybody was already there'} in ${settings.dataDir}. ${voterCount} have voted.`,
+  'At the gate, choose "I have a hat check" to open the globe as one of these eight.',
+  `To see New Year now: DATA_DIR=${settings.dataDir} CHANGEOVER_AT=2026-01-01 npm start`,
 );
-console.log('At the gate, choose "I have a charm code" to open the globe as one of them.');
-if (settings.changeover > Date.now())
-  console.log(
-    `Notices wait for the changeover (${new Date(settings.changeover).toISOString()}). To see them now: CHANGEOVER_AT=2026-01-01T00:00:00Z npm start`,
-  );

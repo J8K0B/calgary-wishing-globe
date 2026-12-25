@@ -29,5 +29,8 @@ export const LIMITS = {
   stamps: 42, //     and so many there are to find: nobody is ever said to have more (src/eggs/catalog.js)
 };
 
+/** Whoever is drawn has so many days to answer. After that the keeper may draw another name (npm run draw). The page /draw says so too. */
+export const CLAIM_DAYS = 30;
+
 /** The calendar day in Calgary at an instant, "2026-12-31". */
 export const calgaryDay = (ms) => new Date(ms + UTC_OFFSET * 3.6e6).toISOString().slice(0, 10);

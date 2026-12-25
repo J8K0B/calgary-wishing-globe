@@ -1,29 +1,38 @@
 import { defineConfig, normalizePath } from 'vite';
 import { resolve } from 'node:path';
-import { existsSync, readFileSync, realpathSync } from 'node:fs';
+import { readFileSync, realpathSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 
-// In development the API runs inside Vite's own server, so one command and one port serve everything.
-// In production `npm start` (server/index.js) serves dist/ and the same API.
-const api = () => ({
-  name: 'globe-api',
-  async configureServer(server) {
-    const entry = resolve(process.cwd(), 'server/app.js');
-    if (process.env.NO_API || !existsSync(entry)) return;
-    const { createApp } = await import(/* @vite-ignore */ pathToFileURL(entry).href);
-    const app = await createApp({ dataDir: process.env.DATA_DIR || './data', changeoverAt: process.env.CHANGEOVER_AT, dev: true });
-    server.middlewares.use((req, res, next) => (req.url.startsWith('/api/') ? app.handle(req, res) : next()));
-    server.httpServer?.once('close', () => app.close());
-  },
-  // `npm start` writes the changeover and the helpline into the page; the development server has to do the same.
-  async transformIndexHtml(html, { server }) {
-    if (!server || !existsSync(resolve(process.cwd(), 'server/page.js'))) return html;
-    const load = (f) => import(/* @vite-ignore */ pathToFileURL(resolve(process.cwd(), `server/${f}.js`)).href);
-    const [{ fillPage }, { readSettings }] = await Promise.all([load('page'), load('settings')]);
-    return fillPage(html, readSettings());
-  },
-});
+// In development the API and the page /draw run inside Vite's own server, so one command and one port serve everything.
+// In production `npm start` (server/index.js) serves dist/ and the same.
+const api = () => {
+  const load = (f) => import(/* @vite-ignore */ pathToFileURL(resolve(`server/${f}.js`)).href);
+  let app = null;
+  return {
+    name: 'globe-api',
+    async configureServer(server) {
+      if (process.env.NO_API) return;
+      const [{ createApp }, { Site }, { FACES_AT_HOME }] = await Promise.all(['app', 'site', 'draw-page'].map(load));
+      app = createApp({ dev: true });
+      const site = new Site({ app, faces: FACES_AT_HOME });
+      server.middlewares.use((req, res, next) => {
+        if (req.url.startsWith('/api/')) app.handle(req, res);
+        else if (/^\/draw(?:\/|\.css)?(?:\?|$)/.test(req.url)) site.handle(req, res);
+        else next();
+      });
+      server.httpServer?.once('close', () => app.close());
+    },
+    // `npm start` writes into the page when the vote closes, and the helpline; the development server has to do the same.
+    async transformIndexHtml(html, { server }) {
+      if (!server) return html;
+      const [{ fillPage }, { readSettings }] = await Promise.all(['page', 'settings'].map(load)),
+        settings = app?.settings ?? readSettings();
+      await app?.store.open().catch(() => {});
+      return fillPage(html, { ...settings, changeover: app?.store.closesAt ?? settings.changeover });
+    },
+  };
+};
 
 // import.meta.glob() must notice new files even when HMR is off (the screenshot harness runs that way).
 const freshGlobs = () => ({
@@ -83,6 +92,8 @@ export default defineConfig({
     chunkSizeWarningLimit: 2200 /* the world is one file on purpose: 0.8 MB on the wire, and a whole first visit stays below 2 MB */,
     sourcemap: false,
     // A few files instead of a hundred: the library, what the first picture needs, the world, and the paper that comes later: book and cards.
+    // The lists *.models.js lie in the world and are read at once (core/works/models.js). In the world's file they would pull all of it into
+    // the first load, so they stay with the page.
     rolldownOptions: {
       output: {
         codeSplitting: {
@@ -91,7 +102,7 @@ export default defineConfig({
             { name: 'three', test: /node_modules[\\/]three/, priority: 30 },
             {
               name: 'world',
-              test: /src[\\/]world[\\/](?!globe|sky|index)|src[\\/](eggs|audio|rites)[\\/](?!catalog|recipes)|src[\\/]share[\\/].*\.system\.js/,
+              test: /src[\\/]world[\\/](?!globe|sky|index|.*\.models\.js)|src[\\/](eggs|audio|rites)[\\/](?!catalog|recipes)|src[\\/]share[\\/].*\.system\.js/,
               priority: 20,
             },
             { name: 'share', test: /src[\\/]share[\\/](?!.*\.system\.js)/, priority: 10 },

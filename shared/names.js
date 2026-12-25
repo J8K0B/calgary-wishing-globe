@@ -3,12 +3,12 @@ import { LIMITS } from './config.js';
 
 const APOSTROPHES = "'’‘ʼ＇׳"; //      straight, curly, modifier letter, full width, Hebrew geresh
 const HYPHENS = '\\-‐‑־֊'; //          hyphen, non-breaking hyphen, Hebrew maqaf, Armenian hyphen
-const DOTS = '·・･‧་༌'; //             the middle dot between the parts of a foreign name in Japanese, Chinese or Catalan, and the one between Tibetan syllables
+const DOTS = '·・･‧་༌'; //             the middle dot between the parts of a name in Catalan, Chinese or Katakana, and the one between Tibetan syllables
 const SEPARATORS = new RegExp(`[\\s${APOSTROPHES}${HYPHENS}${DOTS}\\u200c\\u200d]+`, 'gu');
 const ALLOWED = new RegExp(`^[\\p{L}\\p{M}\\u200c\\u200d ${APOSTROPHES}${HYPHENS}${DOTS}]+$`, 'u');
 
 const segmenter = typeof Intl !== 'undefined' && Intl.Segmenter ? new Intl.Segmenter('en', { granularity: 'grapheme' }) : null;
-/** Length as a reader counts it: é, ガ, 👩‍👧 and 🇯🇵 are one character each. */
+/** Length as a reader counts it: é, 👩‍👧 and 🇨🇦 are one character each. */
 export function characters(text) {
   if (!segmenter) return [...text.replace(/[\p{M}\u200c\u200d]/gu, '')].length;
   let n = 0;
@@ -28,7 +28,7 @@ export function tidyName(raw) {
 }
 
 const LETTERS = { ß: 'ss', æ: 'ae', œ: 'oe', ø: 'o', ł: 'l', đ: 'd', ð: 'd', þ: 'th', ħ: 'h', ı: 'i', ŋ: 'n', ς: 'σ', ə: 'e' };
-/** Lower case without accents. Marks that change the sound in other scripts (が, vowel signs) stay; optional Hebrew and Arabic points go. */
+/** Lower case without accents. Marks that change the sound in other scripts (voicing marks, vowel signs) stay; optional Hebrew and Arabic points go. */
 export function fold(text) {
   return String(text ?? '')
     .normalize('NFKD')
@@ -40,14 +40,14 @@ export function fold(text) {
 /** Katakana to hiragana, as upper case is to lower case. */
 export const foldKana = (text) => text.replace(/[\u30a1-\u30f6]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60));
 
-/** The form in which names are compared: Zoë = zoe, O'Neil = O’Neil, Anne-Marie = Anne Marie, アイコ = あいこ. */
+/** The form in which names are compared: Zoë = zoe, O'Neil = O’Neil, Anne-Marie = Anne Marie, and a name in either kind of kana. */
 export const foldName = (name) => foldKana(fold(tidyName(name))).replace(SEPARATORS, '');
 export function sameName(a, b) {
   const x = foldName(a);
   return x !== '' && x === foldName(b);
 }
 
-/** Aiko’s, James’s, 愛子’s */
+/** Riley’s, Joss’s */
 export const possessive = (name) => `${name}’s`;
 
 // Obvious profanity in a handful of languages. Whole words only, so that Cockburn, Shittu or Scunthorpe pass,
@@ -201,41 +201,29 @@ function message(name) {
 }
 
 const SAY = {
-  empty: ['The globe would like a first name to call you by.', 'Leave this empty, or write their first name.'],
-  long: [
-    `That one will not fit on the plaque. Up to ${LIMITS.name} characters, please.`,
-    `Just their first name, please, up to ${LIMITS.name} characters.`,
-  ],
-  letters: [
-    'Letters, spaces, hyphens and apostrophes only, please.',
-    'Just their first name, please: letters, spaces, hyphens and apostrophes.',
-  ],
-  link: ['That looks like a link. Your first name is enough.', 'That looks like a link. Their first name is enough.'],
-  email: [
-    'That looks like an email address. Your first name is enough, and the globe keeps nothing else.',
-    'That looks like an email address. Their first name is enough.',
-  ],
-  rude: [
-    'The fox would rather not say that one aloud. Is there another name you go by?',
-    'The fox would rather not say that one aloud. Is there another name for them?',
-  ],
+  empty: 'The globe would like a first name to call you by.',
+  long: `That one will not fit on the plaque. Up to ${LIMITS.name} characters, please.`,
+  letters: 'Letters, spaces, hyphens and apostrophes only, please.',
+  link: 'That looks like a link. Your first name is enough.',
+  email: 'That looks like an email address. Your first name is enough.',
+  rude: 'The coyote would rather not howl that one out loud. Is there another name you go by?',
 };
 
 /**
  * 1 to 20 characters in any script: letters, spaces, hyphens, apostrophes.
  * Returns { ok, value, code, reason }: value is the tidied name, reason a kind line to show when it is not ok.
  */
-export function checkFirstName(raw, { about = false } = {}) {
+export function checkFirstName(raw) {
   const typed = typeof raw === 'string' ? raw : '';
   const value = tidyName(typed.slice(0, 400));
-  const no = (code) => ({ ok: false, value, code, reason: SAY[code][about ? 1 : 0] });
+  const no = (code) => ({ ok: false, value, code, reason: SAY[code] });
   if (!value) return no('empty');
   if (/\S+@\S+/.test(value)) return no('email');
   if (/:\/\/|^https?\b|\bwww\b|\p{L}\.\p{L}{2,}(?:\/|$)|\bdot (?:com|net|org|io)\b/iu.test(value)) return no('link');
   if (!ALLOWED.test(value) || !/\p{L}/u.test(value)) return no('letters');
   if (characters(value) > LIMITS.name || value.length > LIMITS.name * 6 || /\p{M}{7}/u.test(value)) return no('long'); // the last two stop towers of stacked accents
   if (isRude(value)) return no('rude');
-  const said = about ? '' : message(value); // whom a wish is about, only its writer reads: "my dead dog" is welcome there
+  const said = message(value);
   if (said) return no(said);
   return { ok: true, value, code: '', reason: '' };
 }

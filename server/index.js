@@ -1,9 +1,11 @@
 // npm start: the globe and its API on one port.
 import { createServer } from 'node:http';
-import { resolve } from 'node:path';
+import { resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { calgaryTime } from '../shared/draw.js';
 import { Problem } from '../shared/ledger.js';
 import { createApp } from './app.js';
+import { readSettings } from './settings.js';
 import { Site } from './site.js';
 
 const say = (text) => console.log(`[globe] ${text}`);
@@ -12,16 +14,18 @@ const stop = (text) => {
   process.exit(1);
 };
 
+const dist = fileURLToPath(new URL('../dist/', import.meta.url));
 let app;
-// a setting that cannot be read
+// a setting that cannot be read, or one that would show the ballots and the winner's address to everybody
 try {
+  if (`${resolve(readSettings().dataDir)}${sep}`.startsWith(dist))
+    throw new Error('DATA_DIR lies inside dist/, which everybody can read and every build empties. Choose another folder.');
   app = createApp();
 } catch (e) {
   stop(e.message);
 }
 const { settings } = app,
-  root = fileURLToPath(new URL('../dist/', import.meta.url)),
-  site = new Site({ root, app, settings });
+  site = new Site({ root: dist, app });
 // a file to be mended has been told already, and the page can be shown meanwhile
 try {
   await app.store.open();
@@ -45,11 +49,16 @@ server.on('error', (e) =>
 );
 server.listen(settings.port, settings.host, () => {
   const { port } = server.address(),
-    turn = settings.changeover > Date.now();
+    { closesAt, over } = app.store;
   say(`The globe stands at http://localhost:${port}`);
   say(
-    `Wishes are kept in ${resolve(settings.dataDir)}. ${turn ? `The year turns at ${new Date(settings.changeover).toISOString()}.` : 'The year has turned, notices are delivered.'}`,
+    `Ballots are kept in ${resolve(settings.dataDir)}. The vote ${over ? 'closed' : 'closes'} on ${calgaryTime(closesAt)} in Calgary (${new Date(closesAt).toISOString()}).`,
   );
+  const missing = Object.entries({ SPONSOR_NAME: settings.sponsor, SPONSOR_CONTACT: settings.contact, RULES_URL: settings.rulesUrl })
+    .filter(([, value]) => !value)
+    .map(([name]) => name);
+  if (missing.length)
+    say(`/draw does not say everything yet. Before the draw, please set ${missing.join(', ').replace(/, (\w+)$/, ' and $1')}.`);
 });
 
 let closing = false;

@@ -43,15 +43,15 @@ export class Buckets {
 }
 
 /**
- * What people need, with room to spare for a test that signs up twenty visitors in a minute: so many at once, and then so many
- * an hour. The first wish of a new visitor has a limit of its own. After the changeover a wish is answered with the names of
- * those who share it, so whoever signs up again and again with one guessed word each could find out who wished what.
+ * What people need, with room to spare: so many at once, and then so many an hour. The first ballot of a visitor has a limit of its
+ * own. Nobody has to say who they are here, so whoever signs up again and again could fill the hat with ballots of their own. A
+ * school class or an office behind one address still gets through. For a crowd in one hall see docs/KEEPING.md.
  */
 export const RATES = {
   address: [600, 36000], //  any request
   signups: [80, 1200], //    new visitors from one address
-  codes: [64, 360], //       wrong charm codes from one address
-  firstWishes: [64, 12], //  first wishes from one address
+  codes: [64, 360], //       wrong hat checks from one address
+  firstBallots: [64, 12], // first ballots from one address
   visitor: [240, 14400], //  any request of one visitor
 };
 const FREE = { take: () => 0, wait: () => 0, give: () => {} };
@@ -68,6 +68,7 @@ const salt = randomBytes(32);
 /** An unreadable name for an address. One household on IPv6 has a whole /64 of them, and this machine two names for itself. */
 export function addressKey(address = '') {
   let a = address
+    .replace(/^\[([^\]]+)\](?::\d+)?$|^(\d+(?:\.\d+){3}):\d+$/, '$1$2') // some proxies write the port as well
     .replace(/^::ffff:(?=\d+\.)/i, '')
     .replace(/%.*$/, '')
     .replace(/^::1$/, '127.0.0.1');
