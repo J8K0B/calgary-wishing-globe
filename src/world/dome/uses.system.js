@@ -85,13 +85,18 @@ export default {
         });
       }
       r.asked = time;
-      return r.ready;
+      const there = await r.ready;
+      await there?.paint(); // whatever was written anew since it was last seen
+      return there;
     }
     /** Thrown away, longest unseen first, when memory is short. The ice and what the visitor has chosen stay. */
     function tidy() {
       const most = small ? 5 : 9;
       const old = [...rooms.values()]
-        .filter((r) => r.stood && !rings.includes(r) && r !== wish?.room && r.id !== AT_REST && r.id !== ctx.dome.home)
+        // somebody may be waiting for what has just been asked for, until the roof is clear
+        .filter(
+          (r) => r.stood && time - r.asked > 10 && !rings.includes(r) && r !== wish?.room && r.id !== AT_REST && r.id !== ctx.dome.home,
+        )
         .sort((a, b) => a.asked - b.asked);
       for (let n = rooms.size; n > most && old.length; n--) {
         const r = old.shift();
@@ -114,10 +119,16 @@ export default {
     };
 
     // ---- the floor -----------------------------------------------------------------------------------
+    /** How many come, and what the board says. While the year turns both belong to midnight, and are put right afterwards. */
+    const host = (r, seconds) => {
+      if (ctx.ceremony?.busy && ctx.ceremony.id === 'changeover') return;
+      ctx.dome.crowd.fill(r.def.crowd ?? 0.6, seconds);
+      ctx.dome.board((typeof r.def.board === 'function' ? r.def.board(r.live) : r.def.board) ?? null, Infinity);
+    };
+    ctx.bus.on('changeover:done', () => rings.length && host(rings[0], 6));
     const announce = (r, by) => {
       ctx.dome.use = r.id;
-      ctx.dome.crowd.fill(r.def.crowd ?? 0.6, by === 'quick' ? 1.2 : 2.5);
-      ctx.dome.board((typeof r.def.board === 'function' ? r.def.board(r.live) : r.def.board) ?? null, Infinity);
+      host(r, r.long === QUICK ? 1.2 : 2.5);
       ctx.dome.lift?.(!!r.def.rise, by === 'rest' && !seen ? 0.01 : 2.2);
       if (!resting) ctx.dome.house(r.def.house ?? 0.6, 1.2);
       ctx.bus.emit('dome:use', { use: r.id, by });

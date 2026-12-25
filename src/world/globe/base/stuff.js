@@ -196,7 +196,7 @@ void main(){
   #ifdef S11
   if (sub == 11) { m.base = mix(vec3(.0060,.0026,.0014), vec3(.030,.013,.006), smoothstep(.75, 1., length(vG))); m.gloss = 1.3; Ng = normalize(N + vnoised(vec3(q.xz*1.1, uTime*.12)).ywz*vec3(1.,0.,1.)*.012); } // coffee
   #endif
-  vec3 c = shadeCoats(m, cutIn, cutBy, vP, Ng, V) + extra + hoverLight(vP, Ng, V);
+  vec3 c = shadeCoats(m, cutIn, cutBy, vP, Ng, V) + extra + hoverLight(vP, Ng, V)*(sub == 7 ? .3 : 1.); // faint on paper: what is printed there has to stay readable under the pointer
   #ifdef PLACES // half out of the light
     vec3 o = toRoom(vP); c *= mix(.88, .42, smoothstep(10., -22., o.z))*mix(1., .48, smoothstep(17., 36., abs(o.x)));
   #endif

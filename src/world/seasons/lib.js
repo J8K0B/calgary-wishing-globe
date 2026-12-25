@@ -94,7 +94,7 @@ function skin(k, n, list, o) {
  *  of the opening, +z is the front. */
 export function whiteHat(k, at, rot, s = 1) {
   const { d } = k,
-    n = [16, 32, 80][d],
+    n = [16, 26, 60][d],
     felt = { kind: 'cloth', color: 'felt', rough: 0.96, snow: 0.35, phase: 0.35 },
     up = ([x, y, z]) => [x, HAT.high - y, z],
     crown = (t, out = 0) => (a) => up(crownAt(a, t, out)), // t: 0 on top .. 1 where the brim begins
@@ -112,7 +112,7 @@ export function whiteHat(k, at, rot, s = 1) {
       const list = [
         [[1, 0.5], [1, 0.35, 0], [0.55, 0]],
         [[1, 0.72, 0.4, 0.13], [1, 0.8, 0.45, 0.12, 0], [0.85, 0.6, 0.3, 0]],
-        [[1, 0.9, 0.8, 0.68, 0.55, 0.42, 0.3, 0.2, 0.12, 0.06], [1, 0.9, 0.78, 0.64, 0.5, 0.36, 0.24, 0.14, 0.07, 0.03, 0], [0.93, 0.84, 0.73, 0.62, 0.5, 0.38, 0.26, 0.13, 0]],
+        [[1, 0.86, 0.72, 0.56, 0.4, 0.25, 0.13, 0.06], [1, 0.84, 0.66, 0.48, 0.3, 0.16, 0.07, 0.03, 0], [0.9, 0.78, 0.65, 0.52, 0.4, 0.27, 0.14, 0]],
       ][d]; // prettier-ignore
       skin(k, n, [...list[0].map(brim), ...list[1].map((t) => crown(t)), ...list[2].map(lid)], felt);
       const band = (t, out) => crown(t, out);

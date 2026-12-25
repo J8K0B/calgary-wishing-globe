@@ -152,7 +152,7 @@ export class Hats {
           far = r.range(0.25, 1.15),
           x2 = x + Math.sin(b) * far,
           z2 = z + Math.cos(b) * far * 0.8,
-          size = r.range(0.062, 0.115),
+          size = r.range(0.068, 0.125),
           high = r.range(1.3, 3.5),
           T = 1.5 + high * r.range(0.62, 0.8), // the higher, the longer
           t0 = 0.1 + 0.16 * Math.hypot(cx - 0.45, cz - 4) * 0.5 + r() ** 2 * 0.9, // it begins at the doors and runs outward

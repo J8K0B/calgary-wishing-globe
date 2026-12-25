@@ -41,9 +41,9 @@ function tongue(k, high, r, o = {}) {
 }
 export function flame(k) {
   if (!k.d) return void tongue(k, 0.135, 0.028); // from afar only its light counts
-  tongue(k, 0.118, 0.0195, { phase: 0.1 });
-  tongue(k, 0.074, 0.0125, { at: [0.0095, -0.002, 0.005], rot: [0.16, 0, -0.3], phase: 0.5 });
-  if (k.d === 2) tongue(k, 0.052, 0.0095, { at: [-0.01, -0.002, -0.003], rot: [-0.1, 0, 0.36], phase: 0.8 });
+  tongue(k, 0.118, 0.0192, { phase: 0.1 });
+  tongue(k, 0.086, 0.0135, { at: [0.0075, -0.002, 0.005], rot: [0.12, 0, -0.17], phase: 0.5 });
+  tongue(k, 0.064, 0.0115, { at: [-0.0085, -0.002, -0.004], rot: [-0.1, 0, 0.2], phase: 0.8 });
 }
 
 /** The one that is carried, in the right hand of somebody whose arm hangs down: it points forward and a little to the ground, so that it stands upright in a bent arm. */
@@ -59,7 +59,7 @@ export function carried(k, b) {
   if (k.d) rod(-0.066, -0.058, 0.0085, 0.0085, { kind: 'metal', color: 'brass', rough: 0.3 });
   k.at(at(0.126), [PI - TILT, 0, 0], () => {
     tongue(k, 0.105, 0.0215, b);
-    if (k.d) tongue(k, 0.064, 0.013, { at: [0.009, 0, 0.004], rot: [0.12, 0, -0.32], phase: 0.6, ...b });
+    if (k.d) tongue(k, 0.076, 0.0145, { at: [0.0075, 0, 0.004], rot: [0.1, 0, -0.18], phase: 0.6, ...b });
   });
 }
 

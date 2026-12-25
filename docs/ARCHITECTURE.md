@@ -101,7 +101,7 @@ const one = puppet(ctx, { name: 'roper', seed: 4, as: 'western' });             
 
 Relief: put coarse relief in `s.height`; put fine relief in `s.dq` (slope in object space) or `s.dg` (slope in grain space), using `vnoised`, so close-ups stay smooth. Fade any detail with `lodf(size)` before it aliases.
 
-Writing: `ctx.ink.region(id, w, h, painter)` reserves a rectangle of the shared atlas, and `ink: region` on a primitive puts it there, painted or `engrave`d. Repaint with `ctx.ink.paint(id)`. Anything a visitor typed goes through `fitText` or `wrapText`, and through `ctx.ink.loadGlyphs(text)` before painting. The atlas has 2048 x 2048 pixels for the whole world: a plaque gets 1024 x 256, a sign 256 x 256 or so. Faces (`src/core/ink.js`, `src/core/fonts.js`): `SHOW` for signs and titles, `READ` for print, `HAND` for handwriting; in the page `var(--show)`, `var(--read)`, `var(--hand)`.
+Writing: `ctx.ink.region(id, w, h, painter)` reserves a rectangle of the shared atlas, and `ink: region` on a primitive puts it there, painted or `engrave`d. Repaint with `ctx.ink.paint(id)`. Anything a visitor typed goes through `fitText` or `wrapText`, and through `ctx.ink.loadGlyphs(text)` before painting. The atlas has 2048 x 2560 pixels for the whole world, and each set inside the Dome has one of its own: a plaque gets 1024 x 256, a sign 256 x 256 or so. Faces (`src/core/ink.js`, `src/core/fonts.js`): `SHOW` for signs and titles, `READ` for print, `HAND` for handwriting; in the page `var(--show)`, `var(--read)`, `var(--hand)`.
 
 A surface that `Kit` cannot make gets its own material from `kitMaterial(ctx.u, params, kinds)`. `kinds` names the substances it really uses; the others are left out of its program, which then compiles in a fraction of the time. Trees split themselves further with `treeMaterial(ctx, part)` (`nature/lib/substance.js`), creatures with `puppetSkin(ctx, looks, { wears })` (`creatures/lib/skin.js`), where `wears` lists what a creature is made of; the things on the desk with `madeOf(material, ...meshes)` (`globe/base/things.js`).
 
@@ -178,6 +178,12 @@ The lamp of ballot `n` is number `(n - 1) % RIM_LAMPS`. When all of them burn, f
 
 `ctx.hat.drop({ from, use, name })` a ticket stub falls into the great white hat; `tip()` it greets; `stir(seconds)` and `toss({ name })` are for the draw. Touching it says `hat` on the bus, and the ballot opens. `ctx.marquee.say(lines, seconds)` writes on the sign; by itself it counts the days. The mailbox on the front bank says `mailbox` when touched: letters and postcards are kept there. What the coyote brings goes through `ctx.post.put({ id, kind, title, open })`: he carries one thing at a time, letters before postcards, and what has been read lies in the mailbox (`ctx.post.kept`).
 
+## Downtown
+
+`src/world/city/downtown/towers.js` builds the towers one by one, so that each can be told from the others by its shape: Eighth Avenue Place, Bankers Hall with a golden and a silver hat, Stephen Avenue Place, Brookfield Place, Telus Sky, Suncor Energy Centre and The Bow, and between them the lower blocks (`blocks.js`). They stand in the order one sees them in from the Dome, 0.019 units to a metre, and about a third slimmer than they are, so that the mountains show between them. The Calgary Tower is a piece of its own (`tower.piece.js`): `ctx.tower.flame(true, seconds)` lights it.
+
+Their walls are three substances of `core/material.js`: `tower` for walls of glass, `facade` for walls with windows in them (`metal` 0 single ones, 0.3 wide panes in a thin grid, 1 long rows), `flood` for what is lit from below after dark.
+
 ## Events (`ctx.bus`)
 
 | Event | Payload | Meaning |
@@ -210,7 +216,8 @@ The lamp of ballot `n` is number `(n - 1) % RIM_LAMPS`. When all of them burn, f
 | `weather`, `season` | `{ kind }`, `ctx.season` | they have changed |
 | `race`, `train` | `{ on }`, `{ at }` | the wagons are running; the CTrain: `station`, `away` |
 | `memory:cleared` | - | the page belongs to somebody else than it seemed at first |
-| `changeover`, `changeover:done` | `{ live, rehearsal }` | the year turns; the show has ended |
+| `changeover`, `changeover:stroke`, `changeover:done` | `{ live, rehearsal }` | the last seconds begin; the year turns; the show has ended |
+| `word` | `{ id }` | somebody has typed a word the globe knows (`src/rites/words/lexicon.js`) |
 | `day` | `{ key }` | the date in Calgary changed while the page was open (told after a ceremony, never during one) |
 | `visits` | `{ count, streak, days, firstToday }` | how often this visitor has come |
 | `rota`, `rota:out` | `{ id, night }`, `{ id, out }` | who has this night; it is dark enough, or light again |
@@ -251,7 +258,7 @@ ctx.colliders.add({ ..., moves: true })   ctx.rig.field.build()   // things that
 
 A module that owns a secret calls `ctx.discover(id)` when a visitor finds it, and `ctx.eggs.define(id, force)` to say how `?egg=<id>` brings it about. Titles, riddles, stories and how each brand is read are in `src/eggs/catalog.js` (`ctx.eggs.catalog`). `ctx.eggs.brand(id, canvasContext, size)` draws a brand.
 
-The ids, what brings each one about, and the calls, events and sounds that serve a single secret are in `SECRETS.md`: spoilers live only there.
+The ids, what brings each one about, and the calls, events and sounds that serve a single secret are in `docs/SECRETS.md`: spoilers live only there.
 
 ## Sounds (`ctx.audio`)
 
@@ -334,9 +341,9 @@ await store.leave()                           // signs out on this device; the h
 //   'invalid-inside' 'invalid-plaque' 'not-found' 'rate-limited' 'offline' 'unauthorized'. Their messages are written to be shown
 ```
 
-`shared/` holds plain ES modules with no browser or Node APIs: `uses.js` (the choices, and every word about them), `ledger.js`, `names.js` (`checkFirstName(raw) -> { ok, value, reason }`), `text.js` (`checkIdea`, `checkWhy`), `care.js` (`screenWords(text) -> '' | 'care' | 'threat'`, `careReply`), `people.js`, `words.js` (hat checks), `config.js`.
+`shared/` holds plain ES modules with no browser or Node APIs: `uses.js` (the choices, and every word about them), `ledger.js`, `draw.js` (how the draw works, in words: the server prints them on the page `/draw`, the interface on a slip), `names.js` (`checkFirstName(raw) -> { ok, value, reason }`), `text.js` (`checkIdea`, `checkWhy`), `care.js` (`screenWords(text) -> '' | 'care' | 'threat'`, `careReply`), `people.js`, `words.js` (hat checks), `config.js`.
 
-`?demo=1` fills the hat with a made-up crowd, for a look at the results; `?time=2027-01-01T00:00:00-06:00` turns the year.
+`?demo=1` fills the hat with a made-up crowd (`shared/crowd.js`), `?demo=voted` lets the hat go round for somebody else and `?demo=won` for the visitor. `?time=2027-01-01T00:00:00` turns the year.
 
 ## Budgets
 

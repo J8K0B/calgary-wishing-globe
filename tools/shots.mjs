@@ -1,20 +1,21 @@
 #!/usr/bin/env node
-// The standard set of pictures: what a visitor meets, stage by stage, and the close-ups the brief asks about.
+// The standard set of pictures: what a visitor meets, stage by stage.
 //
 //   npm run shots                                  docs/shots/<name>-390x844.jpg and -1440x900.jpg
-//   npm run shots -- --only gate,torii --size 390x844 --quality high --out .shots/set
+//   npm run shots -- --only gate,downtown --size 390x844 --quality high --out .shots/set
 //   npm run shots -- --dpr 2 --jpeg 80             twice as sharp, a little smaller on disk
 //   npm run shots -- --list 1
 //
 // Two scenes show secrets. They are taken only when --only names them, so that the standard set gives nothing away.
 //
-// It starts a development server of its own, without the wish server, unless --base names a running one. Playwright is
+// It starts a development server of its own, without the API, unless --base names a running one. Playwright is
 // not a dependency of the globe: `npm i --no-save playwright && npx playwright install chromium` once, if it is missing.
 import { createRequire } from 'node:module';
 import { mkdirSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { place } from './place.mjs';
+import { tidy } from './tidy.mjs';
 
 const a = {};
 for (let i = 2; i < process.argv.length; i++)
@@ -26,33 +27,31 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..'),
   out = resolve(ROOT, a.out || 'docs/shots');
 const sizes = (a.size || '390x844,1440x900').split(',').map((s) => s.split('x').map(Number));
 
-// Times are New York's, and the browser believes it is there: the scene follows the visitor's own clock.
+// Times are Calgary's. The hat is filling up in all of them (?demo=1).
 const EVE = '2026-12-31',
+  DAY = '2026-12-28',
   near = (id, o = {}) => ({ fly: { id, ...o } });
 const SCENES = [
   { name: 'gate', frost: true },
-  { name: 'desk-morning', day: EVE, at: '09:10' },
-  { name: 'desk-dusk', day: EVE, at: '16:40' },
-  { name: 'desk-night', day: '2026-12-21', at: '20:30', wait: 8 },
-  { name: 'diorama', day: EVE, at: '16:20', act: { fly: { at: [0, -1.2, 2], dist: 14, az: -0.16, el: 0.24 } } },
-  { name: 'fuji', day: EVE, at: '09:30', act: { fly: { at: [0, -0.7, -1.5], dist: 11.5, az: -0.62, el: 0.16 } } },
-  { name: 'lake', day: EVE, at: '09:30', act: near('sakasa-fuji') },
-  { name: 'torii', day: EVE, at: '10:30', act: near('torii') },
-  { name: 'rope', day: EVE, at: '10:30', act: near('torii', { dist: 3.1 }) },
-  { name: 'shide', day: EVE, at: '10:30', act: near('shide-2') },
-  { name: 'hall', day: EVE, at: '17:10', act: near('offering', { dist: 2.4 }) },
-  { name: 'rack', day: EVE, at: '15:00', act: near('rack') },
-  { name: 'stall', day: EVE, at: '15:00', act: near('stall') },
-  { name: 'sheep', day: EVE, at: '11:00', act: near('sheep-akane') },
-  { name: 'pagoda', day: EVE, at: '17:00', act: near('pagoda') },
-  { name: 'plaque', day: EVE, at: '16:40', act: near('plaque') },
-  { name: 'wish', day: EVE, at: '16:40', act: { open: 'wish' }, wait: 7 },
-  { name: 'card', day: EVE, at: '16:40', act: { open: 'share' }, wait: 8 },
-  { name: 'summit', day: EVE, at: '09:30', act: { egg: 'summit-shrine' }, secret: true },
-  { name: 'mark', day: EVE, at: '16:40', act: { egg: 'makers-mark' }, secret: true },
-  // last, because the blizzard and who comes with it stay in the air for a while
+  { name: 'desk-morning', day: DAY, at: '08:50' },
+  { name: 'desk', day: EVE, at: '16:50' },
+  { name: 'desk-night', day: DAY, at: '20:30', wait: 8 },
+  { name: 'dome', day: EVE, at: '16:50', act: { fly: { at: [0.1, -2.1, 1.2], dist: 10.5, az: 0.12, el: 0.2 } } },
+  { name: 'game', day: DAY, at: '19:20', act: { use: 'hockey' }, wait: 7 },
+  { name: 'music', day: DAY, at: '19:20', act: { use: 'music' }, wait: 9 },
+  { name: 'breakfast', day: DAY, at: '10:30', act: { use: 'breakfast' }, wait: 9 },
+  { name: 'ballot', day: DAY, at: '16:20', act: { open: 'vote' }, wait: 8 },
+  { name: 'downtown', day: EVE, at: '17:20', act: { fly: { at: [0.6, -1.1, -5.6], dist: 9.5, az: 0.1, el: 0.15 } } },
+  { name: 'midway', day: DAY, at: '18:10', act: near('wheel', { dist: 6.4 }) },
+  { name: 'rodeo', day: DAY, at: '14:30', act: { fly: { at: [-7.1, -2.75, 2.4], dist: 4.2, az: -0.35, el: 0.36 } } },
+  { name: 'plaza', day: DAY, at: '15:40', act: { fly: { at: [6.4, -2.5, 1.8], dist: 5.4, az: 0.5, el: 0.24 } } },
+  { name: 'river', day: DAY, at: '15:40', act: near('peace-bridge', { dist: 4.6 }) },
+  { name: 'book', day: DAY, at: '16:20', act: { open: 'book' }, wait: 8 },
+  { name: 'card', day: DAY, at: '16:20', act: { open: 'share' }, wait: 9 },
+  { name: 'torch', day: DAY, at: '20:30', act: { egg: 'tower-flame' }, wait: 7, secret: true },
+  { name: 'label', day: DAY, at: '16:20', act: { egg: 'makers-mark' }, secret: true },
+  // last, because the snow stays in the air for a while
   { name: 'shake', day: EVE, at: '14:00', act: { shake: 1 }, wait: 2.5 },
-  { name: 'book', day: EVE, at: '16:40', act: { open: 'book' }, wait: 9 },
 ];
 if (a.list) {
   console.log(SCENES.map((s) => s.name).join('\n'));
@@ -92,14 +91,6 @@ const jobs = [...groups.values()],
     const [h, m] = t.split(':').map(Number);
     return h + m / 60;
   };
-// Spoilers belong in SECRETS.md alone, so what would give a secret away keeps out of the standard set.
-const discreet = (page) =>
-  page.evaluate(() => {
-    const { scene, stage } = window.ctx,
-      shy = stage.get('paper-lanterns')?.api?.ghost;
-    if (shy) Object.defineProperty(shy, 'bold', { get: () => 0, set() {}, configurable: true });
-    for (const name of ['tengu-mask', 'tengu-geta']) scene.getObjectByName(name)?.traverse((o) => o.layers.disableAll());
-  });
 await Promise.all(
   Array.from({ length: Math.min(jobs.length, Number(a.side || 2)) }, async () => {
     for (let job; (job = jobs.shift());) {
@@ -115,18 +106,19 @@ await Promise.all(
             const cx = await browser.newContext({
               viewport: { width: w, height: h },
               deviceScaleFactor: Number(a.dpr || 1),
-              timezoneId: 'America/New_York',
+              timezoneId: 'America/Edmonton',
               hasTouch: w < 600,
               isMobile: w < 600,
             });
             page = await cx.newPage();
+            await page.addInitScript(tidy);
             page.on('console', (m) => {
               if (m.type() === 'error') logs.push(m.text().slice(0, 300));
             });
             page.on('pageerror', (e) => logs.push(String(e).slice(0, 300)));
             // debug=1: the built page shows its inner state (window.ctx) only then
             await page.goto(
-              `${base}/?${s.frost ? '' : `guest=Aiko&time=${s.day}T${s.at}:00-05:00&`}walk=off&debug=1&quality=${a.quality || 'high'}`,
+              `${base}/?${s.frost ? '' : `guest=Riley&demo=1&time=${s.day}T${s.at}:00&`}walk=off&debug=1&quality=${a.quality || 'high'}`,
               {
                 waitUntil: 'load',
                 timeout: 90000,
@@ -160,10 +152,8 @@ await Promise.all(
               await ctx.rig.home?.({ seconds: 0.5 });
               await until(() => !ctx.rig.busy && (ctx.shaker.energy || 0) < 0.05, 30000);
             }, hour(s.at));
-          const shown = s.frost || s.secret;
-          if (!shown) await discreet(page);
           if (s.act)
-            await page.evaluate(async ({ fly, egg, open, shake }) => {
+            await page.evaluate(async ({ fly, egg, open, shake, use }) => {
               const { ctx } = window;
               if (fly) {
                 const t = fly.id && ctx.touch.get(fly.id);
@@ -174,12 +164,18 @@ await Promise.all(
                   ? ctx.rig.focusOn(t)
                   : ctx.rig.flyTo({ ...(t ? { at: t.at, az: t.az, el: t.el } : {}), ...o }));
               }
+              if (use) {
+                const [x, y, z] = ctx.dome.floor;
+                await Promise.all([
+                  ctx.dome.show(use, { seconds: 600 }),
+                  ctx.rig.flyTo({ at: [x, y + 0.25, z], dist: 5.4, az: 0.1, el: 0.52 }),
+                ]);
+              }
               if (egg) await ctx.eggs.trigger(egg);
               if (open) ctx.ui.open(open);
               if (shake) ctx.shake(shake, { how: 'button' });
             }, s.act);
           await page.waitForTimeout((s.wait ?? 3.5) * 1000);
-          if (!shown) await discreet(page); // finer details of a thing arrive with the camera
           // a slow renderer shows a picture some frames late
           if (!s.frost)
             await page.evaluate(

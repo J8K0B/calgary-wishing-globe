@@ -52,7 +52,14 @@ export function set(w, h, { name, below = 0 }) {
     };
 
   /** One line of type in the box x, y, w, h. thin, wide: how far a letter may be squeezed or stretched. Returns the box it really fills. */
-  function line(text, x, y, w, h, { face = 'read', ink = BLACK, thin = 0.4, wide = 1.6, loose = 0, shade = null, deep = 6, gap = 1.6, off = false } = {}) {
+  function line(
+    text,
+    x,
+    y,
+    w,
+    h,
+    { face = 'read', ink = BLACK, thin = 0.4, wide = 1.6, loose = 0, shade = null, deep = 6, gap = 1.6, off = false } = {},
+  ) {
     c.font = FACE[face];
     const one = SINGLE.test(text) ? cut(text) : [text],
       m = c.measureText(text),
@@ -194,7 +201,13 @@ export function set(w, h, { name, below = 0 }) {
     c.beginPath();
     c.rect(x0, b - bar, wide, bar);
     c.fill();
-    const town = line(TOWN.map(caps).join(' '), x0 + 62, b - bar + 13, wide - 124, bar - 26, { ink: RED, off: true, thin: 0.7, wide: 1.25, loose: 0.05 });
+    const town = line(TOWN.map(caps).join(' '), x0 + 62, b - bar + 13, wide - 124, bar - 26, {
+      ink: RED,
+      off: true,
+      thin: 0.7,
+      wide: 1.25,
+      loose: 0.05,
+    });
     for (const s of [-1, 1]) star(mid + s * (town.w / 2 + 34), b - bar / 2, 15, RED, { off: true });
     b -= bar + 14;
     const big = Math.min(150, H * 0.11);
@@ -223,7 +236,15 @@ export function set(w, h, { name, below = 0 }) {
       rule(x0 + 6, x0 + side - 20, q, thick, BLUE);
     star(x0 + side / 2 - 7, the.y - 44, 15, RED);
     star(x0 + side / 2 - 7, the.y + the.h + 44, 15, RED);
-    line(caps(TITLE[1]), x0 + side, y, wide - side - 7, high, { face: 'show', ink: RED, thin: 0.42, wide: 1.9, shade: BLUE, deep: 7, gap: 2 });
+    line(caps(TITLE[1]), x0 + side, y, wide - side - 7, high, {
+      face: 'show',
+      ink: RED,
+      thin: 0.42,
+      wide: 1.9,
+      shade: BLUE,
+      deep: 7,
+      gap: 2,
+    });
     const top = y + high + 34;
     rule(x0, x1, top - 14, 5, BLUE);
     rule(x0, x1, top - 6, 2, RED);

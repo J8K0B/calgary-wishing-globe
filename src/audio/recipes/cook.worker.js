@@ -1,6 +1,6 @@
 import { cook } from './cook.js';
 
-// A kitchen of its own, so that making a bell never costs the picture a frame. In: { id, name, seed, rate, soon } or { hurry: name }, which moves
+// A kitchen of its own, so that making a sound never costs the picture a frame. In: { id, name, seed, rate, soon } or { hurry: name }, which moves
 // an order to the front. Out: { id, channels, rate } or { id, error }.
 const book = [];
 let busy = false;

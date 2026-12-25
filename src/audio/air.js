@@ -158,12 +158,12 @@ export class Air {
       to = bank(ear.x, ear.z, (this.aim ??= [0, WATER, 6]));
     shore[0] += (to[0] - shore[0]) * k;
     shore[2] += (to[2] - shore[2]) * k;
-    river.set({ at: shore, gain: (0.6 + 0.35 * warm) * soft });
-    city.set({ gain: lerp(1, 0.6, night) * soft });
-    rink.set({ gain: lerp(0.3, 0.2, night) * soft });
+    river.set({ at: shore, gain: (0.4 + 0.3 * warm) * soft });
+    city.set({ gain: lerp(0.8, 0.5, night) * soft });
+    rink.set({ gain: lerp(0.24, 0.17, night) * soft });
     // the chinook has a sound of its own while it is being shown (sky/chinook.system.js); on a day that is warm all day it is here
     const shown = stage.loops?.some((l) => l.name === 'chinook');
-    this.warm.set({ gain: shown ? 0 : 0.75 * smoothstep(0.05, 0.7, warm) * (1 - 0.6 * ear.hall) });
+    this.warm.set({ gain: shown ? 0 : 0.55 * smoothstep(0.05, 0.7, warm) * (1 - 0.6 * ear.hall) });
     for (const l of this.places) l.update(this.voices, this.larder, now);
   }
 
@@ -185,10 +185,10 @@ export class Air {
       stage.play('train.far', {
         at: [-9, -1, -14],
         side: 'globe',
-        gain: 0.34 * soft,
+        gain: 0.28 * soft,
         rate: between(0.94, 1.02),
         top: 1000,
-        tail: 1.6,
+        tail: 1,
         caption: '',
       });
     }

@@ -68,14 +68,15 @@ export default {
       const { leg } = ctx.walk,
         h = at.h,
         left = max(0.4, JUMP - max(0, T));
-      const back = max(1, 0.95 / ctx.camera.aspect) ** 0.75,
+      // a picture that is higher than wide has room for a whirlwind, and wants only a small step back
+      const back = lerp(1, max(1, 0.95 / ctx.camera.aspect), 0.2),
         path = ctx.calm
-        ? ctx.rig.flyTo({ at: world(-0.3, 0.75, 0.05), dist: 4.3 * back, az: h + 0.42, el: 0.1 })
-        : ctx.rig.play([
-            { at: world(-0.46, 0.34, 0.2), dist: 1.95 * back, az: h + 0.34, el: 0.11, seconds: clamp(left, 1.3, 2.4), hold: max(0.1, WIND - 0.3 - max(JUMP, T)) },
-            { at: world(-0.2, 0.84, 0), dist: 4.1 * back ** 0.7, az: h + 0.3, el: 0.13, seconds: 1.9, hold: WALK - THROW - 0.7 },
-            { at: world(-0.72, 0.52, 0.2), dist: 2.9 * back, az: h + 0.66, el: 0.13, seconds: 1.9, hold: LONG - AWAY - 0.8 },
-          ]); // prettier-ignore
+          ? ctx.rig.flyTo({ at: world(-0.3, 0.8, 0.05), dist: 4.2, az: h + 0.12, el: 0.2 })
+          : ctx.rig.play([
+              { at: world(-0.46, 0.34, 0.2), dist: 1.95 * back, az: h + 0.12, el: 0.11, seconds: clamp(left, 1.3, 2.4), hold: max(0.1, WIND - 0.3 - max(JUMP, T)) },
+              { at: world(-0.2, 0.84, 0), dist: 4.1, az: h + 0.12, el: 0.2, seconds: 1.9, hold: WALK - THROW - 0.7 },
+              { at: world(-0.72, 0.5, 0.2), dist: 2.3 * back, az: h + 0.75, el: 0.14, seconds: 2, hold: LONG - AWAY - 0.8 },
+            ]); // prettier-ignore
       mine = ctx.rig.taken;
       path.then((whole) => {
         if (whole === false && !ctx.calm) mine = null;
@@ -85,7 +86,7 @@ export default {
     }
     function start({ fly = false } = {}) {
       if (T >= 0) return false;
-      if (!ctx.ceremony.begin('fancy-roper', LONG + 1)) return false;
+      if (!ctx.ceremony.begin('fancy-roper', LONG + 15)) return false;
       T = 0;
       seen = 0;
       told = false;
@@ -281,6 +282,7 @@ export default {
         turned = turns;
         if (lamp) lamp.set(here[0], here[1] + 0.55, here[2] + 0.12, 1.5, 1.5, 1.12, 0.68);
         if (T < 0) return;
+        if (ctx.ceremony.id !== 'fancy-roper') return end(); // something else has begun
         const was = T;
         T += dt;
         // whoever still has a hand on the globe is not to be disturbed

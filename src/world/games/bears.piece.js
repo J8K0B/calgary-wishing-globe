@@ -41,7 +41,7 @@ export default {
         r: 0.2,
         order: 9 + i,
         at: [b.x, h.at.y + 0.3, b.z],
-        focus: () => ({ dist: 1.25, az: b.led ? 0 : h.at.h + (i ? -0.16 : 0.16), el: 0.1, aim: [b.x, b.ground + 0.33 * b.scale, b.z], front: 0.1 }),
+        focus: () => ({ dist: duet.outing.on ? 1.7 : 1.25, az: duet.mid.h + (i ? -0.16 : 0.16), el: duet.outing.on ? 0.24 : 0.1, aim: [b.x, b.ground + 0.33 * b.scale, b.z], front: 0.1 }),
         act: () => void duet.greet(i),
         ...o,
       });
@@ -53,8 +53,10 @@ export default {
       const { leg } = ctx.walk;
       ctx.ceremony.begin('hidy-and-howdy', 45);
       duet.met.clear();
+      duet.outing.fetch();
       await ctx.rig.flyTo({ at: h.world([0, 0.37, 0]), dist: 1.95, az: h.at.h, el: 0.1, r: 0.55 });
       if ((await duet.greet(0)) && ctx.walk.leg === leg) await duet.greet(1);
+      duet.outing.release();
       ctx.ceremony.end('hidy-and-howdy');
     });
     const gone = h.mesh('away', (k) => away(k, ctx), { at: [0, GATE.high - 0.36, GATE.z + 0.036], cast: false });
@@ -71,7 +73,7 @@ export default {
         at[0] = (hidy.x + howdy.x) / 2;
         at[1] = hidy.ground + 0.3;
         at[2] = (hidy.z + howdy.z) / 2;
-        gone.visible = duet.scene === 'skate';
+        gone.visible = duet.outing.on;
       },
       dispose: () => duet.dispose(),
     };

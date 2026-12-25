@@ -5,8 +5,8 @@
 //   node tools/perf.mjs --only counts,growth   counts | growth | loss | pause
 //                                              and only when asked for: start | frame | programs | heavy
 //
-//   --size 390x844   --quality medium   --rounds 4 (growth)   --time 2026-12-31T20:00:00-05:00   --base http://localhost:5210   --out .shots/perf
-//   --secrets fox,koi (growth: these come in every round too)   --runs 2 (start: the first with an empty cache)
+//   --size 390x844   --quality medium   --rounds 4 (growth)   --time 2026-12-31T20:00:00   --base http://localhost:5210   --out .shots/perf
+//   --secrets tower-flame,chinook (growth: these come in every round too)   --runs 2 (start: the first with an empty cache)
 // Exit code 1 if a view needs more than 150 calls or 500k triangles over all passes, if memory grows, or if the picture does not come back.
 import { createRequire } from 'node:module';
 import { mkdirSync } from 'node:fs';

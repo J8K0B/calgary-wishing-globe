@@ -65,7 +65,7 @@ export default {
     }
     /** The camera offers to come along. It does not insist. */
     async function follow() {
-      if (!ctx.view.inside && !ctx.entered) return;
+      if ((!ctx.view.inside && !ctx.entered) || ctx.ceremony.busy) return; // everybody is looking at something else already
       const { leg } = ctx.walk;
       watching = true;
       const whole = await ride(ctx, race, () => ready);

@@ -257,11 +257,16 @@ export function buildBase(SEG = 124) {
     };
   });
   // Closed from below with a plain board, a hair above the finer one (under.js). That one is made ready late, and whoever tips the globe
-  // before then would look straight through it at the wall.
-  grid(out, SEG + 1, 2, (i, j) => {
-    const th = -Math.PI + (i / SEG) * TAU;
-    return { p: on(th, j ? 0.001 : 10.9, FOOT_TOP), n: [0, -1, 0], uv: [th, j], a: [WOOD, 1, j ? 1 : 0.4, 9] };
-  });
+  // before then would look straight through it at the wall. Few and wide triangles: splinters would get wrong depths, and the lens blurs whatever is near them.
+  const mid = out.p.length / 3,
+    N = 24;
+  for (let i = 0; i <= N; i++) {
+    out.p.push(...on((i / N) * TAU, i ? 10.95 : 0, FOOT_TOP));
+    out.n.push(0, -1, 0);
+    out.u.push(0, 0);
+    out.a.push(WOOD, 1, i ? 0.4 : 1, 9);
+    if (i) out.i.push(mid, mid + (i % N) + 1, mid + i);
+  }
   const g = new BufferGeometry();
   g.setAttribute('position', new BufferAttribute(new Float32Array(out.p), 3));
   g.setAttribute('normal', new BufferAttribute(new Float32Array(out.n), 3));

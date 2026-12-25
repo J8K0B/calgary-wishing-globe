@@ -17,11 +17,11 @@ const BRASS = [
   [8.35, 0.1, -17, 0],
 ];
 const G6 = 1567.98;
-function brass(T, at, a, k = 1, soft = 7e-5) {
+function brass(T, at, a, soft = 7e-5) {
   const { r } = T;
   for (const [q, t60, lv, split] of BRASS) {
     const lean = r.range(0.3, 0.7),
-      hz = G6 * k * q,
+      hz = G6 * q,
       lift = a * dB(lv + r.range(-2, 2));
     T.ring(at, hz - split / 2, t60, lift * lean, { soft });
     if (split) T.ring(at, hz + split / 2, t60 * 0.9, lift * (1 - lean), { soft });
@@ -42,13 +42,14 @@ const SLEIGH = (() => {
   });
 })();
 /** Struck glass or a thin bowl: 1, 2.76, 5.40, 8.93, the modes of a free rim. */
-function bowl(T, at, hz, t60, a, { soft = 0.0004, pan = 0, shimmer = 1.2, bright = 1 } = {}) {
-  const lean = 0.35 + 0.3 * T.r();
+function bowl(T, at, hz, t60, a, { soft = 0.0004, pan = 0 } = {}) {
+  const lean = 0.35 + 0.3 * T.r(),
+    shimmer = 1.2;
   T.ring(at, hz - shimmer / 2, t60, a * lean, { soft, pan });
   T.ring(at, hz + shimmer / 2, t60 * 0.95, a * (1 - lean), { soft, pan });
-  T.ring(at, hz * 2.756, t60 * 0.42, a * 0.3 * bright, { soft, pan });
-  T.ring(at, hz * 5.404, t60 * 0.18, a * 0.13 * bright, { soft, pan });
-  T.ring(at, hz * 8.933, t60 * 0.07, a * 0.05 * bright, { soft, pan });
+  T.ring(at, hz * 2.756, t60 * 0.42, a * 0.3, { soft, pan });
+  T.ring(at, hz * 5.404, t60 * 0.18, a * 0.13, { soft, pan });
+  T.ring(at, hz * 8.933, t60 * 0.07, a * 0.05, { soft, pan });
 }
 
 export default {
@@ -78,7 +79,7 @@ export default {
       let t = r.range(0.085, 0.15),
         a = r.range(0.4, 0.65);
       for (let i = 0; i < 2; i++) {
-        brass(T, t, a, 1, 1e-4);
+        brass(T, t, a, 1e-4);
         t += r.range(0.12, 0.3);
         a *= r.range(0.35, 0.6);
       }
@@ -113,7 +114,7 @@ export default {
       T.done({ fade: 0.8 });
     },
   },
-  /** Gold runs into the cracks: the glass is rubbed until it sings, one tone after another, and at the end it rings, whole. */
+  /** Silver runs into the cracks: the glass is rubbed until it sings, one tone after another, and at the end it rings, whole. */
   'glass.mend': {
     seconds: 6.6,
     stereo: true,
@@ -146,7 +147,7 @@ export default {
             pan,
           });
         }
-      // grains of gold
+      // grains of silver
       T.scatter(
         0.2,
         4.4,
@@ -284,7 +285,7 @@ export default {
     },
   },
 };
-function coin(T, at, a, k = 1, damp = 1) {
+function coin(T, at, a) {
   const { r } = T;
   T.modes(
     at,
@@ -295,10 +296,10 @@ function coin(T, at, a, k = 1, damp = 1) {
       [11900, 0.07, 0.3],
     ].map(([f, t, l]) => [f, t, l * r.range(0.6, 1.2)]),
     a * 0.6,
-    { rate: k * r.range(0.985, 1.015), damp, soft: 3e-5 },
+    { rate: r.range(0.985, 1.015), soft: 3e-5 },
   );
 }
-function plank(T, at, a, k = 1) {
+function plank(T, at, a) {
   T.modes(
     at,
     [
@@ -308,6 +309,6 @@ function plank(T, at, a, k = 1) {
       [2500, 0.014, 0.25],
     ],
     a,
-    { rate: k * T.r.range(0.95, 1.05), soft: 0.0003 },
+    { rate: T.r.range(0.95, 1.05), soft: 0.0003 },
   );
 }

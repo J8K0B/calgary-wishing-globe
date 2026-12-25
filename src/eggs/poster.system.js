@@ -7,11 +7,13 @@ import './poster/poster.css';
 //
 // The roof of the Saddledome in one line: a sheet of poster stock comes up, a cylinder rolls over it four times, and what one has been looking at hangs there
 // as a show poster for half a minute. It goes on living meanwhile, ten sheets a second. A tap, Escape or another stroke brings the globe back.
+// A moustache, in one line or in two: it stays where it was drawn, as a real one.
 //
-//   poster/gesture.js   reads the stroke      poster/press.js   prints      poster/type.js   sets the letters
+//   poster/gesture.js   reads the strokes      poster/press.js   prints      poster/type.js   sets the letters      poster/moustache.js   the moustache
 //
 // event  poster { on }    nothing should be written over it: lines wait until it is gone
 const ID = 'one-line',
+  LIP = 'moustache',
   IN = 3.3,
   OUT = 0.95,
   STAY = 30;
@@ -33,6 +35,7 @@ export default {
       turn = 0,
       photo = false,
       walked = false,
+      shown = false,
       strip = null;
 
     /** Fetch and compile the press. Done in idle time once everything else is there, so the secret answers at once. */
@@ -47,7 +50,15 @@ export default {
           making = null;
           throw e;
         }));
-    bus.once('detailed', () => setTimeout(() => prepare().catch(() => {}), 5000));
+    bus.once('detailed', () =>
+      setTimeout(
+        () =>
+          prepare()
+            .then(ready)
+            .catch(() => {}),
+        5000,
+      ),
+    );
 
     /** The interface steps aside. In a guided walk its strip stays, and the sheet is set above it. */
     function aside(on) {
@@ -86,14 +97,17 @@ export default {
       look.woodblock = w;
     }
     /** How much of the window the strip at its foot covers, as a part of its height. */
-    const foot = () => (walked ? (ui.inset?.bottom ?? 0) : strip ? strip.offsetHeight : flags.still ? 0 : 62) / (engine.cssH || innerHeight);
+    const foot = () =>
+      (walked ? (ui.inset?.bottom ?? 0) : strip ? strip.offsetHeight : flags.still ? 0 : 62) / (engine.cssH || innerHeight);
 
     function arrive() {
       state = 'on';
       stay = STAY;
       ctx.discover(ID);
       const { firstName } = ctx.owner ?? {};
-      ui.announce?.(`The globe is a show poster now: The Saddledome, ${firstName ? `${firstName}, ` : ''}Calgary, Alberta. Escape brings the globe back.`);
+      ui.announce?.(
+        `The globe is a show poster now: The Saddledome, ${firstName ? `${firstName}, ` : ''}Calgary, Alberta. Escape brings the globe back.`,
+      );
       if (!walked && !flags.still) offer();
     }
     function off() {
@@ -173,17 +187,72 @@ export default {
       }
     }
 
+    // ---- the moustache
+    let lip = null,
+      coming = null,
+      show = 0,
+      pause = null; // [seconds, done], see wait
+    const ready = () =>
+      (coming ??= import('./poster/moustache.js')
+        .then(async ({ Moustache }) => {
+          const m = new Moustache(ctx);
+          m.onhorn = () => ctx.discover(LIP);
+          await engine.rehearsal.run(engine.room);
+          return (lip = m);
+        })
+        .catch((e) => {
+          coming = null;
+          throw e;
+        }));
+    /** Somebody has drawn one: it grows where the lines are. */
+    async function sprout(points) {
+      const p = points.filter(Boolean),
+        us = p.map((q) => q[0]),
+        vs = p.map((q) => q[1]),
+        mid = (a) => (Math.min(...a) + Math.max(...a)) / 2,
+        ends = [Math.min(...us), mid(us), Math.max(...us)],
+        v = mid(vs),
+        [a, m, b] = ends.map((u) => ctx.glass.point(u, v)); // now, the globe may turn while it is fetched
+      try {
+        await ready();
+        if (!lip.on) lip.grow(m, a, b);
+      } catch (e) {
+        console.error('[moustache]', e);
+      }
+    }
+    /** Seconds of the picture's own time. False when something else has begun meanwhile. */
+    const wait = (s) => new Promise((done) => (pause = [s, done, show]));
+    ctx.eggs.define(LIP, async () => {
+      show++;
+      await ready();
+      if (lip.on) lip.off();
+      await lip.show(wait);
+    });
+
     // ---- what brings it, and what ends it
+    let half = null; // a stroke that was nothing by itself, and when
     bus.on('glass:stroke', ({ points } = {}) => {
       if (state === 'on') return off();
-      if (state !== 'off') return;
-      const what = read(points, engine.cssW / engine.cssH);
-      if (what === 'saddle') on();
+      if (state !== 'off' || !points) return;
+      const shape = engine.cssW / engine.cssH,
+        now = performance.now(),
+        both = half && now - half.at < 5000 ? [...half.points, null, ...points] : null,
+        what = read(points, shape) || (both && read(both, shape) === LIP ? LIP : '');
+      half = what ? null : { points, at: now };
+      if (what === LIP) sprout(read(points, shape) ? points : both);
+      else if (what) on();
     });
     bus.on('tap', (o) => {
-      if (state !== 'on' || photo) return;
-      o.touch = o.hit = null; // the picture is not where it seems to be: this one only turns the sheet back
-      off();
+      if (photo) return;
+      if (state === 'on') {
+        o.touch = o.hit = null; // the picture is not where it seems to be: this one only turns the sheet back
+        off();
+      } else if (lip?.on && !ctx.view.inside && o.place === 'in') {
+        const p = ctx.glass.point(o.u, o.v);
+        if (!p || !lip.covers(p)) return;
+        o.touch = o.hit = null;
+        lip.leave();
+      }
     });
     addEventListener(
       'keydown',
@@ -200,7 +269,11 @@ export default {
       if (strip) strip.hidden = photo;
     });
     bus.on('changeover', off);
-    bus.on('ceremony', ({ on: yes, id }) => yes && id !== ID && off());
+    bus.on('ceremony', ({ on: yes, id }) => {
+      if (!yes || id === ID) return;
+      off();
+      lip?.leave();
+    });
     bus.on('context:lost', () => {
       turn++;
       if (state === 'off') return;
@@ -217,6 +290,16 @@ export default {
         return state;
       },
       update(dt) {
+        if (pause && (pause[0] -= dt) <= 0) {
+          const [, done, mine] = pause;
+          pause = null;
+          done(mine === show);
+        }
+        if (lip?.on) {
+          if (shown && !ctx.walk.shows(LIP)) lip.leave(); // the walk goes on
+          shown = ctx.walk.shows(LIP);
+          lip.update(dt, photo || state !== 'off');
+        }
         if (state === 'off') return;
         if (walked && state !== 'out' && !ctx.walk.shows(ID)) off(); // the walk goes on
         if (state === 'in' && w > 0) {
@@ -224,7 +307,8 @@ export default {
           // there it goes, once for every ink
           if (!press.steady && pass < 8 && w > PASS(pass >> 1) + (pass & 1) * 0.15) {
             if (pass & 1) ctx.audio.play('wood.knock', { gain: 0.3, rate: 0.52 + (pass >> 1) * 0.05, caption: ' ' });
-            else ctx.audio.play('page', { gain: 0.5, rate: 0.62 + (pass >> 1) * 0.06, caption: pass ? ' ' : 'a roller goes over the paper' });
+            else
+              ctx.audio.play('page', { gain: 0.5, rate: 0.62 + (pass >> 1) * 0.06, caption: pass ? ' ' : 'a roller goes over the paper' });
             pass++;
           }
           if (w === 1) arrive();

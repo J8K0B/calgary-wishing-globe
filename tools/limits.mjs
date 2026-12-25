@@ -140,7 +140,7 @@ if (process.argv[1]?.endsWith('limits.mjs')) {
   try {
     const page = await browser.newPage({ viewport: { width: 390, height: 500 }, deviceScaleFactor: 0.3 });
     await page.goto(
-      `${a.base || process.env.HARNESS || 'http://localhost:5210'}/?guest=Aiko&walk=off&debug=1&quality=${a.quality || 'high'}&time=2026-12-31T20:00:00-05:00`,
+      `${a.base || process.env.HARNESS || 'http://localhost:5210'}/?guest=Riley&walk=off&debug=1&quality=${a.quality || 'high'}&time=2026-12-31T20:00:00`,
       { waitUntil: 'load', timeout: 120000 },
     );
     await page.evaluate(

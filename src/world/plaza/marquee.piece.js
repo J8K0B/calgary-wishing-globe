@@ -50,7 +50,7 @@ export function count(clock) {
     const s = Math.ceil(ms / 1000);
     return s >= 60 ? [`${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`, 'TO NEW YEAR'] : [String(s)];
   } else if (ms <= 864e5) {
-    const n = Math.ceil(ms / 3.6e6);
+    const n = Math.max(1, Math.round(ms / 3.6e6)); // the ticket in the corner says it to the minute, and the two should agree
     return [n === 1 ? '1 HOUR' : `${n} HOURS`, 'TO NEW YEAR'];
   } else if (ms <= 32 * 864e5) return [`${Math.ceil(ms / 864e5)} DAYS`, 'TO NEW YEAR'];
   const r = clock.daily('marquee');

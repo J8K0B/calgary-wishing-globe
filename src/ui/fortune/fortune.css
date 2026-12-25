@@ -81,6 +81,9 @@
   align-items: center;
   gap: 0.2rem 1.4rem;
 }
+.word-act {
+  margin-top: 1rem;
+}
 @media (orientation: portrait) {
   .fortune.slip.paper:not([data-keys] *, [data-large] *) {
     --room-for: calc(max(66dvh, min(84dvh, 31rem)) - var(--bar) - var(--sb) + 9px);

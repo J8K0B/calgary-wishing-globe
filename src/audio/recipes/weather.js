@@ -142,7 +142,7 @@ export default {
       T.done({ fade: 1.8, rise: 0.05 });
     },
   },
-  /** Air that is pushed aside: a hat, a wing, a tongue as long as a street. */
+  /** Air that is pushed aside: a hat, a wing, a loop of rope. */
   swish: {
     seconds: 0.62,
     make(T) {

@@ -72,7 +72,7 @@ export class Voices {
       now = this.ac.currentTime;
     side ??= at ? sideOf(at) : row.place || 'near';
     const hall = side === 'room' ? 0 : at ? +(underRoof(at[0], at[1], at[2]) > 0.3) : ear.hall;
-    place(here, at, row.carry, hall);
+    place(here, at, row.carry, row.through ? ear.hall : hall);
     const base = dB(TABLE[name][0] + 20),
       level = base * gain * here.level;
     if (!held) {
@@ -140,7 +140,7 @@ export class Voices {
   /** Bring a voice to where it is heard from now. tau 0: at once. */
   aim(v, now, tau = 0.06) {
     const { strip: s, row } = v;
-    place(here, v.at, row.carry, v.hall);
+    place(here, v.at, row.carry, row.through ? ear.hall : v.hall);
     const level = v.base * v.gain * here.level,
       cut = v.top ? Math.min(v.top, here.cut) : here.cut,
       wet = v.hall ? Math.max(0.14, row.air || 0) * (0.6 + 1.5 * here.far) : (row.air || 0) * (0.45 + 0.75 * here.far); // a hall answers everywhere alike

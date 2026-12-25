@@ -8,6 +8,7 @@
 //   takes    different takes kept ready; each is thrown away after `uses` plays and made anew, so nothing is ever heard often
 //   vary     the pitch strays by up to so many cents             crowd   at most so many of it at once
 //   place    where it sounds when no place is given: near (in the visitor's hands), globe, room
+//   through  no wall keeps it back
 //   late     seconds it may arrive late when it has to be made first       duck    seconds for which everything else steps back
 //   sudden   softened in calm mode
 export const TABLE = {
@@ -15,7 +16,7 @@ export const TABLE = {
   'goal.horn': [
     -16,
     'the goal horn goes off',
-    { carry: 14, air: 0.2, tail: 0.3, uses: 5, vary: 3, crowd: 1, place: 'globe', late: 1.2, duck: 2.6, sudden: 0.6 },
+    { carry: 14, air: 0.2, tail: 0.3, uses: 5, vary: 3, crowd: 1, place: 'globe', late: 1.2, duck: 1.4, sudden: 0.6, through: true },
   ],
   'crowd.cheer': [
     -20,
@@ -61,7 +62,7 @@ export const TABLE = {
 
   // ---- the city
   flame: [
-    -20,
+    -18,
     'gas hisses, and the big flame on the Tower catches',
     { carry: 12, air: 0.15, tail: 0.35, uses: 3, vary: 15, crowd: 2, place: 'globe', late: 0.5, duck: 0.9, sudden: 0.65 },
   ],

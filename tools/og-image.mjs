@@ -2,8 +2,8 @@
 // The picture messengers show beside a link: the real globe at dusk, 1200 x 630, written to public/og.jpg (under 250 KB).
 // Only crawlers ever load it. Run it again when the globe has changed:
 //
-//   npm run og                                  uses the development server on port 5199, or starts one of its own
-//   node tools/og-image.mjs --hour 16.8 --out public/og.jpg [--base http://localhost:5210] [--time 2026-12-31] [--name Everyone] [--weather calm]
+//   npm run og                                  uses the development server on port 5210, or starts one of its own
+//   node tools/og-image.mjs --hour 16.9 --out public/og.jpg [--base http://localhost:5210] [--time 2026-12-31] [--name Everyone] [--weather calm]
 //   several hours with commas give one picture each: og-16.6.jpg, og-16.8.jpg ...
 import { createRequire } from 'node:module';
 import { writeFileSync, mkdirSync } from 'node:fs';
@@ -20,11 +20,11 @@ export async function render(
   base,
   { hour = '16.9', time = '2026-12-31', name = 'Everyone', weather = 'calm', wait = 12, near = 0.93, out = 'public/og.jpg' } = {},
 ) {
-  const page = await browser.newPage({ viewport: { width: W, height: H }, timezoneId: 'Asia/Tokyo' }),
+  const page = await browser.newPage({ viewport: { width: W, height: H }, timezoneId: 'America/Edmonton' }),
     hours = String(hour).split(',').map(Number);
   page.on('pageerror', (e) => console.error(e.message));
-  // "Everyone’s Fuji · 2027" on the plaque: a link to a friend's globe carries the friend's name in its title, and the picture must not contradict it
-  await page.goto(`${base}/?guest=${encodeURIComponent(name)}&walk=off&time=${time}T16:00:00%2B09:00&quality=high&weather=${weather}`, {
+  // "Everyone’s Saddledome · 2027" on the buckle: a link to a friend's globe carries the friend's name in its title, and the picture must not contradict it
+  await page.goto(`${base}/?guest=${encodeURIComponent(name)}&walk=off&demo=1&time=${time}T16:00:00&quality=high&weather=${weather}`, {
     timeout: 120000,
   });
   await page.waitForFunction(() => window.ctx?.entered, null, { timeout: 240000, polling: 500 });

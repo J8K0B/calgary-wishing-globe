@@ -1,7 +1,8 @@
-// What has somebody drawn with one finger into the breath on the glass? A single stroke is read by its outline alone, from left to right, so it does not
+// What has somebody drawn with one finger into the breath on the glass? A stroke is read by its outline alone, from left to right, so it does not
 // matter where it began, which way it went, or whether it came back underneath.
 //
 //   read(points, aspect) -> 'saddle' | 'moustache' | ''        points: [[u, v], ...] in screen coordinates 0..1 with v up   aspect: width / height
+//                                                              null among them: here the finger left the glass
 //
 //   saddle      high at both ends and low in the middle, in one soft bow: the roof of the Saddledome. Its walls may hang from the ends
 //   moustache   a dip under the nose and a hump on either side of it, or two bows side by side with the tips turned up
@@ -17,13 +18,15 @@ function outline(points, aspect) {
     y0 = Infinity,
     y1 = -Infinity,
     long = 0;
-  const p = points.map(([u, v]) => [u * aspect, v]);
-  p.forEach(([x, y], i) => {
+  const p = points.map((q) => q && [q[0] * aspect, q[1]]);
+  p.forEach((q, i) => {
+    if (!q) return;
+    const [x, y] = q;
     x0 = Math.min(x0, x);
     x1 = Math.max(x1, x);
     y0 = Math.min(y0, y);
     y1 = Math.max(y1, y);
-    if (i) long += Math.hypot(x - p[i - 1][0], y - p[i - 1][1]);
+    if (p[i - 1]) long += Math.hypot(x - p[i - 1][0], y - p[i - 1][1]);
   });
   const w = x1 - x0,
     h = y1 - y0;
@@ -31,6 +34,7 @@ function outline(points, aspect) {
   const top = new Array(N).fill(-Infinity),
     under = new Array(N).fill(Infinity);
   for (let i = 1; i < p.length; i++) {
+    if (!p[i - 1] || !p[i]) continue;
     const [ax, ay] = p[i - 1],
       [bx, by] = p[i],
       n = Math.max(1, Math.ceil((Math.abs(bx - ax) / w) * N * 2));
@@ -40,6 +44,18 @@ function outline(points, aspect) {
         y = (ay + (by - ay) * t - y0) / w;
       top[k] = Math.max(top[k], y);
       under[k] = Math.min(under[k], y);
+    }
+  }
+  // between two strokes there may be a gap. It is bridged, if it is a small one
+  for (let i = 0; i < N; i++) {
+    if (top[i] > -Infinity) continue;
+    let j = i;
+    while (j < N && top[j] === -Infinity) j++;
+    if (!i || j === N || j - i > N * 0.2) return null;
+    for (let k = i; k < j; k++) {
+      const t = (k - i + 1) / (j - i + 1);
+      top[k] = top[i - 1] + (top[j] - top[i - 1]) * t;
+      under[k] = under[i - 1] + (under[j] - under[i - 1]) * t;
     }
   }
   return { top, under };

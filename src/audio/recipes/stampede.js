@@ -123,7 +123,7 @@ const steam = (T, t, long, semi, a) => {
   });
 };
 
-export const WALTZ_LENGTH = WALTZ.tune.length * 3 * WALTZ.beat;
+const WALTZ_LENGTH = WALTZ.tune.length * 3 * WALTZ.beat;
 export default {
   /** A-oo-gah! A little motor turns a wheel with teeth against a plate of steel: the pitch is how fast it has got by now. */
   klaxon: {

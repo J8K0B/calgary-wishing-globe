@@ -2,6 +2,7 @@ import { Vector3 } from 'three';
 import { angleDelta, lerp, makeRng, smoothstep, TAU } from '../../../core/random.js';
 import { ANCHORS } from '../../../core/layout.js';
 import { Act } from '../../creatures/lib/puppet.js';
+import { Outing } from './outing.js';
 
 // What Hidy and Howdy do. A scene is a script (Act) for both of them; between scenes each has small things of its own to do.
 //
@@ -9,6 +10,7 @@ import { Act } from '../../creatures/lib/puppet.js';
 //   greet(i)   somebody touches one: she lifts her hat, he takes his off and bows
 //   together   both have been greeted: they answer with one voice and dance a two-step
 //   angels     nobody has moved for a while: they let themselves fall into the snow
+//   skate      their night out: outing.js
 const { sin, cos, PI, min, hypot } = Math;
 const HIDY = 0,
   HOWDY = 1;
@@ -77,10 +79,12 @@ export class Duet {
     this.r = makeRng(1988);
     this.t = 0;
     this.scene = null;
-    this.home = [-0.2, 0.2].map((x, i) => {
+    this.home = this.gate = [-0.2, 0.2].map((x, i) => {
       const p = h.world([x, 0, 0]);
       return { x: p.x, z: p.z, h: h.at.h + (i ? -0.12 : 0.12) };
     });
+    this.mid = { x: h.at.x, z: h.at.z, h: h.at.h }; // the place between them, and which way is front
+    this.dt = 0;
     this.met = new Set();
     this.at = [h.at.x, h.at.y + 0.3, h.at.z];
     this.eyes = [new Vector3(), new Vector3()]; // where each of them looks
@@ -94,6 +98,7 @@ export class Duet {
     this.last = { notice: -99, angels: -60, joint: 0 };
     this.told = null; // somebody else has said where to look
     this.near = 99;
+    this.outing = new Outing(this);
   }
   /** Begin a scene; whatever else they were doing ends. Resolves when it is over: true, or false if something else came between. */
   play(name, gen) {
@@ -115,6 +120,7 @@ export class Duet {
         b.led = null;
         b.y = 0;
       }
+      b.sit = b.sat = b.tip = 0;
       if (b.hat.to) b.don(9);
       b.hands('hang');
       b.feel(CALM);
@@ -299,7 +305,7 @@ export class Duet {
       // a high five
       for (const [n, q] of this.two.entries()) {
         q.watch = 'other';
-        q.goalH = this.h.at.h + (n ? -1.0 : 1.0);
+        q.goalH = this.mid.h + (n ? -1.0 : 1.0);
         q.feel(GLAD);
         q.hands('up', n ? 1 : 0);
       }
@@ -338,16 +344,16 @@ export class Duet {
     yield* this.dance({ found: true });
   }
   *dance({ found = false, bars = 2 } = {}) {
-    const { ctx, two, home, h } = this,
+    const { ctx, two, home, mid } = this,
       [a, b] = two,
       slow = ctx.calm ? 1.35 : 1,
       beat = BEAT * slow,
       total = bars * 6,
-      base = h.at.h,
+      base = mid.h,
       ch = cos(base),
       sh = sin(base),
-      toX = (x, z) => h.at.x + x * ch + z * sh,
-      toZ = (x, z) => h.at.z - x * sh + z * ch,
+      toX = (x, z) => mid.x + x * ch + z * sh,
+      toZ = (x, z) => mid.z - x * sh + z * ch,
       D = 0.325;
     for (const q of two) {
       q.hands('hang');
@@ -700,8 +706,10 @@ export class Duet {
     const { ctx, two, r } = this,
       cam = ctx.camera.position;
     this.t += dt;
+    this.dt = dt;
     this.near = hypot(cam.x - this.at[0], cam.y - this.at[1], cam.z - this.at[2]);
     for (const b of two) b.near = cam.distanceTo(b.root.position);
+    this.outing.update(dt);
     this.act.step(dt);
     if (!this.act.busy) this.free(dt, r);
     for (const [i, b] of two.entries()) {
@@ -717,6 +725,7 @@ export class Duet {
       last.joint = this.t + 6 + 8 * r();
       for (const b of two) b.watch = null;
     }
+    if (this.outing.on) return void this.outing.next();
     const inside = ctx.engine.view.inside,
       idle = ctx.rig.idle,
       quiet = !ctx.ceremony.busy;

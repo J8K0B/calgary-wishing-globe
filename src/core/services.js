@@ -35,10 +35,10 @@ export function createServices(ctx) {
     },
     /** shake.system.js. ctx.shake(strength 0..1, { how }) starts one. */
     shaker: { energy: 0, count: 0, total: 0, stir: 0 }, // energy 0..1 now; count this session; total ever; stir = turns of circular stirring (written by the camera rig, fades by itself)
-    /** sky.system.js */
+    /** weather.system.js */
     weather: {
       kind: 'calm',
-      set(/* 'calm' | 'flurry' | 'clear' | 'mist', seconds */) {},
+      set(/* 'calm' | 'flurry' | 'clear' | 'mist' | 'chinook', seconds */) {},
       arch(/* 0..1 | null */) {}, //   the chinook arch over the mountains
       warm: 0, //                      how warm the wind is, 0..1: it melts snow and frost (ctx.weather.chinook)
       chinook: soon, //                chinook(seconds): the arch opens, the snow goes, and comes back
@@ -66,6 +66,7 @@ export function createServices(ctx) {
       },
       shift: soon,
       shifted: false, // shift(hour | null, seconds = 6): the sky, not the clock, drifts to another hour; null brings it back
+      borrow: () => ({ there: Promise.resolve(), back: nothing }), // borrow(hour, seconds): the same for a show that gives the hour back: { there, back(seconds) }
     },
     /** glass.system.js. u, v are screen coordinates 0..1, y up. */
     glass: {
@@ -159,7 +160,7 @@ export function createServices(ctx) {
     fortune: { at: [-5.85, -2.8, 0.95], draw: soon, feed: soon }, // draw({ number }): she wakes, thinks, and a card slides out; feed(): a bad one goes back into the slot
     /** stampede/*: the wheel, the wagons */
     wheel: { at: [-6.75, -1.65, -1.4], ride: soon, write(/* text | null, seconds */) {} }, // ride(): the camera goes round in a gondola; write: letters of light across the spokes
-    wagons: { racing: false, race: soon },
+    wagons: { racing: false, race: soon, lead: null, order: [0, 1, 2] }, // lead: { x, y, z } of whoever is in front while they race
     /** games/*: the winter of 1988 */
     bears: { at: [5, -2.9, 3.38], wave: soon, dance: soon, look: nothing }, // Hidy and Howdy
     /** city/*: the Calgary Tower and the CTrain */
@@ -178,7 +179,7 @@ export function createServices(ctx) {
       },
     },
     magpie: { visible: false, at: [0, 0, 0], cry: nothing },
-    horse: { present: true, at: [-4.72, -3.16, 3.55], bow: soon, trot: soon, nicker: nothing, look: nothing, back: soon },
+    horse: { present: true, at: [-4.72, -3.16, 3.55], bow: soon, trot: soon, nicker: nothing, look: nothing, back: soon, perch: nothing }, // perch(out): where on the back a pancake would land
     /** creatures/coyote.system.js: brings the letters */
     coyote: {
       visible: false,

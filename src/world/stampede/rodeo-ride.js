@@ -63,6 +63,7 @@ export class Ride {
     this.auto = false;
     this.loose = 0;
     this.held = false;
+    this.holding = false;
     this.gate = 0; // 0 shut, 1 open: what it wants to be
     this.bronc = { q: 0, x: 0, z: HOME, h: 0, v: 0, way: 'in', k: 0, u: 0, twist: 1, moved: 0, spin: 0, t: 0 };
     this.rider = { is: 'up', t: 0, from: [0, 0], to: [0, 0], long: 1 };
@@ -92,6 +93,7 @@ export class Ride {
   step(dt, holding = false) {
     if (!(dt > 0)) return;
     const { bronc: b } = this;
+    this.holding = holding;
     this.t += dt;
     if (this.phase === 'set' && this.t >= SET) {
       this.#go('ride');

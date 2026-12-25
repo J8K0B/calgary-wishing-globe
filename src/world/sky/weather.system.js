@@ -143,6 +143,7 @@ export default {
           arch = next;
           const e = call.now * call.now * (3 - 2 * call.now);
           for (const k of KEYS) mix[k] = lerp(day[k], KINDS.chinook[k], e);
+          mix.falling = day.falling * (1 - smoothstep(0, 0.45, call.now)); // first it stops snowing, then the sky opens
           mix.arch = arch;
           give();
         }

@@ -13,14 +13,13 @@ const SPRUCE = timber(388, 0.12, [
 ]);
 
 /** A knock. No two land on the same place, so the modes share the blow differently each time. */
-function knock(T, at, body, a = 1, { k = 1, soft = 0.0005, damp = 1, pan = 0 } = {}) {
+function knock(T, at, a = 1, k = 1) {
   const { r } = T;
-  k *= r.range(0.985, 1.015);
   T.modes(
     at,
-    body.map(([hz, t60, lv]) => [hz, t60, lv * r.range(0.6, 1.25)]),
+    SPRUCE.map(([hz, t60, lv]) => [hz, t60, lv * r.range(0.6, 1.25)]),
     a,
-    { rate: k, soft, damp, pan },
+    { rate: k * r.range(0.985, 1.015), soft: 0.0005 },
   );
 }
 const tick = (T, at, a, f = 3000, long = 0.004) => T.hiss(at, long, { f, q: 0.8, a: (u) => a * (1 - u) ** 2 });
@@ -37,7 +36,7 @@ export default {
   'wood.knock': {
     seconds: 0.5,
     make(T) {
-      knock(T, 0, SPRUCE);
+      knock(T, 0);
       tick(T, 0, 0.1);
       T.done({ fade: 0.15 });
     },
@@ -112,7 +111,7 @@ export default {
       });
       T.hiss(0, 0.45, { f: (u) => 190 + 90 * u, q: 5, a: (u) => 0.5 * hill(u, 0.5, 0.3) });
       T.hiss(0, 0.45, { f: (u) => 620 + 260 * u, q: 7, a: (u, t) => 0.12 * hill(u, 0.6, 0.2) * (0.6 + 0.4 * Math.sin(TAU * 31 * t)) });
-      knock(T, 0.46, SPRUCE, 0.16, { k: 0.8 });
+      knock(T, 0.46, 0.16, 0.8);
       T.done({ fade: 0.08 });
     },
   },

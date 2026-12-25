@@ -26,7 +26,19 @@ test('a moustache has two humps, or two bows and its tips turned up', () => {
   assert.equal(read(shaky(humps)), 'moustache');
   assert.equal(read(humps.toReversed(), 1.6), 'moustache');
   assert.equal(read(line((t) => [0.3 + 0.4 * t, 0.5 - 0.09 * Math.abs(Math.sin(2 * Math.PI * t))])), 'moustache', 'hanging twice');
-  assert.equal(read(via([0.3, 0.52], [0.34, 0.45], [0.42, 0.53], [0.48, 0.5], [0.5, 0.485], [0.52, 0.5], [0.58, 0.53], [0.66, 0.45], [0.7, 0.52])), 'moustache', 'waxed');
+  assert.equal(
+    read(via([0.3, 0.52], [0.34, 0.45], [0.42, 0.53], [0.48, 0.5], [0.5, 0.485], [0.52, 0.5], [0.58, 0.53], [0.66, 0.45], [0.7, 0.52])),
+    'moustache',
+    'waxed',
+  );
+});
+test('its two halves may be drawn one after the other', () => {
+  const bow = (from, to, high) => line((t) => [from + (to - from) * t, 0.5 + high * Math.sin(Math.PI * t) ** 0.8]);
+  assert.equal(read([...bow(0.49, 0.3, 0.1), null, ...bow(0.52, 0.7, 0.1)]), 'moustache', 'from the nose outward');
+  assert.equal(read([...bow(0.7, 0.51, 0.08), null, ...bow(0.3, 0.49, 0.1)]), 'moustache', 'the right one first');
+  assert.equal(read([...bow(0.49, 0.3, -0.08), null, ...bow(0.51, 0.7, -0.08)]), 'moustache', 'hanging');
+  assert.equal(read(bow(0.49, 0.3, 0.1)), '', 'one half is none yet');
+  assert.equal(read([...bow(0.3, 0.36, 0.05), null, ...bow(0.6, 0.7, 0.05)]), '', 'far apart');
 });
 test('anything else stays a drawing', () => {
   assert.equal(read(line((t) => [0.3 + 0.4 * t, 0.5 + 0.002 * t])), '', 'a line');

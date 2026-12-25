@@ -1,16 +1,17 @@
 #!/usr/bin/env node
 // Drive the real app in a headless browser and take screenshots.
 //
-//   node tools/app.mjs --url "/?guest=Aiko&time=2026-12-31T20:00:00-05:00" --size 390x844 --wait 3 --out .shots/app.png
-//   node tools/app.mjs --url "/?guest=Aiko" --steps steps.mjs          // export default async ({ page, shot, wait, log }) => { ... }
+//   node tools/app.mjs --url "/?guest=Riley&time=2026-12-31T20:00:00" --size 390x844 --wait 3 --out .shots/app.png
+//   node tools/app.mjs --url "/?guest=Riley" --steps steps.mjs          // export default async ({ page, shot, wait, log }) => { ... }
 //
 //   --size WxH (several with commas: 390x844,1440x900 gives out-390x844.png ...)   --dpr 1   --wait seconds after the frost melts (default 2)
-//   --base http://localhost:5210   --tz America/New_York   --keep-frost 1 (do not wait for the melt)   --quality low|medium|high (default low, for speed)
+//   --base http://localhost:5210   --tz America/Edmonton   --keep-frost 1 (do not wait for the melt)   --quality low|medium|high (default low, for speed)
 import { createRequire } from 'node:module';
 import { mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { place } from './place.mjs';
+import { tidy } from './tidy.mjs';
 const require = createRequire(import.meta.url);
 let chromium;
 try {
@@ -36,24 +37,19 @@ try {
     const cx = await browser.newContext({
       viewport: { width: w, height: h },
       deviceScaleFactor: Number(a.dpr || 1),
-      timezoneId: a.tz || 'America/New_York',
+      timezoneId: a.tz || 'America/Edmonton',
       hasTouch: w < 600,
       isMobile: w < 600,
       reducedMotion: a.calm ? 'reduce' : 'no-preference',
     });
     const page = await cx.newPage();
-    await page.addInitScript(() =>
-      new MutationObserver(() => document.querySelector('vite-error-overlay')?.remove()).observe(document, {
-        childList: true,
-        subtree: true,
-      }),
-    ); // a file somebody is just writing must not cover the picture
+    await page.addInitScript(tidy);
     const logs = [];
     page.on('console', (m) => {
       if (['error', 'warning'].includes(m.type()) && !/GPU stall/.test(m.text())) logs.push(`${m.type()}: ${m.text().slice(0, 700)}`);
     });
     page.on('pageerror', (e) => logs.push(`pageerror: ${e.stack?.split('\n').slice(0, 5).join('\n')}`));
-    let url = base + (a.url || '/?guest=Aiko&walk=off');
+    let url = base + (a.url || '/?guest=Riley&walk=off');
     if (!/quality=/.test(url)) url += (url.includes('?') ? '&' : '?') + `quality=${a.quality || 'low'}`;
     const t0 = Date.now();
     await page.goto(url, { waitUntil: 'load', timeout: 90000 });

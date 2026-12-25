@@ -4,13 +4,12 @@
 //   npm run build && node tools/visit.mjs                 every chapter
 //   node tools/visit.mjs --only first,turn --shots .shots/visit --side 2
 //
-//   first    the frosted gate, a wish typed and carried to its peg, its row in wishes.csv, a hand edit, come true, taken down, erased
-//   walk     the guided walk: how long do you have, the first stops by themselves, a hand on the globe, closed and taken up again, the wish, the music box, the charm
-//   friend   somebody else opens the share link; nothing about wishes reaches them; a gift connects the two
-//   turn     two visitors with the same wish: nothing before the changeover, the handover live, then the letter
-//   late     a visitor who comes back after the changeover sees the handover once, and never again
-//   letters  one wish matched in three ways: on the next visit three letters, one after the other, all kept under Threads
-//   alone    no server behind the page: the same visit on the local store
+//   first    the frosted door, a ballot and its row in ballots.csv, a change of mind, a hand edit in the file, everything deleted
+//   walk     the guided walk: how long do you have, a hand on the globe, closed and taken up again, the ballot on the way, the music box, the hat check
+//   friend   somebody else opens the share link, and hears nothing about the vote; a gift greets its friend
+//   turn     midnight: nobody knows anything before it, then the hat goes round, the letter, and the winner says what belongs in the prize
+//   late     a visitor who comes back after New Year sees midnight once, and never again; then the results
+//   alone    no server behind the page: the same visit with the keyboard, on the local store
 //   offline  the server gone and the network off: the known visitor and a new one
 //   wire     what the page loads: no picture, model, sound or video file, nothing from elsewhere, how many bytes
 //
@@ -55,14 +54,14 @@ for (const sig of ['SIGINT', 'SIGTERM'])
     for (const c of servers) c.kill('SIGTERM');
     process.exit(1);
   });
-async function serve({ data, changeover = '2027-01-01T00:00:00-05:00' } = {}) {
+async function serve({ data, changeover = '2027-01-01T00:00:00-06:00' } = {}) {
   const port = nextPort++,
     dir = data || mkdtempSync(join(tmpdir(), 'globe-visit-')),
     base = `http://localhost:${port}`;
   let log = '';
   const child = spawn(process.execPath, ['server/index.js'], {
     cwd: ROOT,
-    env: { ...process.env, PORT: String(port), DATA_DIR: dir, CHANGEOVER_AT: changeover, RATE_LIMIT_SCALE: '0' },
+    env: { ...process.env, PORT: String(port), DATA_DIR: dir, CHANGEOVER_AT: changeover, RATE_LIMIT_SCALE: '0', SPONSOR_NAME: 'A friend' },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   servers.add(child);
@@ -147,7 +146,7 @@ class Visitor {
     const cx = await browser.newContext({
       viewport: { width: w, height: h },
       deviceScaleFactor: Number(a.dpr || (a.shots ? 1 : 0.4)),
-      timezoneId: 'America/New_York',
+      timezoneId: 'America/Edmonton',
       ...o,
     });
     // What the frosted gate says comes and goes before the globe opens: it is written down as it appears.
@@ -183,7 +182,7 @@ class Visitor {
       window.said = [];
       ctx.bus.on('say', (s) => window.said.push(s.text));
       window.seen = [];
-      for (const e of ['wish:saved', 'wish:hung', 'wish:true', 'wish:removed', 'changeover', 'changeover:done', 'letter'])
+      for (const e of ['vote:saved', 'vote:shown', 'changeover', 'changeover:stroke', 'changeover:done', 'letter'])
         ctx.bus.on(e, (d) => window.seen.push([e, d?.live ?? d?.waiting ?? '']));
     });
   }
@@ -215,68 +214,59 @@ class Visitor {
   text() {
     return this.page.evaluate(() => document.body.innerText.replace(/\s+/g, ' '));
   }
-  async wish(text, about = '') {
-    const { page } = this;
-    await this.until(() => ctx.ui.has('wish'), 'the wish slip is there');
-    await this.eval(() => {
-      ctx.ui.open('wish');
-    });
-    await page.waitForSelector('.wish-text', { timeout: 30000 });
-    await page.fill('.wish-text', text);
-    await page.click('.slip button:has-text("Continue")');
-    await page.waitForSelector('.wish-about input', { timeout: 30000 });
-    this.promise = await page.locator('.wish-kept').innerText();
-    if (about) await page.fill('.wish-about input', about);
-    await page.click('.slip button:has-text("Write it on a plaque")');
-  }
-  /** Take the plaque and carry it to a peg of the middle bay, as a hand would. */
-  async carry() {
-    await this.until(() => ctx.systems.wish.phase === 'carry' && ctx.touch.get('ema:held'), 'the brush has finished');
-    const at = (p) =>
-      this.eval((q) => {
-        const v = ctx.camera.position
-            .clone()
-            .set(...q)
-            .project(ctx.camera),
-          c = ctx.engine.canvas.getBoundingClientRect();
-        return [c.left + ((v.x + 1) / 2) * c.width, c.top + ((1 - v.y) / 2) * c.height];
-      }, p);
-    await this.page.waitForTimeout(1500);
-    const { mouse } = this.page,
-      [x, y] = await at(await this.eval(() => [...ctx.touch.get('ema:held').at]));
-    await mouse.move(x, y);
-    await mouse.down();
-    const pegs = await this.eval(() => {
-      const h = ctx.stage.get('rack');
-      return [
-        [0, 0.62],
-        [-0.145, 0.62],
-        [0.145, 0.62],
-        [0, 0.45],
-      ].map(([px, py]) => {
-        const p = h.world([px, py, 0.06]);
-        return [p.x, p.y, p.z];
+  /** Opens the ballot, takes a door and drops the ballot in, as somebody with a mouse would. */
+  async vote(use, { why = '' } = {}) {
+    const { page } = this,
+      slip = page.locator('.slip:not(.leaving)');
+    await this.until(() => ctx.ui.has('vote'), 'the ballot is there');
+    if ((await this.eval(() => ctx.ui.panel)) !== 'vote')
+      await this.eval(() => {
+        ctx.ui.open('vote');
       });
+    const change = slip.getByRole('button', { name: 'Change my vote' });
+    await slip.locator('.doors').or(change).first().waitFor({ timeout: 60000 });
+    if (await change.count()) await change.click();
+    await slip.locator(`.door input[value=${use}]`).evaluate((e) => e.click());
+    await slip.locator('.field.why textarea').fill(why);
+    await this.shot(`ballot-${use}`);
+    await this.eval(() => {
+      window.seen = window.seen.filter(([e]) => !e.startsWith('vote:'));
     });
-    let now = [x, y];
-    for (const p of pegs) {
-      const to = await at(p);
-      for (let i = 1; i <= 12; i++) {
-        await mouse.move(now[0] + ((to[0] - now[0]) * i) / 12, now[1] + ((to[1] - now[1]) * i) / 12);
-        await this.page.waitForTimeout(60);
-      }
-      now = to;
-      await this.page.waitForTimeout(900);
-      if (await this.eval(() => !ctx.touch.get('ema:held') || ctx.systems.wish.phase === 'after')) break;
+    await slip.locator('.vote-act .btn.red').click();
+    await this.until(() => window.seen.some(([e]) => e === 'vote:saved'), 'the ballot is in the hat');
+  }
+  /** What stands under More, for whoever cannot point at things: the coyote is a button there as well. */
+  async coyote() {
+    await this.until(() => ctx.ui.panel || window.seen.some(([e, n]) => e === 'letter' && n > 0), 'there is post');
+    for (let i = 0; i < 40 && !(await this.eval(() => ctx.ui.panel)); i++) {
+      await this.eval(() => {
+        const t = ctx.touch.get('coyote');
+        if (t) ctx.touch.activate(t);
+      });
+      await this.page.waitForTimeout(3000);
     }
-    await mouse.up();
-    await this.until(() => window.seen.some(([e]) => e === 'wish:hung'), 'the plaque hangs', null, 60000);
+    await this.page.waitForSelector('.letter-slip h2', { timeout: LONG });
+  }
+  /** The sum that belongs to a prize, solved. */
+  async sum() {
+    const label = await this.page.locator('.claim-answer label').textContent(),
+      [a, b, c, d] = label.match(/\d+/g).map(Number);
+    return String(a * b + c - d);
   }
 }
 
 // ---- the chapters --------------------------------------------------------------------------------------------------------------
-const WISH = 'Peace, "quiet"\nand = one good year',
-  cells = (csv) => csv.trim().split(/\r?\n(?=[^"]*(?:"[^"]*"[^"]*)*$)/).length - 1;
+const rows = (csv) =>
+    csv
+      .trim()
+      .split(/\r?\n(?=[^"]*(?:"[^"]*"[^"]*)*$)/)
+      .slice(1)
+      .filter(Boolean),
+  VOTER = { firstName: 'Sam', tz: 'America/Edmonton' };
+/** Asks again and again for a while. What it waited for is checked by whoever waited. */
+async function meanwhile(f, seconds = 20) {
+  for (const end = Date.now() + seconds * 1000; Date.now() < end && !(await f());) await new Promise((r) => setTimeout(r, 400));
+}
 const CHAPTERS = {
   async first({ browser, ok, say }) {
     const s = await serve(),
@@ -286,88 +276,50 @@ const CHAPTERS = {
       await v.page.waitForSelector('.asked input', { timeout: 90000 });
       ok(
         'a new visitor meets a frosted globe and one question',
-        /What.s your first name\?/.test(await v.text()) &&
+        /first name/i.test(await v.text()) &&
           (await v.eval(() => !document.documentElement.classList.contains('lit') || ctx.glass.frost > 0.8)),
       );
       await v.shot('gate'); // the painted globe is frosted too
-      await v.name('Aiko');
+      await v.name('Riley');
       ok('the frost melts', (await v.eval(() => ctx.glass.frost)) < 0.1);
       await v.shot('open');
       ok('the store is the server', (await v.eval(() => ctx.store.kind)) === 'api');
       ok(
         'visitors.csv holds a first name and hashes only',
-        /Aiko/.test(s.read('visitors.csv')) && !/@|127\.0\.0\.1/.test(s.read('visitors.csv')),
+        /Riley/.test(s.read('visitors.csv')) && !/@|127\.0\.0\.1/.test(s.read('visitors.csv')),
       );
-      ok('the corner counts down', /The year turns in/.test(await v.text()));
+
+      await v.vote('music', { why: 'My first "concert",\nof course' });
+      const [row] = rows(s.read('ballots.csv'));
+      ok('the ballot is a row in ballots.csv', /^1,.*,Riley,music,,.*,active,/s.test(row) && /My first ""concert""/.test(row), row);
+      await v.until(() => window.seen.some(([e]) => e === 'vote:shown'), 'the Dome has shown what it could be');
+      ok('one lamp burns on the rim', (await v.eval(() => ctx.dome.lamps)) === 1);
+      ok('whoever votes has found a secret', await v.eval(() => ctx.eggs.has('second-life')));
+      await v.shot('lamp');
+
+      await v.vote('breakfast');
+      const [now, ...more] = rows(s.read('ballots.csv'));
+      ok('a change of mind keeps the number', /^1,/.test(now) && /,breakfast,/.test(now) && !more.length, now);
+
+      const before = s.read('ballots.csv');
+      s.write('ballots.csv', before.replace(',active,', ',void,'));
+      await meanwhile(async () => (await s.api('GET', '/stats')).voterCount === 0);
+      ok('a hand edit takes a ballot out of the hat', (await s.api('GET', '/stats')).voterCount === 0);
+      s.write('ballots.csv', before);
+      await meanwhile(async () => (await s.api('GET', '/stats')).voterCount === 1);
+      ok('and puts it back', (await s.api('GET', '/stats')).voterCount === 1);
+
       await v.eval(() => {
-        ctx.ui.open('year');
+        ctx.ui.open('settings');
       });
+      await v.page.getByRole('button', { name: 'Delete everything about me' }).click();
+      await v.page.getByRole('button', { name: 'Yes, delete everything' }).click();
+      await v.page.waitForSelector('.asked input', { timeout: LONG });
       ok(
-        'its note says when, and why to come back',
-        /midnight.*New York.*Come back then to learn who shares your wish/.test(await v.text()),
-      );
-      await v.eval(() => {
-        ctx.ui.close();
-      });
-      await v.wish(WISH);
-      ok('before saving it says who can read a wish', /keeper can read it/.test(v.promise));
-      await v.until(() => window.seen.some(([e]) => e === 'wish:saved'), 'the wish is saved');
-      ok(
-        'the wish is a row in wishes.csv',
-        cells(s.read('wishes.csv')) === 1 && s.read('wishes.csv').includes('"Peace, ""quiet""\nand = one good year"'),
-      );
-      await v.shot('brush');
-      await v.carry();
-      ok('carried by hand to a peg', true);
-      await v.until(() => ctx.systems.wish.phase === null, 'the bell, the daruma and the fox have had their say');
-      await v.shot('hung');
-      ok(
-        'the fox tells once when to come back',
-        (await v.eval(() => window.said)).some((t) => /year turns|midnight|come back/i.test(t)),
-        (await v.eval(() => window.said)).join(' / ').slice(0, 300),
-      );
-      ok('one plaque of my own hangs', (await v.eval(() => ctx.ema.at(ctx.me.wishes[0].id))) !== null);
-      // the keeper opens the file and hides it
-      const before = s.read('wishes.csv');
-      s.write('wishes.csv', before.replace(',active,', ',hidden,'));
-      await v.page.waitForTimeout(1500);
-      await v.eval(async () => {
-        await ctx.ui.refresh();
-      });
-      ok(
-        'hidden by hand in the file: gone from the rack',
-        (await v.eval(() => ctx.me.wishes[0].status)) === 'hidden' && (await v.eval(() => ctx.ema.at(ctx.me.wishes[0].id))) === null,
-      );
-      s.write('wishes.csv', before);
-      await v.page.waitForTimeout(1500);
-      await v.eval(async () => {
-        await ctx.ui.refresh();
-      });
-      ok('and back again', (await v.eval(() => ctx.ema.at(ctx.me.wishes[0].id))) !== null);
-      await v.eval(() => {
-        ctx.ui.open('wish', { view: 'plaques' });
-      });
-      await v.page.click('.slip button:has-text("It came true")');
-      await v.until(() => ctx.me.wishes[0]?.status === 'came_true', 'it came true');
-      ok('marked as come true, in the file as well', /,came_true,/.test(s.read('wishes.csv')));
-      await v.until(() => ctx.systems.wish.phase === null, 'the gold has dried');
-      await v.shot('true');
-      await v.eval(() => {
-        ctx.ui.open('wish', { view: 'plaques' });
-      });
-      await v.page.click('.slip button:has-text("Take it down")');
-      await v.page.click('.slip button.warn');
-      await v.until(() => ctx.me.wishes.length === 0, 'it is taken down');
-      await v.page.waitForTimeout(400);
-      ok('taken down: the row is gone', cells(s.read('wishes.csv')) === 0);
-      await v.eval(async () => {
-        await ctx.store.erase();
-      });
-      ok(
-        'erased: nothing of the visitor is left in any file',
-        !['visitors.csv', 'wishes.csv', 'sessions.csv', 'discoveries.csv', 'links.csv', 'matches.csv'].some(
-          (f) => /Aiko/.test(s.read(f)) || cells(s.read(f) || 'x') > 0,
-        ),
+        'deleted: nothing is left but a hash',
+        !['visitors.csv', 'ballots.csv', 'sessions.csv', 'discoveries.csv', 'links.csv'].some(
+          (f) => /Riley/.test(s.read(f)) || rows(s.read(f) || 'x').length > 0,
+        ) && rows(s.read('erased.csv')).length === 1,
       );
       ok('no error in the console', v.logs.length === 0, v.logs.slice(0, 4).join(' | '));
     } finally {
@@ -389,82 +341,72 @@ const CHAPTERS = {
       };
     try {
       await v.open(`${s.base}/`, { walk: false });
-      await v.name('Lisa');
+      await v.name('Noor');
       await v.until(() => ctx.ui.panel === 'walk', 'the question how long one has');
       const asked = await v.text();
       ok(
         'after the name: how long do you have?',
-        /How long do you have, Lisa\?.*Short 2 min 6 stamps Medium 5 min 16 stamps Full 10 min 38 stamps Turn off silent mode to hear sound\. Look around by myself/.test(
-          asked,
-        ),
+        /How long do you have, Noor\?.*Short 2 min \d+ brands Medium 5 min \d+ brands Full 10 min \d+ brands/.test(asked),
         asked,
       );
-      ok(
-        'it says that a wish comes at the end, and why to come back',
-        /Every walk ends with your wish for 2027\. Come back when/.test(asked),
-      );
+      ok('it says that the ballot comes on the way', /on the way you get your ballot/.test(asked));
       await v.shot('question');
       await page.click('.walk-length[data-length="short"]');
-      await v.until(() => ctx.eggs.has('diamond-fuji'), 'the first secret');
-      ok('it plays a secret by itself, with its stamp and its story', /Diamond Fuji.*1 of 6/.test(await v.text()));
+      await v.until(() => ctx.eggs.has('white-hat'), 'the first secret');
+      ok('it plays a secret by itself, with its brand and its story', /White-Hatted.*1 of \d/.test(await v.text()), await v.text());
       await v.shot('stop');
-      await at('bleating-snow', 'the next one comes by itself');
+      await at('under-the-roof', 'the next one comes by itself');
       await touch();
       ok('a hand on the globe stops it', !(await v.eval(() => ctx.walk.playing)) && /Back to the walk/.test(await v.text()));
-      await v.eval(() => ctx.discover('tanuki'));
+      await v.eval(() => ctx.discover('chinook'));
       await v.shot('roaming');
       await v.open(`${s.base}/`, { walk: false });
       await v.entered();
       await page.click('.walk-lead');
-      ok('closed and opened again it goes on where it was', (await v.eval(() => ctx.walk.stop)) === 'bleating-snow');
-      await v.until(() => ctx.eggs.has('bleating-snow'), 'a sheep gets up');
+      ok('closed and opened again it goes on where it was', (await v.eval(() => ctx.walk.stop)) === 'under-the-roof');
+      await v.until(() => ctx.eggs.has('under-the-roof'), 'the roof clears');
+
+      await v.until(() => ctx.walk.stop === 'vote' && ctx.ui.panel === 'vote', 'the ballot opens by itself');
+      await v.page.waitForTimeout(9000);
+      ok('and the walk waits for it', (await v.eval(() => ctx.walk.stop)) === 'vote');
+      await v.vote('songs', { why: 'For my aunt' });
+      ok('the ballot is in the hat', rows(s.read('ballots.csv')).length === 1);
+      await at('hidy-and-howdy', 'then the walk goes on');
       await page.keyboard.press('ArrowRight');
-      await at('ring-bell', 'the right arrow leads on');
+      await v.until(() => ctx.walk.stop !== 'hidy-and-howdy', 'the right arrow leads on');
+      ok('what was found without the walk is not shown again', (await v.eval(() => ctx.walk.stop)) !== 'chinook');
+      ok('whoever hurries on has the brand all the same', await v.eval(() => ctx.eggs.has('hidy-and-howdy')));
       await page.keyboard.press('ArrowLeft');
-      await at('bleating-snow', 'the left arrow leads back');
-      await page.click('.walk-next');
-      await at('ring-bell', 'and on again');
-      await page.click('.walk-next');
-      ok('what was found without the walk is not shown again', (await v.eval(() => ctx.walk.stop)) === 'globe-in-globe');
-      ok('whoever hurries on has the stamp all the same', await v.eval(() => ctx.eggs.has('ring-bell')));
-      await page.click('.walk-next');
-      await v.until(() => ctx.ui.panel === 'walk', 'the end of the short walk');
+      await at('hidy-and-howdy', 'the left arrow leads back');
+      for (let i = 0; i < 8 && (await v.eval(() => ctx.ui.panel)) !== 'walk'; i++) {
+        await page.click('.walk-next[aria-label="On to the next stop"]').catch(() => {});
+        await page.waitForTimeout(1200);
+      }
       const more = await v.text();
-      ok('then it offers the longer one', /spend 3 more minutes on the medium walk\? It has 10 more stamps/.test(more), more);
-      ok('and tells of the stamps of the New Year', /4 more stamps can only be collected after the New Year/.test(more));
+      ok('then it offers the longer one', /That was the short walk.*The medium walk goes on from here\. \d+ more minutes/.test(more), more);
       await v.shot('longer');
-      await page.click('.slip button:has-text("Make my wish now")');
-      await v.wish('A quiet year');
-      await v.carry();
-      await at('music-box', 'the wish hangs, and the walk goes to the music box');
+      await page.click('.slip button:has-text("That is all for today")');
+      await at('music-box', 'the walk goes to the music box');
       ok(
-        'it asks to come back in the New Year',
-        /The music box.*Come back in the New Year for more\..* 4 more stamps are waiting for you\./.test(await v.text()),
+        'it asks to come back at New Year',
+        /The music box.*Come back at New Year, when the hat goes round/.test(await v.text()),
+        await v.text(),
       );
       await v.until(() => ctx.base.playing, 'the key has wound itself, and the music box plays');
-      ok('the camera looks at the key', await v.eval(() => ctx.rig.plain(ctx.base.key.at, 0.95)));
       await v.shot('music');
-      await page.keyboard.press(' ');
-      const still = await v.eval(() => ctx.walk.playing && !!document.querySelector('.walk-hold[aria-label="Go on"]'));
-      ok('the space bar makes it wait there', still);
-      await touch();
-      ok('a hand on the globe stops it there, too', !(await v.eval(() => ctx.walk.playing)) && /Back to the walk/.test(await v.text()));
-      await v.open(`${s.base}/`, { walk: false });
-      await v.entered();
-      await page.click('.walk-lead');
-      ok('closed and opened again it goes on at the music box', (await v.eval(() => ctx.walk.stop)) === 'music-box');
-      await v.until(() => ctx.base.playing, 'the music box plays again');
       await v.until(() => ctx.ui.panel === 'walk', 'the walk says goodbye by itself');
       const bye = await v.text();
+      ok('goodbye, until the year turns', /See you at New Year, Noor.*You have \d+ brands of 42.*Your lamp stays on/.test(bye), bye);
       ok(
-        'goodbye, until the year turns',
-        /See you next year, Lisa.*You have \d+ stamps of 42.*Come back when the year turns/.test(bye),
+        'the three words of the hat check stand there, to be written down',
+        await v.eval(() => {
+          const words = ctx.store.session.hatCheck.split(/[^a-z]+/i);
+          return (
+            words.length === 3 &&
+            words.every((x) => document.querySelector('.walk-slip').textContent.toLowerCase().includes(x.toLowerCase()))
+          );
+        }),
         bye,
-      );
-      ok(
-        'the three words of the charm stand there, to be written down',
-        /Write these three words down/.test(bye) &&
-          (await v.eval(() => document.querySelector('.walk-slip .charm-code').textContent === ctx.store.session.charmCode)),
       );
       await v.shot('goodbye');
       await page.click('.slip button:has-text("Look around")');
@@ -478,41 +420,32 @@ const CHAPTERS = {
   },
 
   async friend({ browser, ok, say }) {
-    const s = await serve(),
-      secret = 'My secret wish about Zebulon';
+    const s = await serve();
     try {
-      const aiko = await s.api('POST', '/visitors', { body: { firstName: 'Aiko', tz: 'America/New_York' } });
-      await s.api('POST', '/wishes', { token: aiko.token, body: { text: secret, aboutName: 'Zebulon' } });
+      const riley = await s.api('POST', '/visitors', { body: { ...VOTER, firstName: 'Riley' } });
+      await s.api('PUT', '/ballot', { token: riley.token, body: { use: 'own', idea: 'A zeppelin hangar', why: 'For Zebulon' } });
       const v = await Visitor.in(browser, 'friend', say);
-      await v.open(`${s.base}/?g=${aiko.shareId}`);
+      await v.open(`${s.base}/?g=${riley.shareId}`);
       await v.entered();
       await v.page.waitForTimeout(1500);
       const t = await v.text();
-      ok('the friend reads whose globe it is', /You.re looking into Aiko.s globe/.test(t));
-      ok('and is invited to start one', /Start your own/.test(t));
+      ok('the friend reads whose globe it is', /You.re looking into Riley.s globe/.test(t), t);
+      ok('and is invited to start one', /Start your own/i.test(t), t);
       await v.shot('link');
       const all =
         (await v.page.content()) +
         JSON.stringify(await v.eval(() => ({ me: ctx.me ?? null, owner: ctx.owner }))) +
-        (await (await fetch(`${s.base}/?g=${aiko.shareId}`)).text());
-      ok(
-        'no wish and no about-name anywhere in it',
-        !/My secret|secret wish|Zebulon/i.test(all),
-        all.match(/.{0,60}(My secret|secret wish|Zebulon).{0,60}/i)?.[0],
-      );
+        (await (await fetch(`${s.base}/?g=${riley.shareId}`)).text());
+      ok('no idea and no reason anywhere in it', !/zeppelin|Zebulon/i.test(all), all.match(/.{0,60}(zeppelin|Zebulon).{0,60}/i)?.[0]);
       await v.cx.close();
       const b = await Visitor.in(browser, 'gift', say);
-      await b.open(`${s.base}/?g=${aiko.shareId}&for=Ben`);
+      await b.open(`${s.base}/?g=${riley.shareId}&for=Sam`);
       await b.entered();
       await b.page.waitForTimeout(1500);
-      ok(
-        'a gift greets its friend',
-        (await b.eval(() => window.asked)).some((x) => /Aiko shook this globe ?for you, Ben/.test(x)),
-        (await b.eval(() => window.asked)).join(' / ').slice(0, 200),
-      );
+      const asked = (await b.eval(() => window.asked)).join(' / ');
+      ok('a gift greets its friend', /Riley shook this globe ?for you, Sam/.test(asked), asked.slice(0, 200));
       await b.shot('gift');
-      const me = await s.api('GET', '/me', { token: aiko.token });
-      ok('Aiko has no notice, and Ben is not a visitor yet', me.notices.length === 0);
+      ok('and Sam is not a visitor yet', rows(s.read('visitors.csv')).length === 1);
       await b.cx.close();
     } finally {
       await s.stop();
@@ -525,45 +458,49 @@ const CHAPTERS = {
       s = await serve({ changeover: new Date(at).toISOString() }),
       v = await Visitor.in(browser, 'turn', say);
     try {
-      const ben = await s.api('POST', '/visitors', { body: { firstName: 'Ben', tz: 'Europe/London' } });
-      await s.api('POST', '/wishes', { token: ben.token, body: { text: 'I hope my mother recovers' } });
       await v.open(`${s.base}/`);
-      await v.name('Aiko');
-      const token = await v.eval(() => JSON.parse(localStorage.getItem('dome:session')).api.token);
-      await s.api('POST', '/wishes', { token, body: { text: 'I hope my mother recovers!' } });
-      await v.eval(async () => {
-        await ctx.ui.refresh();
-      });
+      await v.name('Riley');
+      await v.vote('music', { why: 'For the big nights' });
+      const token = await v.eval(() => JSON.parse(localStorage.getItem('dome:session')).api.token),
+        early = { ...(await s.api('GET', '/stats')), me: (await s.api('GET', '/me', { token })).outcome };
       ok(
-        'matched, but not a word before the changeover',
-        /same/.test(s.read('matches.csv')) && (await s.api('GET', '/me', { token })).notices.length === 0 && Date.now() < at,
+        'not a word before midnight, not even to the voter',
+        early.voterCount === 1 && !early.results && !early.winner && !early.me && Date.now() < at,
         `${Math.round((at - Date.now()) / 1000)} s to go`,
       );
-      await v.until(() => window.seen.some(([e]) => e === 'changeover'), 'the handover begins');
-      await v.shot('handover');
-      await v.until(() => window.seen.some(([e]) => e === 'changeover:done'), 'the handover ends', null, LONG * 2);
+      await v.until(() => window.seen.some(([e]) => e === 'changeover'), 'the last seconds begin');
+      await v.until(() => window.seen.some(([e]) => e === 'changeover:stroke'), 'the year turns');
+      await v.shot('midnight');
+      await v.until(() => window.seen.some(([e]) => e === 'changeover:done'), 'and the show ends', null, LONG * 2);
       const [, live] = await v.eval(() => window.seen.find(([e]) => e === 'changeover'));
-      ok('the handover plays live', live === true || live === 'true', JSON.stringify(await v.eval(() => window.seen)));
-      await v.until(() => ctx.systems.messages.state === 'waiting', 'a letter waits under the rack');
-      await v.shot('fox');
-      ok('the letter came without reloading the page', true);
-      await v.eval(() => {
-        ctx.systems.messages.read();
-      });
-      await v.page.waitForSelector('.letter-slip p', { timeout: LONG });
-      const words = (await v.page.locator('.letter-slip p').first().innerText()).replace(/[\u2066-\u2069]/g, '');
-      ok(
-        'it says who shares the wish, and what Ben wished',
-        words === 'You and Ben share a wish: Ben wished “I hope my mother recovers”. Your shared wish will come true!',
-        words,
-      );
+      ok('midnight plays live', live === true || live === 'true', JSON.stringify(await v.eval(() => window.seen)));
+      ok('a name was drawn, and written down first', rows(s.read('draws.csv')).length === 1 && /drawn/.test(s.read('protocol.csv')));
+      const stats = await s.api('GET', '/stats');
+      ok('everybody can see the results now, and nobody the winner', !!stats.results && !stats.winner, JSON.stringify(stats));
+      await v.coyote();
       await v.shot('letter');
-      await v.page.waitForTimeout(800);
-      const n = (await s.api('GET', '/me', { token })).notices;
-      ok('opened, it is marked as seen', n.length === 1 && !!n[0].seenAt);
-      const bens = (await s.api('GET', '/me', { token: ben.token })).notices;
-      ok('Ben has one unseen notice that names Aiko', bens.length === 1 && bens[0].names[0] === 'Aiko' && !bens[0].seenAt);
-      ok('no error in the console', v.logs.length === 0, v.logs.slice(0, 4).join(' | '));
+      ok('the coyote brings the letter, without reloading the page', /It is yours\./.test(await v.text()), await v.text());
+
+      if (!(await v.page.locator('form.claim').count())) await v.page.locator('.letter-slip .btn.red').first().click();
+      await v.page.waitForSelector('form.claim', { timeout: 30000 });
+      await v.page.locator('.claim-inside textarea').fill('A canoe');
+      await v.page.locator('.claim-fullName input').fill('Riley Example');
+      await v.page.locator('.claim-contact input').fill('riley@example.org');
+      await v.page.locator('.claim-answer input').fill('1');
+      await v.page.locator('form.claim button[type=submit]').click();
+      await v.page.waitForTimeout(1500);
+      ok('a wrong sum is not taken', !rows(s.read('claims.csv') || 'x').length);
+      await v.page.locator('.claim-answer input').fill(await v.sum());
+      await v.page.locator('form.claim button[type=submit]').click();
+      await v.until(() => /We have it all/.test(document.querySelector('.letter-slip h2')?.textContent ?? ''), 'the answer has arrived');
+      ok('what the winner has sent is in claims.csv', /A canoe/.test(s.read('claims.csv')));
+      await v.shot('claimed');
+      ok(
+        'and nowhere else',
+        !['visitors.csv', 'ballots.csv', 'draws.csv', 'protocol.csv'].some((f) => /Example|riley@/.test(s.read(f))) &&
+          !/Example|riley@|canoe/i.test(JSON.stringify(await s.api('GET', '/stats'))),
+      );
+      ok('no error in the console', v.logs.filter((l) => !/status of 4\d\d/.test(l)).length === 0, v.logs.slice(0, 4).join(' | '));
     } finally {
       await v.cx.close();
       await s.stop();
@@ -572,96 +509,44 @@ const CHAPTERS = {
   },
 
   async late({ browser, ok, say }) {
-    let s = await serve(),
+    const at = Date.now() + Number(a.lead || 150) * 600,
+      s = await serve({ changeover: new Date(at).toISOString() }),
       v = await Visitor.in(browser, 'late', say);
     try {
       await v.open(`${s.base}/`);
-      await v.name('Aiko');
-      const { dir } = s;
-      await s.stop();
-      const past = new Date(Date.now() - 3600e3).toISOString(),
-        port = s.port;
-      nextPort = Math.max(nextPort, port + 20);
-      const keep = nextPort;
-      nextPort = port;
-      s = await serve({ data: dir, changeover: past });
-      nextPort = keep; // the same address, an hour after the turn
+      await v.name('Riley');
+      const mine = await v.eval(() => JSON.parse(localStorage.getItem('dome:session')).api.token);
+      await s.api('PUT', '/ballot', { token: mine, body: { use: 'dining' } });
+      for (const use of ['music', 'music', 'breakfast'])
+        await s.api('PUT', '/ballot', { token: (await s.api('POST', '/visitors', { body: VOTER })).token, body: { use } });
+      ok('four ballots are in the hat in time', (await s.api('GET', '/stats')).voterCount === 4 && Date.now() < at);
+      await v.page.goto('about:blank');
+      await new Promise((r) => setTimeout(r, Math.max(0, at - Date.now()) + 3000));
+
       await v.open(`${s.base}/`);
       await v.entered();
-      await v.until(() => window.seen.some(([e]) => e === 'changeover'), 'the handover is told to the latecomer');
+      await v.until(() => window.seen.some(([e]) => e === 'changeover'), 'midnight is shown to the latecomer');
       const live = await v.eval(() => window.seen.find(([e]) => e === 'changeover')[1]);
-      ok('the handover plays for a latecomer', live === false, String(live));
-      await v.shot('handover');
+      ok('midnight plays for a latecomer', live === false, String(live));
       await v.until(() => window.seen.some(([e]) => e === 'changeover:done'), 'and ends', null, LONG * 2);
+      await v.coyote();
+      const letter = await v.text();
+      ok('there is a letter for everybody who voted', /It is yours\.|Thank you for your vote/.test(letter), letter);
+      await v.shot('letter');
+      await v.eval(() => {
+        ctx.ui.open('results');
+      });
+      await v.until(() => ctx.ui.panel === 'results', 'the results');
+      await v.page.waitForTimeout(3000);
+      const t = await v.text();
+      ok('the results name every choice, and nobody', /A home for music/.test(t) && !/Sam/.test(t), t);
+      await v.shot('results');
       await v.open(`${s.base}/`);
       await v.entered();
       await v.page.waitForTimeout(20000);
       ok('and never again', !(await v.eval(() => window.seen.some(([e]) => e === 'changeover'))));
-      ok('the horse is only a painting now', (await v.eval(() => ctx.horse.present)) === false);
-      ok('the tab gives a New Year greeting', /謹賀新年|New Year/i.test(await v.page.title()), await v.page.title());
+      ok('the tab gives a New Year greeting', /New Year/i.test(await v.page.title()), await v.page.title());
       await v.shot('after');
-    } finally {
-      await v.cx.close();
-      await s.stop();
-      s.clean();
-    }
-  },
-
-  async letters({ browser, ok, say }) {
-    const s = await serve({ changeover: new Date(Date.now() - 3600e3).toISOString() }),
-      v = await Visitor.in(browser, 'letters', say),
-      mine = 'I hope Ben and I stay good friends';
-    const wish = (token, text, aboutName) => s.api('POST', '/wishes', { token, body: { text, aboutName } }),
-      other = async (firstName, text, aboutName) =>
-        wish((await s.api('POST', '/visitors', { body: { firstName, tz: 'America/New_York' } })).token, text, aboutName);
-    try {
-      await v.open(`${s.base}/`);
-      await v.name('Aiko');
-      await wish(await v.eval(() => JSON.parse(localStorage.getItem('dome:session')).api.token), mine, 'Ben');
-      await other('Ben', 'To hear from Aiko', 'Aiko');
-      await other('Chloe', mine);
-      await other('Dev', 'More time for my friends');
-      await v.until(() => window.seen.some(([e]) => e === 'changeover:done'), 'the handover ends', null, LONG * 2);
-      ok('a match made during a visit waits for the next one', (await v.eval(() => ctx.systems.messages.state)) === null);
-      await v.open(`${s.base}/`);
-      await v.entered();
-      const read = [];
-      for (let i = 0; i < 3; i++) {
-        await v.until(() => ctx.systems.messages.state === 'waiting', `letter ${i + 1} waits under the rack`);
-        if (!i) await v.shot('fox');
-        await v.eval(() => {
-          ctx.systems.messages.read();
-        });
-        await v.page.waitForSelector('.letter-slip p', { timeout: LONG });
-        read.push((await v.page.locator('.letter-slip p').first().innerText()).replace(/[\u2066-\u2069]/g, ''));
-        await v.shot(`letter-${i + 1}`);
-        await v.page.click('.letter-slip button:has-text("Fold it up")');
-        await v.page.waitForSelector('.letter-slip', { state: 'detached', timeout: LONG });
-      }
-      ok(
-        'three letters, the strongest match first; Chloe’s wish names Ben, so it is not quoted',
-        read.join(' | ') ===
-          'You and Ben share a wish: Ben wished “To hear from Aiko”. Your shared wish will come true! | You and Chloe share a wish. Your shared wish will come true! | You and Dev share a wish about friendship. Your shared wish will come true!',
-        read.join(' | '),
-      );
-      await v.until(() => ctx.systems.messages.state === null, 'the fox takes its leave');
-      const said = await v.eval(() => window.said);
-      ok(
-        'the fox says that there are more, then that there is one more',
-        said.indexOf('There are more.') >= 0 && said.indexOf('There is one more.') > said.indexOf('There are more.'),
-        said.join(' / '),
-      );
-      await v.eval(() => {
-        ctx.ui.open('book', { page: 'threads' });
-      });
-      await v.page.waitForTimeout(2500);
-      const t = (await v.text()).replace(/[\u2066-\u2069]/g, '');
-      ok(
-        'all three are kept under Threads',
-        read.every((x) => t.includes(x)),
-        t.slice(0, 400),
-      );
-      await v.shot('threads');
       ok('no error in the console', v.logs.length === 0, v.logs.slice(0, 4).join(' | '));
     } finally {
       await v.cx.close();
@@ -672,24 +557,29 @@ const CHAPTERS = {
 
   async alone({ browser, ok, say }) {
     const s = await shelf(),
-      v = await Visitor.in(browser, 'alone', say);
+      v = await Visitor.in(browser, 'alone', say),
+      { keyboard } = v.page;
     try {
       await v.open(`${s.base}/`);
-      await v.name('Ivan');
+      await v.name('Alex');
       ok('without a server the page keeps its own store', (await v.eval(() => ctx.store.kind)) === 'local');
-      await v.wish('A quiet year');
-      await v.until(() => window.seen.some(([e]) => e === 'wish:saved'), 'the wish is saved');
-      await v.until(() => ctx.systems.wish.phase === 'carry', 'the brush has finished');
-      await v.page.keyboard.press('Enter');
-      await v.until(() => window.seen.some(([e]) => e === 'wish:hung'), 'the plaque hangs');
-      ok('hung with the Enter key alone', true);
+      await v.until(() => ctx.ui.has('vote'), 'the ballot is there');
+      await v.eval(() => {
+        ctx.ui.open('vote');
+      });
+      await v.page.waitForSelector('.doors', { timeout: 60000 });
+      ok('it says that this ballot is not counted', /stays in your browser\. It is not counted/.test(await v.text()), await v.text());
+      await v.page.locator('.vote-act .btn.red').focus();
+      await keyboard.press('Enter');
+      await keyboard.press('ArrowRight');
+      await v.page.locator('.vote-act .btn.red').focus();
+      await keyboard.press('Enter');
+      await v.until(() => window.seen.some(([e]) => e === 'vote:saved'), 'the ballot is in the hat');
+      ok('voted with the keyboard alone', (await v.eval(() => ctx.me.ballot?.use)) === 'spectacle', await v.eval(() => ctx.me.ballot?.use));
       await v.open(`${s.base}/`);
       await v.entered();
-      ok('a returning visitor skips the gate', (await v.eval(() => ctx.owner.firstName)) === 'Ivan');
-      ok(
-        'and finds the plaque again',
-        (await v.eval(() => ctx.me.wishes.length)) === 1 && (await v.eval(() => ctx.ema.at(ctx.me.wishes[0].id))) !== null,
-      );
+      ok('a returning visitor skips the door', (await v.eval(() => ctx.owner.firstName)) === 'Alex');
+      ok('and finds the ballot again', (await v.eval(() => ctx.me.ballot?.number)) === 1);
       ok('no error in the console', v.logs.filter((l) => !/404/.test(l)).length === 0, v.logs.slice(0, 4).join(' | '));
     } finally {
       await v.cx.close();
@@ -702,7 +592,7 @@ const CHAPTERS = {
       v = await Visitor.in(browser, 'offline', say);
     try {
       await v.open(`${s.base}/`);
-      await v.name('Aiko');
+      await v.name('Riley');
       // waitForFunction does not wait for promises
       await v.eval(async () => {
         for (let i = 0; i < 300; i++) {
@@ -716,11 +606,11 @@ const CHAPTERS = {
       await v.cx.setOffline(true);
       await v.open(`${s.base}/`);
       await v.entered();
-      ok('no server, no network: the known visitor finds the globe', (await v.eval(() => ctx.owner.firstName)) === 'Aiko');
+      ok('no server, no network: the known visitor finds the globe', (await v.eval(() => ctx.owner.firstName)) === 'Riley');
       await v.shot('known');
       await v.eval(() => localStorage.clear());
       await v.open(`${s.base}/`);
-      await v.name('Ben');
+      await v.name('Noor');
       ok('and a new one starts on the local store', (await v.eval(() => ctx.store.kind)) === 'local');
     } finally {
       await v.cx.setOffline(false);
@@ -735,7 +625,7 @@ const CHAPTERS = {
       v = await Visitor.in(browser, 'wire', say);
     try {
       await v.open(`${s.base}/`);
-      await v.name('Aiko');
+      await v.name('Riley');
       await v.page.mouse.click(w / 2, h / 2);
       await v.page.waitForTimeout(6000);
       const kb = Math.round(v.bytes / 1024),

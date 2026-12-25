@@ -22,7 +22,7 @@ const NOT_NOW = {
   'sun-in-the-saddle': (c) => (c.night ? !c.fullMoon : c.hour < 13),
   'eighty-eight': (c) => c.left <= 0 || c.left > 1,
   'names-in-the-hat': (c) => c.left <= 0 || c.left > 2,
-  'first-sunrise': (c) => !(c.month === 12 && c.day === 31) && !(c.month === 1 && c.day === 1 && c.hour < 9),
+  'first-sunrise': (c) => !(c.month === 12 && c.day === 31) && !(c.month === 1 && c.day === 1 && c.hour < 10.6), // it rises at 9:40
   'second-life': (c) => c.left <= 0 || c.voted,
 };
 const between = ([a, b]) => a + Math.random() * (b - a),

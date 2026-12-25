@@ -26,7 +26,7 @@ import {
 import { line, put, stand, twelve } from './rodeo-lib.js';
 import { Puppets, onBone } from './lib/puppets.js';
 import { Cast } from './lib/cast.js';
-import { BARREL, CHUTE, CLOWNERY, DIAL, chuteGate, hand, ink } from './rodeo.js';
+import { BARREL, BOOTH, CHUTE, CLOWNERY, DIAL, board, chuteGate, hand, ink } from './rodeo.js';
 import { NUMBER, PEOPLE, floorOf, wardrobe } from './rodeo-people.js';
 import { along } from './rodeo-ride.js';
 import { BIT, BONES, HOOF, SEAT, buck, gallop, horse } from './wagons-horse.js';
@@ -47,7 +47,8 @@ const { cast: LOOKS, hats: HATS } = wardrobe(),
   ROPE = PULL + 1,
   HAT = ROPE + SEGMENTS,
   MEN = HAT + HATS.length,
-  ALL = MEN + Cast.count(PEOPLE.length);
+  BOARD = MEN + Cast.count(PEOPLE.length), //    "press and hold": it comes up behind the sign
+  ALL = BOARD + 1;
 const { rider: RIDER, roper: ROPES, clown: FOOL, announcer: VOICE, gateman: PULLS, leaner: LEANS } = NUMBER;
 
 const _q = new Quaternion(),
@@ -82,6 +83,7 @@ export class Life {
         horse(k, B, { coat: 'gold', gear: 'bronc', color: 'turquoise', trim: 'canvas', seed: 5 });
         onBone(k, GATE, () => chuteGate(k, I.number(1)));
         onBone(k, HAND, () => hand(k));
+        onBone(k, BOARD, () => board(k, I));
         for (const i of [REIN, PULL]) onBone(k, i, () => cord(k, 0.0036, 'canvas'));
         for (let i = 0; i < SEGMENTS; i++) onBone(k, ROPE + i, () => cord(k, k.d === 2 ? 0.0036 : 0.0046, 'ember', 0.1));
         HATS.forEach(({ look }, i) => onBone(k, HAT + i, () => hatOf(k, look)));
@@ -97,6 +99,7 @@ export class Life {
     this.legs = 0; //      how much it walks: 0 stands
     this.bucks = 0; //     how much of it is bucking
     this.gate = { a: 0, v: 0 };
+    this.board = { a: 0, v: 0, turn: 0 };
     this.dial = 0;
     this.joy = 0; //       of everybody who watches
     this.glad = 0; //      seconds of cheering that are left
@@ -172,6 +175,7 @@ export class Life {
     this.joy = damp(this.joy, this.glad > 0 ? 1 : tense, 5, dt);
     this.#horse(dt, t);
     this.#gate(dt);
+    this.#board(dt, t);
     this.#rider(dt, t);
     this.#roper(dt, t);
     this.#others(dt, t);
@@ -287,6 +291,28 @@ export class Life {
     // the hand of the dial: one round is eight seconds
     this.dial = ride.phase === 'made' && ride.t < 2 ? 1 : ride.clock / 8;
     p.move(HAND, _m.multiplyMatrices(this.matrix, stand(_n, DIAL.at[0], y0 + DIAL.at[1], DIAL.at[2] + 0.009, 0, 0, -this.dial * TAU)));
+  }
+
+  /** What one has to do, for whoever has just opened the chute. It turns round as soon as he does it. */
+  #board(dt, t) {
+    const o = this.board,
+      { ride, p } = this,
+      up = !ride.auto && (ride.phase === 'set' || ride.phase === 'ride') ? 1 : 0,
+      s = min(dt, 0.04);
+    o.v += ((up - o.a) * 95 - o.v * 11) * s;
+    o.a = max(0, o.a + o.v * s);
+    if (!up && o.a < 0.02) {
+      o.turn = 0;
+      return void p.hide(BOARD);
+    }
+    o.turn = damp(o.turn, ride.holding || (ride.held && ride.phase !== 'ride') ? PI : 0, 11, dt);
+    // it would like to be seen
+    const waits = up && !ride.holding && !this.ctx.calm ? 1 : 0,
+      y = this.ground(0, CHUTE.z - 0.2) + BOOTH.roof + lerp(0.1, 0.238, o.a);
+    p.move(
+      BOARD,
+      _m.multiplyMatrices(this.matrix, stand(_n, 0, y, BOOTH.z + BOOTH.d / 2 - 0.012, o.turn, -0.04, waits * 0.055 * sin(t * 8))),
+    );
   }
 
   // ---- the man on it --------------------------------------------------------------------------------------------------------------------------------

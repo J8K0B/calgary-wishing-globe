@@ -155,7 +155,10 @@ export class Room {
     Object.defineProperty(ink, 'fontsReady', { get: () => outer.ink.fontsReady, set() {} });
     this.fonts = outer.ink.fontsReady;
     this.off.push(outer.bus.on('context:restored', () => ink.paintAll()));
-    const late = () => ink.paintAll(); // letters that came later than the first writing
+    // letters that came later than the first writing. What is there stays until then, so nothing goes blank in between
+    const late = () => {
+      for (const id of ink.regions.keys()) ink.paint(id);
+    };
     document.fonts?.addEventListener?.('loadingdone', late);
     this.off.push(() => document.fonts?.removeEventListener?.('loadingdone', late));
     return ink;
@@ -414,6 +417,14 @@ export class Room {
   }
 
   // ---- coming and going ----------------------------------------------------------------------------
+  /** What the set itself wants to do about it. If it stumbles, the rest of the world goes on. */
+  ask(what, p) {
+    try {
+      return this.live?.[what]?.(p);
+    } catch (e) {
+      console.error(`[uses] "${this.id}" ${what}`, e);
+    }
+  }
   /** It is the one that shall stand from now on. */
   enter() {
     this.active = true;
@@ -421,7 +432,7 @@ export class Room {
     this.show(true);
     for (const l of this.keep.lamps) l.set({ on: true });
     for (const list of [this.keep.loops, this.keep.steam]) for (const it of list) it.live ??= it.start();
-    this.live?.enter?.();
+    this.ask('enter');
   }
   /** Something else is on its way. */
   leave() {
@@ -433,7 +444,7 @@ export class Room {
         it.live?.stop();
         it.live = null;
       }
-    this.live?.leave?.();
+    this.ask('leave');
   }
   /** And has covered it. */
   vanish() {
@@ -483,7 +494,13 @@ export class Room {
   }
   update(dt, t) {
     if (this.h.geos[1]) this.choose();
-    this.live?.update?.(dt, t, this.on);
+    if (!this.stiff)
+      try {
+        this.live?.update?.(dt, t, this.on);
+      } catch (e) {
+        this.stiff = true; // it keeps still from now on, and everything else goes on
+        console.error(`[uses] "${this.id}" update`, e);
+      }
     let steps = false;
     for (const c of this.people) {
       c.update();
@@ -505,7 +522,7 @@ export class Room {
     }
   }
   tap(p) {
-    return this.stands() && !!this.live?.tap?.(p);
+    return this.stands() && !!this.ask('tap', p);
   }
 
   dispose() {
@@ -513,11 +530,7 @@ export class Room {
     this.leave();
     this.gone = true;
     this.active = false;
-    try {
-      this.live?.dispose?.();
-    } catch (e) {
-      console.error(`[uses] "${this.id}"`, e);
-    }
+    this.ask('dispose');
     for (const f of this.off) f?.();
     for (const t of this.keep.touch) this.outer.touch.remove(t);
     for (const l of this.keep.lamps) l.remove();

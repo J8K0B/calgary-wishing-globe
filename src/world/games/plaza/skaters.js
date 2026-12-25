@@ -1,7 +1,7 @@
 import { TAU, angleDelta, clamp, damp, lerp, rng, smoothstep } from '../../../core/random.js';
 import { Folk, puppet } from '../../people/folk.js';
 import { MOVES } from '../../people/moves.js';
-import { RINK } from './shape.js';
+import { FLOOR, RINK, inside } from './shape.js';
 import { help, learn, plane, sat, stroll, totter } from './poses.js';
 import { Star } from './star.js';
 
@@ -9,11 +9,14 @@ import { Star } from './star.js';
 // is an aeroplane, and a child behind a chair. Now and then the aeroplane comes down. The gentleman stops, holds out a hand, and on they go.
 //
 //   skaters.part(seconds)     make room: they stand at the edge and watch      skaters.joy = seconds: everybody claps
+//   skaters.away = true       all four step off the ice and watch from the bricks, for as long as somebody else has it
 const { sin, cos, PI, max, min, abs, floor } = Math,
   MID = RINK.mid,
   A = RINK.x - RINK.corner,
   B = RINK.z - RINK.corner;
 
+/** How high they stand there: on the ice or on the bricks. */
+const level = (x, z) => lerp(FLOOR.y + 0.012, RINK.y + 0.009, smoothstep(-0.07, -0.01, inside(x, z)));
 /** How long one round is, d inside of the edge. */
 const round = (d) => 4 * (A + B) + TAU * (RINK.corner - d);
 /** A place on it, counter-clockwise from the front left: out { x, z, h, bend: 1 in a corner } */
@@ -87,7 +90,7 @@ const LOOKS = [
 
 export class Skaters {
   constructor(ctx, h, ice) {
-    Object.assign(this, { ctx, h, ice, joy: 0, apart: 0, hi: 0, t: 0 });
+    Object.assign(this, { ctx, h, ice, joy: 0, apart: 0, hi: 0, t: 0, away: false, gone: false });
     this.folk = new Folk(ctx, {
       name: 'plaza:skaters',
       centre: h.world([0, 0.2, MID]).toArray(),
@@ -108,12 +111,35 @@ export class Skaters {
     this.put = { x: 0, y: 0, z: 0, h: 0, lean: 0, move: null, t: 0, scale: 1, o: null };
     this.w = h.world([0, 0, 0]);
   }
+  /** As if they had been here since the morning: the ice has its lines, and nobody has seen or heard it. */
+  practise(seconds, step = 0.08) {
+    this.alone = this.star.alone = true;
+    for (let t = 0; t < seconds; t += step) {
+      this.star.update(step);
+      this.tumble(step);
+      for (const q of this.all) this.skate(q, step, t);
+    }
+    this.alone = this.star.alone = false;
+  }
   /** Room for somebody else on the ice, for so many seconds. */
   part(seconds) {
     this.apart = max(this.apart, seconds);
   }
   greet() {
     this.hi = 2.6;
+  }
+  /** Off the ice, or on it again. */
+  leave() {
+    const { star } = this;
+    if (this.away) this.part(1);
+    if (this.away !== this.gone) {
+      this.gone = this.away;
+      for (const q of this.all) q.bay = null;
+    }
+    if (this.away && star.name === 'free') {
+      const p = lap(-0.1, this.bays()[3] * round(-0.1), {});
+      star.play('aside', star.aside(p.x, p.z, () => this.joy > 0));
+    } else if (!this.away && star.name === 'aside') star.play('free', star.free());
   }
   /** Places at the edge to stand and watch, none of them before the eyes of somebody who comes from the walk: shares of a whole round. */
   bays() {
@@ -130,6 +156,7 @@ export class Skaters {
     this.apart = max(0, this.apart - dt);
     this.joy = max(0, this.joy - dt);
     this.hi = max(0, this.hi - dt);
+    this.leave();
     star.update(dt);
     this.tumble(dt);
     for (const q of this.all) this.skate(q, dt, t);
@@ -141,7 +168,7 @@ export class Skaters {
       ctx.scene.add(this.one.root);
     }
     const p = this.put,
-      w = h.world([star.x, RINK.y + 0.009 + star.air, star.z], this.w);
+      w = h.world([star.x, level(star.x, star.z) + star.air, star.z], this.w);
     if (this.one) this.one.root.visible = near;
     if (near) {
       const { root } = this.one;
@@ -169,7 +196,8 @@ export class Skaters {
       if (q.stand || left > L - 0.3) left = 0;
       q.stand = left < 0.02;
       q.v = damp(q.v, q.stand ? 0 : min(0.85, 0.1 + left * 2.2), 5, dt);
-      q.d = damp(q.d, 0.055, left < 0.5 ? 3 : 0.6, dt);
+      q.d = damp(q.d, this.away && q.stand ? -0.1 : 0.055, left < 0.5 ? 3 : 0.6, dt);
+      if (this.away && q.stand) q.s = q.bay * round(q.d) - q.v * dt; // straight out, over the edge
     } else {
       if (q.bay != null) {
         q.bay = null;
@@ -212,7 +240,8 @@ export class Skaters {
     q.o.hand = q.hand ?? 0;
     q.o.hi = !q.act && this.hi > 0 ? smoothstep(0, 0.4, this.hi) * smoothstep(2.6, 2.2, this.hi) : 0;
     q.o.base = move;
-    const w = h.world([q.x, RINK.y + 0.009, q.z], this.w);
+    if (this.alone) return;
+    const w = h.world([q.x, level(q.x, q.z), q.z], this.w);
     Object.assign(put, { x: w.x, y: w.y, z: w.z, h: h.at.h + q.h, lean: q.lean, move: greeting, t: time, scale: q.scale, o: q.o });
     this.folk.put(q.i, put);
     ice.stand(q.i, q.x, q.z, LOOKS[q.i]);
@@ -221,6 +250,15 @@ export class Skaters {
   settle() {
     const free = this.bays(),
       ahead = (a, b) => (((a - b) % 1) + 1) % 1;
+    this.fall.step = '';
+    for (const q of this.all) {
+      q.act = q.held = q.to = null;
+      q.stand = false;
+    }
+    if (this.away) {
+      [this.kid.bay, this.gent.bay, this.wing.bay] = [free[1], free[2], free[4]];
+      return;
+    }
     this.kid.bay = 0; // he stays where he is, it was far enough to get here
     this.kid.stand = true;
     const kid = this.kid.s / round(this.kid.d),
@@ -230,8 +268,6 @@ export class Skaters {
       open.sort((a, b) => ahead(a, s) - ahead(b, s));
       q.bay = open.shift();
     }
-    this.fall.step = '';
-    for (const q of this.all) q.act = q.held = q.to = null;
   }
   /** The aeroplane comes down, and the gentleman helps it up again. */
   tumble(dt) {
@@ -256,6 +292,7 @@ export class Skaters {
         f.step = 'down';
         f.u = 0;
         w.act = sat;
+        if (this.alone) return;
         const at = this.h.world([w.x, RINK.y + 0.02, w.z]).toArray();
         this.ctx.audio.play('step.snow', { at, gain: 0.5, rate: 0.7 });
         this.ctx.vapour.puff({ at, count: 5, size: 0.03, spread: 0.12, color: 'snow', seconds: 0.9, opacity: 0.45 });
@@ -313,5 +350,5 @@ const holds = (b, t) => {
   },
   cheer = (b, t, o) => {
     learn(b, 0);
-    MOVES.cheer(b, t, { ...o, k: 0.4 });
+    MOVES.cheer(b, t, { ...o, k: 0 }); // the chair stays on the ice
   };

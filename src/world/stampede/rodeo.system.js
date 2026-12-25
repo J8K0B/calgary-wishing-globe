@@ -14,11 +14,11 @@ import { ROPER } from './rodeo-people.js';
 const { sin, cos, PI, max } = Math,
   TAU = PI * 2;
 const LINES = [
-  'The announcer: The horse has had a good week. The riders have had a horse.',
-  'The announcer: Next up, whoever opens the middle chute.',
-  'The announcer: Pancakes are on the other side of the marquee. Tell them the horse sent you.',
-  'The announcer: That was the wind. Eight and a half points.',
-  'The announcer: If your hat is gone, look up.',
+  'The horse has had a good week. The riders have had a horse.',
+  'Next up, whoever opens the middle chute.',
+  'Pancakes are on the other side of the marquee. Tell them the horse sent you.',
+  'That was the wind. Eight and a half points.',
+  'If your hat is gone, look up.',
 ];
 
 export default {
@@ -78,6 +78,7 @@ export default {
 
     async function start({ auto = false, watch = true } = {}) {
       if (riding()) return;
+      if (ctx.ceremony.busy) return void ctx.say?.('In a moment. Everybody is looking the other way.', { seconds: 4 });
       if (!ride.ready) {
         if (!again)
           ctx.say?.(
@@ -92,8 +93,8 @@ export default {
       audio.prepare('chute', 'crowd.cheer', 'applause', 'whoop', 'klaxon');
       if (watch) {
         // a picture that is higher than wide needs a step back to hold the whole ring
-        const back = max(1, 0.95 / ctx.camera.aspect) ** 0.75;
-        ctx.rig.flyTo({ at: world(0.08, 0.27, -0.1), dist: 2.4 * back, az: at.h + 0.06, el: 0.2, seconds: 1.3 });
+        const back = Math.min(1.5, max(1, 0.95 / ctx.camera.aspect) ** 0.75);
+        ctx.rig.flyTo({ at: world(0.08, 0.27, -0.1), dist: 2.4 * back, az: at.h - 0.12 - 0.25 * (back - 1), el: 0.2, seconds: 1.3 });
         mine = ctx.rig.taken;
         eyes = true;
       }
@@ -152,6 +153,24 @@ export default {
       }
     }
 
+    /** Whoever stands nearest to the middle of the picture, for somebody who is close enough to want to see a face. */
+    const v = life.middle.clone();
+    function amid() {
+      const { view, camera } = ctx;
+      if (!view.inside || !life.shown || life.away > 3 || view.dist > 3.4) return null;
+      let best = null,
+        far = 0.34;
+      for (const { at: p } of life.were) {
+        v.set(p.x, p.y + 0.3, p.z).project(camera);
+        const d = Math.hypot(v.x * 0.8, v.y);
+        if (v.z < 1 && d < far) {
+          far = d;
+          best = p;
+        }
+      }
+      return best;
+    }
+
     const spots = [
       touch.add({
         id: 'chute',
@@ -190,7 +209,7 @@ export default {
         order: 42.3,
         focus: { dist: 1.25, az: at.h, el: 0.05 },
         act() {
-          ctx.say?.(LINES[line++ % LINES.length], { seconds: 6 });
+          ctx.say?.(LINES[line++ % LINES.length], { who: 'announcer', seconds: 6 });
         },
       }),
       touch.add({
@@ -232,12 +251,16 @@ export default {
         ride.step(dt, down.size > 0 || space);
         life.update(dt, t);
         const b = ride.bronc;
-        // the eye goes with the horse
-        const out = eyes && ctx.rig.taken === mine && ride.phase !== 'wait';
-        sharp[0] = life.bronc.at.x;
-        sharp[1] = life.bronc.at.y + 0.3;
-        sharp[2] = life.bronc.at.z;
-        lens.step(sharp, 0.08, out && b.way !== 'in', dt);
+        // the eye goes with the horse. Else it rests on whoever stands in the middle of the picture
+        const out = eyes && ctx.rig.taken === mine && ride.phase !== 'wait',
+          who = out ? (b.way === 'in' ? null : life.bronc.at) : amid();
+        if (who) {
+          const k = lens.k < 0.05 ? 1 : 1 - Math.exp(-6 * dt);
+          sharp[0] += (who.x - sharp[0]) * k;
+          sharp[1] += (who.y + 0.3 - sharp[1]) * k;
+          sharp[2] += (who.z - sharp[2]) * k;
+        }
+        lens.step(sharp, out ? 0.08 : 0.03, !!who, dt);
         iris = damp(iris, out ? 0.5 : 1, 4, dt);
         if (iris < 0.99) ctx.camera.userData.aperture *= iris;
         // the whole globe bucks with it, gently. Never for those who asked for calm

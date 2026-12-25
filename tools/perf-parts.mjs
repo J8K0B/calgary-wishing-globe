@@ -18,9 +18,17 @@ export const hands = (page) =>
         }
       }
     };
-    // null: the view from the desk
-    window.go = async (o) => {
-      if (o) ctx.rig.flyTo({ seconds: 0.4, ...o });
+    // null: the view from the desk. use: with the roof clear, and that on the floor
+    window.go = async ({ use, ...o } = {}) => {
+      if (use) {
+        ctx.dome.show(use, { seconds: 600, quick: true });
+        for (let i = 0; i < 40 && !(ctx.dome.use === use && ctx.dome.clearness > 0.98); i++) await steps(4, 1 / 15);
+      } else if (ctx.dome.clearness > 0) {
+        ctx.dome.rest();
+        ctx.dome.clear(0, 0.4);
+        await steps(24, 1 / 15);
+      }
+      if (o.at) ctx.rig.flyTo({ seconds: 0.4, ...o });
       else ctx.rig.home({ seconds: 0.4 });
       await steps(16, 1 / 15);
     };
@@ -45,11 +53,16 @@ export const hands = (page) =>
       };
     };
     window.VIEWS = {
-      desk: null,
+      desk: {},
       diorama: { at: [0, -2.4, 1.5], dist: 9, az: -0.15, el: 0.2 },
-      macro: { at: Object.assign([0, -2.7, 3], ctx.touch.items?.values?.().next?.().value?.at), dist: 0.8, az: 0.4, el: 0.15 },
-      shore: { at: [-2.4, -2.95, 2.2], dist: 1.6, az: 0.5, el: 0.2 },
-      shrine: { at: [2.6, -2.4, 0.6], dist: 3.2, az: 0.2, el: 0.22 },
+      macro: { at: [...ctx.touch.get('griddle').at], dist: 1.1, az: 0.4, el: 0.15 },
+      river: { at: [-1.2, -2.9, 6.6], dist: 3.2, az: 0.1, el: 0.2 },
+      midway: { at: [-6.6, -2.2, -0.3], dist: 4.8, az: -0.45, el: 0.16 },
+      rodeo: { at: [-7, -2.75, 2.3], dist: 3.6, az: -0.35, el: 0.3 },
+      plaza: { at: [6.2, -2.6, 2.2], dist: 4.4, az: 0.45, el: 0.22 },
+      downtown: { at: [0.6, -0.9, -5.6], dist: 8, az: 0.1, el: 0.12 },
+      hockey: { use: 'hockey', at: [ctx.dome.floor[0], ctx.dome.floor[1] + 0.25, ctx.dome.floor[2]], dist: 5.4, az: 0.1, el: 0.52 },
+      music: { use: 'music', at: [ctx.dome.floor[0], ctx.dome.floor[1] + 0.25, ctx.dome.floor[2]], dist: 5.4, az: 0.1, el: 0.52 },
     };
   });
 
@@ -57,21 +70,14 @@ export const hands = (page) =>
 export async function open(
   browser,
   base,
-  {
-    size: [w, h] = [390, 844],
-    quality = 'medium',
-    time = '2026-12-31T20:00:00-05:00',
-    patience = 150,
-    details = 120,
-    print = console.log,
-  } = {},
+  { size: [w, h] = [390, 844], quality = 'medium', time = '2026-12-31T20:00:00', patience = 150, details = 120, print = console.log } = {},
 ) {
   const page = await browser.newPage({
       viewport: { width: w, height: h },
       deviceScaleFactor: 1,
       hasTouch: w < 600,
       isMobile: w < 600,
-      timezoneId: 'America/New_York',
+      timezoneId: 'America/Edmonton',
     }),
     logs = [];
   page.on('console', (m) => {
@@ -89,7 +95,7 @@ export async function open(
       /* not supported */
     }
   });
-  await page.goto(`${base}/?guest=Aiko&walk=off&quality=${quality}&debug=1&time=${encodeURIComponent(time)}`, {
+  await page.goto(`${base}/?guest=Riley&walk=off&quality=${quality}&debug=1&time=${encodeURIComponent(time)}`, {
     waitUntil: 'load',
     timeout: 90000,
   });
@@ -156,7 +162,7 @@ export async function counts(page, { title = '', bad = () => '', print = console
         for (const id in stats.passes) see(id, stats.passes[id]);
       }
     }
-    await go(null);
+    await go();
     full();
     return all;
   });
@@ -191,7 +197,7 @@ export async function counts(page, { title = '', bad = () => '', print = console
 /** Many visits in one: flights, tiers, shakes, photographs, panels and secrets, again and again. What was made on first use may stay; nothing may be added after that. */
 export async function growth(
   page,
-  { rounds = 4, tier = 'medium', panels = ['wish', 'book', 'share', 'more'], secrets = [], bad = () => '', print = console.log } = {},
+  { rounds = 4, tier = 'medium', panels = ['vote', 'book', 'share', 'more'], secrets = [], bad = () => '', print = console.log } = {},
 ) {
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('Performance.enable');
@@ -209,7 +215,7 @@ export async function growth(
         small();
         await go(VIEWS.diorama);
         await go(VIEWS.macro);
-        await go(null);
+        await go();
         for (const t of ['low', 'high', tier]) {
           q.set(t);
           small();
@@ -241,7 +247,7 @@ export async function growth(
           ctx.eggs.trigger(id).catch(() => {});
           await steps(60, 1 / 15);
           ctx.ui.close?.();
-          await go(null);
+          await go();
         }
       },
       { tier, panels, secrets },
@@ -365,7 +371,7 @@ export async function start(browser, base, { size: [w, h], quality, runs = 2, pa
       deviceScaleFactor: 1,
       hasTouch: w < 600,
       isMobile: w < 600,
-      timezoneId: 'America/New_York',
+      timezoneId: 'America/Edmonton',
     }),
     page = await cx.newPage();
   let bytes = {},
@@ -421,7 +427,7 @@ export async function start(browser, base, { size: [w, h], quality, runs = 2, pa
   for (let run = 0; run < runs; run++) {
     bytes = {};
     n = 0;
-    await page.goto(`${base}/?guest=Aiko&walk=off&quality=${quality}&debug=1`, { waitUntil: 'commit' });
+    await page.goto(`${base}/?guest=Riley&walk=off&quality=${quality}&debug=1`, { waitUntil: 'commit' });
     await page.waitForFunction(() => window.__at.complete, null, { timeout: patience * 1000, polling: 500 }).catch(() => {});
     await page.waitForTimeout(1500);
     const r = await page.evaluate(() => ({
@@ -521,7 +527,7 @@ export async function frame(page, print = console.log) {
       print(`    ${d.toFixed(3)}  ${k}`);
   }
   await page.evaluate(async () => {
-    await go(null);
+    await go();
     full();
   });
 }
@@ -603,7 +609,7 @@ export async function heavy(page, print = console.log, most = 14) {
       print(`  ${(t / 1000).toFixed(1).padStart(6)}k  ${c.toFixed(1).padStart(4)} calls  ${k}`);
   }
   await page.evaluate(async () => {
-    await go(null);
+    await go();
     full();
   });
 }

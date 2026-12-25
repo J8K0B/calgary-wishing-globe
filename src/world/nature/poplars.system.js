@@ -17,7 +17,8 @@ const UP = new Vector3(0, 1, 0),
   turn = (a) => Math.atan2(Math.sin(a), Math.cos(a)),
   away = (a, y) => Math.hypot(turn(a - HOLE.a) / HOLE.w, (y - HOLE.y) / (HOLE.h * (y < HOLE.y ? 1.12 : 1))); // 0 its middle, 1 its lip
 
-function grow(ctx, place, i) {
+/** Everything there is to know about one of them: its trunk, its limbs, how they sway. */
+export function grow(ctx, place, i) {
   const r = rng(`poplar:${i}`),
     { x, z } = place,
     y = ctx.terrain.heightAt(x, z),

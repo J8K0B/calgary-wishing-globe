@@ -194,6 +194,20 @@ export class Star {
       else if (then < 0.8) yield* this.rest(r.range(0.8, 2.2));
     }
   }
+  /** Out of the way, and over the edge: somebody else has the ice. She stays and watches until she is told something else. */
+  *aside(x, z, glad) {
+    this.way([x * 0.7, MID + (z - MID) * 0.7, x, z], 0.3);
+    yield* this.follow(0.5);
+    for (;;) {
+      this.v = 0;
+      this.lean = damp(this.lean, 0, 4, this.dt);
+      this.h += angleDelta(this.h, atan2(-x * 0.6, MID - z)) * (1 - Math.exp(-this.dt * 3));
+      this.pose = glad() ? MOVES.clap : MOVES.stand;
+      this.o.k = 1;
+      this.u = this.t;
+      yield;
+    }
+  }
   *rest(seconds) {
     const at = this.toCamera();
     yield* this.over(seconds, (u, dt) => {
@@ -262,7 +276,7 @@ export class Star {
     if (hypot(x - this.x, z - this.z) > 0.08) {
       this.way([(x + this.x) / 2 + 0.05, (z + this.z) / 2, x, z], 0.42);
       yield* this.follow(0.95);
-      this.ctx.audio.play('skate.stop', { at: this.world(), gain: 0.25 });
+      if (!this.alone) this.ctx.audio.play('skate.stop', { at: this.world(), gain: 0.25 });
     }
     yield* this.bow(1.7);
   }

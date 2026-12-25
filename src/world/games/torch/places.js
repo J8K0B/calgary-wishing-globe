@@ -3,7 +3,7 @@ import { ARCH, FLOOR, row } from '../plaza/shape.js';
 
 // Where the eighty-eight torches stand: behind the kerb on both sides of the walk, round Olympic Plaza with one in every arch, and before the Dome, where the last
 // two flank the doors.
-const { sin, cos, hypot, abs, max, min, round, floor, atan2, PI } = Math;
+const { sin, cos, hypot, max, min, round, floor, atan2 } = Math;
 export const ALL = 88;
 const BESIDE = 0.63, //    so far from the middle of the walk
   REACH = 0.2, //          so far from it stands whoever lights it
@@ -42,7 +42,7 @@ function room(x, z) {
   if (SPRUCES.some((l) => hypot(l.x - x, l.z - z) < 0.1 + 0.33 * l.s)) return false;
   if (TRAILS.some((l) => off(x, z, l.pts) < l.w + 0.07)) return false;
   const [bx, bz] = into(B, x, z);
-  if (abs(bx) < 0.42 && bz > 0 && bz < 0.9) return false;
+  if (bx > -0.45 && bx < 0.88 && bz > 0 && bz < 0.9) return false;
   const [px, pz] = into(P, x, z);
   return !(px > -0.12 && px < 0.62 && pz > 0 && pz < 1.8);
 }

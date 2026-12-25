@@ -13,6 +13,8 @@ import { build } from './model.js';
 //
 //   walk(x, z), turn(h)      scripts: yield* bear.walk(...)
 //   led                      { x, z, h, y, lean, phase, stride }: somebody else says where it stands, for the dance and on the ice
+//   sit                      1: down on its seat, legs to the front
+//   stand                    (x, z) => how high the floor is there, or null for the snow
 //   hands(mode, i)           what a paw does: hang belly hip wave up brim shy clap talk wide angel, i 0 left 1 right, else both
 //   reach(i, point)          a paw holds on to a place in the world
 //   gaze(point)              where it looks; null: straight ahead
@@ -157,8 +159,10 @@ export class Bear {
     // where it is, and how it stands
     this.x = this.z = this.h = this.goalH = 0;
     this.y = this.vy = this.vh = this.v = this.phase = this.stride = 0;
-    this.lie = this.lying = this.sweep = this.lean = this.tip = this.air = 0; // lying: 0 stands, 1 on its back; tip: leans forward
+    this.lie = this.lying = this.sweep = this.lean = this.tip = this.air = this.sit = this.seat = 0; // lying: 0 stands, 1 on its back; tip: leans forward
+    this.stand = null;
     this.ground = -3.16;
+    this.shoe = 0; // how high skates lift it
     this.size = [1, 1]; // of the arms
     this.to = this.led = null;
     this.steps = true; // leaves prints
@@ -306,8 +310,8 @@ export class Bear {
       const q = i ? -1 : 1,
         up = max(0, -lift * q) * st,
         spread = this.lie * lerp(0.03, 0.34, this.sweep) * q;
-      p.aim(`leg${s}`, 'rx', 0.56 * sin(f) * q * st - this.tip * 0.9 - (this.skating ? 0.1 * q * sin(f) : 0) - this.air * 0.35 * q);
-      p.aim(`leg${s}`, 'rz', -0.85 * roll * (1 - this.lie) + spread + (this.skating ? 0.06 * q : 0));
+      p.aim(`leg${s}`, 'rx', 0.56 * sin(f) * q * st - 1.24 * this.seat - this.tip * 0.9 - (this.skating ? 0.1 * q * sin(f) : 0) - this.air * 0.35 * q);
+      p.aim(`leg${s}`, 'rz', -0.85 * roll * (1 - this.lie) + spread + (this.skating ? 0.06 * q : 0) + 0.24 * q * this.seat);
       p.aim(`leg${s}`, 'y', 0.017 * up);
       p.aim(`foot${s}`, 'rx', -0.36 * sin(f) * q * st - 0.45 * up + this.air * 0.5 - 0.15 * this.lie);
       p.aim(`foot${s}`, 'ry', 0.1 * q + this.lie * 0.25 * q);
@@ -320,7 +324,7 @@ export class Bear {
 
     // ---- into the world
     const down = this.lie * PI * 0.5;
-    root.position.set(this.x, this.ground + this.y + 0.079 * this.scale * sin(down), this.z);
+    root.position.set(this.x, this.ground + this.y + (0.079 * sin(down) - 0.047 * this.seat) * this.scale, this.z);
     root.rotation.set(-down, this.h, 0);
     root.updateMatrixWorld(true);
     this.back.copy(root.matrixWorld).invert();
@@ -382,7 +386,7 @@ export class Bear {
       this.phase += ((step / (STEP * this.scale)) * (to?.back ? -1 : 1) + abs(this.vh) * dt * 0.8) * PI;
       this.stride = damp(this.stride, go, go > this.stride ? 11 : 6, dt);
       const after = cos(this.phase);
-      if (this.steps && this.stride > 0.3 && before * after < 0) this.print(after > 0 ? 1 : -1);
+      if (this.steps && !this.swept && this.stride > 0.3 && before * after < 0) this.print(after > 0 ? 1 : -1);
     }
     // off the ground
     if (this.vy || this.y > 0) {
@@ -398,7 +402,11 @@ export class Bear {
     }
     this.air = damp(this.air, this.y > 0.004 ? 1 : 0, 16, dt);
     this.lie = damp(this.lie, this.lying, 60, dt);
-    this.ground = (led?.y ?? ctx.terrain.heightAt(this.x, this.z)) + (this.skating ? 0.012 * this.scale : 0);
+    this.seat = damp(this.seat, this.sit, this.sit ? 17 : 9, dt);
+    const floor = led?.y ?? this.stand?.(this.x, this.z),
+      y = floor ?? ctx.terrain.heightAt(this.x, this.z);
+    this.swept = floor != null;
+    this.ground = (this.stand ? damp(this.ground - this.shoe, y, 22, dt) : y) + (this.shoe = damp(this.shoe, this.skating ? 0.012 * this.scale : 0, 12, dt));
   }
   print(s) {
     const c = cos(this.h),
@@ -417,8 +425,8 @@ export class Bear {
       fwd = 0.13 * sin(f * 2) * st,
       flat = this.lie;
     if (this.she) {
-      p.aim('skirtF', 'rx', -spin - fall + fwd * 0.5 - 0.05 * st + 0.4 * this.tip + flat * 0.42); // on her back it lies over her knees
-      p.aim('skirtB', 'rx', spin + fall + fwd * 0.5 + 0.05 * st + 0.7 * this.tip - flat * 0.55);
+      p.aim('skirtF', 'rx', -spin - fall + fwd * 0.5 - 0.05 * st + 0.4 * this.tip + flat * 0.42 - 0.95 * this.seat); // on her back it lies over her knees
+      p.aim('skirtB', 'rx', spin + fall + fwd * 0.5 + 0.05 * st + 0.7 * this.tip - flat * 0.55 + 0.5 * this.seat);
       p.aim('skirtL', 'rz', spin + fall + sw + flat * 0.3);
       p.aim('skirtR', 'rz', -spin - fall + sw - flat * 0.3);
       p.aim('bloom', 'rz', 0.12 * sin(this.t * 1.9) * (0.3 + st));

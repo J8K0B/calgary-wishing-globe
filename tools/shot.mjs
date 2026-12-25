@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 // Look at your work. Renders one or more views of the harness into one contact sheet.
 //
-//   node tools/shot.mjs --pieces torii --views "az=0 el=8 d=3.4 t=gate dy=1; az=35 el=12 d=.9 t=gate dy=1.4" --hour 14 --out .shots/torii.png
+//   node tools/shot.mjs --pieces tower --views "az=0 el=8 d=3.4 t=tower dy=1; az=35 el=12 d=.9 t=tower dy=2" --hour 14 --out .shots/tower.png
 //
-//   --pieces a,b | all     --systems sky,ground,fuji | all (default sky,ground,fuji)
+//   --pieces a,b | all     --systems sky,ground | all (default sky,ground,rockies,river)
 //   --views  semicolon-separated; each has az el (degrees) d (distance) t (anchor name, piece id or x/y/z) dx dy dz fov hour cover focus ap
 //            rel=1 (az relative to the anchor's heading)   run=2 (let 2 seconds pass before this picture)
 //   --hour 14   --cover .8   --cell 640x480   --cols 3   --quality high|medium|low   --frames 3 (per view)   --eval "js run after ready, ctx in scope"
@@ -13,6 +13,7 @@ import { createRequire } from 'node:module';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { place } from './place.mjs';
+import { tidy } from './tidy.mjs';
 const require = createRequire(import.meta.url);
 let chromium;
 try {
@@ -59,12 +60,7 @@ const free = await place(); // only a few software-rendered browsers at once on 
 const browser = await chromium.launch();
 try {
   const page = await browser.newPage({ viewport: { width: cw, height: ch }, deviceScaleFactor: Number(a.dpr || 1) });
-  await page.addInitScript(() =>
-    new MutationObserver(() => document.querySelector('vite-error-overlay')?.remove()).observe(document, {
-      childList: true,
-      subtree: true,
-    }),
-  ); // a file somebody is just writing must not cover the picture
+  await page.addInitScript(tidy);
   const logs = [];
   page.on('console', (m) => {
     if (['error', 'warning'].includes(m.type()) && !/GPU stall/.test(m.text())) logs.push(`${m.type()}: ${m.text().slice(0, 900)}`);

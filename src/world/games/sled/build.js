@@ -59,19 +59,28 @@ function ice(k, T) {
     blue = mixColor('ice', 'sky', 0.5),
     deep = mixColor('sky', 'turquoise', 0.34);
   k.sheet((u, v) => put(T, v * LONG, ...cut(v * LONG, u)), m, ns, { exact: true, kind: 'ice', color: blue, rough: 0.16, snow: 0, glow: 0.05, tint: k.d ? (x, y, z) => mixColor(blue, deep, 0.55 * clamp(noise3(x * 5, y * 9, z * 5) * 1.6 - 0.5)) : undefined }); // prettier-ignore
-  // a line painted under the ice shows how high is high enough
-  const line = (e, r, color, s0, s1) =>
-    k.sheet(
-      (u, v) => {
-        const s = lerp(s0, s1, v),
-          c = slice(way(s, Q), true),
-          [a, b] = wall(c, e + (u - 0.5) * r);
-        return put(T, s, a - 0.0016, b + 0.0012);
-      },
-      1,
-      [12, 30, 60][k.d],
-      { exact: true, kind: 'ice', color, rough: 0.2, snow: 0, glow: 0.04 },
-    );
+  // Two lines painted under the ice show how high is high enough. They lie on the flat pieces the ice is made of, or they would be swallowed here and there
+  const facet = (c, e) => {
+      const i = Math.min(nw - 1, Math.floor((e / TOP) * nw)),
+        [a0, b0] = wall(c, (TOP * i) / nw),
+        [a1, b1] = wall(c, (TOP * (i + 1)) / nw),
+        t = (e / TOP) * nw - i;
+      return [lerp(a0, a1, t), lerp(b0, b1, t)];
+    },
+    line = (e, r, color, s0, s1) => {
+      const j0 = Math.round((s0 / LONG) * ns),
+        j1 = Math.round((s1 / LONG) * ns);
+      k.sheet(
+        (u, v) => {
+          const s = (lerp(j0, j1, v) * LONG) / ns,
+            [a, b] = facet(slice(way(s, Q), true), e + (u - 0.5) * r);
+          return put(T, s, a - 0.0016, b + 0.0012);
+        },
+        k.d ? 2 : 1,
+        j1 - j0,
+        { exact: true, kind: 'ice', color, rough: 0.2, snow: 0, glow: 0.04 },
+      );
+    };
   line(1.05, 0.085, 'riverBlue', OUT - 1.62, OUT - 0.1);
   line(1.42, 0.07, 'wine', OUT - 1.5, OUT - 0.2);
   // what a hundred runners have cut into the floor

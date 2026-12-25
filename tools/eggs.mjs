@@ -1,16 +1,17 @@
 #!/usr/bin/env node
-// Brings about every secret by its flag, ?egg=<id>, in the real page, and says which ones pressed their seal into the book.
+// Brings about every secret by its flag, ?egg=<id>, in the real page, and says which ones burned their brand into the book.
 //
-//   node tools/eggs.mjs                            all of them, against the dev server on port 5199
-//   node tools/eggs.mjs --only tanuki,kappa --shots .shots/eggs --size 390x844 --base http://localhost:3000
+//   node tools/eggs.mjs                            all of them, against the dev server on port 5210
+//   node tools/eggs.mjs --only tower-flame,chinook --shots .shots/eggs --size 390x844 --base http://localhost:3000
 //   node tools/eggs.mjs --chain 1                  one page per worker, secrets one after another: faster, and shows what they leave behind
 //
-//   --side 2   pages at once      --seconds 60   how long a secret may take      --quality low      --time 2026-12-30T20:15:00-05:00
+//   --side 2   pages at once      --seconds 60   how long a secret may take      --quality low      --time 2026-12-30T20:15:00
 //   --dpr 0.4  pixels per CSS pixel: small, because software rendering is slow and only behaviour counts here (1 with --shots)
 import { createRequire } from 'node:module';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { place } from './place.mjs';
+import { tidy } from './tidy.mjs';
 import { CATALOG } from '../src/eggs/catalog.js';
 
 const a = {};
@@ -29,14 +30,14 @@ try {
 const base = a.base || process.env.HARNESS || 'http://localhost:5210',
   [w, h] = (a.size || '1000x700').split('x').map(Number),
   limit = Number(a.seconds || 60) * 1000,
-  time = a.time || '2026-12-30T20:15:00-05:00';
+  time = a.time || '2026-12-30T20:15:00';
 const ids = CATALOG.map((e) => e.id).filter((id) => !a.only || a.only.split(',').includes(id)),
   jobs = [...ids],
   results = [];
 if (a.shots) mkdirSync(resolve(a.shots), { recursive: true });
 // debug=1: the built page shows its inner state (window.ctx) only then
 const address = (egg) =>
-  `${base}/?guest=Aiko&walk=off&debug=1&quality=${a.quality || 'low'}&time=${encodeURIComponent(time)}${egg ? `&egg=${egg}` : ''}`;
+  `${base}/?guest=Riley&walk=off&debug=1&quality=${a.quality || 'low'}&time=${encodeURIComponent(time)}${egg ? `&egg=${egg}` : ''}`;
 
 /** Resolves with the seconds until that secret was found, or null. */
 const found = (page, id) =>
@@ -75,11 +76,12 @@ await Promise.all(
       const cx = await browser.newContext({
         viewport: { width: w, height: h },
         deviceScaleFactor: Number(a.dpr || (a.shots ? 1 : 0.4)),
-        timezoneId: 'America/New_York',
+        timezoneId: 'America/Edmonton',
         hasTouch: w < 600,
         isMobile: w < 600,
       });
       page = await cx.newPage();
+      await page.addInitScript(tidy);
       page.on('console', (m) => {
         if (m.type() === 'error' || /\[eggs\]/.test(m.text())) logs.push(m.text().slice(0, 240));
       });

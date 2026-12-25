@@ -367,7 +367,12 @@ export class Press {
       }
     };
     const far = 1 - (RIM * RIM) / (D * D);
-    ring((this.axis ??= new Vector3()).copy(c).divideScalar(D), (this.mid0 ??= new Vector3()).copy(c).multiplyScalar(far), RIM * Math.sqrt(far), 24);
+    ring(
+      (this.axis ??= new Vector3()).copy(c).divideScalar(D),
+      (this.mid0 ??= new Vector3()).copy(c).multiplyScalar(far),
+      RIM * Math.sqrt(far),
+      24,
+    );
     ring(up, this.mid0.copy(c).addScaledVector(up, FLOOR), FOOT, 24);
     return whole ? box : null;
   }
@@ -399,7 +404,10 @@ export class Press {
     if (whole) clip.value.set(0, 0, 1, 1);
     else clip.value.set(...sheet.win);
     // rays start behind the middle of the glass
-    hub.value.set(((whole ? x + k * cx : wx + ww / 2) * w) / sheet.unit, ((whole ? y + k * (cy + (box[3] - box[1]) * 0.1) : wy + wh / 2) * h) / sheet.unit);
+    hub.value.set(
+      ((whole ? x + k * cx : wx + ww / 2) * w) / sheet.unit,
+      ((whole ? y + k * (cy + (box[3] - box[1]) * 0.1) : wy + wh / 2) * h) / sheet.unit,
+    );
     this.mid.value.set(cx, whole ? cy + (box[3] - box[1]) * 0.12 : cy, whole ? Math.log2(Math.max(2, (box[2] - box[0]) * w * 0.3)) : 20);
     return k;
   }

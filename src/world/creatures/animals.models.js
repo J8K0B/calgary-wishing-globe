@@ -20,4 +20,10 @@ export default (at) => ({
     (m, k) => m.buildHound(k),
     { of: 'hound' },
   ),
+  // it waits in the mirror, and is needed in one size only until the workshop has time for the finer one
+  duckbill: at(
+    () => import('./beasts/duckbill.js'),
+    (m, k) => m.buildDuckbill(k),
+    { of: 'coast-line', details: [1] },
+  ),
 });

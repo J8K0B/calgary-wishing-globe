@@ -43,7 +43,7 @@ export default {
       views = {
         off: [{ at: track(OUT - 0.95, 0.12), dist: 1.95, az: -0.12, el: 0.62, who }, 2.3],
         down: [{ at: track(OUT + 0.3, 0.16), dist: 1.72, room: 1.8, az: 0.03, el: 0.27, who }, 2.2],
-        walk: [{ at: track(LINE + 0.06, 0.24), dist: 1.42, room: 1.5, az: -0.04, el: 0.17, who }, 7.5],
+        walk: [{ at: track(LINE + 0.06, 0.24), dist: 1.42, room: 1.3, az: -0.05, el: 0.17, who }, 7.5],
       },
       push = (near) => {
         if (run.busy || run.gone) return null;

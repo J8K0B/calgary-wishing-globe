@@ -24,6 +24,19 @@ const KEEP = [
   ['sled', 1.1],
 ];
 
+/** The railway, the blocks of downtown and the road round the Dome stay clear: is this place d away from all of them? */
+export function offTrail(x, z, d) {
+  for (let i = 1; i < TRACK.length; i++) {
+    const [ax, az] = TRACK[i - 1],
+      [bx, bz] = TRACK[i],
+      t = clamp(((x - ax) * (bx - ax) + (z - az) * (bz - az)) / ((bx - ax) ** 2 + (bz - az) ** 2));
+    if (Math.hypot(ax + (bx - ax) * t - x, az + (bz - az) * t - z) < d) return false;
+  }
+  const a = Math.atan2(x - DOME.x, DOME.z - z),
+    q = domeDistance(x, z);
+  return q > 5.2 && !(a > DOWNTOWN.a0 - 0.05 && a < DOWNTOWN.a1 + 0.05 && q < DOWNTOWN.d1 + 0.25);
+}
+
 function plant(ctx) {
   const { terrain } = ctx,
     r = rng('forest'),
@@ -35,18 +48,6 @@ function plant(ctx) {
     ...KEEP.filter(([id]) => ANCHORS[id]).map(([id, d]) => [ANCHORS[id].x, ANCHORS[id].z, d]),
     ...[...SPRUCES, ...POPLARS].map((p) => [p.x, p.z, 0.4]),
   ];
-  // the railway, the blocks of downtown and the road round the Dome stay clear
-  const offTrail = (x, z, d) => {
-    for (let i = 1; i < TRACK.length; i++) {
-      const [ax, az] = TRACK[i - 1],
-        [bx, bz] = TRACK[i],
-        t = clamp(((x - ax) * (bx - ax) + (z - az) * (bz - az)) / ((bx - ax) ** 2 + (bz - az) ** 2));
-      if (Math.hypot(ax + (bx - ax) * t - x, az + (bz - az) * t - z) < d) return false;
-    }
-    const a = Math.atan2(x - DOME.x, DOME.z - z),
-      q = domeDistance(x, z);
-    return q > 5.2 && !(a > DOWNTOWN.a0 - 0.05 && a < DOWNTOWN.a1 + 0.05 && q < DOWNTOWN.d1 + 0.25);
-  };
   const free = (x, z, gap) => {
     for (const [a, b, d] of keep) if ((a - x) ** 2 + (b - z) ** 2 < d * d) return false;
     const i = Math.floor(x / cell),

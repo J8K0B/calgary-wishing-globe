@@ -4,10 +4,10 @@
 //                                         on it, in the frame of the plaza (plaza/shape.js)
 import { Vector3 } from 'three';
 import { yourBrick } from './plaza/brick.js';
-import { build, chimney } from './plaza/build.js';
+import { HUT, POLES, build, chimney } from './plaza/build.js';
 import { Ice } from './plaza/ice.js';
 import { isEight, isTwo } from './plaza/eight.js';
-import { RINK, inside } from './plaza/shape.js';
+import { ARCH, FLOOR, RINK, inside, row } from './plaza/shape.js';
 import { Skaters } from './plaza/skaters.js';
 
 const MID = RINK.mid;
@@ -27,8 +27,7 @@ export default {
       level = h.at.y + RINK.y,
       centre = h.world([0, RINK.y, MID]).toArray();
     h.api.rink = { y: RINK.y, inside, part: (s) => skaters.part(s), line: (...a) => ice.line(...a), stand: (...a) => ice.stand(...a), skaters, h };
-    // the ice has been skated on before one comes
-    for (let i = 0; i < 900; i++) skaters.update(0.08, i * 0.08);
+    skaters.practise(72);
     const smoke = ctx.vapour.plume({ at: h.world(chimney()).toArray(), rise: 0.42, size: 0.035, rate: 0.8, color: 'canvas', opacity: 0.34, spread: 0.12 });
 
     // ---- a finger on the ice --------------------------------------------------------------------------------------
@@ -69,6 +68,37 @@ export default {
         audio.play('skate', { at: centre, gain: 0.3 });
       },
     });
+    h.touch({
+      id: 'plaza-podium',
+      name: 'The podium',
+      meaning: 'In 1988 the medals were handed out here, evening after evening.',
+      at: [0, 0.2, row(0).z + 0.15],
+      r: 0.14,
+      order: 32,
+      focus: { dist: 1.5, az: h.at.h + 0.1, el: 0.24, clear: 1.1 },
+      act() {
+        // the child up there has won, whatever it was
+        const at = h.world([0, 0.4, row(0).z + 0.15]).toArray();
+        skaters.joy = Math.max(skaters.joy, 4.5);
+        skaters.part(5);
+        audio.play('applause', { at, gain: 0.5 });
+      },
+    });
+    h.touch({
+      id: 'plaza-hut',
+      name: 'The warming hut',
+      meaning: 'There is a stove inside, skates to borrow, and somebody who ties laces.',
+      at: [HUT.x, 0.2, HUT.z],
+      r: 0.19,
+      order: 33,
+      focus: { dist: 1.35, az: h.at.h + HUT.h + 0.3, el: 0.3 },
+      act() {
+        const at = h.world(chimney()).toArray();
+        ctx.vapour.puff({ at, count: 9, size: 0.05, spread: 0.14, color: 'canvas', seconds: 2.4, opacity: 0.6 });
+        audio.play('fire', { at, gain: 0.3 });
+      },
+    });
+    solids(h);
     const v = new Vector3(),
       line = [], //   what the finger has drawn, in the frame of the plaza
       before = { line: [], at: -9 },
@@ -171,3 +201,19 @@ export default {
     };
   },
 };
+
+/** What the camera has to fly round. */
+function solids(h) {
+  const box = (x, y, z, size, turn = 0) => h.solid({ type: 'box', at: [x, y, z], size, h: turn });
+  for (let i = 0; i <= ARCH.n; i++) {
+    const x = (i - ARCH.n / 2) * ARCH.w;
+    h.solid({ type: 'cyl', at: [x, 0, row(x).z], r: 0.055, h0: 0, h1: ARCH.spring });
+    if (i === ARCH.n) break;
+    const q = x + ARCH.w / 2;
+    box(q, ARCH.spring + ARCH.r * 0.8, row(q).z, [ARCH.w, ARCH.top - ARCH.spring - ARCH.r * 0.8, ARCH.deep], row(q).h);
+  }
+  for (const [x, z] of POLES) h.solid({ type: 'cyl', at: [x, 0, z], r: 0.02, h0: 0, h1: 1 });
+  box(HUT.x, 0, HUT.z, [HUT.w + 0.06, (HUT.eaves + HUT.ridge) / 2, HUT.d + 0.06], HUT.h);
+  box(0, FLOOR.y, row(0).z + 0.15, [0.39, 0.32, 0.12]);
+  box(-0.98, 0, -0.12, [0.12, 0.38, 0.4]); // the bench, and the two on it
+}

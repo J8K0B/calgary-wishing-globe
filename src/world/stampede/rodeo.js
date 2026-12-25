@@ -10,6 +10,7 @@ import { bunting, pennant } from './lib/canvas.js';
 //   fence, chutes, booth, stand, gateway, yard      the parts of the one still mesh        ink(ctx)     what is written on them
 //   chuteGate(k)                                    the middle gate, hinged at its left post: a thing that moves
 //   hand(k)                                          the hand of the dial          Who is there: rodeo-people.js
+//   board(k, I)                                     what comes up behind the sign when somebody has to hold on
 const { sin, cos, PI, abs, atan2, hypot } = Math;
 export const OVAL = { a: 0.92, b: 0.86 },
   CHUTE = { z: -0.8, back: -1.24, wide: 0.23, high: 0.3 }, //    three of them, the middle one at x = 0
@@ -80,7 +81,20 @@ export function ink(ctx) {
     c.arc(0, 0, r * 0.945, -PI / 2 - TAU / 8, -PI / 2);
     c.stroke();
   });
+  const hold = ctx.ink.region('rodeo:hold', 448, 192, (c, { w, h }) => {
+    ['PRESS AND HOLD', 'HOLD ON'].forEach((t, i) => {
+      c.save();
+      c.translate(0, (i * h) / 2);
+      c.beginPath();
+      c.rect(0, 0, w, h / 2);
+      c.clip();
+      written(t, { color: 'leatherDark', ground: 'amber', fill: 0.9 })(c, { w, h: h / 2 });
+      c.restore();
+    });
+  });
   return {
+    press: part(hold, 0, 0, 1, 0.5),
+    hold: part(hold, 0, 0.5, 1, 0.5),
     title: part(words, 0, 0, 1, 0.5),
     rodeo: part(words, 0, 0.5, 0.55, 0.5),
     number: (i) => part(words, 0.55 + 0.15 * i + 0.005, 0.5, 0.14, 0.5),
@@ -119,6 +133,15 @@ export function fence(k, ground) {
   }
   // flags along the front, low enough not to be in the way
   if (k.d) for (const i of [14, 15, 0, 1]) { const [ax, az] = at(i), [bx, bz] = at((i + 1) % N); bunting(k, [ax, ground(ax, az) + 0.186, az + 0.012], [bx, ground(bx, bz) + 0.186, bz + 0.012], { n: 5, sag: 0.018, size: 0.036, colors: ['amber', 'canvas', 'turquoise', 'canvas'] }); } // prettier-ignore
+}
+
+/** A board on a stick with something else on its back. The origin is in the middle of it. */
+export function board(k, I) {
+  const w = 0.46,
+    h = 0.099;
+  block(k, w + 0.014, h + 0.014, 0.01, { kind: 'paint', color: 'leatherDark', bevel: 0.003, snow: 0 });
+  for (const [ink, a] of [[I.press, 0], [I.hold, PI]]) k.at([0, 0, 0], [0, a, 0], () => k.quad(w, h, { at: [0, 0, 0.0058], kind: 'paint', color: 'amber', ink, snow: 0, glow: 0.05 })); // prettier-ignore
+  bar(k, [0, -h / 2, 0], [0, -h / 2 - 0.1, 0], 0.008, { ...WOOD, color: 'board' });
 }
 
 /** Bars and a number board. Its hinges are at the origin, it reaches to +x, and it opens toward +z. */
