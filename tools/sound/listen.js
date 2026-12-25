@@ -8,7 +8,7 @@ import { Box } from '../../src/audio/box.js';
 import { TABLE } from '../../src/audio/table.js';
 
 // The workbench: renders a scene through the very same chain into memory, faster than time, to be measured and looked at. The app never imports this file.
-//   const { left, right, rate } = await render({ seconds: 4, camera: [0, 0, 46], play: [{ t: .1, name: 'sheep.bleat', at: [-1, -2.9, 7] }] })
+//   const { left, right, rate } = await render({ seconds: 4, camera: [0, 0, 46], play: [{ t: .1, name: 'magpie', at: [-1, -2.9, 7] }] })
 //   camera: [x, y, z], or t => [x, y, z]     weather: null for none, or { wind, falling, ... } as in air.js     loops: [{ name, at, gain }]
 class Bench {
   // a kitchen that has everything ready
@@ -63,6 +63,7 @@ export async function render({
   else Object.assign(s.air.wait, weather.wait);
   for (const [n, k] of [
     ['snow', '~ir.snow'],
+    ['hall', '~ir.hall'],
     ['valley', '~ir.valley'],
     ['study', '~ir.room'],
   ])
@@ -75,7 +76,7 @@ export async function render({
       p.set(...(typeof camera === 'function' ? camera(t) : camera));
       cam.matrixWorld.lookAt(p, q.set(...look), up).setPosition(p);
     };
-  const w = { wind, side: 0, falling: 0.5, stir: 0, night: 1, quiet: false, toMidnight: 99, out: 1, ...(weather || {}) },
+  const w = { wind, side: 0, falling: 0.5, stir: 0, warm: 0, night: 1, quiet: false, toMidnight: 99, out: 1, ...(weather || {}) },
     todo = [...play].sort((a, b) => a.t - b.t),
     step = 128 * Math.round(rate / pace / 128);
   let most = 0;

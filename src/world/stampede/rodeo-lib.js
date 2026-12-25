@@ -35,12 +35,12 @@ export function twelve(o, x, y, z, h, rx = 0, rz = 0) {
   return o;
 }
 
-/** A stick of length one along +z, stretched from a to b: one piece of a rope. */
-export function line(m, a, b) {
+/** A stick of length one along +z, stretched from a to b: one piece of a rope, so many times as thick as it was built. */
+export function line(m, a, b, thick = 1) {
   _p.subVectors(b, a);
   const l = _p.length() || 1e-4;
   _q.setFromUnitVectors(Z, _p.divideScalar(l));
-  return m.compose(a, _q, _s.set(1, 1, l));
+  return m.compose(a, _q, _s.set(thick, thick, l));
 }
 
 /** Three numbers into an array that is there already. */

@@ -199,7 +199,11 @@ export function speaks(b, t, { talk = 0, look = 0, seed = 0 } = {}) {
 export function pulls(b, t, { pull = 0, joy = 0, look = 0, seed = 0 } = {}) {
   MOVES.sit(b, t, { seed, h: 0.1 });
   b.chest.rx = lerp(0.12, -0.34, pull);
-  for (const [c, u] of [['L', 0], ['R', 1.3]]) b[`shin${c}`].rx += 0.16 * sin(t * 1.1 + u) - 0.3 * pull; // prettier-ignore      his boots swing
+  for (const [c, u] of [
+    ['L', 0],
+    ['R', 1.3],
+  ])
+    b[`shin${c}`].rx += 0.16 * sin(t * 1.1 + u) - 0.3 * pull; // prettier-ignore      his boots swing
   arm(b, 'L', lerp(0.08, 2.5, joy), lerp(1.0, 0.4, pull) * (1 - joy), lerp(0.4, 1.5, pull) * (1 - joy) + 0.3 * joy);
   arm(b, 'R', 0.08, lerp(0.85, 0.3, pull), lerp(0.55, 1.6, pull));
   b.head.rx = 0.2 - 0.15 * pull;

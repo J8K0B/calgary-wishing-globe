@@ -528,13 +528,14 @@ export const strokesOf = (id, ch = 'C') => BRANDS[id]?.(ch) ?? [];
 export const readsOf = (e, ch) => (e.id === 'your-brick' && ch ? `Box ${ch}` : e.reads);
 
 // ---- a brand of one's own ----------------------------------------------------------------------------------------------------
-const inside = (ch, x, y, w, h) => fit(letter(ch), x, y, w, h);
+// what goes round the letter, and the seat for a letter this alphabet has not got: its middle, its height, how it is turned and how it leans
+const inside = (ch, x, y, w, h) => (LETTERS[ch] ? fit(letter(ch), x, y, w, h) : []);
 const OWN = {
-  rocking: ['Rocking {}', (ch) => [...inside(ch, 0, -12, 62, 60), rocker(41, 40, 14)]],
-  flying: ['Flying {}', (ch) => [...inside(ch, 0, 0, 38, 72), ...wings(27, -14)]],
-  lazy: ['Lazy {}', (ch) => turn(inside(ch, 0, 0, 72, 84), -90)],
-  bar: ['{} Bar', (ch) => [...inside(ch, 0, -12, 74, 62), bar(36, 32)]],
-  circle: ['Circle {}', (ch) => [ring(0, 0, 43), ...inside(ch, 0, 0, 50, 48)]],
+  rocking: ['Rocking {}', (ch) => [...inside(ch, 0, -12, 62, 60), rocker(41, 40, 14)], [0, -12, 58]],
+  flying: ['Flying {}', (ch) => [...inside(ch, 0, 0, 38, 72), ...wings(27, -14)], [0, 0, 44]],
+  lazy: ['Lazy {}', (ch) => turn(inside(ch, 0, 0, 72, 84), -90), [0, 0, 72, -90]],
+  bar: ['{} Bar', (ch) => [...inside(ch, 0, -12, 74, 62), bar(36, 32)], [0, -12, 58]],
+  circle: ['Circle {}', (ch) => [ring(0, 0, 43), ...inside(ch, 0, 0, 50, 48)], [0, 0, 46]],
   diamond: [
     'Diamond {}',
     (ch) => [
@@ -547,16 +548,18 @@ const OWN = {
       ],
       ...inside(ch, 0, 0, 38, 38),
     ],
+    [0, 0, 36],
   ],
-  rafter: ['Rafter {}', (ch) => [rafter(0, -40, 42, 25), ...inside(ch, 0, 15, 62, 60)]],
-  running: ['Running {}', (ch) => slant(inside(ch, 0, 0, 72, 82), 0.3)],
-  tumbling: ['Tumbling {}', (ch) => turn(inside(ch, 0, 0, 66, 76), 32)],
+  rafter: ['Rafter {}', (ch) => [rafter(0, -40, 42, 25), ...inside(ch, 0, 15, 62, 60)], [0, 15, 56]],
+  running: ['Running {}', (ch) => slant(inside(ch, 0, 0, 72, 82), 0.3), [0, 0, 76, 0, 0.3]],
+  tumbling: ['Tumbling {}', (ch) => turn(inside(ch, 0, 0, 66, 76), 32), [0, 0, 70, 32]],
 };
 export const STYLES = Object.keys(OWN);
-/** letter: what initialOf() gives. Without one (another alphabet) only what goes round it is drawn, and the letter is set from a typeface. */
+/** ch: a letter. One that is not in the alphabet of the iron comes back as `glyph`, { ch, seat }, to be set from a typeface: burn.js. */
 export function ownBrand(style, ch) {
-  const [reads, make] = OWN[style] ?? OWN.rocking;
-  return { style, reads: reads.replace('{}', ch), strokes: make(ch) };
+  const [reads, make, seat] = OWN[style] ?? OWN.rocking,
+    known = initialOf(ch);
+  return { style, reads: reads.replace('{}', ch), strokes: make(known), glyph: known ? null : { ch, seat } };
 }
 
 // ---- for others --------------------------------------------------------------------------------------------------------------

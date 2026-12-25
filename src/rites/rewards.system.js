@@ -1,4 +1,5 @@
-import { clamp } from '../core/random.js';
+import { Vector3 } from 'three';
+import { clamp, lerp, smoothstep } from '../core/random.js';
 import { manners } from './manners.js';
 import { MITTS } from './rewards/mitts.js';
 import { GIFTS, LEATHERS, count, giftById } from './rewards/row.js';
@@ -76,18 +77,24 @@ export default {
         ctx.voices?.hush(SHOW + 4);
         ctx.ui.close();
         toGlobe(ctx);
-        if (ctx.view.inside) ctx.rig.home();
+        ctx.rig.home();
         ctx.fireworks.show(SHOW);
         ctx.say((ctx.sky.night ?? 1) > 0.5 ? 'Stand back.' : 'They are better after dark. But a deal is a deal.', { fresh: 6 });
       },
       look(id) {
         ctx.ui.close();
-        const t = ctx.touch.get({ pin: 'pin', mitts: 'mitts', buckle: 'small-buckle' }[id]);
+        const t = id === 'stub' ? desk() : ctx.touch.get({ pin: 'pin', mitts: 'mitts', buckle: 'small-buckle' }[id]);
         if (t) ctx.rig.focusOn(t, { seconds: 2.4 });
-        else ctx.rig.home(); // the desk is in front of the globe
+        else ctx.rig.home();
       },
     });
 
+    /** Where the stub lies (base/objects.js). The desk turns with whoever looks, so it is always in front of them. */
+    function desk() {
+      const w = smoothstep(0.62, 1.45, ctx.camera.aspect),
+        p = new Vector3(lerp(5.2, -3.4, w), -8, lerp(22.4, 19.6, w)).applyQuaternion(ctx.roomFrame.quaternion).add(ctx.roomFrame.position);
+      return { at: p.toArray(), r: 2, focus: { dist: 9, az: ctx.rig.state.az, el: 0.5 } };
+    }
     /** Once it is known whose globe this is: what is there today. */
     function tally() {
       const today = clock.dayKey();

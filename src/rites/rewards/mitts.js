@@ -22,7 +22,7 @@ const RED = mixColor('signal', 'crimson', 0.55),
 const over = (a) => {
   const u = a / PI,
     h = max(0, 1 - abs(u * 2 - 1) ** 2.6) ** 0.6,
-    r = R + 0.0036 + 0.0205 * h;
+    r = R + 0.0032 + 0.0115 * h;
   return [-cos(a) * r, S + sin(a) * r, Z + 0.002 * sin(a * 3)];
 };
 function string(k) {
@@ -134,7 +134,7 @@ export const MITTS = {
         line.visible = pair[0].visible = pair[1].visible = near;
         if (!near) return;
         const d = Math.min(dt, 0.04),
-          air = ctx.calm ? 0 : 0.05 + 0.1 * clamp(ctx.wind?.gust ?? 0);
+          air = ctx.calm ? 0 : 0.05 + 0.1 * clamp(ctx.wind?.strength ?? 0.3);
         // five claps, the last one late
         if (claps > 0 && (beat -= dt) <= 0) {
           beat = claps === 2 ? 0.62 : 0.34;

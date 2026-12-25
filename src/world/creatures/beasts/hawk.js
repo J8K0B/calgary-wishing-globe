@@ -4,8 +4,10 @@ import { Flesh, flowField, mix3 } from './flesh.js';
 import { lay, eyeAxes, eyeball, lid, mirrored, norm, cross } from './parts.js';
 import { limb } from '../lib/sculpt.js';
 
-// The hawk (鷹, taka) of the first dream: a mountain hawk, 0.5 from wing tip to wing tip. Beak toward +z, back up, left wing toward +x; at rest it glides.
+// A red-tailed hawk, 0.5 from wing tip to wing tip. Beak toward +z, back up, left wing toward +x; at rest it glides.
 // Every flight feather is there: ten primaries and twelve secondaries to a wing, rows of coverts over their roots, a thumb of three, and twelve in the tail.
+// What a bird watcher looks for: the brick red tail with one thin dark band, a belt of streaks across the pale belly, and a dark bar along the front of the
+// wing, seen from below.
 const BONES = {
   root: [null, [0, 0, 0]],
   body: ['root', [0, 0, 0]],
@@ -46,6 +48,9 @@ const C = {
   beak: [64, 66, 76],
   cere: [226, 176, 58],
   foot: [222, 170, 60],
+  tail: [172, 78, 42],
+  tailUnder: [226, 172, 140],
+  head: [112, 76, 52],
   claw: [36, 32, 36],
 };
 const bump = (x, a, w) => Math.exp(-(((x - a) / w) ** 2));
@@ -93,19 +98,19 @@ function clay() {
   });
   return c;
 }
-/** Brown above, cream below with dark drops down the breast; a pale brow, a dark cap and a moustache. */
+/** Brown above, cream below with a belt of dark streaks across the belly; a brown head, a pale throat. */
 const plumage = (x, y, z, i, nx, ny) => {
   const ax = Math.abs(x),
     low = ss(0.25, -0.35, ny - 0.15 * ss(0.05, 0.075, z));
   let c = mix3(C.back, C.cream, low);
   const row = z * 210,
-    drop = Math.sin(row) * Math.sin(ax * 560 + (Math.floor(row / Math.PI) % 2) * 1.57);
-  c = mix3(c, C.rust, low * (z < 0.066 ? 0.75 : 0.25) * ss(0.25, 0.75, drop));
+    drop = Math.sin(row) * Math.sin(ax * 560 + (Math.floor(row / Math.PI) % 2) * 1.57),
+    belt = bump(z, -0.004, 0.021);
+  c = mix3(c, C.dark, low * (0.1 + 0.8 * belt) * ss(0.1, 0.7, drop));
   if (z > 0.066) {
-    const cap = ss(0.015, 0.0185, y);
-    c = mix3(c, C.dark, 0.85 * cap * (1 - ss(0.0135, 0.0095, ax) * 0));
-    c = mix3(c, C.cream, 0.8 * bump(y, 0.0195, 0.0016) * bump(ax, 0.0118, 0.003) * ss(0.072, 0.08, z));
-    c = mix3(c, C.dark, 0.8 * bump(z - 0.4 * (y - 0.004), 0.088, 0.004) * bump(ax, 0.0105, 0.004) * ss(0.012, 0.004, y));
+    c = mix3(c, C.head, 0.85 * ss(0.001, 0.0085, y));
+    c = mix3(c, C.dark, 0.5 * ss(0.0165, 0.0205, y));
+    c = mix3(c, C.cream, 0.35 * bump(y, 0.0195, 0.0016) * bump(ax, 0.0118, 0.003) * ss(0.072, 0.08, z));
     const e = eyeAt(1),
       d = Math.hypot(ax - e[0], y - e[1], z - e[2]);
     c = mix3(c, C.dark, 0.9 * ss(0.0078, 0.0052, d));
@@ -289,7 +294,7 @@ function face(k, D, pick) {
         n = s > 0 ? 'L' : 'R';
       lay(k, eyeball(at, EYE_R, A, pick(0, 2, 4), pick(0, 6, 12)), {
         kind: 'ice',
-        color: 0xe8a018,
+        color: 0x7a4a20,
         bones: B.head,
         phase: 0.5,
         rough: 0.06,
@@ -338,7 +343,8 @@ function wing(k, D, s, r, pick) {
     put = (raw, o) => lay(k, s > 0 ? raw : { ...mirrored(raw), u: raw.u, face: raw.face }, { kind: 'leaf', rough: 0.66, snow: 0.3, ...o }),
     way = (deg, lift = 0) => [Math.sin(deg * RAD), lift, -Math.cos(deg * RAD)],
     UP = [0, 1, 0];
-  const dye = (raw, top, low) => (x, y, z, i) => (raw.face[i] > 0 ? top : low);
+  // from below they are pale, with a dark hem along the hind edge of the wing
+  const dye = (raw, top, low) => (x, y, z, i) => (raw.face[i] > 0 ? top : mix3(low, C.dark, (D ? 0.7 : 0.25) * ss(0.7, 1, raw.u[i])));
   // the arm itself, a thin airfoil covered with the smallest feathers
   {
     const N = pick(3, 4, 7),
@@ -381,7 +387,10 @@ function wing(k, D, s, r, pick) {
       bones: (x) => arm(Math.abs(x), c),
       paint: (x, y, z, i, nx, ny) => {
         const q = Math.sin(z * 520 + Math.sin(x * 190) * 1.5);
-        return ny > 0 ? mix3(C.back, C.edge, 0.35 * ss(0.3, 0.9, q)) : mix3(C.under, C.rust, 0.55 * ss(0.2, 0.8, q));
+        if (ny > 0) return mix3(C.back, C.edge, 0.35 * ss(0.3, 0.9, q));
+        const ax = Math.abs(x),
+          bar = ss(0.018, 0.008, edge(ax) - z) * ss(0.018, 0.034, ax) * ss(0.148, 0.128, ax);
+        return mix3(mix3(C.under, C.rust, 0.4 * ss(0.2, 0.8, q)), C.dark, 0.85 * bar);
       },
       flow: () => [s * 0.1, 0, -1],
       rough: 0.2,
@@ -591,14 +600,14 @@ function tail(k, D, r, pick) {
         [0, 1, 0],
         0.0785 - 0.005 * a * a,
         round(pick(0.014, 0.0088, 0.0072), 0.6, 0.8),
-        { segs: pick(1, 2, 4), cols: pick(1, 1, 2), twist: 0.1 * (t < 0 ? -1 : 1) * 0.6, camber: 0.1, lead: 0.4 * t },
+        { segs: pick(1, 2, 7), cols: pick(1, 1, 2), twist: 0.1 * (t < 0 ? -1 : 1) * 0.6, camber: 0.1, lead: 0.4 * t },
       );
-    // the bars meet across the fan
+    // one thin dark band before the tip, and it meets across the fan
     lay(k, raw, {
       kind: 'leaf',
       bones: blend([B.tail, 1 - a], [t > 0 ? B.tailL : B.tailR, a]),
-      paint: (x, y, z, v) => (raw.face[v] > 0 ? mix3(C.back, C.edge, 0.15) : C.under),
-      shade: (x, y, z, v) => lerp(0.72, 1.05, raw.u[v]),
+      paint: (x, y, z, v) => mix3(raw.face[v] > 0 ? C.tail : C.tailUnder, C.dark, D === 2 ? 0.8 * bump(raw.u[v], 6 / 7, 0.05) : 0),
+      shade: (x, y, z, v) => lerp(0.8, 1.05, raw.u[v]),
       loft: () => 0.95,
       aux: 4 / 12,
       rough: 0.66,
@@ -608,7 +617,7 @@ function tail(k, D, r, pick) {
   }
   if (D)
     for (const [n, y, len, up, tone] of [
-      [pick(0, 3, 6), 0.008, 0.04, 1, C.back],
+      [pick(0, 3, 6), 0.008, 0.036, 1, mix3(C.back, C.tail, 0.35)],
       [pick(0, 1, 4), -0.004, 0.036, -1, C.under],
     ])
       for (let i = 0; i < n; i++) {

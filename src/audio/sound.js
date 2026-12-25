@@ -10,6 +10,7 @@ import { ear, listen, place, within } from './place.js';
 // Nothing exists before the first touch: no context, no worker, no buffer. A browser without Web Audio gets the same object, and silence.
 const REST = 20000,
   HUSH = 0.3; // muted this long (ms), the sound card is let go; seconds to fade out when the page is hidden
+const BOXED = new Set(['musicbox.tune', 'musicbox.auld', 'musicbox.phrase']); // played by the box, tooth by tooth
 const LOUD = 0.35,
   spot = { level: 1, cut: 0, pan: 0, far: 0 };
 
@@ -89,7 +90,7 @@ export class Sound {
     this.air = new Air(this.voices, this.larder);
     this.box = new Box(this.voices, this.larder);
     this.larder.prepare(FIRST);
-    for (const name of ['snow', 'valley', 'study'])
+    for (const name of ['snow', 'study', 'hall', 'valley'])
       this.larder.fetch(`~ir.${name === 'study' ? 'room' : name}`).then((b) => {
         if (b) idle(() => this.mixer?.echo(name, b));
       });
@@ -100,7 +101,7 @@ export class Sound {
       if (ac.state === 'running') this.open();
     };
   }
-  /** The context runs for the first time: two seconds until the night can be heard. */
+  /** The context runs for the first time: two seconds until the world can be heard. */
   open() {
     if (!this.fresh || !this.mixer) return;
     this.fresh = false;
@@ -166,6 +167,7 @@ export class Sound {
       return;
     }
     at = spotOf(at);
+    if (name === 'whoosh' && at) return this.play('swish', { at, gain, rate, delay, caption, ...more }); // without a place it is the whole globe that is shaken
     gain = within(gain, 0, 4, 0);
     this.caption(row, name, at, gain, caption);
     if (!(gain > 0) || !this.ac || this.off || this.hidden || !(this.awake || this.fresh)) return; // a clock that stands still would save everything up
@@ -173,8 +175,8 @@ export class Sound {
     delay = within(delay, 0, 60, 0);
     if (row[2].sudden && this.calm()) gain *= row[2].sudden;
     if (LOOPS[name]) return this.stretch(name, { at, gain, rate });
-    if (name === 'musicbox.tune') return void this.box.play(name, { at, gain, rate, delay, side: 'room' });
     if (name === 'musicbox.phrase') return void this.box.play(name, { at, gain, rate, delay, phrase: more.phrase || 'motto' });
+    if (BOXED.has(name)) return void this.box.play(name, { at, gain, rate, delay, side: 'room' });
     if (name === 'key.wind') {
       this.box.prepare();
       this.box.rewind(this.ac.currentTime);
@@ -202,7 +204,7 @@ export class Sound {
     const v = this.voices.play(name, take, o);
     if (!v) return;
     const { duck } = v.row;
-    if (duck && v.level > LOUD) this.mixer.duck(duck * Math.min(1, 0.4 + v.level), v.from); // a bell nearby, not one across the valley
+    if (duck && v.level > LOUD) this.mixer.duck(duck * Math.min(1, 0.4 + v.level), v.from); // for the horn from close by, not from across the river
     if (o.top || o.tail) {
       if (o.top) v.top = o.top;
       v.deep = o.tail || 1;
@@ -251,12 +253,12 @@ export class Sound {
   /** Something is about to be needed: have it made now. */
   prepare(...names) {
     names = names.flat().map((n) => ALSO[n] || n);
-    if (names.some((n) => n === 'musicbox.tune' || n === 'musicbox.phrase')) this.box?.prepare();
-    this.larder?.prepare(names.filter((n) => TABLE[n] && !LOOPS[n] && n !== 'musicbox.tune' && n !== 'musicbox.phrase'));
+    if (names.some((n) => BOXED.has(n))) this.box?.prepare();
+    this.larder?.prepare(names.flatMap((n) => (LOOPS[n] ? LOOPS[n].map(([part]) => part) : TABLE[n] && !BOXED.has(n) ? [n] : [])));
   }
 
-  /** What cannot be heard can be read. At most one line every two seconds; of what sounds meanwhile the loudest is told after it, so that the shrine bell
-   *  is not lost behind the plaque that has just been hung. Lines that come of themselves are not repeated within eight seconds, nor written for what is too soft to notice. */
+  /** What cannot be heard can be read. At most one line every two seconds; of what sounds meanwhile the loudest is told after it, so that the goal horn
+   *  is not lost behind the ticket that has just been torn. Lines that come of themselves are not repeated within eight seconds, nor written for what is too soft to notice. */
   caption(row, name, at, gain, text) {
     const own = typeof text === 'string';
     text = own ? text.trim() : row[1];
@@ -294,6 +296,7 @@ export class Sound {
   /** camera: anything with a matrixWorld. w: see air.js. */
   update(camera, w) {
     listen(camera);
+    ear.open = w.open || 0;
     const { ac } = this;
     if (!this.awake || this.hidden) return;
     const now = ac.currentTime,

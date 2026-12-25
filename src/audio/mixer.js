@@ -5,10 +5,10 @@ import { clamp, lerp } from '../core/random.js';
 //   strip -> near  ------------------------------------------------------------+        what the visitor holds: paper, stamps, a tap on the glass
 //   strip -> globe -> the glass (dull, and ringing a little; opens as one goes in) -+-> world -> master -> limiter -> soft edge -> out
 //   strip -> room  -> dull when one is inside ---------------------------------+
-//                \-> snow: the short echo of the clearing          \-> valley: the long one, for bells
+//                \-> snow: the short echo outdoors       \-> hall: the long bright one under the roof of the Dome       \-> valley: what the mountains send back
 //                 \-> study: the room round the desk, also for what leaves the glass
 //
-// globe, room and near each have a door (`soft`) that closes halfway while a bell speaks, and a way round it (`hard`) for the bell.
+// globe, room and near each have a door (`soft`) that closes halfway while the goal horn sounds, and a way round it (`hard`) for the horn.
 // A DynamicsCompressor turns everything up by a fixed amount of its own accord (0.6 of what it takes off a full-scale tone, says the standard).
 // Measured with the settings below; this undoes it, and quiet sounds pass unchanged.
 const GAIN_BACK = 1 / 1.3972;
@@ -68,7 +68,7 @@ export class Mixer {
     this.near = {};
     this.glassOut = gain(1, this.world);
     this.high = filter('peaking', 880, 4, this.glassOut);
-    this.deep = filter('peaking', 293.66, 3, this.high); // the ball itself hums, on D and A
+    this.deep = filter('peaking', 293.66, 3, this.high); // the ball itself hums, on D and A: the fifth of the music box and what lies on top of it
     this.lowB = filter('lowpass', 20000, FLAT, this.deep);
     this.lowA = filter('lowpass', 20000, FLAT, this.lowB);
     this.roomOut = gain(1, this.world);
@@ -90,6 +90,7 @@ export class Mixer {
       return i;
     };
     this.snow = echo(0.9, this.lowA);
+    this.hall = echo(0.8, this.lowA);
     this.valley = echo(1, this.lowA);
     this.study = echo(0.8, this.world);
     this.spill = gain(0, this.study);
@@ -102,7 +103,7 @@ export class Mixer {
   echo(name, buffer) {
     this[name].convolver.buffer = buffer;
   }
-  /** How much glass and water lies between the ear and the shrine: 1 from outside, 0 from within. */
+  /** How much glass and water lies between the ear and the city: 1 from outside, 0 from within. */
   glass(out, now, tau = 0.05) {
     if (Math.abs(out - this.out) < 0.004) return;
     this.out = out;
@@ -120,7 +121,7 @@ export class Mixer {
     set(this.roomLow.frequency, lerp(1500, 20000, out ** 3));
     set(this.roomOut.gain, lerp(0.6, 1, out));
   }
-  /** Everything but the bells steps back for a while. */
+  /** Everything but the horn steps back for a while. */
   duck(seconds, now, depth = 0.36) {
     const until = now + Math.max(0.2, seconds);
     if (until < this.closed) return;

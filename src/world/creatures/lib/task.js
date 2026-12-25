@@ -1,4 +1,4 @@
-// Promises that keep step with the frames. A Task tells its listeners in the same frame it finishes, so what a sheep does next begins
+// Promises that keep step with the frames. A Task tells its listeners in the same frame it finishes, so what an animal does next begins
 // exactly when the last thing ended, however time is being run (slow machine, photo mode, tests). It can be awaited like a promise.
 export class Task {
   constructor() {

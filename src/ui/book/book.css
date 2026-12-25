@@ -510,6 +510,12 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+.sign-letter {
+  font-family: var(--read);
+  font-weight: 600;
+  text-anchor: middle;
+  fill: currentColor;
+}
 [data-per='2'] .leaf-plate {
   width: calc(var(--f) - 30px);
   height: calc(var(--h) - 26px);

@@ -1,7 +1,7 @@
 import { hill, sift } from './dsp.js';
 
 // Impulse responses: what a place does to a single click. Snow a hand deep swallows everything above a few hundred hertz at the first
-// touch, so outdoors at night there is almost nothing: a few early returns from walls and trunks, a breath of diffuse sound, gone within
+// touch, so outdoors there is almost nothing: a few early returns from walls and trunks, a breath of diffuse sound, gone within
 // three quarters of a second. Only what is loud and low gets as far as the mountains, and it comes back late, dark and broad.
 /** As loud after as before, for what lies between 200 and 2000 Hz: an echo made of low notes would otherwise be a wall for a bell and nothing for a bead. */
 function even(T) {
@@ -49,8 +49,34 @@ export default {
       even(T);
     },
   },
+  '~ir.hall': {
+    // under the roof of the Dome: concrete, ice and nineteen thousand seats. The far stands answer after a tenth of a second, and the bowl keeps it for two and a half
+    seconds: 2.7,
+    stereo: true,
+    make(T) {
+      const { r } = T;
+      for (let i = 0; i < 18; i++) {
+        const t = 0.014 + 0.17 * (i / 18) ** 1.25 * r.range(0.86, 1.14);
+        T.ring(t, r.range(600, 3000), 0.004, 0.85 * (1 - i / 24) * r.sign(), { ph: Math.PI / 2, pan: r.range(-0.95, 0.95), soft: 1e-4 });
+      }
+      wash(
+        T,
+        0.03,
+        2.6,
+        [
+          [170, 2.9, 0.42],
+          [420, 2.7, 0.5],
+          [950, 2.3, 0.46],
+          [2100, 1.7, 0.36],
+          [4600, 0.95, 0.24],
+        ],
+        0.05,
+      );
+      even(T);
+    },
+  },
   '~ir.valley': {
-    // ridges at 80, 140, 230 and 380 metres, and the forest between them
+    // the foothills, the front ranges and what lies behind them
     seconds: 6.5,
     stereo: true,
     make(T) {
@@ -67,7 +93,7 @@ export default {
         ],
         0.3,
       );
-      // each ridge sends the sound back once, blurred by its own depth
+      // each range sends the sound back once, blurred by its own depth
       [
         [0.47, -0.6, 0.85],
         [0.82, 0.7, 0.65],
@@ -92,7 +118,7 @@ export default {
     },
   },
   '~ir.room': {
-    // where the globe stands: books, a paper screen, a wooden desk
+    // where the globe stands: books, a curtain, a wooden desk
     seconds: 0.6,
     stereo: true,
     make(T) {

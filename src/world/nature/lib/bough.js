@@ -1,9 +1,8 @@
 import { Vector3 } from 'three';
 import { TAU, clamp, lerp, noise3 } from '../../../core/random.js';
-import { mix, needle, put, raw } from './shape.js';
-import { smooth } from './pad.js';
+import { mix, needle, put, raw, smooth } from './shape.js';
 
-// One bough of a cedar: foliage hangs from it like a wet sleeve, thick along the spine, torn into ropes at the hem, turned up a little at the tip.
+// One bough of a spruce: foliage hangs from it like a wet sleeve, thick along the spine, torn into ropes at the hem, turned up a little at the tip.
 const v = new Vector3(),
   UP = new Vector3(0, 1, 0);
 const COLS = { 2: 8, 1: 4, 0: 2 };
@@ -87,7 +86,7 @@ export class Bough {
     o.w.push(this.sway);
     for (let j = 0; j < C; j++) o.i.push(R * w + j, t, R * w + j + 1);
     smooth(o);
-    put(k, o, { kind: 'sugiMass', color: 'cedar', phase: this.phase, snow: 1 });
+    put(k, o, { kind: 'boughs', color: 'cedar', phase: this.phase, snow: 1 });
   }
   depth(u, c) {
     const n = noise3(u * 9 * (this.len / 0.4) + this.seed, c * 2.4, 8.8) - 0.5;

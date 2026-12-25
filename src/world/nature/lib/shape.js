@@ -232,3 +232,41 @@ export const lumps =
   (seed, amp, f = 3, along = 9) =>
   (t, a) =>
     amp * 2 * (noise3(Math.cos(a) * f * 0.5 + seed * 7.3, Math.sin(a) * f * 0.5 + 3.1, t * along + seed) - 0.5);
+
+/** Area-weighted normals; the seam column shares its twin's normal. */
+export function smooth(o) {
+  const n = new Float32Array(o.p.length),
+    map = new Map(),
+    id = [];
+  for (let i = 0; i < o.p.length; i += 3) {
+    const key = `${Math.round(o.p[i] * 2e4)},${Math.round(o.p[i + 1] * 2e4)},${Math.round(o.p[i + 2] * 2e4)}`;
+    if (!map.has(key)) map.set(key, i);
+    id.push(map.get(key));
+  }
+  const a = new Vector3(),
+    b = new Vector3(),
+    c = new Vector3();
+  for (let f = 0; f < o.i.length; f += 3) {
+    const A = o.i[f],
+      B = o.i[f + 1],
+      C = o.i[f + 2];
+    a.fromArray(o.p, A * 3);
+    b.fromArray(o.p, B * 3).sub(a);
+    c.fromArray(o.p, C * 3).sub(a);
+    b.cross(c);
+    for (const q of [A, B, C]) {
+      const m = id[q];
+      n[m] += b.x;
+      n[m + 1] += b.y;
+      n[m + 2] += b.z;
+    }
+  }
+  for (let i = 0; i < id.length; i++) {
+    const m = id[i],
+      l = Math.hypot(n[m], n[m + 1], n[m + 2]) || 1;
+    o.n[i * 3] = n[m] / l;
+    o.n[i * 3 + 1] = n[m + 1] / l;
+    o.n[i * 3 + 2] = n[m + 2] / l;
+  }
+  return o;
+}

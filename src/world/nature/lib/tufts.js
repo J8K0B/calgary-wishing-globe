@@ -5,47 +5,8 @@ import { lerp } from '../../../core/random.js';
 // The smallest foliage, one geometry per species, instanced by Sprigs. Local +y points out of the twig; world units at tree scale 1.
 const GA = 2.399963;
 
-/** Black pine: stiff needles in pairs, standing round a pale silky bud (the mark of kuromatsu in winter). */
-export function pineTuft(k) {
-  const r = k.rng,
-    o = raw();
-  needle(o, 0, 0, 0, 0, 1, 0, 0.0205, 0.0036, {
-    c: mix('canvasDark', 'weathered', 0.35),
-    tip: 0.25,
-    w0: 0,
-    w1: 0,
-    s0: 0.75,
-    s1: 1,
-    g0: 0.5,
-    g1: 0.8,
-  });
-  const pairs = 9,
-    d = new Vector3();
-  for (let i = 0; i < pairs; i++) {
-    const f = (i + 0.5) / pairs,
-      az = i * GA + r.range(-0.2, 0.2),
-      el = lerp(1.4, 0.44, Math.pow(f, 0.8)) + r.range(-0.08, 0.08),
-      len = lerp(0.05, 0.062, f) * r.range(0.92, 1.08),
-      c = mix('pine', 'pineLight', 0.25 + 0.7 * r());
-    for (const s of [-1, 1]) {
-      const a = az + (s * 0.085) / Math.max(0.3, Math.cos(el)),
-        e = el + s * 0.05;
-      d.set(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e));
-      needle(o, Math.sin(az) * 0.003, lerp(0.006, -0.002, f), Math.cos(az) * 0.003, d.x, d.y, d.z, len, 0.00135, {
-        c,
-        tip: 0.42,
-        w0: 0,
-        w1: 0.05,
-        s0: lerp(0.9, 0.55, f),
-        s1: lerp(1.15, 0.95, f),
-      });
-    }
-  }
-  put(k, o, { kind: 'needle', color: 'pine', phase: 0 });
-}
-
-/** Cedar: a foxtail rope, short awl needles hooked toward the tip all the way round, with one side shoot. */
-export function cedarSpray(k) {
+/** White spruce: a bottle brush, short four-sided needles all the way round the shoot and bent toward its tip, with one side shoot. */
+export function spruceSpray(k) {
   const r = k.rng,
     o = raw(),
     d = new Vector3();

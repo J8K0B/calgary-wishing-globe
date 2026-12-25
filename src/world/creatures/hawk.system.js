@@ -194,7 +194,7 @@ class Hawk {
       }
     }
   }
-  /** 急降下: wings half shut, and down. */
+  /** The stoop: wings half shut, and down. */
   dive() {
     const { b } = this,
       W = b.want,
@@ -296,7 +296,7 @@ class Hawk {
     const z = this.nap > 0 ? 0 : 1;
     b.sleep += clamp(z - b.sleep, -dt * 1.6, dt * 0.35);
     if (close && b.sleep > 0.98 && r() < dt * 0.04) this.nap = 4; // it opens an eye
-    if (this.age > 1.6 && this.age < 3) b.on.h = this.perch.h; // it shuffles round to look down the stairs
+    if (this.age > 1.6 && this.age < 3) b.on.h = this.perch.h; // it shuffles round until it has the city before it
     if (!night && this.ctx.sky.night < 0.45 && this.age > 2) {
       b.sleep = Math.min(b.sleep, 0.2);
       b.on = null;
@@ -325,7 +325,7 @@ export default {
     let moulds = true;
     ctx.scene.add(bird.root);
     hawk.fresh = true;
-    // it circles the mountain in the lake as well
+    // it circles in the river as well
     bird.creature.lods.forEach((m, i) => {
       if (i) m?.layers.enable(LAYER.REFLECT);
     });

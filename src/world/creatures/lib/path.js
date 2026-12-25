@@ -2,7 +2,7 @@ import { Vector3 } from 'three';
 import { GROUND, R_IN } from '../../../core/layout.js';
 import { riverField } from '../../land/heightfield.js';
 
-// Where a sheep can walk, and how to get there. A coarse grid whose cells are judged the first time anybody asks,
+// Where an animal can walk, and how to get there. A coarse grid whose cells are judged the first time anybody asks,
 // A* over it, then the corners are pulled straight so nobody walks like a chess piece.
 const CELL = 0.17,
   HALF = 9.3,
@@ -76,7 +76,7 @@ export class Paths {
     for (let i = 1; i < n; i++) if (!this.free(ax + ((bx - ax) * i) / n, az + ((bz - az) * i) / n)) return false;
     return true;
   }
-  /** Points from a to b, or null. The start may be anywhere: a sheep that stands in a corner can always leave it. */
+  /** Points from a to b, or null. The start may be anywhere: whoever stands in a corner can always leave it. */
   find(ax, az, bx, bz) {
     const goal = this.nearest(bx, bz),
       start = this.nearest(ax, az, 1.6);

@@ -1,9 +1,10 @@
-import { NOTES, BARS, PACE, PHRASES, TEETH, FILED, toothFor, when } from './tune.js';
+import { SONGS, PHRASES, TEETH, FILED, notesOf, toothFor } from './tune.js';
 
 // The music box plays. Notes are handed to the audio clock a little over a second ahead, so a busy picture cannot make it stumble; the whole
 // box is one voice with many sources. Winding the key while it plays sends it back four bars, and the spring is fresh again.
 const AHEAD = 1.3,
   PIN = 0.022; // seconds in a tooth's recording before the pin lets go
+const HANDS = { right: 0.86, left: 0.5, high: 0.4 };
 // every pin sits a little wrong, always in the same way
 const teeth = TEETH.map((t) => t.id),
   worn = (n, i) => {
@@ -20,19 +21,20 @@ export class Box {
   prepare() {
     this.larder.prepare([...teeth, '~works']);
   }
-  /** The whole tune with its spring and wheels, or a phrase (see PHRASES in tune.js) from a distance, without them. */
+  /** A whole song with its spring and wheels ('musicbox.tune', 'musicbox.auld'), or a phrase (see PHRASES in tune.js) from a distance, without them. */
   async play(name, { at = null, gain = 1, rate = 1, phrase = null, delay = 0, side } = {}) {
     const { voices, larder } = this,
       spring = !phrase,
-      [from, to] = spring ? [0, BARS - 1] : PHRASES[phrase] || PHRASES.motto;
+      song = SONGS[name] || SONGS['musicbox.tune'];
     const same = this.runs.filter((r) => r.spring === spring);
-    if (same.length > (spring ? 0 : 2)) this.stop(same[0], 0.3); // one tune, and at most three echoes of it
+    if (same.length > (spring ? 0 : 2)) this.stop(same[0], 0.3); // one song, and at most three echoes of it
     const run = {
       spring,
+      song,
       rate,
-      notes: NOTES.filter((n) => n.bar >= from && n.bar <= to && (spring || n.hand === 'right' || phrase === 'motto')),
+      notes: spring ? song.notes : notesOf(PHRASES[phrase] ? phrase : 'motto', phrase === 'motto' ? 'both' : 'right'),
       i: 0,
-      from: from * 6,
+      from: 0,
       last: new Map(),
       voice: null,
       t0: 0,
@@ -40,6 +42,7 @@ export class Box {
       works: null,
       over: false,
     };
+    if (!spring) run.from = run.notes[0].eighth;
     this.runs.push(run);
     await Promise.all([...teeth, ...(spring ? ['~works'] : [])].map((n) => larder.fetch(n, voices.ac.currentTime)));
     if (run.over || !larder.shelves.size) return null;
@@ -58,16 +61,18 @@ export class Box {
     return run;
   }
   time(run, e) {
-    return run.t0 + (run.spring ? when(e) : (e - run.from) * PACE) / run.rate;
+    return run.t0 + (run.spring ? run.song.when(e) : (e - run.from) * run.song.pace) / run.rate;
   }
   /** The key is turned again. */
   rewind(now) {
     const r = this.runs.find((x) => x.spring && x.voice);
     if (!r) return;
-    let bar = r.jump ? r.jump.at / 6 : Math.floor(r.from / 6);
-    while (bar <= BARS && this.time(r, bar * 6) < now + AHEAD + 0.05) bar++;
-    if (bar > BARS) return;
-    r.jump = { at: bar * 6, to: Math.max(0, (r.jump ? r.jump.to / 6 : bar) - 4) * 6 };
+    const { bars } = r.song;
+    let bar = r.jump ? r.jump.bar : 0;
+    while (bar < bars.length && this.time(r, bars[bar]) < now + AHEAD + 0.05) bar++;
+    if (bar === bars.length) return;
+    const to = Math.max(0, (r.jump ? r.jump.back : bar) - 4);
+    r.jump = { bar, back: to, at: bars[bar], to: bars[to] };
   }
   update(now) {
     for (let k = this.runs.length - 1; k >= 0; k--) {
@@ -78,9 +83,10 @@ export class Box {
         this.stop(r);
         continue;
       }
+      const { when, all, pace } = r.song;
       for (;;) {
         const n = r.notes[r.i],
-          e = n ? n.eighth : BARS * 6;
+          e = n ? n.eighth : all;
         if (r.jump && e >= r.jump.at) {
           r.t0 += (when(r.jump.at) - when(r.jump.to)) / r.rate;
           r.i = r.notes.findIndex((q) => q.eighth >= r.jump.to);
@@ -95,7 +101,7 @@ export class Box {
       }
       if (r.works) {
         const e = this.beat(r, now),
-          speed = r.spring ? PACE / (when(e + 1) - when(e)) : 1;
+          speed = r.spring ? pace / (when(e + 1) - when(e)) : 1;
         r.works.playbackRate.setTargetAtTime(Math.max(0.42, speed), now, 0.4);
       }
       const end = this.time(r, r.notes[r.notes.length - 1].eighth);
@@ -124,7 +130,7 @@ export class Box {
       { ac } = this.voices;
     const at = t - PIN + off * 0.014 - (left ? 0.009 : 0),
       g = ac.createGain();
-    g.gain.value = (left ? 0.5 : 0.86) * f.level * (1 + off * 0.24);
+    g.gain.value = HANDS[n.hand] * f.level * (1 + off * 0.24);
     g.connect(r.voice.strip.level);
     const old = r.last.get(n.midi);
     if (old) old.gain.setTargetAtTime(0, Math.max(ac.currentTime, at + PIN - 0.014), 0.005); // the damper touches the tooth before the pin does

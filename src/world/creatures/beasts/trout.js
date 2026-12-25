@@ -159,7 +159,7 @@ export function buildBed(k, win, y) {
       const a = j * (A + 1) + i;
       o.i.push(a, a + 1, a + A + 2, a, a + A + 2, a + A + 1);
     }
-  lay(k, orient(o), { kind: 'rock', rough: 0.9, snow: 0, color: 0x2c3026, aux: 0.6 });
+  lay(k, orient(o), { kind: 'paint', rough: 0.9, snow: 0, color: 0x2c3026, aux: 0.6 });
   for (let i = 0; i < 86; i++) {
     const a = r() * TAU,
       q = Math.sqrt(r()) * 1.08,
@@ -170,7 +170,7 @@ export function buildBed(k, win, y) {
       rot: [r.range(-0.3, 0.3), r() * TAU, r.range(-0.3, 0.3)],
       scale: [r.range(0.9, 1.35), r.range(0.45, 0.72), r.range(0.8, 1.05)],
       seg: i < 9 ? 14 : 9,
-      kind: 'rock',
+      kind: 'paint',
       color: tones[Math.floor(r() * tones.length)],
       rough: 0.7,
       snow: 0,
@@ -217,35 +217,33 @@ vec3 spots(vec2 e, float cell, float many, float sd){
   }
   return best;
 }
-`;
-export const TROUT_COAT = /* glsl */ `
-if (kind == 17 || kind == 18) {
-  float sort = vFish.x, sd = vFish.y, u = (.122 - q.z)/.222; s.height = 0.; s.emissive = vec3(0.);
-  float up = smoothstep(.001, .021, q.y), low = smoothstep(-.004, -.021, q.y), mottle = vnoise(q*70. + sd*9.);
+/** The side of a trout, kind 17: brown on the back, gold along the flank, pale below. */
+void scales(inout Surf s, vec3 q){
+  float sort = vFish.x, sd = vFish.y, u = (.122 - q.z)/.222, up = smoothstep(.001, .021, q.y), low = smoothstep(-.004, -.021, q.y), mottle = vnoise(q*70. + sd*9.);
   vec3 back = mix(vec3(.095,.068,.024), vec3(.080,.095,.085), step(1.5, sort)), side = mix(vec3(.54,.285,.050), vec3(.50,.47,.40), step(1.5, sort)), belly = mix(vec3(.72,.52,.22), vec3(.78,.76,.70), step(.5, sort)*.7);
   vec3 c = mix(mix(side, belly, low), back, up*(.82 + .18*mottle)); c *= .84 + .30*mottle;
-  if (kind == 17) {
-    float a = atan(q.x, q.y + .003), head = smoothstep(.285, .245, u); vec2 e = vec2(q.z, a*.0205);
-    vec2 g2 = vec2(q.z/.0030, a*7.6), id = floor(g2); g2.x += .5*mod(id.y, 2.); vec2 f = fract(g2) - .5; float w = lodf(.0024)*(1. - head), r2 = length(vec2(f.x + .40, f.y*.95));
-    c *= mix(1., .82 + .32*smoothstep(.92, .30, r2), w); s.height = .00016*smoothstep(1., .25, r2)*w;                          // scales, small ones
-    float line = abs(q.y - .0022), near = smoothstep(.0085, .0025, line), high = smoothstep(-.0065, .003, q.y);
-    vec3 S = spots(e, .0118, mix(.10, .66, high)*smoothstep(1.02, .93, u)*mix(1., .72, head), sd); float red = S.z*near*(1. - head)*step(sort, 1.5);
-    c = mix(c, mix(vec3(.80,.62,.30), vec3(.46,.60,.74), red), S.y*mix(.30, .62, red)*(1. - .55*up)); c = mix(c, mix(vec3(.020,.014,.010), vec3(.62,.045,.018), red), S.x*.94);
-    float gill = smoothstep(.0012 + gPx, .0003, abs(q.z - .0695 + 20.*(q.y + .002)*(q.y + .002)))*smoothstep(.0055, .0100, abs(q.x)); c *= 1. - .62*gill; // the edge of the gill cover
-    c = mix(c, vec3(.42,.33,.30), .20*head*(1. - up)*vnoise(q*140.));
-    float my = -.0040 - .10*(.122 - q.z), jaw = smoothstep(.0011 + gPx, .0002, abs(q.y - my))*smoothstep(.0905, .0935, q.z); c = mix(c, vec3(.045,.018,.012), jaw*.85); // a mouth that reaches back past the eye
-    c = mix(c, vec3(.66,.40,.16), smoothstep(.0905, .0925, q.z)*smoothstep(my + .0005, my + .0014, q.y)*smoothstep(my + .0040, my + .0026, q.y)*.55);                  // and the bone above it
-    float nose = smoothstep(.0012, .0005, length(vec2(abs(q.x) - .0050, q.z - .1105)))*step(0., q.y); c *= 1. - .85*nose;
-    float glow = lodf(.012)*(.5 + .5*vnoise(vec3(q.z*50., a*3., sd*4.))); c += vec3(.030,.020,.048)*glow*(1. - up)*(1. - low);
-    s.sss = .12;
-  } else {
-    float ray = abs(fract(g.y*12.) - .5)*2., w = lodf(.0020), id = vMv.y; vec3 f = mix(vec3(.38,.22,.060), vec3(.34,.33,.28), step(1.5, sort));
-    if (id < .15) { vec3 S = spots(vec2(q.z, q.y), .0082, .75, sd + 3.); f = mix(f, vec3(.70,.52,.24), S.y*.5); f = mix(f, vec3(.030,.018,.012), S.x*.85); }
-    else if (id < .25) f = mix(vec3(.30,.17,.05), vec3(.72,.075,.020), smoothstep(.35, .95, g.x));                              // the small fat fin has a red edge
-    else if (id < .45 || (id > .6 && id < .8)) f = mix(f*1.15, vec3(.86,.84,.76), smoothstep(.13, .05, g.y)*.9);                 // white in front
-    c = f*mix(1., .60 + .44*ray, w)*(.66 + .34*g.x); s.sss = .8;
-  }
-  s.albedo = c; s.rough = .30; s.metal = 0.;
+  float a = atan(q.x, q.y + .003), head = smoothstep(.285, .245, u); vec2 e = vec2(q.z, a*.0205);
+  vec2 g2 = vec2(q.z/.0030, a*7.6), id = floor(g2); g2.x += .5*mod(id.y, 2.); vec2 f = fract(g2) - .5; float w = lodf(.0024)*(1. - head), r2 = length(vec2(f.x + .40, f.y*.95));
+  c *= mix(1., .82 + .32*smoothstep(.92, .30, r2), w); s.height = .00016*smoothstep(1., .25, r2)*w;                          // scales, small ones
+  float line = abs(q.y - .0022), near = smoothstep(.0085, .0025, line), high = smoothstep(-.0065, .003, q.y);
+  vec3 S = spots(e, .0118, mix(.10, .66, high)*smoothstep(1.02, .93, u)*mix(1., .72, head), sd); float red = S.z*near*(1. - head)*step(sort, 1.5);
+  c = mix(c, mix(vec3(.80,.62,.30), vec3(.46,.60,.74), red), S.y*mix(.30, .62, red)*(1. - .55*up)); c = mix(c, mix(vec3(.020,.014,.010), vec3(.62,.045,.018), red), S.x*.94);
+  float gill = smoothstep(.0012 + gPx, .0003, abs(q.z - .0695 + 20.*(q.y + .002)*(q.y + .002)))*smoothstep(.0055, .0100, abs(q.x)); c *= 1. - .62*gill; // the edge of the gill cover
+  c = mix(c, vec3(.42,.33,.30), .20*head*(1. - up)*vnoise(q*140.));
+  float my = -.0040 - .10*(.122 - q.z), jaw = smoothstep(.0011 + gPx, .0002, abs(q.y - my))*smoothstep(.0905, .0935, q.z); c = mix(c, vec3(.045,.018,.012), jaw*.85); // a mouth that reaches back past the eye
+  c = mix(c, vec3(.66,.40,.16), smoothstep(.0905, .0925, q.z)*smoothstep(my + .0005, my + .0014, q.y)*smoothstep(my + .0040, my + .0026, q.y)*.55);                  // and the bone above it
+  float nose = smoothstep(.0012, .0005, length(vec2(abs(q.x) - .0050, q.z - .1105)))*step(0., q.y); c *= 1. - .85*nose;
+  float glow = lodf(.012)*(.5 + .5*vnoise(vec3(q.z*50., a*3., sd*4.))); c += vec3(.030,.020,.048)*glow*(1. - up)*(1. - low);
+  s.albedo = c; s.rough = .30; s.metal = 0.; s.sss = .12;
+}
+/** And its fins, kind 18: rays along g.x, move.y says which fin it is. */
+void fins(inout Surf s, vec2 g, vec3 q){
+  float sort = vFish.x, sd = vFish.y;
+  float ray = abs(fract(g.y*12.) - .5)*2., w = lodf(.0020), id = vMv.y; vec3 f = mix(vec3(.38,.22,.060), vec3(.34,.33,.28), step(1.5, sort));
+  if (id < .15) { vec3 S = spots(vec2(q.z, q.y), .0082, .75, sd + 3.); f = mix(f, vec3(.70,.52,.24), S.y*.5); f = mix(f, vec3(.030,.018,.012), S.x*.85); }
+  else if (id < .25) f = mix(vec3(.30,.17,.05), vec3(.72,.075,.020), smoothstep(.35, .95, g.x));                              // the small fat fin has a red edge
+  else if (id < .45 || (id > .6 && id < .8)) f = mix(f*1.15, vec3(.86,.84,.76), smoothstep(.13, .05, g.y)*.9);                 // white in front
+  s.albedo = f*mix(1., .60 + .44*ray, w)*(.66 + .34*g.x); s.rough = .30; s.metal = 0.; s.sss = .8;
 }
 `;
 /** Water lies above: it takes the red first, then everything. */

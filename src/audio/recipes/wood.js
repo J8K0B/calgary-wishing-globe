@@ -116,29 +116,4 @@ export default {
       T.done({ fade: 0.08 });
     },
   },
-  /** A soft drum, struck with the flat of the hand: a skin over a good deal of air. The pitch drops as the skin comes to rest. */
-  'drum.soft': {
-    seconds: 0.7,
-    make(T) {
-      const { r } = T,
-        k = r.pick([1, 1.13]) * r.range(0.98, 1.02);
-      T.modes(
-        0,
-        [
-          [139, 0.42, 1],
-          [139 * 1.59, 0.2, 0.42],
-          [139 * 2.14, 0.13, 0.3],
-          [139 * 2.65, 0.1, 0.24],
-          [139 * 3.5, 0.075, 0.2],
-          // the upper ones are for telephones, which have nothing below 400 Hz
-          [139 * 4.6, 0.055, 0.16],
-          [139 * 5.9, 0.04, 0.11],
-        ],
-        1,
-        { rate: k, soft: 0.0009, bend: 0.3, sink: 0.032 },
-      );
-      T.hiss(0, 0.05, { type: 'lp', f: (u) => 1900 - 1100 * u, a: (u) => 0.55 * (1 - u) ** 3 });
-      T.warm(0.9).done({ fade: 0.15 });
-    },
-  },
 };

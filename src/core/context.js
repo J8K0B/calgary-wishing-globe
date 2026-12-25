@@ -52,7 +52,7 @@ export function createContext(canvas, { replace = false } = {}) {
   ctx.terrain = new Terrain();
   ctx.wind = new Wind(u);
   ctx.lights = new Lights(u);
-  ctx.ink = new Ink(engine.renderer, u, 2048);
+  ctx.ink = new Ink(engine.renderer, u, 2048, 2560); // all the signs of the globe cover two thirds of it: parts load in any order, and that needs some air
   ctx.touch = new Touch(ctx);
   ctx.colliders = new Colliders();
   ctx.stage = new Stage(ctx);

@@ -1,13 +1,15 @@
 // The station behind the Dome: a platform with a glass roof on three branching posts, a bench, a heater, a board that knows roughly when the next train comes,
 // and people. Those who get off stay and look at the Dome for a while. They are the ones who take the next train.
 import { GROUND } from '../../core/layout.js';
-import { READ, SHOW } from '../../core/ink.js';
+import { READ, fitText } from '../../core/ink.js';
 import { css } from '../../core/palette.js';
 import { rng } from '../../core/random.js';
 import { PLATFORM, RAIL, STOP, beside, sweep } from './train/line.js';
 import { makeQueue } from './train/queue.js';
 
 const { PI, atan2, abs } = Math,
+  /** As on the real platform, with a small slash in the middle. */
+  NAME = 'Victoria Park/Stampede',
   TOP = RAIL.floor - 0.008,
   [S0, S1] = PLATFORM,
   /** The edge toward the train, the edge toward the Dome. */
@@ -110,10 +112,10 @@ function build(k, ctx) {
     c.fillStyle = css('riverBlue');
     c.fillRect(0, 0, w, h);
     c.fillStyle = css('canvas');
-    c.font = `${h * 0.74}px ${SHOW}`;
     c.textAlign = 'center';
     c.textBaseline = 'middle';
-    c.fillText('SADDLEDOME', w / 2, h * 0.54, w * 0.92);
+    fitText(c, NAME, w * 0.94, h * 0.74, READ, 700);
+    c.fillText(NAME, w / 2, h * 0.53);
   });
   const next = ctx.ink.region('station-next', 192, 72, (c, { w, h }) => board(c, w, h, 'SOON'));
   if (d) {
@@ -219,7 +221,7 @@ export default {
     };
     h.touch({
       id: 'station',
-      name: 'Saddledome station',
+      name: `${NAME} station`,
       meaning: 'The CTrain stops right behind the Dome. Touch it, and you are aboard.',
       at: place(STOP, 0.3, TOP + 0.2),
       r: 0.55,

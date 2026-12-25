@@ -332,7 +332,7 @@ function build(k, list) {
       }
       for (let j = 0; j < 3; j++) o.i.push(i, i + 1 + j, i + 1 + ((j + 1) % 3));
     }
-    put(k, o, { kind: 'sugiMass', color: 'cedar', phase: 0.5 });
+    put(k, o, { kind: 'boughs', color: 'cedar', phase: 0.5 });
     return;
   }
   const F = raw(),
@@ -340,7 +340,7 @@ function build(k, list) {
     W = raw(),
     phase = list[0].seed;
   for (const t of list) tree(F, S, W, t, k.d);
-  put(k, F, { kind: 'sugiMass', color: 'cedar', phase, snow: k.d ? 0.32 : 0.42 });
+  put(k, F, { kind: 'boughs', color: 'cedar', phase, snow: k.d ? 0.32 : 0.42 });
   put(k, S, { kind: 'snow', color: 'snow', phase, aux: 0.1 });
   put(k, W, { kind: 'needle', color: 'bark', phase });
 }

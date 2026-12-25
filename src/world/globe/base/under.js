@@ -4,7 +4,7 @@ import { OF, BRASS, STEEL, madeOf } from './stuff.js';
 import { onSheet } from './print.js';
 import { TAU, smoothstep } from '../../../core/random.js';
 
-// Where nobody looks: a round of bare turned wood with the paper label of the shop, the number of this globe struck into it with steel punches and a brand burnt in, a grille for the
+// Where nobody looks: a round of bare turned wood with a paper label, the number of this globe struck into it with steel punches and a brand burnt in, a grille for the
 // music, green felt held by five screws, and a token for the wheel that somebody taped there for later.
 export const BOARD = -7.66;
 export const LABEL = [0, 0.3], //  middle, x and z. Seen from below, +z is up
@@ -24,6 +24,27 @@ function board(k) {
   // the ring it stands on
   k.lathe([[9.26, -7.96], [9.25, -8.04], [9.16, -8.085], [8.95, -8.096], [8.7, -8.096], [8.5, -8.085], [8.42, -8.04], [8.41, -7.96]].reverse(), { ...o, crease: 1.4, kind: OF.felt, color: FELT }); // prettier-ignore
   k.lathe([[10.8, -7.43], [9.27, -7.43], [9.27, -7.98]].reverse(), { ...wood, ao: () => 0.3 }); // prettier-ignore
+}
+
+/** Where to stand to read the label, on a window of w x h: { up: how far above its middle to aim, dist, el }. On a phone it has to fit between the leather tag that
+ *  comes in from the left when something is found (ui/book/tag.css) and the strip of words over the tools: as large as that and the width allow. */
+export function reading(w, h, { top = 0, bottom = 0 } = {}) {
+  if (w >= h) return { up: 0, dist: 7, el: -1.15 };
+  const el = -1.22,
+    s = -Math.sin(el),
+    c = Math.cos(el),
+    f = w / 2 / Math.max(0.322, (0.331 * w) / h), //  pixels per unit at a distance of one: the lens the rig takes from below (camera/pose.js)
+    mid = (h + top - bottom) / 2,
+    g = (y) => (y - mid) / f / (s - ((y - mid) / f) * c);
+  let a = 0.36 * h + 94,
+    b = h - 81 - (w < 380 ? 90 : 66),
+    dist = 0;
+  do {
+    dist = H / Math.max(0.05, g(b) - g(a));
+    a++;
+    b--;
+  } while ((W * f) / (dist * (1 + c * g(a - 1))) > 0.95 * w && b > a); // too wide for the screen: a little lower at the top, a little higher at the bottom
+  return { up: H / 2 + g(a - 1) * dist, dist, el };
 }
 
 /** Dished washers and slotted heads, each turned as far as it would go. */
@@ -55,7 +76,7 @@ function grille(k) {
 
 function label(k) {
   const r = 0.62,
-    start = 1.06; // one corner has come loose and curls down, away from the wood
+    start = 1.32; // one corner has come loose and curls down, away from the wood, but not so far that it takes the line at the head with it
   const at = (u, v) => {
     const x = (u - 0.5) * W,
       z = (v - 0.5) * H,

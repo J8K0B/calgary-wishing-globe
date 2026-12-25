@@ -15,7 +15,7 @@ import { fitLook, look, traceCaustic, updateLook } from './base/shade.js';
 import { buildBase } from './base/shape.js';
 import { madeOf, stuffMaterial } from './base/stuff.js';
 import { SCENES, toolingTextures } from './base/tooling.js';
-import { BOARD, COIN, LABEL, buildUnder } from './base/under.js';
+import { BOARD, COIN, LABEL, buildUnder, reading } from './base/under.js';
 
 // The object itself: base, buckle, key and what is written underneath hang in ctx.room and never move;
 // desk, the things on it and the wall behind hang in ctx.roomFrame, which the camera rig turns.
@@ -51,10 +51,10 @@ export default {
   order: 6,
   room: true,
   async init(ctx) {
-    const { bus, rig, room } = ctx;
+    const { bus, engine, rig, room } = ctx;
     room.background = null;
-    const bare = faces(),
-      print = buildPrint(),
+    let inked = faces(); // so many typefaces there were when the whole sheet was last printed
+    const print = buildPrint(),
       leather = leatherMaterial(ctx),
       metal = stuffMaterial(ctx, { name: 'buckle', moving: true }),
       below = stuffMaterial(ctx, { name: 'under' }),
@@ -92,7 +92,13 @@ export default {
       look.uFine.value = ctx.quality.tier === 'low' ? 0 : 1;
     };
     tier();
-    // A name may need letters the page has not fetched yet: write at once, then again when the right ones are here.
+    // Everything written or printed needs its typeface, and a name may need letters the page has not fetched yet: write at once, then again
+    // when the right ones are here. Names and typefaces arrive in any order.
+    const reprint = () => {
+      if (gone || faces() === inked) return;
+      inked = faces();
+      print.paint();
+    };
     const sign = () => {
       const o = ctx.owner,
         n = o?.firstName,
@@ -100,10 +106,9 @@ export default {
       if (!n) return;
       text.name(n);
       print.sign(n, o.since ?? null);
-      ctx.ink.loadGlyphs(`${n}’s Saddledome · 2027 Made for Flurry & Daughters`).then(() => {
-        if (gone || ctx.owner?.firstName !== n || faces() === had) return;
-        text.repaint();
-        print.paint();
+      ctx.ink.loadGlyphs(`${n}’s Saddledome · 2027`).then(() => {
+        reprint();
+        if (!gone && ctx.owner?.firstName === n && faces() !== had) text.repaint();
       });
     };
     // What days in a row have brought (rites/rewards.system.js)
@@ -130,13 +135,15 @@ export default {
       bus.on('rewards', (e) => give(e?.list ?? e, e?.fresh)),
     ];
     sign();
-    // what lies on the desk is written and printed before anybody has said a name
-    ctx.ink.loadGlyphs('Seen from this desk: 2027').then(() => {
-      if (!gone && !ctx.owner?.firstName && faces() > bare) print.paint();
-    });
+    ctx.ink.loadGlyphs('Seen from this desk: 2027').then(reprint); // what lies on the desk is there before anybody has said a name
     give(ctx.memory.get('rewards'));
 
     // Slow work, in slices, while the glass is still frosted: first what one sees first.
+    /** To the paper label, near enough to read it. */
+    const toLabel = () => {
+      const { up, dist, el } = reading(engine.cssW, engine.cssH, ctx.ui?.inset);
+      return { at: under.where([LABEL[0], LABEL[1] + up], []), dist, el, az: under.turn.rotation.y };
+    };
     let gone = false,
       done = false;
     (async () => {
@@ -250,7 +257,10 @@ export default {
         hidden: true,
         order: 99,
         enabled: down,
-        focus: () => ({ dist: 7, el: -1.15, az: under.turn.rotation.y }), // the right way up, and near enough to read the small print on a phone
+        focus() {
+          const { at, dist, el, az } = toLabel();
+          return { aim: at, dist: dist * Math.sqrt(Math.min(1, engine.cssW / engine.cssH)), el, az }; // on a narrow screen the rig would step back: here it must not
+        },
         act() {
           ctx.audio.play('paper', { at: ctx.base.seal.at });
         },
@@ -344,7 +354,7 @@ export default {
       await rig.flyTo({ at: [0, -5.1, 10], dist: wide() ? 11 : 19, az: 0, el: 0.12, seconds: 2 });
       await wake();
     });
-    ctx.eggs.define('makers-mark', () => rig.flyTo({ at: ctx.base.seal.at, dist: 7, az: rig.state.az, el: -1.15, seconds: 2.8 }));
+    ctx.eggs.define('makers-mark', () => rig.flyTo({ ...toLabel(), seconds: 2.8 }));
 
     if (import.meta.env?.DEV)
       ctx.base.dev = {

@@ -15,4 +15,9 @@ export default (at) => ({
     (m, k) => m.buildMagpie(k),
     { of: 'magpie' },
   ),
+  hound: at(
+    () => import('./beasts/hound.js'),
+    (m, k) => m.buildHound(k),
+    { of: 'hound' },
+  ),
 });

@@ -121,11 +121,19 @@ export async function installEggs(ctx) {
     if (!document.hidden) send();
   });
 
-  let photo = false;
-  const held = []; // in photo mode nothing is written on the picture: the line waits until it is over
+  let photo = false,
+    poster = false;
+  const held = [], // nothing is written on a picture, neither in photo mode nor on the show poster: the line waits until it is over
+    free = () => {
+      if (!photo && !poster) for (const f of held.splice(0)) f();
+    };
   bus.on('photo', ({ on }) => {
     photo = !!on;
-    if (!on) for (const f of held.splice(0)) f();
+    free();
+  });
+  bus.on('poster', ({ on }) => {
+    poster = !!on;
+    free();
   });
 
   bus.on('egg:found', ({ id, ...called }) => {
@@ -156,7 +164,7 @@ export async function installEggs(ctx) {
         `${called.title ?? e.title}. The brand reads ${called.reads ?? e.reads}.${memory.once('eggs:first') ? ' It has a page in your Brand Book now.' : ''}`,
         { kind: 'note' },
       );
-    if (photo) held.push(tell);
+    if (photo || poster) held.push(tell);
     else if (!walked) tell();
     bus.emit('egg:new', { id, title: e.title, count: eggs.found.size, total: TOTAL });
   });

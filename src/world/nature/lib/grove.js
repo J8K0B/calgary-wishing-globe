@@ -231,7 +231,7 @@ class Grove {
     if (!batch) return;
     const s = sight(ctx),
       bias = ctx.quality.s.lodBias,
-      star = s.goal?.tree ?? null; // the four pines and the cedar that have a name say whose they are
+      star = s.goal?.tree ?? null; // a tree that has a name says whose it is
     const aim = ctx.stage?.aim,
       soon = aim?.soon ? aim.then : null,
       rests = aim?.arrived === 1 && bias === this.bias;
@@ -377,21 +377,4 @@ class Sprigs {
     }
     return n;
   }
-}
-
-/** Give a stage piece the plant material. Returns a function for update(): it catches detail 2, which the stage builds later. */
-export function dress(ctx, h, part = 'garden') {
-  const mat = treeMaterial(ctx, part);
-  let left = 3;
-  const go = () => {
-    if (left)
-      for (const m of Object.values(h.meshes))
-        if (m.material !== mat) {
-          m.material = mat;
-          m.customDepthMaterial = mat.depthMaterial;
-          left--;
-        }
-  };
-  go();
-  return go;
 }

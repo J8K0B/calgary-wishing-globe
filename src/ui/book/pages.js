@@ -137,12 +137,20 @@ const SIGNS = [
   ['Box', 'Four walls.', 'glass-floor'],
   ['Rafter', 'A roof over it.', 'under-the-roof'],
 ];
-export const sign = (strokes, size = 40) =>
-  s(
+export const sign = (strokes, size = 40, glyph = null) => {
+  const el = s(
     'svg',
     { class: 'sign', viewBox: '-52 -52 104 104', width: size, height: size, 'aria-hidden': 'true' },
     s('path', { d: pathOf(strokes), 'stroke-width': WEIGHT }),
   );
+  if (glyph) {
+    const [x, y, high, turn = 0, lean = 0] = glyph.seat,
+      t = s('text', { class: 'sign-letter', transform: `translate(${x} ${y}) rotate(${turn}) skewX(${(-Math.atan(lean) * 180) / Math.PI})`, y: high * 0.46, 'font-size': high * 1.3 }); // prettier-ignore
+    t.textContent = glyph.ch;
+    el.append(t);
+  }
+  return el;
+};
 /** The list of signs; on a phone the picture page takes the first half of it. */
 export const signs = (from = 0, to = SIGNS.length) =>
   h(

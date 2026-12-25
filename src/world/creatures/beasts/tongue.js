@@ -74,7 +74,7 @@ export class Tongue {
     this.v = 0;
     this.task = null;
     this.mode = '';
-    this.sway = [0, 0, 0, 0];
+    this.sway = [0, 0]; // how far it trails behind when he runs
     this.way = new Float32Array(400 * 7); // x y z, the way across, and how far it is to here
     this.n = 0;
     this.on = null;
@@ -116,6 +116,14 @@ export class Tongue {
     }
     return (this.task = new Task());
   }
+  /** Back and forth over the place where it has got to. */
+  lick(seconds) {
+    this.finish(false);
+    this.mode = 'lick';
+    this.v = 0;
+    this.quick = seconds;
+    return (this.task = new Task());
+  }
   finish(ok) {
     const t = this.task;
     this.task = null;
@@ -124,8 +132,8 @@ export class Tongue {
   }
 
   // ---- every frame --------------------------------------------------------------------------------------
-  /** q: the dog. size: how large he is. floor: where it goes when it reaches the ground (see floorLine), or null for a tongue that only hangs. */
-  update(dt, q, size, floor, drift = null) {
+  /** q: the dog. size: how large he is. floor: where it goes when it reaches the ground (see floorLine), or null for a tongue that only hangs. vx, vz: how fast he goes. */
+  update(dt, q, size, floor, vx = 0, vz = 0) {
     const root = q.spot('jaw', TONGUE_ROOT, this.a ?? (this.a = [])),
       lip = q.spot('jaw', TONGUE_LIP, this.b ?? (this.b = [])),
       E = q.bones.jaw.matrixWorld.elements,
@@ -142,6 +150,12 @@ export class Tongue {
       this.v = Math.min(this.v + dt * 1.5, 1.15);
       this.laid = Math.min(this.total, this.laid + this.v * dt);
       if (this.laid >= this.total) this.finish(true);
+    } else if (this.mode === 'lick') {
+      const back = (t) => 0.021 * (1 - Math.cos(t * 9.7)) * ss(0, 0.3, t) * ss(this.quick, this.quick - 0.4, t),
+        was = back(this.v);
+      this.v += dt;
+      this.total = this.laid += was - back(this.v);
+      if (this.v >= this.quick) this.finish(true);
     }
     // ---- the way: jaw, air, floor
     const W = this.way;
@@ -187,10 +201,8 @@ export class Tongue {
       cz = -fx;
     } else {
       const s = this.sway;
-      if (drift) {
-        s[0] = damp(s[0], -drift[0] * 0.22, 5, dt);
-        s[1] = damp(s[1], -drift[1] * 0.22, 5, dt);
-      }
+      s[0] = damp(s[0], -vx * 0.22, 5, dt);
+      s[1] = damp(s[1], -vz * 0.22, 5, dt);
       C.set(lip[0] + fx * 0.02 * S + s[0], lip[1] - 0.24 * S, lip[2] + fz * 0.02 * S + s[1]);
     }
     const drop = Math.max(0.02 * S, lip[1] - C.y),

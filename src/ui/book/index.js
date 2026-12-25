@@ -405,7 +405,7 @@ export async function installBook(ctx) {
           STYLES.map((style) => {
             const b = ownBrand(style, letter),
               on = eggs.own?.style === style;
-            return h('button', { type: 'button', role: 'radio', 'aria-checked': String(on), 'aria-label': b.reads, title: b.reads, 'data-style': style, tabindex: on || (!eggs.own && style === STYLES[0]) ? '0' : '-1', onclick: () => pick(style, group) }, sign(b.strokes, 34)); // prettier-ignore
+            return h('button', { type: 'button', role: 'radio', 'aria-checked': String(on), 'aria-label': b.reads, title: b.reads, 'data-style': style, tabindex: on || (!eggs.own && style === STYLES[0]) ? '0' : '-1', onclick: () => pick(style, group) }, sign(b.strokes, 34, b.glyph)); // prettier-ignore
           }),
         );
       group.addEventListener('keydown', (e) => {

@@ -1,4 +1,5 @@
 import { TAU, hill } from './dsp.js';
+import { tooth } from './comb.js';
 
 // Snow, ice, water, wind and fire.
 
@@ -82,6 +83,77 @@ export default {
     },
   },
 
+  /** The northern lights, painted with a finger. Nobody has proved that one can hear them; those who stood under them at forty below speak of a rustle and a hum.
+   *  Here: long tones in G that lean on one another, a silk scarf now and then, and the music box heard backwards. */
+  aurora: {
+    seconds: 11.5,
+    slow: 2,
+    stereo: true,
+    make(T) {
+      const { r } = T,
+        at = (semi) => 392 * 2 ** (semi / 12), // semitones above G4
+        chords = [
+          [0, 5, [-12, -5, 2, 4]],
+          [2.9, 5, [-7, 0, 4, 7]],
+          [5.8, 5.4, [-12, -5, 0, 4, 14]],
+        ];
+      for (const [from, long, notes] of chords)
+        notes.forEach((s, i) => {
+          for (const side of [-1, 1]) {
+            const w = r.range(0.21, 0.4),
+              ph = r() * TAU,
+              w2 = r.range(4.3, 5.4);
+            T.whistle(from, long, {
+              f: (u, t) => at(s) * (1 + side * 0.0016 + 0.0011 * Math.sin(TAU * w * t + ph)),
+              a: (u, t) => (0.3 / (1 + 0.5 * i)) * hill(u, 0.42, 0.5) * (1 + 0.12 * Math.sin(TAU * w2 * t + ph)),
+              h2: 0.2,
+              h3: 0.05,
+              breath: 0.02,
+              pan: side * (0.25 + 0.15 * i),
+            });
+          }
+        });
+      const back = T.spare();
+      [
+        [1.9, 12],
+        [2.5, 16],
+        [3.1, 19],
+        [5.4, 16],
+        [6.0, 21],
+        [8.0, 19],
+        [8.6, 24],
+        [9.3, 28],
+      ].forEach(([t, s], i) => tooth(back, T.seconds - t, at(s), 0.16, { pan: i % 2 ? 0.55 : -0.55, long: 0.55 }));
+      back.flip();
+      T.L.forEach((v, i) => {
+        T.L[i] = v + back.L[i];
+        T.R[i] += back.R[i];
+      });
+      // the scarf
+      for (const s of [-1, 1]) {
+        const w = r.range(0.2, 0.3);
+        T.hiss(0, 10.6, {
+          f: (u, t) => 2600 + 1300 * Math.sin(TAU * w * t + s),
+          q: 1.1,
+          a: (u, t) => 0.05 * hill(u, 0.15, 0.3) * Math.max(0, Math.sin(TAU * w * t + s)) ** 3 * (0.6 + 0.4 * Math.sin(TAU * 9.3 * t)),
+          pan: 0.7 * s,
+        });
+      }
+      T.done({ fade: 1.8, rise: 0.05 });
+    },
+  },
+  /** Air that is pushed aside: a hat, a wing, a tongue as long as a street. */
+  swish: {
+    seconds: 0.62,
+    make(T) {
+      const { r } = T,
+        L = r.range(0.42, 0.54),
+        top = r.range(1500, 2100);
+      T.hiss(0, L, { f: (u) => 420 + top * hill(u, 0.55) ** 1.4, q: 1.5, a: (u) => hill(u, 0.55, 0.45) ** 1.5 });
+      T.hiss(0, L, { type: 'lp', f: (u) => 240 + 420 * hill(u, 0.55), q: 0.7, a: (u) => 0.55 * hill(u, 0.5, 0.5) ** 1.4 });
+      T.done({ fade: 0.08, rise: 0.01 });
+    },
+  },
   /** Something large meets the water: the slap, the hole that closes behind it, and then the drops that were thrown up come down again. */
   splash: {
     seconds: 1.9,
@@ -89,7 +161,13 @@ export default {
     make(T) {
       const { r } = T;
       for (const pan of [-1, 1]) {
-        T.hiss(0, 0.5, { type: 'lp', f: (u) => 2600 * (1 - u) ** 2 + 420, q: 0.7, a: (u) => 0.9 * Math.min(1, u * 40) * (1 - u) ** 2.2, pan });
+        T.hiss(0, 0.5, {
+          type: 'lp',
+          f: (u) => 2600 * (1 - u) ** 2 + 420,
+          q: 0.7,
+          a: (u) => 0.9 * Math.min(1, u * 40) * (1 - u) ** 2.2,
+          pan,
+        });
         T.hiss(0.07, 0.8, { f: (u) => 1500 + 900 * u, q: 0.6, a: (u) => 0.22 * hill(u, 0.16, 0.8), pan });
       }
       T.modes(0, [[118, 0.08, 1], [204, 0.06, 0.7]], 0.5, { soft: 0.003 }); // prettier-ignore
@@ -222,6 +300,7 @@ export default {
   },
   gust: {
     seconds: 3.6,
+    slow: 2,
     stereo: true,
     make(T) {
       const { r } = T,
@@ -250,6 +329,7 @@ export default {
    *  in bubbles, and tens of thousands of flakes brush past the glass. */
   whoosh: {
     seconds: 5,
+    slow: 2,
     stereo: true,
     make(T) {
       const { r } = T,
@@ -331,10 +411,10 @@ export default {
   '~warm.1': { seconds: 11.3, slow: 4, stereo: true, make: warm },
   '~warm.2': { seconds: 8.6, slow: 4, stereo: true, make: warm },
   ...Object.fromEntries([1, 2, 3].map((i) => [`~drip.${i}`, { seconds: 0.45, make: drip }])),
-  '~steam.1': { seconds: 6.9, make: steam },
-  '~steam.2': { seconds: 5.3, make: steam },
-  '~ember.1': { seconds: 10.7, make: ember },
-  '~ember.2': { seconds: 7.9, make: ember },
+  '~steam.1': { seconds: 6.9, slow: 2, make: steam },
+  '~steam.2': { seconds: 5.3, slow: 2, make: steam },
+  '~ember.1': { seconds: 10.7, slow: 2, make: ember },
+  '~ember.2': { seconds: 7.9, slow: 2, make: ember },
   ...Object.fromEntries([1, 2, 3, 4].map((i) => [`~snap.${i}`, { seconds: 0.3, make: snap }])),
 };
 
@@ -375,7 +455,13 @@ function water(T) {
     X.bubble(t, mm, 0.05 * mm ** 0.7 * r.range(0.2, 1), { rise: r.range(0.04, 0.24), pan: r.range(-0.8, 0.8) });
   });
   for (const pan of [-1, 1])
-    X.hiss(0, X.seconds, { type: 'lp', f: (u, t) => 240 + 60 * Math.sin(t * 1.1 + pan), q: 0.9, a: (u, t) => 0.13 * (1 + 0.3 * Math.sin(t * 2.3 + pan)), pan });
+    X.hiss(0, X.seconds, {
+      type: 'lp',
+      f: (u, t) => 240 + 60 * Math.sin(t * 1.1 + pan),
+      q: 0.9,
+      a: (u, t) => 0.13 * (1 + 0.3 * Math.sin(t * 2.3 + pan)),
+      pan,
+    });
   X.sift('lp', 950, 0.8);
   T.lay(X.L, 0, 1, -1 + 1e-9);
   T.R.forEach((v, i) => {

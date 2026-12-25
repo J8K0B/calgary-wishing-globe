@@ -41,3 +41,27 @@ test('without letters there is nothing to wait for', async () => {
   await ink.settle(() => assert.fail('it must not wait'));
   assert.equal(ink.dirty.size, 43);
 });
+
+test('there is room for everything, in whatever order the parts load', () => {
+  const sizes = [[640, 576], [416, 576], [640, 256], [480, 316], [512, 288], [512, 184], [448, 208], [640, 128], [384, 204], [384, 176], [256, 256], [256, 256], [640, 96], [640, 96], [416, 128], [512, 128], [64, 512], ...Array(60).fill([192, 72])]; // prettier-ignore
+  let seed = 7;
+  const dice = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let round = 0; round < 60; round++) {
+    const ink = Object.assign(Object.create(Ink.prototype), {
+      size: 2048,
+      tall: 2560,
+      sky: [{ x: 0, y: 0, w: 2048 }],
+      regions: new Map(),
+      dirty: new Set(),
+    });
+    const order = sizes.map((s) => [dice(), s]).sort((a, b) => a[0] - b[0]);
+    const got = order.map(([, [w, h]], i) => ink.region(`r${i}`, w, h));
+    for (const r of got) {
+      assert.ok(r.pw === r.w && r.ph === r.h, 'nobody is kept small');
+      assert.ok(r.u0 >= 0 && r.u1 <= 1 && r.v0 >= 0 && r.v1 <= 1);
+    }
+    for (const [i, a] of got.entries())
+      for (const b of got.slice(i + 1))
+        assert.ok(a.x + a.pw <= b.x || b.x + b.pw <= a.x || a.y + a.ph <= b.y || b.y + b.ph <= a.y, 'nobody writes over another');
+  }
+});

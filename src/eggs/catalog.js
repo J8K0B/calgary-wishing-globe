@@ -308,7 +308,7 @@ export const CATALOG = [
     title: 'The Maker’s Mark',
     reads: 'Anvil',
     riddle: 'Every souvenir has a label. Look where labels are.',
-    story: 'Made for you, dated and signed.',
+    story: 'Made for you, numbered and dated.',
   },
   {
     id: 'breath',

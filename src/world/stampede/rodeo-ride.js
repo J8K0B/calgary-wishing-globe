@@ -19,7 +19,7 @@ const RING = { x: 0.29, z: 0, r: 0.33 }, //     it goes round here. Its nose rea
   ROUND = TAU * RING.r,
   LEFT = RING.x - RING.r;
 /** Soft places to fall, out of the way of hooves. */
-export const SPOTS = [[-0.05, 0.62], [0.47, 0.6], [-0.23, -0.44], [0.7, -0.22]]; // prettier-ignore
+export const SPOTS = [[-0.07, 0.55], [0.45, 0.57], [-0.23, -0.44], [0.7, -0.22]]; // prettier-ignore
 /** Beside the chute, where one climbs up: on whichever side he comes from, so that nobody crosses the way of a horse. */
 export const FOOT = { left: [-0.2, -0.66], right: [0.15, -0.6] };
 const OFF = [LEFT + 0.19, 0.13]; // one gets off a horse on its left side

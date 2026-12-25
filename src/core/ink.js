@@ -28,11 +28,13 @@ export const READ = `"Zilla Slab", ${REST}`;
 export const HAND = `Caveat, "Segoe Print", "Bradley Hand", ${REST}`;
 
 export class Ink {
-  constructor(renderer, u, size = 2048) {
+  /** `size` wide and `tall` high, in pixels. */
+  constructor(renderer, u, size = 2048, tall = size) {
     this.renderer = renderer;
     this.u = u;
     this.size = size;
-    this.rt = new WebGLRenderTarget(size, size, {
+    this.tall = tall;
+    this.rt = new WebGLRenderTarget(size, tall, {
       minFilter: LinearMipmapLinearFilter,
       magFilter: LinearFilter,
       generateMipmaps: true,
@@ -70,7 +72,8 @@ export class Ink {
       return r;
     }
     const pad = 4,
-      S = this.size;
+      S = this.size,
+      T = this.tall;
     let k = 1,
       at = null;
     for (; k > 0.2 && !(at = this.place(Math.ceil(w * k) + pad * 2, Math.ceil(h * k) + pad * 2)); k /= 2); // no room: the painter still gets w x h, the atlas keeps a smaller copy
@@ -79,19 +82,19 @@ export class Ink {
       y = (at?.y ?? 0) + pad,
       pw = Math.ceil(w * k),
       ph = Math.ceil(h * k);
-    r = { id, x, y, w, h, pw, ph, u0: x / S, v0: y / S, u1: (x + pw) / S, v1: (y + ph) / S, paint, tex: null };
+    r = { id, x, y, w, h, pw, ph, u0: x / S, v0: y / T, u1: (x + pw) / S, v1: (y + ph) / T, paint, tex: null };
     this.regions.set(id, r);
     if (paint) this.dirty.add(id);
     return r;
   }
   /** Skyline packing: the lowest place where a W x H rectangle fits. Parts load in any order, and this hardly minds. */
   place(W, H) {
-    const { sky, size } = this;
+    const { sky, size, tall } = this;
     let best = null;
     for (let i = 0; i < sky.length && sky[i].x + W <= size; i++) {
       let y = 0;
       for (let left = W, j = i; left > 0; left -= sky[j].w, j++) y = Math.max(y, sky[j].y);
-      if (y + H <= size && (!best || y < best.y || (y === best.y && sky[i].w < best.room))) best = { x: sky[i].x, y, room: sky[i].w };
+      if (y + H <= tall && (!best || y < best.y || (y === best.y && sky[i].w < best.room))) best = { x: sky[i].x, y, room: sky[i].w };
     }
     if (!best) return null;
     const a = best.x,
@@ -199,7 +202,7 @@ export class Ink {
         r.canvas = null;
       }
     });
-    rt.viewport.set(0, 0, this.size, this.size);
+    rt.viewport.set(0, 0, this.size, this.tall);
     renderer.autoClear = auto;
     renderer.setRenderTarget(prev);
   }

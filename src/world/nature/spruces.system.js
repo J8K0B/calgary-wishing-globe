@@ -5,7 +5,7 @@ import { nextFrame } from '../../core/context.js';
 import { groveOf } from './lib/grove.js';
 import { poke } from './lib/live.js';
 import { Bough } from './lib/bough.js';
-import { cedarSpray } from './lib/tufts.js';
+import { spruceSpray } from './lib/tufts.js';
 import { glassAt, keepInside, lumps, mix, put, sweep } from './lib/shape.js';
 import { drift } from './lib/small.js';
 
@@ -82,7 +82,7 @@ function grow(ctx, place, i) {
 function build(k, t) {
   const d = k.d,
     cast = k.cast,
-    r = rng(`cedar:detail:${t.i}`),
+    r = rng(`spruce:detail:${t.i}`),
     visible = t.bare + 0.12;
   put(
     k,
@@ -98,12 +98,12 @@ function build(k, t) {
       up: new Vector3(0, 0, 1),
       start: 0.5,
       look: (u, a, R) => ({
-        c: mix('cedarwood', 'bark', 0.42 + 0.3 * Math.sin(u * 30 + a)),
+        c: mix('weathered', 'bark', 0.35 + 0.25 * Math.sin(u * 30 + a)),
         s: clamp(0.5 + u * 9) * lerp(0.82, 0.5, clamp((u - t.bare) * 7)) * clamp(0.55 + 0.45 * (R / t.girth(u))),
         w: t.sway(t.foot.y + u * t.H),
       }),
     }),
-    { kind: 'sugiBark', color: 'cedarwood', phase: t.phase, snow: 0.7 },
+    { kind: 'spruceBark', color: 'weathered', phase: t.phase, snow: 0.7 },
   );
   if (d > 0 && !cast) {
     // snow blown against the foot
@@ -143,7 +143,7 @@ function build(k, t) {
       at: [t.tip.x, top, t.tip.z],
       seg: d === 2 ? 12 : d === 1 ? 7 : 4,
       smooth: true,
-      kind: 'sugiMass',
+      kind: 'boughs',
       color: 'cedar',
       wob: d ? 0.018 : 0,
       phase: t.phase,
@@ -182,7 +182,7 @@ export default {
   order: 45,
   async init(ctx) {
     const grove = groveOf(ctx),
-      sprays = grove.sprig({ name: 'spruce-sprays', build: cedarSpray, max: 2200 });
+      sprays = grove.sprig({ name: 'spruce-sprays', build: spruceSpray, max: 2200 });
     this.trees = [];
     for (const [i, p] of SPRUCES.entries()) {
       if (i % 2 === 0) await nextFrame();
@@ -197,7 +197,7 @@ export default {
         recipe: ['spruce', i],
         near: 2.4,
         mid: 6.4,
-        solid: (k) => put(k, sweep(t.curve, t.rad, { seg: 6, n: 2 }), { kind: 'sugiBark' }),
+        solid: (k) => put(k, sweep(t.curve, t.rad, { seg: 6, n: 2 }), { kind: 'spruceBark' }),
       });
       sprays.add({ id: `spruce${i}`, centre: t.centre, radius: t.radius, sites: t.boughs.flatMap((b) => b.sites(r, 0.082, 1.1)) });
       ctx.colliders.add({ type: 'cyl', at: t.foot.toArray(), r: t.R * 1.1, h0: 0, h1: t.H });

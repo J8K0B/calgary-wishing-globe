@@ -7,7 +7,22 @@ import { flags } from '../../core/flags.js';
 import { Joints } from '../creatures/lib/crowd.js';
 import { MOVES } from '../people/moves.js';
 import { hatOf } from '../people/people.js';
-import { aboard, bell, between, bows, gallops, inBarrel, leans, pulls, rim, seated, speaks, tumble, vault, watches } from './rodeo-moves.js';
+import {
+  aboard,
+  bell,
+  between,
+  bows,
+  gallops,
+  inBarrel,
+  leans,
+  pulls,
+  rim,
+  seated,
+  speaks,
+  tumble,
+  vault,
+  watches,
+} from './rodeo-moves.js';
 import { line, put, stand, twelve } from './rodeo-lib.js';
 import { Puppets, onBone } from './lib/puppets.js';
 import { Cast } from './lib/cast.js';
@@ -68,7 +83,7 @@ export class Life {
         onBone(k, GATE, () => chuteGate(k, I.number(1)));
         onBone(k, HAND, () => hand(k));
         for (const i of [REIN, PULL]) onBone(k, i, () => cord(k, 0.0036, 'canvas'));
-        for (let i = 0; i < SEGMENTS; i++) onBone(k, ROPE + i, () => cord(k, 0.0034, 'canvas'));
+        for (let i = 0; i < SEGMENTS; i++) onBone(k, ROPE + i, () => cord(k, k.d === 2 ? 0.0036 : 0.0046, 'ember', 0.1));
         HATS.forEach(({ look }, i) => onBone(k, HAT + i, () => hatOf(k, look)));
         this.cast.build(k);
       },
@@ -85,6 +100,8 @@ export class Life {
     this.dial = 0;
     this.joy = 0; //       of everybody who watches
     this.glad = 0; //      seconds of cheering that are left
+    this.beat = 0; //      0..1 they clap in time
+    this.sight = null; //  something in the air that everybody has to look at
     this.duck = { is: 0, for: 0 };
     this.shrug = 0;
     this.pull = 0;
@@ -116,10 +133,10 @@ export class Life {
     this.glad = max(this.glad, seconds);
   }
   /** All the hats go up, like snowflakes that have changed their mind, and come down each on its own head. */
-  hats() {
+  hats(only = () => true) {
     this.flying.forEach((f, i) => {
-      const crowd = PEOPLE[HATS[i].who].crowd;
-      if (HATS[i].who === RIDER) return; // he waves with his
+      const { crowd } = PEOPLE[HATS[i].who];
+      if (HATS[i].who === RIDER || !only(PEOPLE[HATS[i].who])) return; // he waves with his
       f.t = 0;
       f.wait = 0.04 * ((i * 5) % 11) + (crowd ? 0.1 : 0);
       f.long = 2.9 + 0.13 * ((i * 7) % 9);
@@ -144,7 +161,7 @@ export class Life {
     // from the desk they are pegs in the still mesh
     const piece = ctx.stage?.get?.('rodeo'),
       shown = piece ? piece.shown >= 1 && !piece.hidden : this.away < 14,
-      idle = ride.phase === 'wait' && !this.glad;
+      idle = ride.phase === 'wait' && !this.glad && !this.sight;
     if (!shown && !flags.still) {
       if (this.shown) this.p.show(-1);
       this.shown = false;
@@ -177,11 +194,19 @@ export class Life {
     const waits = b.way === 'in',
       keen = ride.phase === 'set' ? 1 : waits ? max(0, sin(t * 0.4)) ** 8 * 0.7 : 0,
       j = J.rest();
-    gallop(j, this.step, { k: this.legs, g: 1 - smoothstep(0.7, 0.95, v), turn: b.way === 'run' ? 0.35 * min(1, v / 0.5) : 0, seed: 0.3, time: t, fresh: keen });
+    gallop(j, this.step, {
+      k: this.legs,
+      g: 1 - smoothstep(0.7, 0.95, v),
+      turn: b.way === 'run' ? 0.35 * min(1, v / 0.5) : 0,
+      seed: 0.3,
+      time: t,
+      fresh: keen,
+    });
     if (this.bucks > 0.01) {
       buck(O.rest(), b.u, { k: b.k, twist: b.twist, seed: 0.3 });
       const w = this.bucks;
-      for (let i = 0; i < J.list.length; i++) for (const c of ['x', 'y', 'z', 'rx', 'ry', 'rz']) J.list[i][c] = lerp(J.list[i][c], O.list[i][c], w);
+      for (let i = 0; i < J.list.length; i++)
+        for (const c of ['x', 'y', 'z', 'rx', 'ry', 'rz']) J.list[i][c] = lerp(J.list[i][c], O.list[i][c], w);
     }
     this.bronc.pitch = J.b.root.rx + J.b.hips.rx;
     const h = this.at.h + b.h,
@@ -197,7 +222,11 @@ export class Life {
       const p0 = this.lastBuck ?? b.u,
         a = p0 - floor(p0),
         c = b.u - floor(b.u);
-      for (const [m, l] of [[0.44, 2], [0.96, 0]]) { // prettier-ignore
+      for (const [m, l] of [
+        [0.44, 2],
+        [0.96, 0],
+      ]) {
+        // prettier-ignore
         if (!(a < m && (c >= m || c < a))) continue;
         for (const i of [l, l + 1]) {
           J.point(HOOF[i][0], HOOF[i][1], this.hoof);
@@ -219,7 +248,16 @@ export class Life {
       const w = l * 0.25;
       if (floor(this.step - w) === floor(was - w)) continue;
       J.point(HOOF[l][0], HOOF[l][1], this.hoof);
-      ctx.snow.stamp({ x: this.hoof[0], z: this.hoof[2], r: 0.022, depth: 0.8, h: this.bronc.h, shape: 'hoof', side: l % 2 ? -1 : 1, cloven: false });
+      ctx.snow.stamp({
+        x: this.hoof[0],
+        z: this.hoof[2],
+        r: 0.022,
+        depth: 0.8,
+        h: this.bronc.h,
+        shape: 'hoof',
+        side: l % 2 ? -1 : 1,
+        cloven: false,
+      });
       if (this.away < 5) ctx.audio.play('horse.hoof', { at: this.hoof, gain: 0.3, rate: 0.95 + 0.1 * (l % 2), caption: '' });
     }
   }
@@ -237,7 +275,15 @@ export class Life {
     p.move(GATE, _m.multiplyMatrices(this.matrix, stand(_n, -0.5 * CHUTE.wide + 0.012, y0, CHUTE.z + 0.004, -g.a)));
     // a tug at the rope, and it has done its work
     if (g.a > 0.5) p.hide(PULL);
-    else p.move(PULL, line(_n, this.cast.point(PULLS, 'foreR', [-0.068, 0.18, 0], _a), _b.set(CHUTE.wide - 0.03, CHUTE.high - 0.05, 0.012).applyMatrix4(_m)));
+    else
+      p.move(
+        PULL,
+        line(
+          _n,
+          this.cast.point(PULLS, 'foreR', [-0.068, 0.18, 0], _a),
+          _b.set(CHUTE.wide - 0.03, CHUTE.high - 0.05, 0.012).applyMatrix4(_m),
+        ),
+      );
     // the hand of the dial: one round is eight seconds
     this.dial = ride.phase === 'made' && ride.t < 2 ? 1 : ride.clock / 8;
     p.move(HAND, _m.multiplyMatrices(this.matrix, stand(_n, DIAL.at[0], y0 + DIAL.at[1], DIAL.at[2] + 0.009, 0, 0, -this.dial * TAU)));
@@ -294,7 +340,13 @@ export class Life {
       y += pivot * (1 - cos(lean));
       x -= sin(h) * sin(lean) * pivot;
       z -= cos(h) * sin(lean) * pivot;
-      move = (j) => between(j, (q) => tumble(q, k), (q) => seated(q, t, {}), smoothstep(0.7, 1, k));
+      move = (j) =>
+        between(
+          j,
+          (q) => tumble(q, k),
+          (q) => seated(q, t, {}),
+          smoothstep(0.7, 1, k),
+        );
     } else if (r.is === 'down') {
       const to = this.world(r.to[0], this.ground(...r.to), r.to[1], _b),
         s = r.t;
@@ -304,7 +356,16 @@ export class Life {
       h = H;
       lean = 0;
       const o = { daze: bell(s, 0.1, 0.3, 0.8, 1.3), wave: bell(s, 1.0, 1.35, 3.0, 3.3) };
-      move = s > 3.35 ? (j) => between(j, (q) => seated(q, t, o), (q) => MOVES.stand(q, t, {}), smoothstep(3.35, 3.88, s)) : (j) => seated(j, t, o);
+      move =
+        s > 3.35
+          ? (j) =>
+              between(
+                j,
+                (q) => seated(q, t, o),
+                (q) => MOVES.stand(q, t, {}),
+                smoothstep(3.35, 3.88, s),
+              )
+          : (j) => seated(j, t, o);
     } else if (r.is === 'off') {
       const k = clamp(r.t / r.long),
         to = this.world(r.to[0], this.ground(...r.to), r.to[1], _b);
@@ -312,7 +373,13 @@ export class Life {
       z = lerp(z, to.z, k);
       y = lerp(y, to.y, k * k) + 0.13 * sin(PI * k);
       lean *= 1 - k;
-      move = (j) => between(j, (q) => gallops(q, 0, 0), (q) => (k < 0.75 ? vault(q) : MOVES.stand(q, t, {})), k < 0.75 ? smoothstep(0, 0.4, k) : 1);
+      move = (j) =>
+        between(
+          j,
+          (q) => gallops(q, 0, 0),
+          (q) => (k < 0.75 ? vault(q) : MOVES.stand(q, t, {})),
+          k < 0.75 ? smoothstep(0, 0.4, k) : 1,
+        );
     } else if (r.is === 'bow') {
       const to = this.world(r.to[0], this.ground(...r.to), r.to[1], _b);
       x = to.x;
@@ -331,7 +398,8 @@ export class Life {
       lean = 0;
       h = r.is === 'by' ? lerp(way, H + 0.7, smoothstep(0, 0.4, r.t)) : way;
       move = r.is === 'by' ? (j) => MOVES.stand(j, t, { seed: 0.6 }) : (j) => MOVES.run(j, r.t * 2.1);
-      if (r.is === 'run' && this.shown && floor(r.t * 4.2) !== floor((r.t - dt) * 4.2)) ctx.snow.stamp({ x, z, r: 0.017, depth: 0.7, h, side: floor(r.t * 4.2) % 2 ? 1 : -1 });
+      if (r.is === 'run' && this.shown && floor(r.t * 4.2) !== floor((r.t - dt) * 4.2))
+        ctx.snow.stamp({ x, z, r: 0.017, depth: 0.7, h, side: floor(r.t * 4.2) % 2 ? 1 : -1 });
     }
     // on a horse one hand has the rein
     if (r.is === 'up') L = put((this.left ??= [0, 0, 0]), 0.012, 0.215, 0.125);
@@ -347,27 +415,39 @@ export class Life {
   #roper(dt, t) {
     const { roper: o, cast, p } = this,
       w = this.were[ROPES],
-      size = cast.people[ROPES].size,
-      s = sin(w.h),
-      c = cos(w.h);
+      { size } = cast.people[ROPES];
     o.quiet = this.ride.phase !== 'wait';
-    o.joy = this.glad > 0 && o.quiet ? this.joy : damp(o.joy, 0, 4, dt);
+    if (o.quiet) o.joy = this.glad > 0 ? this.joy : 0;
+    Object.assign(o.base, { x: w.at.x, y: w.at.y, z: w.at.z, h: w.h, size });
     // a slow machine still gets a rope and no knot
     for (let left = min(dt, 0.1); left > 1e-5; left -= 1 / 60) o.update(min(left, 1 / 60));
-    cast.put(ROPES, { x: w.at.x, y: w.at.y, z: w.at.z, h: w.h, move: (b) => o.pose(b, t), t, R: o.free > 0.5 ? null : o.at });
-    const { pts } = o,
-      at = (i, out) => {
-        const x = pts[i * 3] * size,
-          z = pts[i * 3 + 2] * size;
-        return out.set(w.at.x + x * c + z * s, w.at.y + (pts[i * 3 + 1] + o.y) * size, w.at.z - x * s + z * c);
-      };
+    const h = w.h + o.turn,
+      s = sin(h),
+      c = cos(h),
+      { pts } = o,
+      thick = 1 + 0.9 * o.caught;
+    cast.put(ROPES, { x: w.at.x, y: w.at.y, z: w.at.z, h, move: (b) => o.pose(b, t), t, R: o.at, L: o.caught > 0.4 ? o.left : null });
+    const at = (i, out) => {
+      const x = pts[i * 3] * size,
+        z = pts[i * 3 + 2] * size;
+      return out.set(w.at.x + x * c + z * s, w.at.y + (pts[i * 3 + 1] + o.y) * size, w.at.z - x * s + z * c);
+    };
     at(0, _a);
     for (let i = 0; i < SEGMENTS; i++) {
       at(i + 1, _b);
-      p.move(ROPE + i, line(_m, _a, _b));
+      p.move(ROPE + i, line(_m, _a, _b, thick));
       _a.copy(_b);
     }
-    if (o.land === 1 && this.shown) this.ctx.vapour.puff({ at: [w.at.x, w.at.y + 0.01, w.at.z], count: 3, size: 0.04, spread: 0.12, color: 'snow', seconds: 0.7, opacity: 0.45 });
+    if (o.land === 1 && this.shown)
+      this.ctx.vapour.puff({
+        at: [w.at.x, w.at.y + 0.01, w.at.z],
+        count: 3,
+        size: 0.04,
+        spread: 0.12,
+        color: 'snow',
+        seconds: 0.7,
+        opacity: 0.45,
+      });
   }
 
   // ---- everybody else -------------------------------------------------------------------------------------------------------------------------------------------
@@ -375,7 +455,7 @@ export class Life {
   #look(i, t) {
     const w = this.were[i],
       out = this.ride.phase !== 'wait' && this.ride.phase !== 'set',
-      a = out ? this.bronc.at : this.away < 2.5 && sin(t * 0.23 + i * 1.7) > 0.2 ? this.eye : this.were[ROPES].at;
+      a = out ? this.bronc.at : this.sight ? this.sight : this.away < 2.5 && sin(t * 0.23 + i * 1.7) > 0.2 ? this.eye : this.were[ROPES].at;
     let d = atan2(a.x - w.at.x, a.z - w.at.z) - w.h;
     d -= TAU * Math.round(d / TAU);
     return clamp(d, -1.15, 1.15);
@@ -404,7 +484,7 @@ export class Life {
       o.look = w.face;
       o.joy = q.crowd ? clamp(joy * 1.25 - 0.3 * seed) : this.glad > 0 ? joy : 0;
       let move = watches;
-      if (q.crowd) o.clap = clamp(joy * 2 - 0.4) * (1 - o.joy) + (ride.phase === 'fell' && ride.t > 2 ? 0.9 : 0) * (1 - o.joy);
+      if (q.crowd) o.clap = max(this.beat, clamp(joy * 2 - 0.4), ride.phase === 'fell' && ride.t > 2 ? 0.9 : 0) * (1 - o.joy);
       else if (i === FOOL) {
         o.down = d.is;
         o.shrug = this.shrug;
@@ -418,7 +498,17 @@ export class Life {
       } else if (i === LEANS) move = leans;
       let e = i === LEANS ? RAIL : i === VOICE ? MIC : null;
       if (i === FOOL && max(joy * (this.glad > 0), this.shrug) < 0.1) e = [rim(1, d.is, RIMS[0]), rim(-1, d.is, RIMS[1])];
-      cast.put(i, { x: w.at.x, y: w.at.y, z: w.at.z, h: w.h, move, t: t + seed * 20, o, L: e && e[0], R: e && (o.joy < 0.3 || i === VOICE) ? e[1] : null });
+      cast.put(i, {
+        x: w.at.x,
+        y: w.at.y,
+        z: w.at.z,
+        h: w.h,
+        move,
+        t: t + seed * 20,
+        o,
+        L: e && e[0],
+        R: e && (o.joy < 0.3 || i === VOICE) ? e[1] : null,
+      });
     }
   }
   // ---- hats ----------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -467,7 +557,14 @@ export class Life {
       _a.x += swing;
       _a.z += cos(s * 7 + i * 2) * f.side * sin(PI * s);
       _a.y += f.high * rise * (1 - sink);
-      _r.setFromEuler(_e.set(0.55 * sin(s * 11 + i) * sin(PI * s), this.at.h + f.turns * TAU * (1 - (1 - s) ** 1.6), 0.5 * cos(s * 8 + i) * sin(PI * s), 'YXZ'));
+      _r.setFromEuler(
+        _e.set(
+          0.55 * sin(s * 11 + i) * sin(PI * s),
+          this.at.h + f.turns * TAU * (1 - (1 - s) ** 1.6),
+          0.5 * cos(s * 8 + i) * sin(PI * s),
+          'YXZ',
+        ),
+      );
       p.move(HAT + i, hatAt(_m, _a, _q.slerp(_r, smoothstep(0, 0.12, s) * (1 - smoothstep(0.86, 1, s))), size));
     });
   }
@@ -491,7 +588,7 @@ const RAIL = [[0.05, 0.228, 0.128], [-0.05, 0.228, 0.118]], // prettier-ignore
 /** A hat whose middle is at `at`. Hats are built where they sit on a head, 0.4 above the ground. */
 const hatAt = (m, at, q, size) => m.compose(at, q, _s.setScalar(size)).multiply(_n.makeTranslation(0, -0.4, 0));
 /** One piece of a rope: from 0 to 1 along z. */
-const cord = (k, r, color) => k.tube([[0, 0, 0], [0, 0, 1]], r, { straight: true, seg: k.d === 2 ? 8 : 5, caps: false, exact: true, kind: 'cloth', color, snow: 0 }); // prettier-ignore
+const cord = (k, r, color, glow = 0) => k.tube([[0, 0, 0], [0, 0, 1]], r, { straight: true, seg: k.d === 2 ? 8 : 5, caps: false, exact: true, kind: 'cloth', color, glow, snow: 0 }); // prettier-ignore
 /** What is left of the rope hangs in his other hand. */
 const coil = (k, b) => {
   for (let i = 0; i < (k.d === 2 ? 4 : 2); i++)
@@ -501,6 +598,6 @@ const coil = (k, b) => {
         return [0.068 + 0.004 * i + sin(a) * 0.006, 0.16 + cos(a) * (0.031 - 0.002 * i), 0.006 * i + sin(a) * 0.026];
       }),
       0.0034,
-      { closed: true, seg: 5, steps: k.d === 2 ? 22 : 14, kind: 'cloth', color: 'canvas', snow: 0, ...b },
+      { closed: true, seg: 5, steps: k.d === 2 ? 22 : 14, kind: 'cloth', color: 'ember', glow: 0.1, snow: 0, ...b },
     );
 };

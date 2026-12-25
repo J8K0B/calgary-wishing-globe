@@ -1,7 +1,7 @@
 import { Vector3 } from 'three';
 import { clamp, TAU } from '../../../core/random.js';
 
-// Hand tools for the flock. All of them return raw arrays { p, n, g, i } for Kit.emit.
+// Hand tools for the animals. All of them return raw arrays { p, n, g, i } for Kit.emit.
 
 export const V = (a) => (a.isVector3 ? a.clone() : new Vector3(a[0], a[1], a[2]));
 const _a = new Vector3(),

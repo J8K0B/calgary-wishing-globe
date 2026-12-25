@@ -1,5 +1,5 @@
 import { WEIGHT, flat, initialOf, lay, ownBrand, readsOf, strokesOf } from './brands.js';
-import { dice, field, sear } from './press.js';
+import { JOBS, dice, field, sear } from './press.js';
 import { work } from './work.js';
 
 // Brands on canvases: cold ones on clear ground, pieces of leather that carry one, and the moment in which the iron comes down.
@@ -10,6 +10,7 @@ import { work } from './work.js';
 //   coldBrand(mark, S, { seed })          -> a canvas, clear round the brand
 //   leatherPatch(mark, S, { seed, state })-> a canvas: 'found', 'chalk' (only sketched), 'none'
 //   burnIn(box, o)                        the iron comes down on a piece of leather; box: an element the size of the picture
+//   ownPatch(c, { name, own, x, y, size })somebody's own brand burnt into leather, at once, on a canvas of someone else's
 const { min, max, sin, cos, PI } = Math,
   sat = (x) => max(0, min(1, x)),
   ease = (t) => t * t * (3 - 2 * t);
@@ -37,14 +38,12 @@ export function toCanvas(px, w, h = px.length / 4 / w, c = canvas(w, h)) {
 
 /** The letter for the brick and for a brand of one's own; a name in another alphabet keeps its own first letter. */
 export const letterOf = (name) =>
-  initialOf(name) || [...String(name ?? '').trim()].find((g) => /[\p{L}\p{N}]/u.test(g))?.toLocaleUpperCase() || '';
+  initialOf(name) || [...String(name ?? '').trim()].find((g) => /[\p{L}\p{N}]/u.test(g))?.toLocaleUpperCase() || 'C';
 export function markOf(ctx, id) {
   const name = ctx.owner?.firstName || ctx.owner?.name || '';
   if (id === 'own') {
     const own = ctx.eggs.own;
-    if (!own) return null;
-    const known = initialOf(own.letter);
-    return { ...ownBrand(own.style, known || own.letter), glyph: known ? null : own.letter };
+    return own && ownBrand(own.style, own.letter || letterOf(name));
   }
   const e = ctx.eggs.catalog.find((x) => x.id === id);
   if (!e) return null;
@@ -74,19 +73,33 @@ export function lie(mark, S, { seed = 1, margin = 0.2, crooked = 1 } = {}) {
   if (mark.glyph) out.mask = glyph(mark.glyph, S, out);
   return out;
 }
-/** A letter that is not in the alphabet of the iron comes from a typeface, drawn with the same bar. */
-function glyph(ch, S, { at, width }) {
+/** A letter that is not in the alphabet of the iron comes from a typeface and sits where the brand has room for one. q: a pen in the brand's own measure. */
+function set(q, { ch, seat: [x, y, high, turn = 0, lean = 0] }, bold) {
+  q.save();
+  q.translate(x, y);
+  q.rotate((turn * PI) / 180);
+  q.transform(1, 0, -lean, 1, 0, 0);
+  q.font = `600 100px 'Zilla Slab', 'Noto Serif', serif`;
+  q.textAlign = 'center';
+  q.textBaseline = 'alphabetic';
+  const m = q.measureText(ch),
+    up = m.actualBoundingBoxAscent,
+    tall = up + m.actualBoundingBoxDescent || 70,
+    k = min(high / tall, (high * 1.1) / max(1, m.width));
+  q.scale(k, k);
+  q.lineJoin = 'round';
+  q.lineWidth = bold / k;
+  q.fillText(ch, 0, up - tall / 2);
+  if (bold) q.strokeText(ch, 0, up - tall / 2);
+  q.restore();
+}
+function glyph(it, S, { at }) {
   const c = canvas(S),
     q = pen(c);
   q.translate(at.x, at.y);
   q.rotate(at.turn);
-  q.font = `600 ${52 * at.k}px 'Zilla Slab', sans-serif`;
-  q.textAlign = 'center';
-  q.textBaseline = 'middle';
-  q.lineWidth = width * 0.3;
-  q.lineJoin = 'round';
-  q.fillText(ch, 0, 0);
-  q.strokeText(ch, 0, 0);
+  q.scale(at.k, at.k);
+  set(q, it, WEIGHT * 0.3);
   const a = q.getImageData(0, 0, S, S).data;
   return Uint8Array.from({ length: S * S }, (_, i) => a[i * 4 + 3]);
 }
@@ -95,6 +108,19 @@ export const coldBrand = async (mark, S, o = {}) =>
   toCanvas(await work({ kind: 'brand', w: S, h: S, rim: o.rim, ...lie(mark, S, { margin: 0.05, ...o }) }), S);
 export const leatherPatch = async (mark, S, { state = 'found', tone, seam, ...o } = {}) =>
   toCanvas(await work({ kind: 'patch', w: S, h: S, state, tone, seam, ...lie(mark, S, o) }), S);
+
+export function ownPatch(c, { name, own = null, x = 0, y = 0, size = 48, turn = -0.04 }) {
+  const t = c.getTransform(),
+    S = max(24, min(512, Math.round(size * Math.hypot(t.a, t.b)))), // as fine as that canvas is
+    mark = ownBrand(own?.style ?? 'rocking', own?.letter || letterOf(name)),
+    one = toCanvas(JOBS.patch({ w: S, h: S, state: 'found', ...lie(mark, S, { seed: hash(name), margin: 0.2 }) }), S);
+  c.save();
+  c.translate(x, y);
+  c.rotate(turn);
+  c.drawImage(one, -size / 2, -size / 2, size, size);
+  c.restore();
+  one.width = 0;
+}
 
 // ---- the iron -------------------------------------------------------------------------------------------------------------------------
 let puff = null;
@@ -128,8 +154,9 @@ function smith(mark, S, l) {
     q.beginPath();
     lay(q, mark.strokes);
     q.lineWidth = width * WEIGHT;
-    q.strokeStyle = style;
+    q.strokeStyle = q.fillStyle = style;
     q.stroke();
+    if (mark.glyph) set(q, mark.glyph, width * WEIGHT * 0.3);
     q.restore();
   };
   bars(2.4, 'rgb(255 120 30 / 0.10)');

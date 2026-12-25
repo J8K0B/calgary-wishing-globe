@@ -1,25 +1,9 @@
-import { WEIGHT, initialOf, lay, ownBrand } from './brands.js';
-import { canvas, pen, toCanvas } from './burn.js';
+import { canvas, letterOf, ownPatch, pen, toCanvas } from './burn.js';
 
-// A bridge for src/share, which still asks for a seal and for brushed writing: it gets a brand and wood type instead. Nothing else uses this file. It can go
-// as soon as the cards, films and prints there draw with ctx.eggs.brand(...) and their own letters.
-export { pen, toCanvas };
-export const initial = (name) => initialOf(name) || 'C';
-
-/** Somebody's brand, their letter on a rocker, in red ink. x, y: its middle. */
-export function drawHanko(c, { name, x = 0, y = 0, size = 48, turn = -0.04 }) {
-  c.save();
-  c.translate(x, y);
-  c.rotate(turn);
-  c.scale(size / 110, size / 110);
-  c.lineCap = c.lineJoin = 'round';
-  c.lineWidth = WEIGHT;
-  c.strokeStyle = '#ae2018';
-  c.beginPath();
-  lay(c, ownBrand('rocking', initial(name)).strokes);
-  c.stroke();
-  c.restore();
-}
+// A bridge for src/share, whose cards, films and prints are still those of the original and call these names. What they get is the visitor's own brand burnt
+// into leather (ownPatch in burn.js) and wood type. Nothing else uses this file: it goes as soon as they draw with ownPatch and their own letters.
+export { pen, toCanvas, ownPatch, ownPatch as drawHanko };
+export const initial = letterOf;
 export function drawStamp() {}
 
 /** Writing as a job for work.js. What the old card wrote down its side in four signs is now the year, in four numbers. */

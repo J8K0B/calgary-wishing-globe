@@ -1,6 +1,6 @@
 import { CanvasTexture, Color, HalfFloatType, LinearFilter, LinearMipmapLinearFilter, NearestFilter, UnsignedByteType, Vector2, Vector3, Vector4 } from 'three'; // prettier-ignore
 import { GLSL_SEEN } from '../../core/post/optics.js';
-import { set } from './type.js';
+import { WORDS, set } from './type.js';
 
 // The press of the show poster. The finished picture is taken apart into four plates, and those print it again, ten times a second:
 //
@@ -158,7 +158,7 @@ void main(){
   for (int i=0;i<8;i++) { float a = float(i)*.7853982; vec2 p = s + vec2(cos(a),sin(a))*7.*unit*ps; about = max(about, inside(p, vec4(0.,0.,1.,1.))*inside(q, clip)*step(texture2D(tGeo, p).b, .75)); }
   float plateG = 0., plateR = 0., plateB = 0., plateK = 0., bare = 0.;
   if (kept > .004) {
-    float ex = expo(textureLod(tLab, mid.xy, mid.z).r), cell = max(7.2, 4.4/unit);
+    float ex = expo(textureLod(tLab, mid.xy, mid.z).r), cell = max(5.4, 4.3/unit);
     vec2 knife = ((vec2(vn(P*.052+17.), vn(P*.052+71.))-.5)*4.5 + (vec2(vn(P*.19+5.), vn(P*.19+27.))-.5)*2.)*unit*ps;
     vec3 cr = seenAt(s + knife - slip.xy*unit*ps, ex), cb = seenAt(s + knife - slip.zw*unit*ps, ex), ck = seenAt(s + knife, ex);
     float sky = 1. - texture2D(tGeo, s).g;
@@ -166,7 +166,7 @@ void main(){
     float dr = 1.-cr.x, db = 1.-cb.x, dk = 1.-ck.x, rr = redness(cr), rb = redness(cb), rk = redness(ck);
     float warmB = smoothstep(.012,.07, cb.z), coldB = smoothstep(.012,-.045, cb.z);
     plateR = rr*(.42 + 1.15*dr) + (1.-rr)*smoothstep(.004,.045, cr.y)*(.16 + .5*dr);
-    plateB = (1.-rb)*(coldB*(.06 + 1.25*db) + (1.-coldB)*db*mix(1.05,.72,warmB)) + rb*smoothstep(.55,.95,db)*.6;
+    plateB = (1.-rb)*(coldB*(.06 + 1.25*db) + (1.-coldB)*db*mix(1.05,.72,warmB)) + rb*smoothstep(.42,.86,db)*.72;
     plateG = smoothstep(.012,.060, ck.z)*(1. - .35*smoothstep(.45,.9,dk));
     plateK = smoothstep(.60,.98, dk)*.95*(1.-sky*.7);
     plateR = dots(tints(clamp(plateR,0.,1.)), P + slip.xy, 1.309, cell); plateB = dots(tints(clamp(plateB,0.,1.)), P + slip.zw, .262, cell); plateK = dots(tints(clamp(plateK,0.,1.)), P, .785, cell);
@@ -176,7 +176,7 @@ void main(){
     vec4 key = (texture2D(tKey, wob+o) + texture2D(tKey, wob-o) + texture2D(tKey, wob+vec2(o.x,-o.y)) + texture2D(tKey, wob+vec2(-o.x,o.y)))*.25;
     vec2 cr2 = ps*unit*9.; float lod = log2(unit*18.*pic.z), many = (textureLod(tKey, s+cr2*vec2(1.,.4), lod).r + textureLod(tKey, s-cr2*vec2(1.,.4), lod).r + textureLod(tKey, s+cr2*vec2(.4,-1.), lod).r + textureLod(tKey, s-cr2*vec2(.4,-1.), lod).r)*.25;
     float crowd = smoothstep(.34, .62, many), rest = smoothstep(.70,.84, vn(P*.031 + 53. + seed*5.)*.75 + pap.r*.42); // where lines crowd together the cutter leaves some out
-    float line = max(smoothstep(.16,.60,key.r)*(1. - .7*rest)*(1.-.30*key.a)*(1.-.62*crowd), smoothstep(.12,.7,key.g)*.95);
+    float line = max(smoothstep(.24,.46,key.r)*(1. - .75*rest)*(1.-.62*crowd), smoothstep(.20,.55,key.g)*.95);
     bare = key.b*.94*(1.-line); plateK = max(plateK*(1.-bare), line);
     float ink = (1.-bare)*kept; plateR *= ink; plateB *= ink; plateG *= ink; plateK *= kept;
   }
@@ -194,8 +194,8 @@ void main(){
   col *= mix(vec3(1.), pow(gold/stock, vec3(max(thin,.3))), clamp(yellow,0.,1.)*on.x);
   col *= mix(vec3(1.), pow(red/stock, vec3(max(mix(thin, heavy.r, T.r),.3))), clamp(max(plateR*(1.-salt*.5), letters.r),0.,1.)*on.y);
   col *= mix(vec3(1.), pow(blue/stock, vec3(max(mix(thin, heavy.g, T.g),.3))), clamp(max(plateB*(1.-salt*.5), letters.g),0.,1.)*on.z);
-  col = mix(col, col*.10 + black*(.85+.5*pap.r), clamp(max(plateK*(1.-salt*.4), letters.b),0.,1.)*on.w);
-  col *= 1. + clamp(dent,-1.,1.)*.055*(1.-smoothstep(.85,1.,max(S.r,S.g))*.0);
+  col = mix(col, col*.022 + black*(.85+.5*pap.r), clamp(max(plateK*(1.-salt*.4), letters.b),0.,1.)*on.w);
+  col *= 1. + clamp(dent,-1.,1.)*.055; // the letters are pressed into the paper
 
   // the cylinder itself, wet with the ink of its plate
   for (int i=0;i<4;i++) {
@@ -271,6 +271,7 @@ export class Press {
     this.count = 0;
     this.leaving = false;
     this.steady = false; // every sheet like the one before, and it fades in and out
+    this.words = WORDS; // the letters it needs, before anything can be set
     this.name = '';
     this.below = 0;
     this.sheet = null;
@@ -290,6 +291,7 @@ export class Press {
   }
   /** The plates take room, about 18 bytes a pixel, so they are only there while something is printed. */
   open() {
+    this.post.press = this;
     if (!this.still) this.resize(this.post.w, this.post.h, true);
   }
   close() {

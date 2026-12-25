@@ -15,7 +15,8 @@ import { moonDome } from './arc.js';
 //   ctx.sky.flare(0..1)            the star in the saddle, by hand
 //   ctx.sky.firstLight(seconds)    the first sunrise performs
 const RADIUS = { sun: 0.45, moon: 0.62 }, // how large they are on the dome
-  NEEDS = 9; //                             CSS pixels: a hand cannot aim better than that
+  NEEDS = 9, //                             CSS pixels: a hand cannot aim better than that
+  PARTS = [[0, 0], [0, 0.85], [-0.7, 0.5], [0.7, 0.5]]; // prettier-ignore
 
 export default {
   id: 'omens',
@@ -58,21 +59,26 @@ export default {
       over.far = t1;
       return best;
     }
-    /** Nothing but air between the camera and the light, apart from the Dome. */
-    function clear(it, D) {
+    /** Is at least a part of it to be seen, over the Dome and past everything else that stands about? A roof that covers half of the sun is no matter. */
+    function clear(it, D, R) {
       const field = ctx.rig.field;
       if (!field?.march) return true;
       const c = camera.position,
-        l = way.set(it[0] - c.x, it[1] - c.y, it[2] - c.z).length(),
-        slant = l / D;
-      way.multiplyScalar(1 / l);
-      let from = 0.05;
-      const b = c.dot(way),
-        q = b * b - c.lengthSq() + R_IN * R_IN;
-      if (c.lengthSq() > R_IN * R_IN) from = q > 0 ? -b - Math.sqrt(q) + 0.05 : l;
-      const near = over.near * slant - 0.35,
-        far = over.far * slant + 0.35;
-      return (near < from || field.march(c, way, from, near) === Infinity) && field.march(c, way, Math.max(from, far), l - 0.75) === Infinity;
+        x = it[0] - c.x,
+        z = it[2] - c.z;
+      for (const [side, up] of PARTS) {
+        const l = way.set(x + (side * R * z) / D, it[1] - c.y + up * R, z - (side * R * x) / D).length(),
+          slant = l / D;
+        way.multiplyScalar(1 / l);
+        let from = 0.05;
+        const b = c.dot(way),
+          q = b * b - c.lengthSq() + R_IN * R_IN;
+        if (c.lengthSq() > R_IN * R_IN) from = q > 0 ? -b - Math.sqrt(q) + 0.05 : l;
+        const near = over.near * slant - 0.35,
+          far = over.far * slant + 0.35;
+        if ((near < from || field.march(c, way, from, near) === Infinity) && field.march(c, way, Math.max(from, far), l - 0.75) === Infinity) return true;
+      }
+      return false;
     }
     /** 0..1: how exactly it lies in the dip of the roof, as seen from here. */
     function lies(it, radius) {
@@ -113,7 +119,7 @@ export default {
         if ((jewel.ask -= dt) <= 0) {
           jewel.ask = 0.2;
           outline(Math.atan2(it[0] - camera.position.x, it[2] - camera.position.z));
-          jewel.free = clear(it, Math.hypot(it[0] - camera.position.x, it[2] - camera.position.z));
+          jewel.free = clear(it, Math.hypot(it[0] - camera.position.x, it[2] - camera.position.z), sun ? RADIUS.sun : RADIUS.moon);
         }
         if (!jewel.free) return 0;
         jewel.pearl = damp(jewel.pearl, full ? 1 : 0, 4, 0.05);
@@ -234,7 +240,8 @@ export default {
     // ---- the first sunrise ------------------------------------------------------------------------------------
     const first = { on: null },
       timers = [],
-      rays = { now: 0, to: 0, span: 4 };
+      rays = { now: 0, to: 0, span: 4 },
+      lens = { now: 0, to: 0 }; // stopped down, so that the peaks and the Dome are both sharp
     const wait = (s) => new Promise((r) => timers.push([engine.time + s, r]));
     /** Over the river, with the whole range before one: the sun comes up on the left, the Three Sisters stand on the right, and the Dome lies below in the dark. */
     function overlook() {
@@ -259,6 +266,7 @@ export default {
       try {
         if ((w.gloom ?? 0) > 0.15 || (w.mist ?? 0) > 0.2 || (w.arch ?? 0) > 0.05) ctx.weather.set('clear', 5 * k);
         ctx.rig.flyTo({ ...overlook(), seconds: 6 * k });
+        lens.to = 1;
         lent = sky.borrow(rise - 0.72, 5 * k);
         await lent.there;
         if (!mine()) return;
@@ -290,7 +298,7 @@ export default {
         await lent.there;
         await wait(5 * k);
       } finally {
-        rays.to = 0;
+        lens.to = rays.to = 0;
         rays.span = 4 * k;
         band.want = 0;
         first.on = false;
@@ -341,17 +349,12 @@ export default {
       get lies() {
         return last;
       },
-      probe() { // TEMP
-        const it = sky.sunAt, c = camera.position, x = it[0] - c.x, z = it[2] - c.z, D = Math.hypot(x, z), az = Math.atan2(x, z), toDome = Math.hypot(DOME.x - c.x, DOME.z - c.z), px = (2 * D) / (camera.projectionMatrix.elements[5] * engine.cssH), r = Math.max(RADIUS.sun, NEEDS * px), d = Math.min(0.6, (0.45 * DOME.r) / Math.max(3, toDome));
-        const here = outline(az), left = outline(az - d), right = outline(az + d); outline(az);
-        const l = way.set(x, it[1] - c.y, z).length(), slant = l / D; way.multiplyScalar(1 / l);
-        const b = c.dot(way), q = b * b - c.lengthSq() + R_IN * R_IN, from = c.lengthSq() > R_IN * R_IN ? -b - Math.sqrt(q) + 0.05 : 0.05, near = over.near * slant - 0.35, far = over.far * slant + 0.35, f = ctx.rig.field;
-        return { gap: ((it[1] - c.y) / D - here) * (D / r), deep: (Math.min(left, right) - here) * toDome, r, lies: lies(it, RADIUS.sun), free: clear(it, D), from, near, far, l, a: f?.march?.(c, way, from, near), b: f?.march?.(c, way, far, l - 0.75), alt: sky.sunAlt, y: it[1], H: engine.cssH, gloom: ctx.weather.mix?.gloom };
-      },
       update(dt) {
         for (let i = timers.length - 1; i >= 0; i--) if (engine.time >= timers[i][0]) timers.splice(i, 1)[0][1]();
         rays.now += clamp(rays.to - rays.now, -dt / rays.span, dt / rays.span);
         S.uSunLook.value.z = rays.now * rays.now * (3 - 2 * rays.now);
+        lens.now += clamp(lens.to - lens.now, -dt / 3, dt / 3);
+        if (lens.now > 0) camera.userData.aperture *= lerp(1, 0.22, smoothstep(0, 1, lens.now)); // the camera sets it anew in every frame
         shine(dt);
         band.update(dt);
         settle();

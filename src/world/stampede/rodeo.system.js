@@ -1,5 +1,6 @@
 import { ANCHORS } from '../../core/layout.js';
 import { damp, smoothstep } from '../../core/random.js';
+import { Lens } from '../creatures/lib/puppet.js';
 import { Ride } from './rodeo-ride.js';
 import { Life } from './rodeo-show.js';
 import { Roper } from './roper.js';
@@ -10,7 +11,7 @@ import { ROPER } from './rodeo-people.js';
 // (rodeo-ride.js: what happens, rodeo-show.js: what one sees. The roper has a system of his own, roper.system.js.)
 //
 //   ctx.systems.rodeo.start({ auto })     auto: the rider holds on by himself        .life  .ride  .roper
-const { sin, cos, PI } = Math,
+const { sin, cos, PI, max } = Math,
   TAU = PI * 2;
 const LINES = [
   'The announcer: The horse has had a good week. The riders have had a horse.',
@@ -32,13 +33,15 @@ export default {
       world = (x, y, z) => life.world(x, life.ground(x, z) + y, z, life.middle.clone()).toArray(),
       chute = world(0, 0.2, CHUTE.z),
       stand = world(STAND.x - 0.15, 0.25, STAND.z),
-      booth = world(0, BOOTH.floor + 0.2, BOOTH.z);
+      booth = world(0, BOOTH.floor + 0.2, BOOTH.z),
+      lens = new Lens(ctx),
+      sharp = [0, 0, 0];
     let mine = 0, //        nobody has taken the camera since
       leg = 0,
       eyes = false, //      the camera came along
       again = false,
       quake = 0,
-      hint = 0,
+      iris = 1,
       line = 0;
 
     // ---- holding on: every pointer that goes down on the picture while the ride is on, and the space bar. The camera does not get to hear of them
@@ -76,7 +79,11 @@ export default {
     async function start({ auto = false, watch = true } = {}) {
       if (riding()) return;
       if (!ride.ready) {
-        if (!again) ctx.say?.(ride.phase === 'made' ? 'He is still bowing. The horse has asked for a minute.' : 'One moment. He is looking for his hat.', { seconds: 4 });
+        if (!again)
+          ctx.say?.(
+            ride.phase === 'made' ? 'He is still bowing. The horse has asked for a minute.' : 'One moment. He is looking for his hat.',
+            { seconds: 4 },
+          );
         again = true;
         return;
       }
@@ -84,12 +91,20 @@ export default {
       leg = ctx.walk.leg;
       audio.prepare('chute', 'crowd.cheer', 'applause', 'whoop', 'klaxon');
       if (watch) {
-        ctx.rig.flyTo({ at: world(0.06, 0.24, -0.12), dist: 2.35, az: at.h + 0.06, el: 0.19, seconds: 1.3 });
+        // a picture that is higher than wide needs a step back to hold the whole ring
+        const back = max(1, 0.95 / ctx.camera.aspect) ** 0.75;
+        ctx.rig.flyTo({ at: world(0.08, 0.27, -0.1), dist: 2.4 * back, az: at.h + 0.06, el: 0.2, seconds: 1.3 });
         mine = ctx.rig.taken;
         eyes = true;
       }
       ride.start({ auto });
-      if (!auto) ctx.say?.(matchMedia('(pointer: coarse)').matches ? 'Press and hold. Eight seconds.' : 'Press and hold, or hold the space bar. Eight seconds.', { seconds: 5, fresh: 3 });
+      if (!auto)
+        ctx.say?.(
+          matchMedia('(pointer: coarse)').matches
+            ? 'Press and hold. Eight seconds.'
+            : 'Press and hold, or hold the space bar. Eight seconds.',
+          { seconds: 5, fresh: 3 },
+        );
     }
     /** What the ride tells. */
     function happens(what) {
@@ -113,8 +128,12 @@ export default {
         audio.play('snow.slide', { at: p, gain: 0.55, rate: 1.3, caption: 'He lands in soft snow' });
         play('applause', 0.45, { at: stand, delay: 1.6, caption: 'People clap for him' });
         const s = Math.floor(ride.clock * 10) / 10;
-        hint++;
-        ctx.say?.(ride.held ? `${s.toFixed(1)} seconds. The snow is soft and the horse is ready when you are.` : 'Nobody held on. Press the picture and keep holding, or hold the space bar.', { seconds: 6 });
+        ctx.say?.(
+          ride.held
+            ? `${s.toFixed(1)} seconds. The snow is soft and the horse is ready when you are.`
+            : 'Nobody held on. Press the picture and keep holding, or hold the space bar.',
+          { seconds: 6 },
+        );
       } else if (what === 'made') {
         letGo();
         life.cheer(6.5);
@@ -154,7 +173,12 @@ export default {
         focus: { dist: 0.95, az: at.h + 0.2, el: 0.12 },
         act() {
           life.dive();
-          audio.play('wood.knock', { at: world(BARREL[0], 0.1, BARREL[1]), gain: 0.45, rate: 0.8, caption: 'Somebody ducks into a barrel' });
+          audio.play('wood.knock', {
+            at: world(BARREL[0], 0.1, BARREL[1]),
+            gain: 0.45,
+            rate: 0.8,
+            caption: 'Somebody ducks into a barrel',
+          });
         },
       }),
       touch.add({
@@ -185,7 +209,7 @@ export default {
       touch.add({
         id: 'roper',
         name: 'The fancy roper',
-        meaning: 'She has practised since lunch. Every loop begins small and round.',
+        meaning: 'Practising since lunch. Every loop begins small and round.',
         at: world(ROPER.at[0], 0.26, ROPER.at[1]),
         r: 0.16,
         order: 42.5,
@@ -207,9 +231,17 @@ export default {
       update(dt, t) {
         ride.step(dt, down.size > 0 || space);
         life.update(dt, t);
+        const b = ride.bronc;
+        // the eye goes with the horse
+        const out = eyes && ctx.rig.taken === mine && ride.phase !== 'wait';
+        sharp[0] = life.bronc.at.x;
+        sharp[1] = life.bronc.at.y + 0.3;
+        sharp[2] = life.bronc.at.z;
+        lens.step(sharp, 0.08, out && b.way !== 'in', dt);
+        iris = damp(iris, out ? 0.5 : 1, 4, dt);
+        if (iris < 0.99) ctx.camera.userData.aperture *= iris;
         // the whole globe bucks with it, gently. Never for those who asked for calm
-        const b = ride.bronc,
-          on = eyes && !ctx.calm && b.way === 'buck' && (ride.phase === 'ride' || ride.phase === 'made') ? b.k : 0;
+        const on = eyes && !ctx.calm && b.way === 'buck' && (ride.phase === 'ride' || ride.phase === 'made') ? b.k : 0;
         quake = damp(quake, on, on > quake ? 6 : 3, dt);
         if (quake > 0.002) {
           const a = b.u * TAU,
@@ -226,6 +258,7 @@ export default {
         for (const [n, fn] of ears) removeEventListener(n, fn, { capture: true });
         removeEventListener('blur', letGo);
         for (const s of spots) touch.remove(s);
+        lens.dispose();
         life.dispose();
       },
     };

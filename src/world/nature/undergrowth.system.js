@@ -1,25 +1,43 @@
 import { Vector3 } from 'three';
-import { ANCHORS, LAMPS, POPLARS, SPRUCES } from '../../core/layout.js';
+import { ANCHORS, BOW, ELBOW, FOOTBRIDGE, LAMPS, POPLARS, SPRUCES } from '../../core/layout.js';
+import { riverField } from '../../core/heightfield.js';
 import { rng } from '../../core/random.js';
 import { groveOf } from './lib/grove.js';
 import { glassAt } from './lib/shape.js';
-import { dome, sasa } from './lib/small.js';
+import { briar, fescue, osier } from './lib/shrubs.js';
 
-// Low planting that ties the big things to the ground: domes of red osier and wild rose beside the paths, and tufts of prairie grass
-// with their pale winter blades, bowed under the snow along the river and at the foot of the trees.
-const SPOTS = [
-  // [what, near, bearing in degrees, distance, how many]
-  ['rose', 'camp', 150, 1.25, 2],
-  ['rose', 'bench', 60, 0.75, 2],
-  ['rose', 'station', 200, 1.3, 2],
-  ['rose', 'bears', 100, 0.9, 2],
-  ['grass', 'camp', 250, 1.3, 4],
-  ['grass', 'mailbox', 200, 0.6, 3],
-  ['grass', 'bench', 300, 0.7, 4],
-  ['grass', 'boat', 200, 0.75, 4],
-  ['grass', 'barns', 250, 1.3, 3],
-  ['grass', 'rodeo', 300, 1.5, 3],
-];
+// Low growth that ties the big things to the ground: red osier dogwood in thickets along both rivers, wild roses beside the paths, and tussocks of
+// fescue where nobody walks.
+const KINDS = { osier, rose: briar, grass: fescue },
+  SPOTS = [
+    // [what, near, bearing in degrees, distance, how many]
+    ['rose', 'camp', 150, 1.25, 2],
+    ['rose', 'bench', 60, 0.75, 2],
+    ['rose', 'station', 200, 1.3, 2],
+    ['rose', 'bears', 100, 0.9, 2],
+    ['grass', 'camp', 250, 1.3, 4],
+    ['grass', 'mailbox', 200, 0.6, 3],
+    ['grass', 'bench', 300, 0.7, 4],
+    ['grass', 'boat', 200, 0.75, 4],
+    ['grass', 'barns', 250, 1.3, 3],
+    ['grass', 'rodeo', 300, 1.5, 3],
+    ['grass', 'wheel', 120, 1.55, 4],
+    ['grass', 'plaza88', 80, 1.75, 4],
+  ],
+  // the thickets along the water: [river, how far along it 0..1, which bank, how many]
+  BANKS = [
+    [ELBOW, 0.2, 1, 5],
+    [ELBOW, 0.33, -1, 4],
+    [ELBOW, 0.55, 1, 5],
+    [ELBOW, 0.74, 1, 4],
+    [BOW, 0.09, -1, 4],
+    [BOW, 0.2, 1, 5],
+    [BOW, 0.36, -1, 4],
+    [BOW, 0.42, 1, 5],
+    [BOW, 0.6, -1, 4],
+    [BOW, 0.83, -1, 5],
+    [BOW, 0.9, 1, 4],
+  ];
 // What stands there already, and how much room it needs.
 const KEEP = {
   hat: 0.75,
@@ -47,6 +65,7 @@ export const room = (x, z) => {
   let d = 9;
   for (const id in KEEP) d = Math.min(d, Math.hypot(ANCHORS[id].x - x, ANCHORS[id].z - z) - KEEP[id]);
   for (const l of LAMPS) d = Math.min(d, Math.hypot(l.x - x, l.z - z) - 0.24);
+  for (const [u, v] of [FOOTBRIDGE.from, FOOTBRIDGE.to]) d = Math.min(d, Math.hypot(u - x, v - z) - 0.34);
   return d;
 };
 
@@ -54,7 +73,7 @@ export const room = (x, z) => {
 export const shrubs =
   ({ what, list }) =>
   (k) => {
-    for (const b of list) (what === 'rose' ? dome : sasa)(k, b);
+    for (const b of list) KINDS[what](k, b);
   };
 
 export default {
@@ -65,6 +84,70 @@ export default {
       { terrain } = ctx,
       r = rng('undergrowth'),
       taken = [...POPLARS, ...SPRUCES].map((p) => [p.x, p.z, 0.24]);
+    /** May something of that kind stand there? Then this is what it needs to know. */
+    const plant = (what, x, z, R, h) => {
+      if (room(x, z) < R) return null;
+      const at = (u, v) => terrain.heightAt(x + u * R, z + v * R),
+        y = at(0, 0),
+        sx = (at(1, 0) - at(-1, 0)) / 2 / R,
+        sz = (at(0, 1) - at(0, -1)) / 2 / R,
+        bump = Math.max(Math.abs(at(1, 0) - y - sx * R), Math.abs(at(0, 1) - y - sz * R)) / R;
+      if (
+        Math.hypot(sx, sz) > (what === 'rose' ? 0.3 : 0.75) ||
+        bump > (what === 'osier' ? 0.3 : 0.12) ||
+        !terrain.clear(x, z, { path: 0.42 + R, shore: what === 'osier' ? 0.2 : 0.1 + R, edge: 0.3 }) ||
+        Math.hypot(x, z) > glassAt(y, R + 0.12) ||
+        taken.some(([u, v, q]) => Math.hypot(u - x, v - z) < (what === 'osier' ? q * 0.5 + R * 0.6 : q + R * 0.8))
+      )
+        return null;
+      taken.push([x, z, R]);
+      return { x, y, z, sx, sz, r: R, h, seed: r() * 90 };
+    };
+    const group = (what, id, list, near, mid) => {
+      if (!list.length) return;
+      const centre = list.reduce((v, b) => v.add(b), new Vector3()).divideScalar(list.length),
+        radius = Math.max(...list.map((b) => Math.hypot(b.x - centre.x, b.z - centre.z) + b.r));
+      grove.add({
+        id: `${what}:${id}`,
+        centre,
+        radius,
+        near,
+        mid,
+        build: shrubs({ what, list }),
+        recipe: ['shrubs', { what, list }],
+        cast: what !== 'grass',
+      });
+    };
+    for (const [n, [river, along, bank, many]] of BANKS.entries()) {
+      const f = along * (river.length - 1),
+        i = Math.min(river.length - 2, Math.floor(f)),
+        [ax, az, aw] = river[i],
+        [bx, bz, bw] = river[i + 1],
+        t = f - i,
+        l = Math.hypot(bx - ax, bz - az),
+        ux = (bx - ax) / l,
+        uz = (bz - az) / l,
+        list = [];
+      for (let e = 0, tries = 0; e < many && tries < 90; tries++) {
+        const s = r.range(-0.1, 0.1) * (4 + tries / 12) + (e - many / 2) * 0.17,
+          R = r.range(0.13, 0.23);
+        // from the middle of the river outward until the bank begins
+        let o = (aw + (bw - aw) * t) * 0.6,
+          x = 0,
+          z = 0;
+        do {
+          o += 0.05;
+          x = ax + (bx - ax) * t + ux * s - uz * o * bank;
+          z = az + (bz - az) * t + uz * s + ux * o * bank;
+        } while (riverField(x, z) < 0.24 && o < 2.2);
+        o += r.range(0, 0.22);
+        const b = plant('osier', ax + (bx - ax) * t + ux * s - uz * o * bank, az + (bz - az) * t + uz * s + ux * o * bank, R, R * r.range(1.35, 1.9));
+        if (!b) continue;
+        list.push(b);
+        e++;
+      }
+      group('osier', n, list, 1.5, 5.2);
+    }
     for (const [what, near, bearing, dist, n] of SPOTS) {
       const c = ANCHORS[near];
       if (!c) continue;
@@ -74,58 +157,14 @@ export default {
         const wide = tries / 160,
           a = (bearing * Math.PI) / 180 + r.range(-1, 1) * (0.14 + 0.5 * wide) + i * 0.16,
           d = dist + r.range(-0.1, 0.24 + 0.4 * wide) + i * 0.05,
-          x = c.x + Math.sin(a) * d,
-          z = c.z + Math.cos(a) * d,
-          R = what === 'rose' ? r.range(0.13, 0.22) : r.range(0.15, 0.21);
-        if (room(x, z) < R) continue;
-        const h = (u, v) => terrain.heightAt(x + u * R, z + v * R),
-          y = h(0, 0),
-          sx = (h(1, 0) - h(-1, 0)) / 2 / R,
-          sz = (h(0, 1) - h(0, -1)) / 2 / R,
-          bump = Math.max(Math.abs(h(1, 0) - y - sx * R), Math.abs(h(0, 1) - y - sz * R)) / R;
-        if (
-          Math.hypot(sx, sz) > (what === 'rose' ? 0.3 : 0.75) ||
-          bump > 0.12 ||
-          !terrain.clear(x, z, { path: 0.42 + R, shore: 0.1 + R, edge: 0.3 }) ||
-          Math.hypot(x, z) > glassAt(y, R + 0.12) ||
-          taken.some(([u, v, q]) => Math.hypot(u - x, v - z) < q + R * 0.8)
-        )
-          continue;
-        taken.push([x, z, R]);
-        list.push({
-          x,
-          y,
-          z,
-          sx,
-          sz,
-          r: R,
-          h: what === 'rose' ? R * r.range(0.72, 0.95) : r.range(0.1, 0.16),
-          k: r.range(0.8, 1.1),
-          seed: r() * 90,
-        });
+          R = what === 'rose' ? r.range(0.13, 0.2) : r.range(0.12, 0.18),
+          b = plant(what, c.x + Math.sin(a) * d, c.z + Math.cos(a) * d, R, what === 'rose' ? R * r.range(0.8, 1.1) : r.range(0.1, 0.15));
+        if (!b) continue;
+        list.push(b);
         i++;
       }
-      if (!list.length) continue;
-      const centre = list.reduce((v, b) => v.add(b), new Vector3()).divideScalar(list.length),
-        radius = Math.max(...list.map((b) => Math.hypot(b.x - centre.x, b.z - centre.z) + b.r));
-      grove.add({
-        id: `${what}:${near}:${bearing}`,
-        centre,
-        radius,
-        near: 1.4,
-        mid: 4.6,
-        build: shrubs({ what, list }),
-        recipe: ['shrubs', { what, list }],
-        solid:
-          what === 'rose'
-            ? (k) => {
-                k.cast = true;
-                for (const b of list) dome(k, b);
-              }
-            : null,
-      });
+      group(what, `${near}:${bearing}`, list, 1.4, 4.6);
     }
-    this.spots = taken.slice(POPLARS.length + SPRUCES.length);
     grove.commit();
   },
 };

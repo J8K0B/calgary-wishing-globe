@@ -37,7 +37,7 @@ export default {
         e = 1 - (1 - a) ** 2.4;
       roof.x = lerp(AWAY, EDGE, e);
       roof.y = clamp(a * 9);
-      roof.z = lerp(2.9, 1.35, smoothstep(9, 0, ctx.sky.sunAlt ?? 10)); // a low sun looks far in under it
+      roof.z = lerp(3, 2.05, smoothstep(9, 0, ctx.sky.sunAlt ?? 10)); // a low sun looks far in under it
     };
     const tint = () => {
       const V = ctx.sky.palette?.v;

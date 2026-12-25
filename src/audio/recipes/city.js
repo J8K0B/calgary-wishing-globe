@@ -148,6 +148,42 @@ export default {
       T.done({ fade: 1, rise: 0.05, low: 45 });
     },
   },
+  /** A freight train out on the prairie calls at a crossing: long, long, short, long. Five chimes in a chord of B with a sixth, as the road engines carry them.
+   *  From this far away the wind plays with it, and the coulees hand it on. */
+  'train.far': {
+    seconds: 13.5,
+    slow: 4,
+    make(T) {
+      const { r } = T,
+        chimes = [311.1, 370, 415.3, 493.9, 622.3].map((hz) => hz * 2 ** (r.range(-7, 7) / 1200)),
+        w = r.range(0.35, 0.6);
+      let t = 0.05;
+      for (const [long, rest] of [
+        [2.1, 1.15],
+        [2, 1.15],
+        [0.55, 1.05],
+        [2.8, 0],
+      ]) {
+        const from = t,
+          all = long + 0.3;
+        chimes.forEach((hz, i) =>
+          T.reed(from + 0.012 * i, all, {
+            f: (u, s) => hz * (1 - 0.03 * Math.exp(-s / 0.07) - 0.025 * Math.max(0, (s - long) / 0.3) ** 2),
+            a: (u, s) =>
+              (0.2 - 0.022 * i) *
+              Math.min(1, s / 0.09) *
+              Math.min(1, Math.max(0, (all - s) / 0.3)) ** 1.5 *
+              (0.8 + 0.2 * Math.sin(TAU * w * (from + s) + i)),
+            g: 0.62,
+            breath: 0.05,
+            ph: r(),
+          }),
+        );
+        t += long + rest;
+      }
+      T.sift('lp', 1300, 0.6).hall({ t60: 1.7, wet: 0.3, dark: 800, late: 0.09, size: 90 }).done({ fade: 2, rise: 0.02 });
+    },
+  },
   /** Doors: air is let out of a cylinder, two leaves roll along their rail and meet on rubber. */
   'train.doors': {
     seconds: 1.5,
@@ -221,6 +257,7 @@ export default {
    *  feels that more than one hears it. What follows is the flame itself, beating, and it settles into the loop called fire. */
   flame: {
     seconds: 3.4,
+    slow: 2,
     stereo: true,
     make(T) {
       const { r } = T,

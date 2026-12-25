@@ -1,5 +1,5 @@
 import { TABLE, LOOPS, NOW_AND_THEN } from './table.js';
-import { place, sideOf, within, dB } from './place.js';
+import { ear, place, sideOf, underRoof, within, dB } from './place.js';
 
 // Everything that sounds. Twenty-four strips (level, air, direction, two echoes) are made once and used in turn; the only thing made for a new
 // sound is its source. When all are taken, the one that has grown quietest gives way.
@@ -15,6 +15,8 @@ const turn = (p, x, now, tau) => {
   }
 };
 const near = (a, b) => Math.abs(a - b) <= 0.012 * Math.abs(b) + 1e-6;
+/** What was made at a quarter of the rate has nothing up there but the mirror images of its low notes. */
+const topOf = (buffer, ac, rate) => (buffer.sampleRate < ac.sampleRate * 0.4 ? buffer.sampleRate * 0.36 * Math.min(1, rate) : 0);
 
 class Strip {
   constructor(mixer) {
@@ -69,7 +71,8 @@ export class Voices {
     const row = TABLE[name][2],
       now = this.ac.currentTime;
     side ??= at ? sideOf(at) : row.place || 'near';
-    place(here, at, row.carry);
+    const hall = side === 'room' ? 0 : at ? +(underRoof(at[0], at[1], at[2]) > 0.3) : ear.hall;
+    place(here, at, row.carry, hall);
     const base = dB(TABLE[name][0] + 20),
       level = base * gain * here.level;
     if (!held) {
@@ -112,6 +115,7 @@ export class Voices {
         base,
         gain,
         side,
+        hall,
         held,
         strip: s,
         sources: [],
@@ -126,7 +130,9 @@ export class Voices {
         leave: Infinity,
         gone: false,
       };
-    s.to(row.duck ? bus.hard : bus.soft, side === 'globe' ? mixer.snow : mixer.study);
+    // what the visitor holds sounds in the room where he is
+    const outside = side === 'room' || (side === 'near' && ear.out > 0.5);
+    s.to(row.duck ? bus.hard : bus.soft, outside ? mixer.study : hall > 0.3 ? mixer.hall : mixer.snow);
     this.live.push(v);
     this.aim(v, now, 0);
     return v;
@@ -134,10 +140,10 @@ export class Voices {
   /** Bring a voice to where it is heard from now. tau 0: at once. */
   aim(v, now, tau = 0.06) {
     const { strip: s, row } = v;
-    place(here, v.at, row.carry);
+    place(here, v.at, row.carry, v.hall);
     const level = v.base * v.gain * here.level,
       cut = v.top ? Math.min(v.top, here.cut) : here.cut,
-      wet = (row.air || 0) * (0.45 + 0.75 * here.far);
+      wet = v.hall ? Math.max(0.14, row.air || 0) * (0.6 + 1.5 * here.far) : (row.air || 0) * (0.45 + 0.75 * here.far); // a hall answers everywhere alike
     if (!tau || !near(level, v.level)) {
       v.level = level;
       turn(s.level.gain, level, now, tau);
@@ -164,8 +170,8 @@ export class Voices {
       v = this.open(name, { at, gain, side, long });
     if (!v) return null;
     v.from = ac.currentTime + delay;
-    v.top = buffer.sampleRate < ac.sampleRate * 0.4 ? buffer.sampleRate * 0.36 * Math.min(1, rate) : 0;
-    if (v.top) this.aim(v, ac.currentTime, 0); // what was made at a quarter of the rate has nothing up there but the mirror images of its low notes
+    v.top = topOf(buffer, ac, rate);
+    if (v.top) this.aim(v, ac.currentTime, 0);
     this.feed(v, buffer, { rate, at: v.from }).onended = () => this.close(v);
     this.played++;
     return v;
@@ -208,15 +214,25 @@ export class Voices {
     g.cancelScheduledValues(now);
     g.setValueAtTime(0, now);
     g.setTargetAtTime(v.level, now, up / 3);
-    for (const [buffer, share, speed, filter] of layers)
-      this.feed(v, buffer, {
-        rate: speed * (o.rate || 1),
-        level: share,
-        loop: true,
-        filter,
-        offset: Math.random() * buffer.duration,
-      });
+    v.rate = o.rate || 1;
+    for (const [buffer, share, speed, filter] of layers) {
+      const top = topOf(buffer, this.ac, speed),
+        src = this.feed(v, buffer, {
+          rate: speed * v.rate,
+          level: share,
+          loop: true,
+          filter: filter || (top ? ['lowpass', top, -3] : null),
+          offset: Math.random() * buffer.duration,
+        });
+      src.speed = speed;
+    }
     return v;
+  }
+  /** A loop runs faster or slower. */
+  pace(v, rate, now) {
+    if (near(rate, v.rate)) return;
+    v.rate = rate;
+    for (const s of v.sources) if (s.speed) s.playbackRate.setTargetAtTime(s.speed * rate, now, 0.12);
   }
   /** Something short on a strip that goes on: a snap in the fire. */
   dot(v, buffer, o) {
@@ -286,15 +302,16 @@ export class Voices {
 
 /** A loop as its owner sees it. It exists before there is any sound, and only takes a strip while it can be heard. */
 export class Loop {
-  constructor(name, { at = null, gain = 1 } = {}) {
+  constructor(name, { at = null, gain = 1, rate = 1 } = {}) {
     this.name = name;
     this.at = at ? [at[0], at[1], at[2]] : null;
     this.gain = within(gain, 0, 4, 0);
+    this.rate = within(rate, 0.25, 4, 1);
     this.voice = null;
     this.stopped = false;
     this.next = 0;
   }
-  set({ at, gain } = {}) {
+  set({ at, gain, rate } = {}) {
     if (at) {
       const o = at.x === undefined,
         x = o ? at[0] : at.x,
@@ -308,6 +325,7 @@ export class Loop {
       }
     }
     this.gain = within(gain, 0, 4, this.gain);
+    this.rate = within(rate, 0.25, 4, this.rate);
   }
   stop(seconds) {
     this.stopped = true;
@@ -329,6 +347,7 @@ export class Loop {
         this.voice = null;
       } else {
         v.gain = this.gain;
+        voices.pace(v, this.rate, now);
         if (this.at) (v.at ??= [0, 0, 0]).splice(0, 3, this.at[0], this.at[1], this.at[2]);
         this.sometimes(voices, larder, now, v);
       }
@@ -341,7 +360,7 @@ export class Loop {
     this.voice = voices.run(
       this.name,
       parts.map(([, share, speed, filter], i) => [got[i], share, speed, filter]),
-      { at: this.at, gain: this.gain },
+      { at: this.at, gain: this.gain, rate: this.rate },
     );
   }
   sometimes(voices, larder, now, v) {

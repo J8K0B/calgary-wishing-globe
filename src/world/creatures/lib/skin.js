@@ -11,6 +11,7 @@ import { makeRig } from '../../../core/rig.js';
 //   straw 4    g.x along the blades, g.y across them; aux: rows of stitches          leaf 7   g.x 0..1 along, g.y -1..1 across
 //   skin 22    horn, claws, noses (phase above .7), pads                             metal 9  cast iron
 //   tent 14    water in small amounts, drops                                            reed 20, wood 1, cloth 13, paint 0: as their names say
+//   earth 17, hay 18   side and fins of a trout: whoever lists them brings their GLSL along in fragPars
 /** x: snow lying on it, y: how wet, z: life of the colours (0 faded), w: eyes that give light back. */
 export class Looks {
   constructor() {
@@ -153,6 +154,9 @@ const COATS = {
   reed: [20, 'reed(s, g);'],
   cloth: [13, 'weave(s, g);'],
   paint: [0, 'papier(s, q);'],
+  // the side and the fins of a trout, which brings both of them along (beasts/trout.js)
+  earth: [17, 'scales(s, q);'],
+  hay: [18, 'fins(s, g, q);'],
   // water in small amounts, never quite still
   tent: [
     14,

@@ -4,7 +4,7 @@ import { Task, done as finished } from '../lib/task.js';
 import { Looks, beastMaterial } from './coat.js';
 
 // How an animal on four legs moves. Nothing is played back: feet are planted in the world, the body rides on them, neck and tail follow on springs.
-// horse.system.js and fox.system.js decide what to do; this file only knows how.
+// The systems (horse, coyote, rabbits, hound) decide what to do; this file only knows how.
 //
 // The forelimb is a shoulder that slides in its sling, an elbow, and a knee that is straight while it carries weight. In the hind limb stifle and hock are
 // tied together by tendons, so thigh and cannon always turn by the same amount: that is why a real horse can rest standing, and it makes the leg solvable.

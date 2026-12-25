@@ -1,11 +1,13 @@
 // node tools/sound/stage.mjs      The stage without a sound card: an AudioContext of cardboard whose clock is turned by hand, and the real kitchen in a real thread.
 // It is as strict as a browser (a level that is not a number, a cable pulled twice, a source started twice: all of them throw), so what passes here does
-// not fail there. Checked: silence before the first touch, never more than 24 voices, every strip given back, the tune from end to end, an hour of the night, mute, captions.
+// not fail there. Checked: silence before the first touch, never more than 24 voices, every strip given back, both songs from end to end, an hour of the night, the
+// room a sound is in, a warm day, the last minutes of the year, mute, captions.
 import assert from 'node:assert/strict';
 import { Worker as Thread } from 'node:worker_threads';
 import { MAX } from '../../src/audio/voices.js';
-import { FIRST, TABLE } from '../../src/audio/table.js';
-import { NOTES, PHRASES } from '../../src/audio/tune.js';
+import { FIRST, LOOPS, TABLE } from '../../src/audio/table.js';
+import { PHRASES, SONGS, TEETH, hz } from '../../src/audio/tune.js';
+import { DOME, GROUND } from '../../src/core/layout.js';
 import { Sound } from '../../src/audio/sound.js';
 
 const fine = (...v) => {
@@ -185,17 +187,20 @@ const s = new Sound({ say: (t) => said.push(t) }),
       await null;
     }
   },
-  free = () => s.voices.strips.filter((x) => x.free).length;
+  free = () => s.voices.strips.filter((x) => x.free).length,
+  cooked = async () => {
+    while (s.larder.orders.size) await later(5);
+  };
 
 // ---- before the first touch
-s.play('sheep.bleat', { at: [0, 0, 0] });
+s.play('magpie', { at: [0, 0, 0] });
 s.duck(2);
-s.prepare('dream');
+s.prepare('aurora');
 s.update(camera, w);
-const spring = s.loop('stream', { at: [1, -3, 4] });
+const camp = s.loop('fire', { at: [1, -3, 4] });
 assert.equal(Cardboard.made, 0, 'a context before the first touch');
 assert(!s.ready && !s.muted);
-assert.deepEqual(said, ['A sheep bleats']);
+assert.deepEqual(said, ['A magpie scolds']);
 s.play('nonsense');
 s.play('nonsense');
 s.loop('nonsense').stop();
@@ -214,19 +219,22 @@ s.larder.arrive = (d) => {
   if (!at.has(n)) at.set(n, Date.now() - t0);
   arrive(d);
 };
-s.play('fox.yip', { at: [1, -2, 5] });
+s.play('coyote.yip', { at: [1, -2, 5] });
 // asked for before anything is there: it jumps the queue
 while (s.larder.orders.size) {
   await later(5);
   await pass(0.02);
 }
-assert([...at.keys()].indexOf('fox.yip') < 8, 'who waits for a sound is served first');
+assert([...at.keys()].indexOf('coyote.yip') < 8, 'who waits for a sound is served first');
 assert(s.air.n, 'the wind does not blow');
 await pass(3);
 assert(s.loops[0].voice, 'the loop asked for beforehand did not start');
 const ready = `${at.size} sounds were ready ${Math.max(...at.values())} ms after the first touch, the wind after ${at.get('~hush.2')} ms`,
-  all = s.voices.strips.length;
-assert.equal(free(), all - 1);
+  // the river, the city and the skaters have a strip each for as long as they can be heard
+  places = () => s.air.places.filter((l) => l.voice).length,
+  all = () => s.voices.strips.length - places();
+assert.equal(places(), 3, 'the river, the city and the rink are silent');
+assert.equal(free(), all() - 1);
 // ---- a crowd
 const crowd = Object.keys(TABLE).filter((n) => FIRST.includes(n));
 for (let i = 0; i < 200; i++) {
@@ -242,52 +250,72 @@ assert(s.voices.stolen > 0, 'nobody gave way');
 s.play('clap', { at: { x: 1, y: 2, z: 3 }, gain: NaN });
 s.play('clap', { at: [NaN, 0, 0], rate: 0 });
 await pass(9);
-assert.equal(free(), all - 1, 'a strip was not given back');
-assert.equal(s.voices.live.length, 1);
-spring.set({ gain: 0 });
+assert.equal(free(), all() - 1, 'a strip was not given back');
+assert.equal(s.voices.live.length, 1 + places());
+camp.set({ gain: 0 });
 await pass(2);
-assert.equal(free(), all, 'a loop nobody hears keeps its strip');
-spring.set({ gain: 1, at: { x: 0, y: -3, z: 5 } });
+assert.equal(free(), all(), 'a loop nobody hears keeps its strip');
+camp.set({ gain: 1, at: { x: 0, y: -3, z: 5 } });
 await pass(1);
-assert.equal(free(), all - 1);
-spring.stop(0.5);
+assert.equal(free(), all() - 1);
+camp.stop(0.5);
 await pass(1);
-assert.equal(free(), all);
+assert.equal(free(), all());
 assert.equal(s.loops.length, 0);
 s.play('steam');
 while (s.larder.orders.size) await later(5);
 await pass(0.2);
-assert.equal(free(), all - 1);
+assert.equal(free(), all() - 1);
 await pass(4);
-assert.equal(free(), all, 'a loop that was played, not looped, goes on');
-// ---- the box: every note once, in time, slower at the end; and wound up again on the way
-const tune = async (wind) => {
-  s.prepare('musicbox.tune');
-  while (s.larder.orders.size) await later(5);
+assert.equal(free(), all(), 'a loop that was played, not looped, goes on');
+// ---- the box: every note once, in time and in tune, slower at the end; and wound up again on the way
+const tune = async (name, wind) => {
+  s.prepare(name);
+  await cooked();
+  const { notes, when } = SONGS[name],
+    tooth = new Map(TEETH.flatMap((t) => s.larder.shelf(t.id).takes.map((q) => [q.buffer, hz(t.midi)])));
   s.ac.started.length = 0;
   const from = s.ac.currentTime;
-  s.play('musicbox.tune', { at: [0, -5.8, -10.4] });
+  s.play(name, { at: [0, -5.8, -10.4] });
   await later(5);
   if (wind) {
     await pass(wind);
     s.play('key.wind');
-    while (s.larder.orders.size) await later(5);
+    await cooked();
   }
   await pass(60);
   assert(!s.box.playing, 'the box never stops');
-  assert.equal(free(), all, 'the box keeps its strip');
-  return s.ac.started.filter((x) => !x.loop && x.buffer.duration > 1.4).map((x) => x.from - from);
+  assert.equal(free(), all(), 'the box keeps its strip');
+  const got = s.ac.started
+    .filter((x) => tooth.has(x.buffer))
+    .map((x) => ({ t: x.from - from - 0.35, f: tooth.get(x.buffer) * x.playbackRate.value }));
+  if (!wind)
+    notes.forEach((n, i) => {
+      const { t, f } = got[i];
+      assert(Math.abs(t - when(n.eighth)) < 0.05, `${name}: ${n.name} comes at ${t.toFixed(2)}, not at ${when(n.eighth).toFixed(2)}`);
+      assert(Math.abs(1200 * Math.log2(f / hz(n.midi))) < 12, `${name}: ${n.name} is ${f.toFixed(1)} Hz`);
+    });
+  return got.map((x) => x.t);
 };
-const once = await tune(0),
-  again = await tune(12);
-assert.equal(once.length, NOTES.length, 'notes were lost');
+const once = await tune('musicbox.tune', 0),
+  again = await tune('musicbox.tune', 12),
+  auld = await tune('musicbox.auld', 0);
+assert.equal(once.length, SONGS['musicbox.tune'].notes.length, 'notes were lost');
+assert.equal(auld.length, SONGS['musicbox.auld'].notes.length, 'notes of the old year were lost');
 assert(once[once.length - 1] > 41 && once[once.length - 1] < 46);
 assert(
   again.length > once.length + 12 && again[again.length - 1] > once[once.length - 1] + 7,
   'winding the key does not give it more time',
 );
+// one song at a time
+s.play('musicbox.tune');
+await pass(3);
+s.play('musicbox.auld');
+await pass(3);
+assert.equal(s.box.runs.length, 1, 'two songs at once');
+await pass(60);
 for (const phrase of Object.keys(PHRASES)) {
-  s.prepare('musicbox.phrase', ['water.drop']);
+  s.prepare('musicbox.phrase', ['drop']);
   s.ac.started.length = 0;
   s.play('musicbox.phrase', { at: [0, 1, 3], phrase });
   await later(5);
@@ -295,32 +323,105 @@ for (const phrase of Object.keys(PHRASES)) {
   await later(5);
   await pass(16);
   assert(s.ac.started.length >= 3, `${phrase} is silent`);
-  assert.equal(free(), all, `${phrase} keeps its strip`);
+  assert.equal(free(), all(), `${phrase} keeps its strip`);
 }
-// ---- an hour of the night: the far bell, the ice and the owl come now and then, and leave nothing behind
+// ---- where a sound is: under the roof of the Dome it gets the answer of a hall, in the snow next to none, and with the hands of whoever stands there it is the same
+const strike = async (name, at) => {
+    s.play(name, { at });
+    await cooked();
+    await pass(0.1);
+    const v = s.voices.live.findLast((x) => x.name === name);
+    return v && { to: v.strip.airTo, cut: v.strip.low.frequency.value, level: v.strip.level.gain.value };
+  },
+  inside = [DOME.x, GROUND + 0.4, DOME.z],
+  street = [3, GROUND + 0.4, 5],
+  stand = ([x, y, z]) => camera.matrixWorld.elements.splice(12, 3, x, y, z);
+stand([1, GROUND + 0.5, 5]);
+assert.equal((await strike('clap', inside)).to, s.mixer.hall, 'the Dome does not answer');
+assert.equal((await strike('clap', street)).to, s.mixer.snow);
+const walled = await strike('puck.hit', inside),
+  windy = s.air.n.out.value;
+w.open = 1;
+const open = await strike('puck.hit', inside);
+w.open = 0;
+assert(open.cut > 3 * walled.cut, 'a wall keeps nothing back');
+stand([DOME.x + 1, GROUND + 0.6, DOME.z + 1]);
+await pass(1);
+assert.equal((await strike('paper', null)).to, s.mixer.hall, 'one stands in the hall, and it is not there');
+assert((await strike('puck.hit', inside)).cut > 3 * walled.cut);
+assert(s.air.n.out.value < 0.4 * windy, 'the wind blows through the roof');
+stand([0, 0, 8]);
+await pass(4);
+// a whoosh with a place is a swish of air, without one the whole globe is shaken
+s.play('whoosh', { at: street });
+s.play('whoosh');
+await cooked();
+await pass(0.1);
+assert(s.voices.live.some((v) => v.name === 'swish') && s.voices.live.some((v) => v.name === 'whoosh'));
+await pass(5);
+// ---- a loop that is prepared is there at once, and can run faster
+s.prepare('gallop');
+assert(s.larder.orders.size >= LOOPS.gallop.length || LOOPS.gallop.every(([n]) => s.larder.shelf(n).takes.length));
+await cooked();
+const race = s.loop('gallop', { at: street, gain: 0.8, rate: 0.8 });
+await pass(0.2);
+const legs = race.voice.sources.map((x) => x.playbackRate.value);
+race.set({ rate: 1.2 });
+await pass(0.2);
+race.voice.sources.forEach((x, i) => assert(Math.abs(x.playbackRate.value / legs[i] - 1.5) < 0.01, 'the horses do not run faster'));
+race.stop();
+await pass(1);
+// ---- a warm wind that lasts all day; while somebody shows one, his is the one that is heard
+w.warm = 0.7;
+s.prepare('chinook');
+await cooked();
+await pass(1);
+assert(s.air.warm.voice, 'a chinook makes no sound');
+const shown = s.loop('chinook', { gain: 0.5 });
+await pass(1);
+assert(shown.voice && !s.air.warm.voice, 'two chinooks at once');
+shown.stop();
+w.warm = 0;
+await pass(8);
+assert.equal(places(), 3);
+// ---- an hour of the night: a freight train, two coyotes, the ice and the owl come now and then, and leave nothing behind
 Object.assign(w, { quiet: false, river: { x: 0, z: 6, rx: 3, rz: 1, y: -3 }, owl: [4, -1, 7] });
-const far = {},
-  play = s.play;
+let far = {};
+const play = s.play;
 s.play = function (n, o) {
   far[n] = (far[n] || 0) + 1;
   return play.call(this, n, o);
 };
 const cables = () => s.voices.strips.reduce((n, x) => n + x.level.to.size + x.pan.to.size, 0),
-  was = cables();
-for (let i = 0; i < 60; i++) {
-  await pass(60);
-  await later(1);
-}
+  was = cables(),
+  hour = async (minutes = 60) => {
+    far = {};
+    for (let i = 0; i < minutes; i++) {
+      await pass(60);
+      await later(1);
+    }
+    return far;
+  },
+  night = await hour(),
+  between = (n, a, b) => assert(n >= a && n <= b, `far away: ${JSON.stringify(night)}`);
+between(night['train.far'], 5, 14);
+between(night['coyote.howl'], 12, 32);
+between(night['ice.sing'], 9, 34);
+between(night['owl.hoot'], 4, 15);
+// by day the hills are quiet, and nobody calls into the last minutes of the year
+w.night = 0;
+const day = await hour(20);
+assert(!day['coyote.howl'] && !day['owl.hoot'] && !day['train.far'], `by day: ${JSON.stringify(day)}`);
+Object.assign(w, { night: 1, toMidnight: 0.05 });
+const last = await hour(20);
+assert(!last['coyote.howl'] && !last['train.far'], `before midnight: ${JSON.stringify(last)}`);
+w.toMidnight = 99;
 delete s.play;
 w.quiet = true;
 await pass(30);
-assert(
-  far['bell.temple'] >= 5 && far['bell.temple'] <= 16 && far['ice.sing'] >= 9 && far['owl.hoot'] >= 4,
-  `far away: ${JSON.stringify(far)}`,
-);
-assert.equal(free(), all);
+assert.equal(free(), all());
 assert(cables() <= was + 2, 'cables are left lying about');
-assert(s.ac.sources.size <= 4, 'sources go on for nobody');
+assert(s.ac.sources.size <= 4 + 2 * places(), 'sources go on for nobody');
 // ---- everything wrong at once: whatever the others hand over, nothing throws and nothing is lost
 const odd = [
     undefined,
@@ -349,7 +450,7 @@ for (let i = 0; i < 1500; i++) {
   const o = { at: any(odd), gain: any(odd), rate: any(odd), delay: any(odd), phrase: any(odd) },
     what = Math.random();
   if (what < 0.6) s.play(any(every), o);
-  else if (what < 0.75) held.push(s.loop(any(['fire', 'stream', 'steam', 'wind', 'snow']), o));
+  else if (what < 0.75) held.push(s.loop(any(Object.keys(LOOPS)), o));
   else if (what < 0.9) any(held)?.set(o);
   else if (what < 0.95) s.duck(any(odd));
   else any(held)?.stop(any(odd));
@@ -362,10 +463,11 @@ for (let i = 0; i < 1500; i++) {
 camera.matrixWorld.elements[12] = 0;
 w.wind = 0.4;
 for (const l of held) l.stop();
-while (s.larder.orders.size) await later(5);
+await cooked();
 await pass(600); // a tune at a tenth of its speed, asked for a minute ahead
-assert.equal(free(), all, 'abuse costs a strip');
+assert.equal(free(), all(), 'abuse costs a strip');
 assert.equal(s.loops.length, 0);
+assert(s.larder.bytes < 28e6, `${(s.larder.bytes / 1e6).toFixed(0)} MB of sounds are kept`);
 // ---- silence, sleep, and what is read instead
 s.setMuted(true);
 assert(s.muted && !s.ready && s.mixer.master.gain.value === 0);
@@ -379,7 +481,7 @@ s.play('clap');
 s.play('chime');
 clock += 1000;
 s.play('clap');
-assert.deepEqual(said, ['Hands clap before the shrine'], 'one line in two seconds');
+assert.deepEqual(said, ['Hands clap'], 'one line in two seconds');
 assert.equal(s.voices.played, before);
 clock += 2500;
 s.play('clap', { caption: '' });
@@ -389,10 +491,10 @@ s.play('clap', { caption: 'two hands' });
 assert.equal(said[1], 'Two hands');
 clock += 9000;
 said.length = 0;
-for (const name of ['wood.hang', 'coin.toss', 'bell.suzu', 'wood.hang']) s.play(name);
+for (const name of ['wood.knock', 'coin.toss', 'goal.horn', 'wood.knock']) s.play(name);
 clock += 2000;
 await later(2100);
-assert.deepEqual(said, ['Wooden plaques clack together', 'The shrine bell rattles'], 'what was loudest meanwhile is told next');
+assert.deepEqual(said, ['A knock on wood', 'The goal horn goes off'], 'what was loudest meanwhile is told next');
 s.unlock();
 assert(s.muted, 'a touch must not undo a mute');
 s.setMuted(false);
@@ -418,7 +520,7 @@ none.unlock();
 none.play('clap');
 none.loop('fire').set({ gain: 1 });
 none.duck(1);
-none.prepare('dream');
+none.prepare('aurora');
 none.setMuted(false);
 none.setMuted(true);
 none.hide(true);
@@ -428,8 +530,8 @@ none.dispose();
 assert(none.muted && !none.ready);
 console.log(
   `the stage holds: ${ready};`,
-  `${once.length} notes in the tune, ${again.length} when it is wound up on the way;`,
-  `in an hour ${Object.entries(far)
+  `${once.length} notes in the tune, ${again.length} when it is wound up on the way, ${auld.length} for the old year;`,
+  `in an hour of the night ${Object.entries(night)
     .map(([n, k]) => `${n} ${k}`)
     .join(', ')}`,
 );

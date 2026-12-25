@@ -1,6 +1,6 @@
 // The last bend of the bobsled run and its finish. At the start four men warm their hands and wait until somebody gives their sled a push.
-import { FIRE, build } from './sled/build.js';
-import { LINE, OUT, way } from './sled/shape.js';
+import { FIRE, GATE, HUT, build, deckAt } from './sled/build.js';
+import { LINE, OUT, TOP, slice, wall, way } from './sled/shape.js';
 import { Run } from './sled/show.js';
 
 export default {
@@ -18,6 +18,8 @@ export default {
     h.lamp({ at: [line.x, run.track.floor(LINE) + 0.5, line.z], color: 'lantern', power: 0.6, radius: 1.0 });
     const w = way(OUT - 0.85, {});
     h.lamp({ at: [w.x * 0.7, run.track.floor(OUT) + 0.55, w.z * 0.7], color: 'window', power: 0.6, radius: 1.1 });
+
+    solids(h, run);
 
     const sled = h.touch({
       id: 'bobsled',
@@ -37,9 +39,9 @@ export default {
         return h.world([q.x, run.track.floor(s) + up, q.z]);
       },
       views = {
-        off: () => ({ at: track(OUT - 0.95, 0.12), dist: 1.95, az: -0.12, el: 0.62, seconds: 2.3 }),
-        down: () => ({ at: track(OUT + 0.3, 0.16), dist: 1.72, az: 0.03, el: 0.27, seconds: 2.2 }),
-        walk: () => ({ at: track(LINE + 0.06, 0.24), dist: 1.42, az: -0.04, el: 0.17, seconds: 7.5 }),
+        off: () => ({ at: track(OUT - 0.95, 0.12), dist: 1.95, az: -0.12, el: 0.62, seconds: 2.3, r: 0.1 }),
+        down: () => ({ at: track(OUT + 0.3, 0.16), dist: 1.72, az: 0.03, el: 0.27, seconds: 2.2, r: 0.1 }),
+        walk: () => ({ at: track(LINE + 0.06, 0.24), dist: 1.42, az: -0.04, el: 0.17, seconds: 7.5, r: 0.06 }),
       },
       push = (near) => {
         if (run.busy || run.gone) return null;
@@ -97,3 +99,33 @@ export default {
     };
   },
 };
+
+/** What the camera has to fly round. */
+function solids(h, run) {
+  const { track } = run,
+    [, [, turn]] = deckAt(track),
+    box = (x, y, z, size) => {
+      const [X, Y, Z] = run.from(x, z).toArray();
+      h.solid({ type: 'box', at: [X, Y + y, Z], size, h: turn });
+    },
+    q = {};
+  box(HUT.x, 0, HUT.z, [HUT.w + 0.05, HUT.high + 0.17, HUT.d + 0.05]);
+  box(0.12, -0.62, 0.08, [0.86, 0.6, 0.78]); // the deck on its trestle
+  h.solid({ type: 'cyl', at: run.from(FIRE.x, FIRE.z).toArray(), r: 0.15, h0: 0, h1: 0.4 });
+  // the way down, and the tall wall of the bend
+  for (let s = 1.0; s < OUT; s += 0.21) {
+    way(s, q);
+    const a = wall(slice(q, true), TOP),
+      down = s < 1.5;
+    h.solid({
+      type: 'box',
+      at: [q.x - Math.cos(q.h) * (down ? 0 : a[0]), track.floor(s) - (down ? 0.5 : 0.1), q.z + Math.sin(q.h) * (down ? 0 : a[0])],
+      size: [down ? 0.34 : 0.05, (down ? 0.5 : 0.1) + a[1], 0.27],
+      h: q.h,
+    });
+  }
+  way(LINE, q);
+  for (const s of [-1, 1])
+    h.solid({ type: 'cyl', at: [q.x + Math.cos(q.h) * s * GATE.half, track.floor(LINE), q.z - Math.sin(q.h) * s * GATE.half], r: 0.025, h0: 0, h1: GATE.high + 0.1 });
+  for (const c of run.crowd) h.solid({ type: 'cyl', at: [c.x, c.y, c.z], r: 0.055, h0: 0, h1: 0.4 * c.scale });
+}

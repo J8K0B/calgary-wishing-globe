@@ -1,10 +1,10 @@
 import { TABLE } from './table.js';
 
 // Keeps finished takes and sees to it that new ones are made. Every take has only so many plays in it; then the kitchen makes another
-// one with another seed, and the old one goes. Long bells and dreams are made when they are wanted; what is not wanted any more is thrown out.
+// one with another seed, and the old one goes. Long and rare ones are made when they are wanted; what is not wanted any more is thrown out.
 // The kitchen (recipes/cook.worker.js) keeps the order book itself: a page that draws slowly answers only once a frame, and nobody should wait for that.
-const ROOM = 13e6; // bytes for sounds; loops and echoes come on top (about 9 MB)
-const kept = (name) => name.startsWith('~') && !name.startsWith('~tooth');
+const ROOM = 16e6; // bytes for sounds and loops; the wind, the snow and the echoes come on top (about 9 MB)
+const kept = (name) => /^~(ir|air|hush)/.test(name);
 
 export class Larder {
   /** make(channels, rate) -> AudioBuffer */

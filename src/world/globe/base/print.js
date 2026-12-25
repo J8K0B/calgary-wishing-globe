@@ -112,6 +112,17 @@ function round(c, text, x, y, radius, from, to) {
   }
 }
 
+/** What a magpie leaves behind who has stepped on the ink pad: three toes forward, one back. a: the way it walks. */
+function step(c, x, y, a) {
+  c.save();
+  c.translate(x, y);
+  c.rotate(a);
+  c.beginPath();
+  for (const [q, l] of [[-0.52, 17], [0, 21], [0.52, 17], [Math.PI, 13]]) { c.moveTo(0, 0); c.lineTo(Math.cos(q) * l, Math.sin(q) * l); } // prettier-ignore
+  c.stroke();
+  c.restore();
+}
+
 function label(c, name, since, no) {
   const [, , w, h] = AT.label,
     r = rng('label');
@@ -137,77 +148,70 @@ function label(c, name, since, no) {
   };
   frame(28, 7, 32);
   frame(42, 2.2, 32);
-  // the shop, with an arch of cloud over the Dome
-  dome(c, 186, 180, 166, { fill: BLUE });
+  // whose work it is, in one line across the whole head, as long as the rules under it, in the face that stays clear when it is small
+  c.fillStyle = INK;
+  c.textAlign = 'center';
+  c.textBaseline = 'alphabetic';
+  fitText(c, MAKER, w - 152, 60, READ, 600);
+  c.fillText(MAKER, w / 2, 116);
+  c.fillStyle = BLUE;
+  c.fillRect(76, 144, w - 152, 2.4);
+  // the Dome under an arch of cloud
+  dome(c, 158, 227, 108, { fill: BLUE });
   c.strokeStyle = BLUE;
   c.lineCap = 'round';
-  for (const [q, lw] of [
-    [122, 9],
-    [106, 3.5],
-  ]) {
-    // prettier-ignore
+  // prettier-ignore
+  for (const [q, lw] of [[80, 6], [69, 2.6]]) {
     c.lineWidth = lw;
     c.beginPath();
-    c.ellipse(186, 180, q, q * 0.86, 0, Math.PI * 1.06, Math.PI * 1.94);
+    c.ellipse(158, 227, q, q * 0.84, 0, Math.PI * 1.06, Math.PI * 1.94);
     c.stroke();
   }
-  c.fillStyle = BLUE;
   c.textAlign = 'left';
-  c.textBaseline = 'alphabetic';
-  fitText(c, 'Flurry & Daughters', 610, 82, SHOW);
-  c.fillText('Flurry & Daughters', 328, 134);
-  fitText(c, 'Souvenirs, novelties and small weather', 606, 40, READ, 500);
-  c.fillText('Souvenirs, novelties and small weather', 330, 184);
-  c.fillRect(76, 222, w - 152, 2.4);
+  fitText(c, 'Souvenirs, novelties and small weather', 682, 44, READ, 400);
+  c.fillText('Souvenirs, novelties and small weather', 266, 212);
+  c.fillRect(76, 250, w - 152, 2.4);
   c.fillStyle = INK;
   c.textAlign = 'center';
   const line = `Made for ${name}`,
-    size = Math.min(132, fitText(c, line, w - 180, 132, SHOW));
+    size = Math.min(122, fitText(c, line, w - 180, 122, SHOW));
   c.font = `400 ${size}px ${SHOW}`;
   c.save();
-  c.translate(w / 2, 318 + size * 0.24);
+  c.translate(w / 2, 335 + size * 0.24);
   c.rotate(-0.01);
   c.fillText(line, 0, 0);
   c.restore();
   c.fillStyle = BLUE;
-  c.fillRect(76, 404, w - 152, 2.4);
+  c.fillRect(76, 418, w - 152, 2.4);
   c.textAlign = 'left';
   c.fillStyle = INK;
   c.font = `600 33px ${READ}`;
-  c.fillText('Contents: one Saddledome, some weather.', 84, 456);
+  c.fillText('Contents: one Saddledome, some weather.', 84, 464);
   c.font = `400 31px ${READ}`;
-  c.fillText('Shake gently. Let the snow settle. Repeat.', 84, 498);
-  c.fillText(since ? `First shaken ${since}.` : 'Not shaken yet.', 84, 540);
+  c.fillText('Shake gently. Let the snow settle. Repeat.', 84, 504);
+  c.fillText(since ? `First shaken ${since}.` : 'Not shaken yet.', 84, 544);
   c.fillStyle = BLUE;
-  c.font = `600 27px ${READ}`;
-  c.fillText(`No. ${no}  ·  ${MAKER}`, 84, 586);
-  // signed by hand, and passed by an expert
-  c.save();
-  c.translate(764, 584);
-  c.rotate(-0.09);
-  c.fillStyle = '#1f2f6b';
-  c.font = `700 58px ${HAND}`;
-  c.fillText('M. Flurry', 0, 0);
-  c.strokeStyle = '#1f2f6b';
-  c.lineWidth = 3;
-  c.beginPath();
-  c.moveTo(6, 12);
-  c.quadraticCurveTo(90, 2, 176, 9);
-  c.stroke();
-  c.restore();
-  c.save();
-  c.translate(842, 480);
-  c.rotate(-0.13);
-  c.globalAlpha = 0.82;
+  c.font = `600 31px ${READ}`;
+  c.fillText(`No. ${no}`, 84, 584);
+  // passed by an expert, who then walked off across the paper with red feet
   c.strokeStyle = c.fillStyle = RED;
   c.lineWidth = 5;
+  // prettier-ignore
+  const steps = [[768, 571, 3.3], [712, 580, 2.98], [654, 568, 3.24], [597, 578, 3.02], [540, 567, 3.2]];
+  steps.forEach(([x, y, a], i) => {
+    c.globalAlpha = 0.8 - i * 0.14;
+    step(c, x, y, a);
+  });
+  c.translate(846, 505);
+  c.rotate(-0.13);
+  c.scale(1.1, 1.1);
+  c.globalAlpha = 0.82;
   c.strokeRect(-104, -46, 208, 84);
   c.textAlign = 'center';
   c.font = `700 25px ${READ}`;
   c.fillText('INSPECTED', 0, -13);
   c.font = `400 34px ${SHOW}`;
   c.fillText('by a magpie', 0, 22);
-  c.restore();
 }
 
 function number(c, no) {

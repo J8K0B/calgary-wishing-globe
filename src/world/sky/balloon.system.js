@@ -101,12 +101,12 @@ void main(){
     c = mix(${rgb('ember')}, ${rgb('amber')}, smoothstep(.12, .30, t)); c = mix(c, ${rgb('signal')}, smoothstep(.13 + aa, .13 - aa, t));
     c = mix(c, ${rgb('turquoise')}*.8, smoothstep(foot - .055 - aa, foot - .055 + aa, t)); c = mix(c, ${rgb('snow')}, smoothstep(foot - aa, foot + aa, t));
     c = mix(c, ${rgb('denim')}*1.15, smoothstep(peak - aa, peak + aa, t));
-    float s = step(.80, hash21(floor(vec2(a*1., t*22.)))); vec2 q = vec2(fract(a) - .5, fract(t*22.) - .5); c = mix(c, ${rgb('canvas')}, s*smoothstep(.30, .16, length(q))*smoothstep(peak + .03, peak + .07, t)*step(t, .93)); // stars, sewn on
+    float s = step(.80, hash12(floor(vec2(a*1., t*22.)))); vec2 q = vec2(fract(a) - .5, fract(t*22.) - .5); c = mix(c, ${rgb('canvas')}, s*smoothstep(.30, .16, length(q))*smoothstep(peak + .03, peak + .07, t)*step(t, .93)); // stars, sewn on
     c = mix(c, ${rgb('amber')}, smoothstep(.945 - aa, .945 + aa, t)); c *= 1. - .35*smoothstep(.86, 1., g)*(1. - smoothstep(20., 60., d)*.7);
     float through = pow(max(dot(-n, uSunDir), 0.), 1.5)*.5, lamp = uFire*(.30 + 1.1*exp(-t*2.1))*(.75 + .25*max(dot(n, e), 0.));
     c = c*light + c*uSunColor*.318*through + c*vec3(2.1, 1.05, .42)*lamp;
   }
-  gl_FragColor = vec4(mix(c, uHaze.rgb, 1. - exp(-uHaze.a*min(d, 20.)*1.2)), 1.); if (uFade < .999 && hash21(gl_FragCoord.xy) > uFade) discard;
+  gl_FragColor = vec4(mix(c, uHaze.rgb, 1. - exp(-uHaze.a*min(d, 20.)*1.2)), 1.); if (uFade < .999 && hash12(gl_FragCoord.xy) > uFade) discard;
 }`;
 
 export default {

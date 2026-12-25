@@ -186,6 +186,7 @@ export default {
   /** A rope with a loop in it goes round over a hat: wide, slow, and a little faster before it flies. */
   rope: {
     seconds: 3.7,
+    slow: 2,
     stereo: true,
     make(T) {
       const { r } = T,

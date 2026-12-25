@@ -34,14 +34,15 @@ const CUTS = {
 };
 /** The cut that stands for a gift, 32 x 32. */
 export const cutOf = (id) => block(...CUTS[id]);
-export const pawIcon = () => s('svg', { class: 'icon', viewBox: '0 0 32 32', 'aria-hidden': 'true', focusable: 'false' }, print());
+export const pawIcon = (size = 28) =>
+  s('svg', { class: 'icon', viewBox: '0 0 32 32', width: size, height: size, 'aria-hidden': 'true', focusable: 'false' }, print());
 
 /** The card. days: how many places are marked. */
 function card(days) {
   const n = Math.min(days, PLACES),
     g = [];
   for (let i = 1; i <= PLACES; i++) {
-    const x = 29 + ((i - 1) % 7) * 47.6,
+    const x = 35 + ((i - 1) % 7) * 45.7,
       y = i <= 7 ? 79 : 129,
       gift = GIFTS.find((q) => q.days === i),
       there = i <= n,
@@ -53,17 +54,17 @@ function card(days) {
           class: `place${there ? ' there' : ''}${i === n ? ' today' : ''}${gift ? ' brings' : ''}`,
           transform: `translate(${x.toFixed(1)} ${y})`,
         },
-        s('circle', { class: 'place-ring', r: 20 }),
+        s('circle', { class: 'place-ring', r: 18.5 }),
         gift
           ? s('path', {
               class: 'place-gift',
-              transform: 'scale(.8) translate(-16 -16)',
+              transform: 'scale(.76) translate(-16 -16)',
               d: [CUTS[gift.id][0]].flat().join(''),
               'fill-rule': 'evenodd',
             })
           : s('text', { class: 'place-no', y: 6.5, text: i }),
         there
-          ? s('g', { class: 'place-paw' }, s('g', { transform: `translate(${(Math.sin(i * 4.1) * 2.4).toFixed(1)} ${(Math.cos(i * 3.3) * 2).toFixed(1)}) rotate(${lean.toFixed(1)}) scale(1.26) translate(-16 -17)` }, print())) // prettier-ignore
+          ? s('g', { class: 'place-paw' }, s('g', { transform: `translate(${(Math.sin(i * 4.1) * 2.4).toFixed(1)} ${(Math.cos(i * 3.3) * 2).toFixed(1)}) rotate(${lean.toFixed(1)}) scale(1.16) translate(-16 -17)` }, print())) // prettier-ignore
           : null,
       ),
     );

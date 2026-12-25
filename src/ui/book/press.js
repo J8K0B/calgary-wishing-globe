@@ -126,10 +126,44 @@ function blur(src, w, h, r, k = 1 / 255) {
   return a;
 }
 
+/** How far every pixel is from the edge of a shape, negative inside. mask: how much of each pixel it covers, 8 bit. Two sweeps, one there and one back. */
+function away(mask, w, h) {
+  const sweep = (inner) => {
+    const q = new Float32Array(w * h),
+      D = Math.SQRT2;
+    for (let i = 0; i < q.length; i++) {
+      const m = inner ? 1 - mask[i] / 255 : mask[i] / 255;
+      q[i] = m >= 0.5 ? 0 : m > 0 ? 0.5 - m : 1e6;
+    }
+    for (const s of [1, -1])
+      for (let n = 0; n < q.length; n++) {
+        const i = s > 0 ? n : q.length - 1 - n,
+          x = i % w,
+          y = (i - x) / w,
+          px = s > 0 ? x > 0 : x < w - 1,
+          nx = s > 0 ? x < w - 1 : x > 0,
+          up = s > 0 ? y > 0 : y < h - 1;
+        let v = q[i];
+        if (px) v = min(v, q[i - s] + 1);
+        if (up) {
+          v = min(v, q[i - s * w] + 1);
+          if (px) v = min(v, q[i - s * w - s] + D);
+          if (nx) v = min(v, q[i - s * w + s] + D);
+        }
+        q[i] = v;
+      }
+    return q;
+  };
+  const out = sweep(false),
+    inn = sweep(true);
+  for (let i = 0; i < out.length; i++) out[i] -= inn[i];
+  return out;
+}
+
 // ---- the burn ----------------------------------------------------------------------------------------------------------------------
-/** bars: straight pieces [x0, y0, x1, y1, ...] in pixels of a picture w x h; width: of a bar. Out come, in widths of a bar, the distance from the edge
- *  (negative inside) of every point, no further than `reach`, and the pressure of the iron, 0..1. */
-export function field({ w, h, bars, width, seed = 1, reach = 1.3 }) {
+/** bars: straight pieces [x0, y0, x1, y1, ...] in pixels of a picture w x h; width: of a bar; mask: a letter from a typeface, if there is one. Out come, in
+ *  widths of a bar, the distance from the edge (negative inside) of every point, no further than `reach`, and the pressure of the iron, 0..1. */
+export function field({ w, h, bars, width, mask = null, seed = 1, reach = 1.3 }) {
   const { soft, fine } = grain(),
     r = dice(seed),
     d = new Float32Array(w * h).fill(1e9),
@@ -162,11 +196,12 @@ export function field({ w, h, bars, width, seed = 1, reach = 1.3 }) {
   const turn = r() * TAU,
     lean = 0.16 + r() * 0.14,
     p = new Float32Array(w * h),
-    k = 40 / width;
+    k = 40 / width,
+    set = mask && away(mask, w, h);
   for (let y = 0; y < h; y++)
     for (let x = 0; x < w; x++) {
       const j = y * w + x,
-        s = sqrt(d[j]);
+        s = set ? min(sqrt(d[j]), set[j] + width / 2) : sqrt(d[j]);
       if (s > far) {
         d[j] = 9;
         continue;
@@ -310,7 +345,7 @@ export function hide({ tone = 'saddle', k = 1 }) {
 
 /** A piece of hide, w x h pixels with a margin for its shadow. bars, width: the brand. state: 'bare' | 'chalk' | 'found' | 'none' (without any brand, for a burn
  *  that is drawn over it). seam: a waxed thread along the edge. */
-export function patch({ w, h, bars, width, seed = 1, state = 'found', tone = 'tan', seam = true, margin = 0.05 }) {
+export function patch({ w, h, bars, width, mask, seed = 1, state = 'found', tone = 'tan', seam = true, margin = 0.05 }) {
   const { soft, fine, skin } = grain(),
     r = dice(seed),
     S = min(w, h),
@@ -324,7 +359,7 @@ export function patch({ w, h, bars, width, seed = 1, state = 'found', tone = 'ta
     thread = new Float32Array(w * h),
     ox = (r() * G) | 0,
     oy = (r() * G) | 0,
-    f = state === 'found' || state === 'chalk' ? field({ w, h, bars, width, seed }) : null,
+    f = state === 'found' || state === 'chalk' ? field({ w, h, bars, width, mask, seed }) : null,
     g = max(1, S / 190), // how large the grain is
     pitch = S * 0.062,
     inset = S * 0.056,

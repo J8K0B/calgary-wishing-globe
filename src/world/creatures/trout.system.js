@@ -2,7 +2,7 @@ import { DynamicDrawUsage, Euler, InstancedBufferAttribute, InstancedMesh, Matri
 import { Kit } from '../../core/kit.js';
 import { WATER } from '../../core/layout.js';
 import { angleDelta, clamp, damp, lerp, makeRng, smoothstep as ss, TAU } from '../../core/random.js';
-import { TROUT_COAT, TROUT_DEEP, TROUT_MOVE, TROUT_PARS, TROUT_VERT, buildBed, buildTrout } from './beasts/trout.js';
+import { TROUT_DEEP, TROUT_MOVE, TROUT_PARS, TROUT_VERT, buildBed, buildTrout } from './beasts/trout.js';
 import { pause } from './lib/puppet.js';
 import { Looks, puppetSkin } from './lib/skin.js';
 
@@ -38,13 +38,13 @@ class Pool {
     this.forced = false;
     this.looks = new Looks();
     this.skin = puppetSkin(ctx, this.looks, {
-      wears: ['ice', 'reed'],
+      wears: ['ice', 'reed', 'earth', 'hay'],
       name: 'trout',
       two: true,
       pars: TROUT_VERT,
       vertex: TROUT_MOVE,
       fragPars: TROUT_PARS,
-      surface: TROUT_COAT,
+
       light: TROUT_DEEP,
       uniforms: { uWater: { value: new Vector4(WATER, 0.01, 0.045, 0.045) } },
     });

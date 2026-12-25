@@ -84,6 +84,7 @@ export default {
    *  need a moment until they speak, and the pitch climbs to its place as the pressure comes; when the valve shuts it sinks again. Then the hall has it. */
   'goal.horn': {
     seconds: 6.2,
+    slow: 2,
     stereo: true,
     make(T) {
       const { r } = T,
@@ -98,7 +99,7 @@ export default {
         for (const side of [-1, 1])
           T.reed(late, L + 0.35, {
             f: (u, t) => hz * (1 + side * off) * reach(t) * (1 + 0.0012 * Math.sin(TAU * 0.7 * t + hz)),
-            a: (u, t) => 0.3 * a * air(t) * (side > 0 ? 0.72 : 1),
+            a: (u, t) => 0.3 * a * air(t) * (side > 0 ? 0.5 : 1), // not alike, or the beat would swallow them whole
             g: (u, t) => 0.55 + 0.33 * air(t), // the harder it is blown, the more it brays
             rough: 0.16,
             breath: 0.12,
@@ -315,6 +316,7 @@ export default {
   /** Two bars on a good old guitar, boom and chick: G, C, D and home. The bass note first, then the rest of the hand. */
   guitar: {
     seconds: 5.6,
+    slow: 2,
     stereo: true,
     make(T) {
       const { r } = T,
@@ -349,6 +351,7 @@ export default {
   /** Four seconds in which the drummer may do as he likes, and a cymbal to say that they are over. */
   drums: {
     seconds: 6,
+    slow: 2,
     stereo: true,
     make(T) {
       const { r } = T,

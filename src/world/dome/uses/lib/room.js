@@ -160,6 +160,16 @@ export class Room {
     this.off.push(() => document.fonts?.removeEventListener?.('loadingdone', late));
     return ink;
   }
+  /** All its signs, before anybody sees it: one region after another, a few milliseconds of every picture. */
+  paint() {
+    const { ink } = this;
+    if (!ink?.fontsReady || !ink.dirty.size) return Promise.resolve();
+    this.fonts = true;
+    return this.forge.jobs(
+      Array.from(ink.dirty, () => () => this.gone || ink.flush(1)),
+      true,
+    );
+  }
   /** Once a frame: what is written anew. */
   write() {
     const { ink } = this;
@@ -319,6 +329,7 @@ export class Room {
       this.own.uBack.value.set(c.r, c.g, c.b, 0).multiplyScalar(def.shine[1]);
     }
     def.write?.(this.ctx, h);
+    const written = this.paint(); // while the worker is busy with the rest
     if (def.static) {
       const near = await this.forge.make(this, 1);
       if (this.gone) return null;
@@ -342,6 +353,8 @@ export class Room {
       true,
     );
     await Promise.all(this.people.map((c) => c.ready));
+    await written;
+    await this.paint(); // and what setup() has added
     if (this.gone) return null;
     this.stood = true;
     for (const c of this.people) if (c.bodies) this.upload(c.bodies.mesh);
