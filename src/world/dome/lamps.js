@@ -1,7 +1,8 @@
 // The string of light on the ring beam: 188 bulbs, one for every vote. All of them in one call: each bulb is a square that turns to the camera and is shaded as
 // a ball of glass with a coil of wire in it, round from the desk and at the nose.
 //
-//   setLamps(count, { mine })    so many burn, from the doors to both sides at once. When all of them do, further votes make them brighter
+//   setLamps(count, { mine, gold })    so many burn, from the doors to both sides at once. When all of them do, further votes make them brighter.
+//                                gold: so many places on the ring are golden, counted from the back of the Dome: the last hour of the year (src/rites/changeover)
 //   light({ number })            one more: it stutters, it catches, and a spark runs along the string to both sides
 import { BufferAttribute, BufferGeometry, DynamicDrawUsage, Mesh, Sphere, Vector3 } from 'three';
 import { DOME, GROUND, RIM_LAMPS } from '../../core/layout.js';
@@ -14,21 +15,21 @@ export const BULB = 0.027;
 
 const VERT = /* glsl */ `
 in vec2 aCorner; in vec4 aLamp;   // the corner of the square; angle on the ring, a number of its own, and that is all that never changes
-in vec3 aOn;                      // how bright it burns, since when, and whose it is: 0 anybody's, 1 the visitor's, 2 a friend's
+in vec3 aOn;                      // how bright it burns, since when, and whose it is: 0 anybody's, 1 the visitor's, 2 a friend's, 3 the new year's
 uniform float uPixels, uDay; uniform vec4 uSpark; // angle where the spark began, how far it has run, how bright it is
 out vec2 vCorner; flat out vec3 vRt, vUp, vTo; flat out vec4 vLit; flat out float vPx;
 `;
 const WORLD = /* glsl */ `
 {
   vec3 c = wp, to = cameraPosition - c; float far = length(to), px = far*2./(projectionMatrix[1][1]*uPixels); to /= far;
-  float own = ${BULB.toFixed(4)}*(aOn.z == 1. ? 1.22 : 1.), age = uTime - aOn.y;
+  float own = ${BULB.toFixed(4)}*(aOn.z == 1. ? 1.22 : aOn.z == 3. ? 1.12 : 1.), age = uTime - aOn.y;
   // it stutters for a second before it stays: always slower than three times a second
   float wake = age > 1.6 ? 1. : age < 0. ? 0. : age < .22 ? .75*smoothstep(0., .06, age)*smoothstep(.22, .12, age) : age < .62 ? .06 : age < 1. ? .5*smoothstep(.62, .68, age)*smoothstep(1., .84, age) : 1. + .9*exp(-(age - 1.)*5.)*step(1., age);
   float da = abs(mod(aLamp.x - uSpark.x + ${(TAU * 1.5).toFixed(5)}, ${TAU.toFixed(5)}) - ${(TAU / 2).toFixed(5)}), run = uSpark.z*exp(-pow((da - uSpark.y)*9., 2.)) + uSpark.z*.30*smoothstep(uSpark.y, uSpark.y - .5, da)*step(da, uSpark.y);
   // no two breathe alike, and none of them much
   float live = 1. + .05*sin(uTime*(.7 + .6*aLamp.y) + aLamp.y*40.) + .03*sin(uTime*(1.9 + aLamp.y) + aLamp.y*17.) + (aOn.z == 1. ? .14*sin(uTime*1.1) : 0.);
   float lit = aOn.x*wake*live*(.42 + .58*uDay), size = max(own, px*(lit + run > .02 ? 1.2 : .7))*(1. + .30*min(run, 2.4));
-  vec3 hue = aOn.z == 1. ? vec3(1., .47, .13) : aOn.z == 2. ? vec3(.50, .76, 1.) : mix(vec3(1., .54, .18), vec3(1., .64, .28), aLamp.y);
+  vec3 hue = aOn.z == 1. ? vec3(1., .47, .13) : aOn.z == 2. ? vec3(.50, .76, 1.) : aOn.z == 3. ? vec3(1., .74, .24) : mix(vec3(1., .54, .18), vec3(1., .64, .28), aLamp.y);
   vRt = normalize(cross(vec3(0., 1., 0.), to)); vUp = cross(to, vRt); vTo = to; vCorner = aCorner*1.08; vPx = px/size;
   wp = c + (vRt*vCorner.x + vUp*vCorner.y)*size; wn = to;
   // a bulb that is drawn larger than it is gives no more light than it has
@@ -106,6 +107,7 @@ export class Lamps {
     };
     ctx.scene.add(m);
     this.count = 0;
+    this.gold = 0;
     this.mine = null;
     this.guest = null;
     this.late = new Map(); // lamps that are just coming on: when they began
@@ -129,8 +131,9 @@ export class Lamps {
       beside = this.guest && own >= 0 ? (own + 2 < N ? own + 2 : own - 2) : -1;
     for (let i = 0; i < N; i++) {
       const rounds = this.count > i ? 1 + Math.floor((this.count - 1 - i) / N) : 0,
-        who = i === own ? 1 : i === beside ? 2 : 0,
-        level = who ? Math.max(1, rounds) : rounds ? Math.min(2, 1 + 0.28 * (rounds - 1)) : 0;
+        gold = i >= N - this.gold,
+        who = i === own ? 1 : i === beside ? 2 : gold ? 3 : 0,
+        level = gold ? 1.35 : who ? Math.max(1, rounds) : rounds ? Math.min(2, 1 + 0.28 * (rounds - 1)) : 0;
       for (let j = 0; j < 4; j++) {
         const o = (i * 4 + j) * 3;
         a[o] = level;
@@ -140,8 +143,9 @@ export class Lamps {
     }
     this.on.needsUpdate = true;
   }
-  set(count, { mine = null } = {}) {
+  set(count, { mine = null, gold = 0 } = {}) {
     this.count = Math.max(0, Math.floor(count) || 0);
+    this.gold = gold;
     if (mine != null) this.mine = mine;
     this.#write();
   }

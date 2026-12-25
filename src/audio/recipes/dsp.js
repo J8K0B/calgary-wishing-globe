@@ -7,8 +7,10 @@ import { makeRng, clamp } from '../../core/random.js';
 //   T.ring(at, hz, t60, level)      one mode of a struck body            T.modes(at, [[hz, t60, level], ...])   the whole body
 //   T.drive(x, at, modes)           a body rubbed or shaken by x         T.hiss(at, seconds, { f, q, a })       air, snow, cloth
 //   T.voice(at, seconds, {...})     vocal folds and a moving mouth       T.whistle(at, seconds, {...})          a syrinx
+//   T.reed(at, seconds, {...})      a horn, a pipe, a motor: many overtones, steady                              T.throng(at, seconds, {...})  a crowd
 //   T.string(at, hz, t60, level)    a plucked string                     T.bubble(at, mm, level)                air in water
 //   T.chirp(at, {...})              a blow heard through a sheet of ice  T.scatter(from, to, rate, fn)          many small events
+//   T.colour([[hz, q, level]])      what the bell of a horn or a box adds                                       T.hall({ t60, wet, dark })    a large round room
 // Levels are linear, times are seconds, pan is -1 left to 1 right. Where a number may move, give a function of (u 0..1, t seconds).
 export const TAU = Math.PI * 2,
   dB = (x) => 10 ** (x / 20);
@@ -90,6 +92,19 @@ function shape(x, rate, a) {
     v += d;
   }
   return x;
+}
+
+/** The resonances of a mouth above those that were named follow by themselves, spaced as in a tube. Without them everybody speaks through a blanket. */
+function tube(m, rate, most = 9) {
+  const gap = m.length > 1 ? (m[m.length - 1][0] - m[0][0]) / (m.length - 1) : 1000;
+  let top = m[m.length - 1][0],
+    wide = 220;
+  while (top + gap < rate * 0.42 && m.length < most) {
+    top += gap;
+    wide += 60;
+    m.push([top, wide]);
+  }
+  return m;
 }
 
 export class Tape {
@@ -231,15 +246,7 @@ export class Tape {
         O = read(open, u, t);
         G = read(rough, u, t);
         k = 1 - exp((-TAU * read(dark, u, t)) / rate);
-        const m = mouth(u, t),
-          gap = m.length > 1 ? (m[m.length - 1][0] - m[0][0]) / (m.length - 1) : 1000;
-        let top = m[m.length - 1][0],
-          wide = 220;
-        while (top + gap < rate * 0.42 && m.length < 9) {
-          top += gap;
-          wide += 60;
-          m.push([top, wide]);
-        }
+        const m = tube(mouth(u, t), rate);
         res ??= m.map(() => [0, 0, 0, 0, 0]); // A B C y1 y2
         for (let j = 0; j < res.length; j++) {
           const [hz, w] = m[j] || m[m.length - 1],
@@ -319,6 +326,143 @@ export class Tape {
     }
     if (breath) this.lay(sift(g, rate, 'bp', f, 5), at, 3, pan);
     return this.lay(x, at, 1, pan);
+  }
+
+  // ---- pipes and crowds ----------------------------------------------------------------------------
+  /** A whole row of overtones at the price of one: each is `g` times as strong as the one below it (0.4 a flue, 0.7 a clarinet, 0.9 a truck's horn).
+   *  rough: no two beats of the tongue alike; breath: the air that goes past it. */
+  reed(at, seconds, { f, a = 1, g = 0.7, rough = 0, breath = 0, pan = 0, ph = 0 }) {
+    const { rate, r, noise } = this,
+      n = min(this.n - round(at * rate), ceil(seconds * rate)),
+      x = new Float32Array(max(0, n));
+    let p = ph,
+      F = read(f, 0, 0),
+      A = read(a, 0, 0),
+      dF = 0,
+      dA = 0,
+      F1 = F,
+      A1 = A,
+      G = 0,
+      even = 1,
+      S = 0,
+      B = 0,
+      per = 1,
+      jit = 0,
+      odd = false;
+    for (let i = 0; i < n; i++) {
+      if (i % STEP === 0) {
+        const u = min(1, (i + STEP) / n),
+          t = (i + STEP) / rate;
+        F = F1;
+        A = A1;
+        F1 = read(f, u, t);
+        A1 = read(a, u, t);
+        dF = (F1 - F) / STEP;
+        dA = (A1 - A) / STEP;
+        G = min(read(g, u, t), 0.004 ** ((2 * F) / rate)); // nothing may fold back from the top
+        even = sqrt(2 * (1 - G * G)); // as loud with many overtones as with few
+        S = read(rough, u, t);
+        B = read(breath, u, t);
+      }
+      F += dF;
+      A += dA;
+      p += (F * (1 + jit)) / rate;
+      if (p >= 1) {
+        p -= 1;
+        odd = !odd;
+        per = 1 - S * (0.5 * r() + (odd ? 0.22 : 0));
+        jit = (r() - 0.5) * 0.05 * S;
+      }
+      const w = TAU * p,
+        c = cos(w);
+      x[i] = A * even * per * (sin(w) / (1 + G * G - 2 * G * c) + B * noise() * (0.6 + 0.4 * c));
+    }
+    return this.lay(x, at, 1, pan);
+  }
+  /** Many throats at once. Everybody sings a line of their own, but they stand in groups that share one mouth: otherwise a thousand people would cost a
+   *  thousand times as much as one, and no ear could tell.
+   *  groups [{ pan, a, n, ... }], n people in each; pitch(r, group) Hz; line(u, t, who) the way of the pitch; level(u, t, who); mouth(u, t, group) as in voice();
+   *  who: { f, r1, r2, r3, group }: three numbers 0..1 that belong to this one person. breath, dark as in voice(); push: above this pitch a voice that
+   *  calls out grows harder instead of duller (Hz, 0: they only talk); rough: no two periods alike, as when one has been shouting all evening. */
+  throng(
+    at,
+    seconds,
+    { groups, n = 6, a = 1, pitch, line = 1, level, mouth, breath = 0.15, dark = 3200, push = 0, rough = 0, trill = 0.012 },
+  ) {
+    const { rate, r, noise } = this,
+      N = min(this.n - round(at * rate), ceil(seconds * rate));
+    for (const group of groups) {
+      const x = new Float32Array(N),
+        hard = push ? rate / (TAU * push) : 0,
+        all = Array.from({ length: group.n ?? n }, () => ({
+          f: pitch(r, group),
+          r1: r(),
+          r2: r(),
+          r3: r(),
+          group,
+          p: r(),
+          i: 0,
+          a: 0,
+          d: 0,
+          k: 1,
+        })),
+        res = [];
+      let lp = 0,
+        k = 0,
+        air = 0;
+      for (let i = 0; i < N; i++) {
+        if (i % STEP === 0) {
+          const u = i / N,
+            t = i / rate;
+          let sum = 0;
+          for (const w of all) {
+            w.d = (max(0, read(typeof level === 'function' ? level(u, t, w) : level, u, t)) - w.a) / STEP;
+            const wob = 1 + trill * sin(TAU * (4.6 + 1.6 * w.r1) * t + TAU * w.r2) + trill * 0.8 * (r() - 0.5);
+            w.i = (w.f * (typeof line === 'function' ? line(u, t, w) : line) * wob) / rate;
+            sum += w.a;
+          }
+          air = (read(breath, u, t) * sum) / sqrt(all.length);
+          k = 1 - exp((-TAU * read(dark, u, t)) / rate);
+          tube(mouth(u, t, group), rate).forEach(([hz, wide], j) => {
+            const q = (res[j] ??= [0, 0, 0, 0, 0]);
+            q[2] = -exp((-TAU * wide) / rate);
+            q[1] = 2 * exp((-PI * wide) / rate) * cos((TAU * min(hz, rate * 0.45)) / rate);
+            q[0] = 1 - q[1] - q[2];
+          });
+        }
+        let y = air * noise();
+        for (const w of all) {
+          w.a += w.d;
+          const d = w.i;
+          let p = w.p + d;
+          if (p >= 1) {
+            p -= 1;
+            if (rough) {
+              w.k = 1 - rough * r();
+              w.i *= 1 + 0.12 * rough * (r() - 0.5);
+            }
+          }
+          w.p = p;
+          // a saw with its tooth rounded off: the folds clap shut
+          let s = 1 - 2 * p;
+          if (p < d) s -= (1 - p / d) ** 2;
+          else if (p > 1 - d) s += (1 - (1 - p) / d) ** 2;
+          y += s * w.a * w.k;
+        }
+        const was = lp;
+        lp += k * (y - lp);
+        y = lp + hard * (lp - was);
+        for (const q of res) {
+          const v = q[0] * y + q[1] * q[3] + q[2] * q[4];
+          q[4] = q[3];
+          q[3] = v;
+          y = v;
+        }
+        x[i] = y;
+      }
+      this.lay(x, at, (a * (group.a ?? 1)) / sqrt(all.length), group.pan ?? 0);
+    }
+    return this;
   }
 
   // ---- strings, water, ice -------------------------------------------------------------------------
@@ -427,6 +571,81 @@ export class Tape {
   shape(a) {
     return this.each((x) => shape(x, this.rate, a));
   }
+  /** An empty tape beside this one. */
+  spare(seconds = this.seconds, stereo = !!this.R) {
+    return new Tape(seconds, this.rate, stereo, this.r() * 1e9);
+  }
+  /** Resonances laid over all there is so far: [[hz, q, level], ...]. */
+  colour(list) {
+    return this.each((x) => {
+      const dry = x.slice();
+      for (const [f, q, a] of list) {
+        const y = sift(dry.slice(), this.rate, 'bp', f, q);
+        for (let i = 0; i < x.length; i++) x[i] += a * y[i];
+      }
+    });
+  }
+  /** What a large round room makes of all there is so far: it comes back from everywhere, for t60 seconds, the high notes for less long.
+   *  wet: its share, 1 = as much energy as came straight; dark Hz: above it the seats and the coats swallow; late: seconds until the first wall answers; size in metres. */
+  hall({ t60 = 2.2, wet = 0.5, dark = 3200, late = 0.03, size = 46 } = {}) {
+    const { rate, n, L, R } = this,
+      line = (s) => ({ x: new Float32Array(max(8, round(s * rate))), i: 0 }),
+      go = [0.61, 0.73, 0.83, 0.97, 1.09, 1.27, 1.43, 1.61].map((k) => line((k * size) / 343)),
+      gain = go.map((l) => 10 ** ((-3 * l.x.length) / rate / t60)),
+      low = new Float64Array(8),
+      v = new Float64Array(8),
+      k = 1 - exp((-TAU * dark) / rate),
+      blur = [0.0123, 0.0077, 0.0051].map(line),
+      wait = line(late),
+      wl = new Float32Array(n),
+      wr = new Float32Array(R ? n : 0);
+    let dry = 0,
+      back = 0;
+    for (let i = 0; i < n; i++) {
+      const l = L[i],
+        q = R ? R[i] : l;
+      dry += l * l + q * q;
+      let s = wait.x[wait.i];
+      wait.x[wait.i] = (l + q) * 0.5;
+      wait.i = (wait.i + 1) % wait.x.length;
+      // so that a single clap does not come back as eight
+      for (const b of blur) {
+        const d = b.x[b.i],
+          e = s + 0.62 * d;
+        b.x[b.i] = e;
+        b.i = (b.i + 1) % b.x.length;
+        s = d - 0.62 * e;
+      }
+      for (let j = 0; j < 8; j++) {
+        low[j] += k * (go[j].x[go[j].i] - low[j]);
+        v[j] = low[j] * gain[j];
+      }
+      const a = 0.5 * (v[0] + v[2] - v[4] + v[6]),
+        b = R ? 0.5 * (v[1] - v[3] + v[5] + v[7]) : 0;
+      wl[i] = R ? a : a + 0.5 * (v[1] - v[3]);
+      if (R) wr[i] = b;
+      back += wl[i] ** 2 + (R ? wr[i] ** 2 : wl[i] ** 2);
+      // every wall sends it on to every other one
+      for (let w = 1; w < 8; w <<= 1)
+        for (let j = 0; j < 8; j++)
+          if (!(j & w)) {
+            const c = v[j],
+              d = v[j | w];
+            v[j] = c + d;
+            v[j | w] = c - d;
+          }
+      for (let j = 0; j < 8; j++) {
+        go[j].x[go[j].i] = 0.35355339 * v[j] + (j & 1 ? -s : s);
+        go[j].i = (go[j].i + 1) % go[j].x.length;
+      }
+    }
+    const g = wet * sqrt(dry / (back + 1e-20));
+    for (let i = 0; i < n; i++) {
+      L[i] += g * wl[i];
+      if (R) R[i] += g * wr[i];
+    }
+    return this;
+  }
   /** Bend loud peaks over, which adds overtones: a small speaker then lets the ear guess the deep note it cannot play. */
   warm(k = 1) {
     return this.each((x) => {
@@ -436,8 +655,9 @@ export class Tape {
   flip() {
     return this.each((x) => x.reverse());
   }
-  /** For a loop: the last m seconds are laid over the first ones and cut off, so that it runs round without a seam. */
-  wrap(m) {
+  /** For a loop: the last m seconds are laid over the first ones and cut off, so that it runs round without a seam. ring: they are what is left of the
+   *  last notes, and are added as they are. */
+  wrap(m, { ring = false } = {}) {
     const k = round(m * this.rate),
       n = this.n - k;
     for (const s of ['L', 'R']) {
@@ -445,7 +665,7 @@ export class Tape {
       if (!x) continue;
       for (let i = 0; i < k; i++) {
         const a = (PI * i) / (2 * k);
-        x[i] = x[i] * sin(a) + x[n + i] * cos(a);
+        x[i] = ring ? x[i] + x[n + i] * min(1, (4 * (k - i)) / k) : x[i] * sin(a) + x[n + i] * cos(a);
       }
       this[s] = x.slice(0, n);
     }

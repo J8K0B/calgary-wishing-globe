@@ -42,6 +42,12 @@ try {
       reducedMotion: a.calm ? 'reduce' : 'no-preference',
     });
     const page = await cx.newPage();
+    await page.addInitScript(() =>
+      new MutationObserver(() => document.querySelector('vite-error-overlay')?.remove()).observe(document, {
+        childList: true,
+        subtree: true,
+      }),
+    ); // a file somebody is just writing must not cover the picture
     const logs = [];
     page.on('console', (m) => {
       if (['error', 'warning'].includes(m.type()) && !/GPU stall/.test(m.text())) logs.push(`${m.type()}: ${m.text().slice(0, 700)}`);

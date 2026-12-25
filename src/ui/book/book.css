@@ -4,8 +4,12 @@
   --page: #f4e9d0;
   --rule-blue: rgb(64 104 132 / 0.2);
 }
-.slip.book .slip-body {
+/* the book scrolls by turning its pages. On a phone its bar stands beside the title, so it is placed on the slip and not on the body */
+.slip.book .slip-body,
+.slip.book .slip-body.scrolls {
+  position: static;
   overflow: visible;
+  mask-image: none;
   display: flex;
   flex-direction: column;
   padding: 0;
@@ -912,10 +916,12 @@
 
 @media (orientation: portrait) {
   /* the bar stands beside the title, so that the book has all the height there is */
-  .slip.book .slip-body {
+  .slip.book .slip-body,
+  .slip.book .slip-body.scrolls {
     max-width: none;
-    padding: 0;
+    padding: 0 0 13px; /* the slip hangs 9 pixels behind the bar */
     width: 100%;
+    margin-top: -0.6rem; /* every line of height is a line of a story */
   }
   .slip.book .slip-head {
     padding-bottom: 0.45rem;

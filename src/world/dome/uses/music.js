@@ -290,6 +290,19 @@ export default {
         c.fillText(s, w * 0.07, h * (0.09 + i * 0.118));
       });
     });
+    // for the band alone, and for whoever has walked round to the back
+    ctx.ink.region('back', 512, 160, (c, { w, h }) => {
+      c.fillStyle = '#000'; // the light is behind the letters
+      c.fillRect(0, 0, w, h);
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.fillStyle = css('amber');
+      fitText(c, 'IN CASE YOU FORGET', w * 0.6, h * 0.24, SHOW);
+      c.fillText('IN CASE YOU FORGET', w / 2, h * 0.24);
+      c.fillStyle = css('window');
+      fitText(c, 'THIS IS CALGARY', w * 0.92, h * 0.5, SHOW);
+      c.fillText('THIS IS CALGARY', w / 2, h * 0.65);
+    });
     ctx.ink.region('case', 256, 96, (c, { w, h }) => {
       c.fillStyle = css('ink');
       c.fillRect(0, 0, w, h);
@@ -346,6 +359,16 @@ export default {
       k.box(0.27, 0.8, 0.02, { at: [sin(a) * 1.455, Y + 0.62, cos(a) * 1.455], rot: [0, a, 0], bevel: 0.004, ...black });
       if (k.d) k.box(0.012, 0.86, 0.03, { at: [sin(a + 0.095) * 1.475, Y + 0.6, cos(a + 0.095) * 1.475], rot: [0, a, 0], kind: 'metal', color: 'silver', bevel: 0, snow: 0 });
     }
+    k.at([0, Y + 0.68, -1.512], [0, PI, 0], () => {
+      k.box(0.98, 0.32, 0.022, { bevel: 0.004, ...black });
+      k.quad(0.94, 0.294, { at: [0, 0, 0.0118], kind: 'neon', color: 0x8a857c, snow: 0, ink: ctx.ink.region('back') });
+      for (const [x, y, w, t] of [[0, 0.152, 0.96, 0.016], [0, -0.152, 0.96, 0.016], [0.475, 0, 0.016, 0.3], [-0.475, 0, 0.016, 0.3]]) k.box(w, t, 0.006, { at: [x, y, 0.013], bevel: 0, ...black }); // prettier-ignore
+      if (k.d === 2) for (let i = 0; i < 44; i++) {
+        const u = (i / 44) * 2.6, // once round the frame: along the top, down, back, and up
+          [x, y] = u < 0.98 ? [u, 0] : u < 1.3 ? [0.98, u - 0.98] : u < 2.28 ? [2.28 - u, 0.32] : [0, 2.6 - u];
+        k.ball(0.0075, { at: [0.98 * (x - 0.49), 0.95 * (0.16 - y), 0.018], sub: 1, kind: 'neon', color: 'lantern', snow: 0 });
+      }
+    }); // prettier-ignore
     // what they play on
     k.at([0, Y + RISER, -1.2], null, () => drums(k, { color: 'signal', ink: ctx.ink.region('drumhead') }), INSIDE);
     at(-0.42, -1.06, 0, () => amp(k, { w: 0.17, h: 0.15, cloth: 'canvas' }));

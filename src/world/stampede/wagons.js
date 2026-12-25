@@ -113,7 +113,8 @@ export function build(k, i, first, I) {
     block(k, 0.008, 0.056, len - 0.03, { at: [s * 0.071, y + 0.03, mid], rot: [0, 0, -s * 0.1], ...paint, grain: 'z', bevel: 0.002 });
     if (!k.d) continue;
     block(k, 0.01, 0.007, len - 0.02, { at: [s * 0.0745, y + 0.06, mid], ...paint, color: t.color, bevel: 0.0015 });
-    for (const z of [-0.1, 0.02, 0.14, 0.26]) block(k, 0.007, 0.062, 0.012, { at: [s * 0.077, y + 0.028, z], rot: [0, 0, -s * 0.1], ...wood, bevel: 0.0015 });
+    for (const z of [-0.1, 0.02, 0.14, 0.26])
+      block(k, 0.007, 0.062, 0.012, { at: [s * 0.077, y + 0.028, z], rot: [0, 0, -s * 0.1], ...wood, bevel: 0.0015 });
   }
   block(k, 0.145, 0.056, 0.008, { at: [0, y + 0.03, -0.122], ...paint, bevel: 0.002 });
   // axles, the seat with its iron rail, a board for the feet
@@ -133,7 +134,9 @@ export function build(k, i, first, I) {
     // a lantern for the way home, a coil of rope
     k.cyl(0.007, 0.007, 0.018, { at: [0.081, y + 0.05, 0.3], seg: 9, kind: 'window', color: 'window', snow: 0, ...box });
     for (const q of [-0.012, 0.012]) k.cyl(0.0085, 0.0075, 0.005, { at: [0.081, y + 0.05 + q, 0.3], seg: 9, ...iron });
-    k.at([-0.081, y + 0.026, 0.08], [0, PI / 2, 0], () => hoop(k, 0.018, 0.0038, { around: [8, 14, 26], sides: [3, 4, 6], kind: 'straw', color: 'straw', snow: 0, ...box }));
+    k.at([-0.081, y + 0.026, 0.08], [0, PI / 2, 0], () =>
+      hoop(k, 0.018, 0.0038, { around: [8, 14, 26], sides: [3, 4, 6], kind: 'straw', color: 'straw', snow: 0, ...box }),
+    );
   }
   // ---- the canvas: a bone of its own, for it lags behind the box in every bend
   const top = { ...on(PART.top), kind: 'tent', two: true, exact: true, snow: 0 },
@@ -174,7 +177,9 @@ export function build(k, i, first, I) {
   // ---- wheels, their axles along x
   for (let q = 0; q < 4; q++)
     onBone(k, first + PART.wheels + q, () =>
-      k.at(null, [0, ((q % 2 ? -1 : 1) * PI) / 2, 0], () => wagonWheel(k, q < 2 ? W.rear : W.fore, { n: 10, wide: 0.014, color: t.color === 'amber' ? 'canvas' : 'amber' })),
+      k.at(null, [0, ((q % 2 ? -1 : 1) * PI) / 2, 0], () =>
+        wagonWheel(k, q < 2 ? W.rear : W.fore, { n: 10, wide: 0.014, color: t.color === 'amber' ? 'canvas' : 'amber' }),
+      ),
     );
   // ---- the stove
   const stove = { kind: 'metal', color: 'ink', rough: 0.6, snow: 0.2, ...on(PART.stove) };
@@ -210,7 +215,16 @@ export function post(k, I) {
     if (k.d) cap(k, [s * half, 1.054, 0], 0.017, 0.017, 0.012);
   }
   // the cloth hangs from a line and swells a little; words on both sides
-  const cloth = { two: false, exact: true, kind: 'cloth', color: 'canvas', ink: I.banner, snow: 0, aux: 0.2, wind: (x, y) => 0.16 * clamp((high - y) / (high - low)) },
+  const cloth = {
+      two: false,
+      exact: true,
+      kind: 'cloth',
+      color: 'canvas',
+      ink: I.banner,
+      snow: 0,
+      aux: 0.2,
+      wind: (x, y) => 0.16 * clamp((high - y) / (high - low)),
+    },
     n = [2, 14, 36][k.d];
   const at = (u, v, s) => {
     const x = (u - 0.5) * 2 * (half - 0.05),

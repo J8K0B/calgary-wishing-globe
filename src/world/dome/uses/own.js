@@ -373,19 +373,20 @@ export default {
     const drawing = h.mesh('chalk', (k) => (plan.build(k), marks(k)), { material: chalk(ctx, { uDraw, uWipe, uMark }), detail: 2 });
     drawing.renderOrder = 1;
     // ---- the banner swings from its pole, and comes down like a blind
+    const painted = ctx.ink.region('banner'),
+      hangs = (u, v) => {
+        const d = 1 - v,
+          x = (u - 0.5) * CLOTH.w;
+        return [x * (1 - 0.006 * d), -0.012 - d * CLOTH.h - 0.012 * sin(u * PI * 8) ** 2 * (1 - d) * 0.4, 0.012 + 0.011 * sin(u * 17 + d * 1.6) * d + 0.007 * sin(u * 41) * (1 - d * 0.7)];
+      },
+      canvas = { exact: true, kind: 'cloth', color: mix('canvas', 'canvasDark', 0.22), gs: 0.6, snow: 0 };
     const banner = h.mesh(
       'banner',
-      (k) =>
-        k.sheet(
-          (u, v) => {
-            const d = 1 - v,
-              x = (u - 0.5) * CLOTH.w;
-            return [x * (1 - 0.006 * d), -0.012 - d * CLOTH.h - 0.012 * sin(u * PI * 8) ** 2 * (1 - d) * 0.4, 0.012 + 0.011 * sin(u * 17 + d * 1.6) * d + 0.007 * sin(u * 41) * (1 - d * 0.7)];
-          },
-          56,
-          8,
-          { exact: true, thick: 0.003, kind: 'cloth', color: mix('canvas', 'canvasDark', 0.22), gs: 0.6, snow: 0, ink: ctx.ink.region('banner') },
-        ),
+      (k) => {
+        k.sheet(hangs, 56, 8, { ...canvas, ink: painted });
+        // paint goes through canvas: whoever sits behind it reads it backwards
+        k.sheet((u, v) => { const p = hangs(1 - u, v); p[2] -= 0.003; return p; }, 56, 8, { ...canvas, ink: { ...painted, u0: painted.u1, u1: painted.u0 } }); // prettier-ignore
+      },
       { at: [0, POLE.y, POLE.z], detail: 2 },
     );
     let words = null,
@@ -438,6 +439,7 @@ export default {
 
     // ---- light
     h.spot({ at: [0, 1.1, -0.15], to: [0, 0.5, POLE.z], color: 0xffe9c6, power: 0.62, angle: 0.72, soft: 0.7 });
+    h.spot({ at: [0, 1.15, POLE.z - 0.42], to: [0, 0.45, POLE.z], color: 0xffe2b8, power: 0.4, angle: 1.0, soft: 0.8 });
     h.spot({ at: [0, 1.18, 0.25], to: [0, Y, 0.12], color: 0xffdcae, power: 0.95, angle: 0.98, soft: 0.85 });
     h.spot({ at: [DESK.x * 0.7, 0.75, DESK.z * 0.9], to: [DESK.x, Y + 0.05, DESK.z], color: 'lantern', power: 0.85, angle: 0.62, soft: 0.8 });
     h.spot({ at: [SAW.x * 0.66, 0.75, SAW.z + 0.2], to: [SAW.x, Y, SAW.z], color: 0xffdcae, power: 0.75, angle: 0.62, soft: 0.8 });

@@ -195,6 +195,7 @@ function slope(k, ground) {
     for (let i = 0; i < 26; i++) {
       const z = lerp(1.12, 2.86, i / 25);
       for (const s of [-1, 1]) {
+        if (s > 0 && z > 2.36 && z < 2.7) continue; // the way out
         const x = s * (halfAt(z) - 0.012);
         k.cyl(0.011, 0, 0.052 + 0.014 * r(), { at: [x, ground(x, z) + 0.032, z], rot: [r.range(-0.2, 0.2), 0, r.range(-0.2, 0.2)], seg: k.d === 2 ? 6 : 6, open: true, kind: 'leaf', color: 'pine', snow: 0.45 }); // prettier-ignore
       }
@@ -235,7 +236,7 @@ function judges(k, ctx, ground) {
 }
 
 // ---- the board ------------------------------------------------------------------------------------
-export const BOARD = { x: 0.76, z: 2.3, h: -0.2, w: 0.5, high: 0.215, foot: 0.24 };
+export const BOARD = { x: 0.67, z: 2.3, h: -0.12, w: 0.44, high: 0.2, foot: 0.25 };
 /** What it says: the name of whoever goes, and one line under it. */
 export const NEXT = { name: 'NEXT UP', line: 'the Eagle, any minute now' },
   result = { ...NEXT };

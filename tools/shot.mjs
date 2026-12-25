@@ -59,6 +59,12 @@ const free = await place(); // only a few software-rendered browsers at once on 
 const browser = await chromium.launch();
 try {
   const page = await browser.newPage({ viewport: { width: cw, height: ch }, deviceScaleFactor: Number(a.dpr || 1) });
+  await page.addInitScript(() =>
+    new MutationObserver(() => document.querySelector('vite-error-overlay')?.remove()).observe(document, {
+      childList: true,
+      subtree: true,
+    }),
+  ); // a file somebody is just writing must not cover the picture
   const logs = [];
   page.on('console', (m) => {
     if (['error', 'warning'].includes(m.type()) && !/GPU stall/.test(m.text())) logs.push(`${m.type()}: ${m.text().slice(0, 900)}`);

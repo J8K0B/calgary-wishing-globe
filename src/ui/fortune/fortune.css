@@ -1,0 +1,98 @@
+/* The card of the day. */
+.fortune-card {
+  aspect-ratio: 2 / 1;
+  background: #f8efd9;
+  box-shadow:
+    0 0 0 1px rgb(112 74 30 / 0.18),
+    0 1px 3px rgb(38 23 15 / 0.35),
+    0 6px 16px -4px rgb(38 23 15 / 0.4);
+  rotate: 0.4deg;
+}
+.fortune-card.open {
+  background: rgb(38 23 15 / 0.06);
+  box-shadow: inset 0 0 0 1px rgb(38 23 15 / 0.12);
+}
+.fortune-card canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.fortune-means {
+  margin-top: 0.7rem !important;
+}
+.fortune-word {
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.35;
+  margin-top: 0.35rem !important;
+  text-wrap: pretty;
+}
+/* cowboys rhyme on every second line */
+.fortune-verse {
+  font-size: 1.125rem;
+  font-style: italic;
+  line-height: 1.42;
+}
+.fortune-verse span {
+  display: block;
+  padding-left: 1.4rem;
+  text-indent: -1.4rem;
+}
+.fortune-verse span:nth-child(even) {
+  padding-left: 2.6rem;
+}
+.fortune-advice {
+  display: grid;
+  gap: 0.65rem;
+  padding-block: 0.85rem;
+  border-block: 1px solid var(--hair);
+}
+.fortune-advice > div {
+  display: grid;
+  grid-template-columns: 6.2rem 1fr;
+  align-items: baseline;
+}
+.fortune-advice dd {
+  line-height: 1.4;
+}
+.fortune-number {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+.fortune-number b {
+  font: 400 2.6rem/1 var(--show);
+  color: var(--red);
+  mask: var(--worn, var(--all)) 30px 60px / 256px;
+}
+.fortune-number > span > span {
+  display: block;
+}
+.fortune-note {
+  line-height: 1.35;
+}
+.fortune-kick {
+  padding-top: 0.2rem;
+}
+.fortune-kick p + p {
+  margin-top: 0.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.2rem 1.4rem;
+}
+@media (orientation: portrait) {
+  .fortune.slip.paper:not([data-keys] *, [data-large] *) {
+    --room-for: calc(max(66dvh, min(84dvh, 31rem)) - var(--bar) - var(--sb) + 9px);
+  }
+}
+@media (orientation: landscape) {
+  .fortune.slip {
+    width: calc(max(min(29rem, 45vw), min(22rem, 100vw - 1.2rem)) + var(--sr));
+  }
+}
+@media (orientation: landscape) and (max-height: 480px) {
+  .fortune-card {
+    max-width: 15rem;
+  }
+}

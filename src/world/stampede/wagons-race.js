@@ -60,7 +60,8 @@ export function laneAt(a, lane) {
 /** Keys [where, value], smooth in between. */
 function keyed(keys, x) {
   if (x <= keys[0][0]) return keys[0][1];
-  for (let i = 1; i < keys.length; i++) if (x < keys[i][0]) return keys[i - 1][1] + (keys[i][1] - keys[i - 1][1]) * smoothstep(keys[i - 1][0], keys[i][0], x);
+  for (let i = 1; i < keys.length; i++)
+    if (x < keys[i][0]) return keys[i - 1][1] + (keys[i][1] - keys[i - 1][1]) * smoothstep(keys[i - 1][0], keys[i][0], x);
   return keys[keys.length - 1][1];
 }
 // Which lane, by place. Between a change of lanes and the next one nobody else is there (wagons-race.test.js)
@@ -130,8 +131,7 @@ export class Track {
         const g = ZONES[zone] + (a - (into - q) * (YARD / VERGE)) / YARD,
           road = laneAt(g, 0.4);
         place(g, road + (VERGE - road) * smoothstep(OFF[0], OFF[1], R0 * (g - LINE)), out);
-      }
-      else if (q < exit) {
+      } else if (q < exit) {
         const s = (q - into) / a,
           half = 1.5 * PI;
         if (s < half) inZone(zone, a + a * sin(s), a * cos(s), out);

@@ -80,9 +80,9 @@ class Flyer {
       this.show(tuck, smoothstep(0.02, 0.3, u));
     });
   }
-  /** Out of the picture: off to the right and behind the board, where one takes off one's skis. */
+  /** Out of the picture: through the gap in the twigs and behind the board, where one takes off one's skis. */
   *leave() {
-    const p = [0, 2.62, 0.16, 2.78, 0.5, 2.82, 0.92, 2.72, 1.1, 2.44, 1.0, 2.14, 0.8, 2.08];
+    const p = [0, 2.62, 0.12, 2.75, 0.28, 2.72, 0.37, 2.54, 0.39, 2.32, 0.48, 2.13, 0.64, 2.08];
     p[0] = this.x;
     p[1] = this.z;
     const q = (o, t) => {
@@ -93,7 +93,7 @@ class Flyer {
         [a, b, c, d] = [g(i - 1), g(i), g(i + 1), g(i + 2)];
       return 0.5 * (2 * b + (c - a) * f + (2 * a - 5 * b + 4 * c - d) * f * f + (3 * b - a - 3 * c + d) * f * f * f);
     };
-    yield* this.over(4.4, (u, dt) => {
+    yield* this.over(4.2, (u, dt) => {
       const v = smoothstep(0, 0.12, u) * 0.06 + u * 0.94,
         x = q(0, v),
         z = q(1, v),

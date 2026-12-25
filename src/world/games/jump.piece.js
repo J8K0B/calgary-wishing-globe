@@ -16,7 +16,7 @@ export default {
     h.lamp({ at: [-0.3, 0.1, 1.9], color: 'window', power: 0.5, radius: 0.9 });
     h.solid({ type: 'box', at: [0, 1.28, -1.03], size: [0.52, 0.34, 0.46] });
     h.solid({ type: 'box', at: [JUDGES.x, -0.25, JUDGES.z0 + 0.25], size: [0.18, 0.7, 0.66] });
-    h.solid({ type: 'box', at: [BOARD.x, -0.8, BOARD.z], size: [0.5, 0.5, 0.06], h: BOARD.h });
+    h.solid({ type: 'box', at: [BOARD.x, -0.8, BOARD.z], size: [BOARD.w, 0.5, 0.06], h: BOARD.h });
 
     const him = h.touch({
       id: 'eagle',
@@ -37,7 +37,7 @@ export default {
     // whoever stands beside him goes ahead to the foot of the hill, sees him come, and is there to shake his hand. Unless they would rather look at something else
     let along = false;
     hill.onStart = async () => {
-      if (along) along = (await rig.flyTo({ at: h.world([0.04, -0.72, 1.7]), dist: 2.15, az: h.at.h - 0.15, el: 0.35, seconds: 3.1 })) !== false;
+      if (along) along = (await rig.flyTo({ at: h.world([0.04, -0.62, 1.62]), dist: 2.5, az: h.at.h - 0.15, el: 0.33, seconds: 3.1 })) !== false;
     };
     hill.onLanding = (at) => ctx.discover('the-eagle', { at });
     hill.onStand = () => {

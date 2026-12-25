@@ -306,6 +306,9 @@ const HATS = {
   },
 };
 
+/** The hat of such a look alone, where it sits on a head at rest: for hats that fly. b: whatever else its parts should have, a bone for instance. */
+export const hatOf = (k, look, b = {}) => HATS[look.hat]?.(k, k.d, look, b);
+
 const _e = new Euler(0, 0, 0, 'YXZ'),
   J = joints();
 /** Where the bones stand in this pose, as matrices that move a part from where it is at rest. */

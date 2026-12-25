@@ -397,6 +397,8 @@ export default {
           ctx.audio.play('creak', { at: ctx.base.plaque.at, gain: 0.5 });
         }
       },
+      /** What nobody sees at first (the underside, the bull's breath) is made ready early, or the label would come late to whoever looks for it at once. */
+      ahead: () => ctx.engine.rehearsal.run(room),
       dispose() {
         gone = true;
         off.forEach((f) => f());

@@ -15,7 +15,7 @@ export const cloudUniforms = () => ({
   uCloud: { value: new Vector4(0.5, 0.3, 0, 0) }, //    0..1 each: tails, rows, sheet, lens
   uCloudRun: { value: new Vector4(0, 0, 0, 0) }, //     how far tails, rows and roof have drifted, in heights of their sheet; the seed of the day
   uLens: { value: new Vector4(0.45, 0.6, 0.42, 1) }, // where it stands: angle from the middle, height, half its width; which way it leans
-  uRoof: { value: new Vector4(-2.6, 0, 0, 0) }, //      where the edge of the roof lies, how much of it there is, the light of the city on it, moonlight
+  uRoof: { value: new Vector4(-2.6, 0, 2.6, 0) }, //    where the edge of the roof lies, how much of it there is, how soon the light under it is spent
   uCloudLit: { value: new Color() },
   uCloudDim: { value: new Color() },
   uRoofLow: { value: new Color() }, //                  the roof itself
@@ -64,7 +64,7 @@ float cloudCover(vec3 P){
   if (uCloud.y > .01) c = max(c, rows(q).x*.92*open);
   if (uCloud.w > .01) c = max(c, lens(P).x*uCloud.w*.9);
   c = max(c, uCloud.z);
-  if (uRoof.y > .01) c = max(c, uRoof.y*smoothstep(-.01, .05, roofEdge(q)));
+  if (uRoof.y > .01) c = max(c, uRoof.y*smoothstep(-.01, .02, roofEdge(q)));
   return c;
 }
 `;
@@ -84,18 +84,18 @@ vec3 cloudy(vec3 c, vec3 P, float w, float near){
     float n = vnoise(q*vec2(.8, 1.5) + vec2(0., uCloudRun.y*2.))*.6 + vnoise(q*vec2(2.1, 3.7) + vec2(4., uCloudRun.y*3.))*.4; c *= 1. + (n - .5)*.42*uCloud.z*smoothstep(.02, .30, rise);
   }
   if (uRoof.y > .01) {
-    float s = roofEdge(q), e = fwidth(s)*.8 + .012, x = q.x;
-    // small lenses torn off before the edge: they mark it, and lie in the light
-    float scrap = smoothstep(.50, .72, vnoise(vec2(x*.7 + 9., 3.)))*smoothstep(.052, .016, abs(s + .215 + .05*vnoise(vec2(x*1.3, 5.))));
-    c = mix(c, mix(uRoofLow*1.5, uRoofLit, .62 + .38*w), scrap*uRoof.y*.75);
+    float s = roofEdge(q), px = fwidth(s), e = px*.8 + .005, x = q.x, run = uCloudRun.z;
+    // small lenses torn off before the edge: they lie in the light
+    float gap = s + .20 + .10*vnoise(vec2(x*.9, 5.)), scrap = smoothstep(.44, .70, vnoise(vec2(x*.62 + 9., 3. + run*.04)))*smoothstep(.040 + px, .012, abs(gap));
+    c = mix(c, mix(uRoofLow*1.35, uRoofLit, (.35 + .45*w)*smoothstep(.03, -.03, gap)), scrap*uRoof.y*.85);
     float in_ = smoothstep(-e, e, s);
     if (in_ > .002) {
-      // the wind goes up and down in waves behind the mountains, and the underside shows them: long folds along the edge, and finer ones drawn out by the wind
-      float run = uCloudRun.z, warp = vnoise(vec2(x*.55 + 4., s*1.1 - run*.6)), fold = .5 + .5*sin(s*8.2 + warp*5.2 + x*.35 - run*.8);
-      float fine = vnoise(vec2(x*1.25 + warp*2., s*13. - run*2.2))*.6 + vnoise(vec2(x*3.1, s*29. - run*4.))*.4, rel = fold*.55 + fine*.45;
-      vec3 roof = uRoofLow*(.70 + .52*rel);
-      float reach = exp(-max(s, 0.)*1.05), lip = exp(-s*s/.0042);
-      roof += uRoofLit*reach*(.10 + .92*rel*rel)*mix(.30, .95, w) + uRoofLit*lip*mix(.42, .9, w);
+      // behind the mountains the wind goes up and down in waves, and the underside shows them: long folds along the edge, and fibres drawn out by the wind
+      float warp = vnoise(vec2(x*.55 + 4., s*1.1 - run*.6)), fold = .5 + .5*sin(s*8.4 + warp*6.2 + x*.35 - run*.8);
+      float fine = vnoise(vec2(x*1.1 + warp*2.5, s*13. - run*2.2))*.55 + vnoise(vec2(x*2.7 + warp*4., s*31. - run*4.))*.45, comb = vnoise(vec2(x*8. + warp*3., s*1.5 - run*1.5));
+      float rel = mix(fold*.42 + fine*.38 + comb*.20, .46, smoothstep(.04, .22, px)); // where they lie too close to be told apart there is only grey
+      vec3 roof = uRoofLow*(.60 + .74*rel)*mix(1., .80, smoothstep(.3, 1.5, s));
+      roof += uRoofLit*exp(-max(s, 0.)*uRoof.z)*(.05 + 1.25*rel*rel)*mix(.22, 1., w) + uRoofLit*exp(-s*s/.0011)*mix(.22, .62, w);
       c = mix(c, roof, in_*uRoof.y);
     }
   }

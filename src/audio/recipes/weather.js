@@ -3,7 +3,7 @@ import { TAU, hill } from './dsp.js';
 // Snow, ice, water, wind and fire.
 
 /** Snow that gives way: hundreds of grains slide and break. Below ten degrees of frost it also squeaks, kyu, because the grains stick before they slip. */
-function crunch(T, at, seconds, a, { dense = 2600, low = 900, high = 7200, body = 1, squeak = 0 } = {}) {
+export function crunch(T, at, seconds, a, { dense = 2600, low = 900, high = 7200, body = 1, squeak = 0 } = {}) {
   const { r } = T;
   T.scatter(
     at,

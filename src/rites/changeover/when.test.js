@@ -3,39 +3,35 @@ import { test } from 'node:test';
 import { RIM_LAMPS } from '../../core/layout.js';
 import * as when from './when.js';
 
-const { HOUR, RING, TEN, lampsAfter, lampsAt, wheelAt } = when;
+const { HOUR, RING, TEN, goldAfter, goldAt, wheelAt } = when;
 
 test('there are as many lamps as on the Dome', () => assert.equal(RING, RIM_LAMPS));
 
-test('in the last hour the lamps go out one by one, and the last ten seconds have one each', () => {
-  for (const total of [0, 1, 7, 10, 11, 142, 188, 640]) {
-    assert.equal(lampsAt(HOUR, total), total);
-    assert.equal(lampsAt(0, total), total);
-    let was = total;
-    for (let left = HOUR; left > 0; left -= 0.5) {
-      const n = lampsAt(left, total);
-      assert.ok(Number.isInteger(n) && n <= was && n >= 0, `${n} of ${total} at ${left}`);
-      if (total <= RING && left < HOUR - 1 && left > TEN) assert.ok(was - n <= 1, `${was - n} at once at ${left}`);
-      was = n;
-    }
-    for (let left = 1; left <= TEN; left++) assert.equal(lampsAt(left, total), Math.min(left, total));
+test('in the last hour the lamps turn to gold one by one, and the last ten seconds have one each', () => {
+  assert.equal(goldAt(HOUR + 5), 0);
+  assert.equal(goldAt(HOUR), 0);
+  assert.equal(goldAt(0), RING);
+  let was = 0;
+  for (let left = HOUR; left > 0; left -= 0.5) {
+    const n = goldAt(left);
+    assert.ok(Number.isInteger(n) && n >= was && n <= RING, `${n} at ${left}`);
+    assert.ok(n - was <= 1, `${n - was} at once at ${left}`);
+    was = n;
   }
+  for (let left = 1; left <= TEN; left++) assert.equal(goldAt(left), RING - left);
 });
 
 test('in a rehearsal they do so in four seconds', () => {
   const from = -when.LATE;
-  assert.equal(lampsAt(from, 142, from), 142);
-  assert.equal(lampsAt(TEN, 142, from), TEN);
-  assert.ok(lampsAt(from - 2, 142, from) < 90);
+  assert.equal(goldAt(from, from), 0);
+  assert.equal(goldAt(TEN, from), RING - TEN);
+  assert.ok(goldAt(from - 2, from) > 80);
 });
 
-test('after the stroke the light runs once round the ring, and those that somebody has lit stay', () => {
-  for (const total of [0, 1, 142, 188, 640]) {
-    assert.equal(lampsAfter(0, total), 0);
-    assert.equal(lampsAfter(2, total), Math.max(total, RING));
-    assert.equal(lampsAfter(when.HAT, total), Math.max(total, RING));
-    assert.equal(lampsAfter(when.END, total), total);
-  }
+test('after the stroke the ring stays golden until the hat goes round, and then it is everybody’s own lamps again', () => {
+  assert.equal(goldAfter(0), RING);
+  assert.equal(goldAfter(when.HAT), RING);
+  assert.equal(goldAfter(when.END), 0);
 });
 
 test('the wheel counts minutes, then tens, then every second', () => {

@@ -125,6 +125,7 @@ export function buildUnder(ctx, material) {
   for (const part of [board, screws, grille, label, number, brand, token]) part(k);
   const mesh = new Mesh(k.build(), material);
   mesh.name = 'under';
+  mesh.renderOrder = -1; // before the plain board behind it (shape.js), which then costs nothing
   madeOf(material, mesh);
   const turn = new Group();
   turn.name = 'under';

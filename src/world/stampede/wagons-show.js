@@ -1,4 +1,4 @@
-import { Matrix4, Quaternion, Euler, Sphere, Vector3 } from 'three';
+import { Matrix4, Quaternion, Sphere, Vector3 } from 'three';
 import { ANCHORS, DOME, GROUND } from '../../core/layout.js';
 import { Kit } from '../../core/kit.js';
 import { TAU, angleDelta, clamp, damp, lerp, smoothstep } from '../../core/random.js';
@@ -6,10 +6,12 @@ import { sight } from '../../core/sight.js';
 import { flags } from '../../core/flags.js';
 import { Bodies, Joints } from '../creatures/lib/crowd.js';
 import { MOVES } from '../people/moves.js';
+import { line, put, stand, twelve } from './rodeo-lib.js';
+import { between, gallops, vault } from './rodeo-moves.js';
 import { Puppets, onBone } from './lib/puppets.js';
 import { Cast } from './lib/cast.js';
-import { BULB, HORN, TEAMS, bulb, horn, ink as barnInk } from './barns.js';
-import { BIT, BONES, SEAT, falls, gallop, stabled } from './wagons-horse.js';
+import { BULB, HORN, TEAMS, TOP, bulb, horn, ink as barnInk, vane } from './barns.js';
+import { BIT, BONES, HOOF, SEAT, falls, gallop, stabled } from './wagons-horse.js';
 import { PART, W, build, drum, ink, post } from './wagons.js';
 import { LINE, TEAM, TURN, angleAt, inZone, place } from './wagons-race.js';
 
@@ -24,18 +26,28 @@ const SIDE = 0.086, //                half the way between two horses of a pair
   GATE = DRUM + 6,
   KLAXON = GATE + 1,
   SQUEEZE = KLAXON + 1,
-  MEN = SQUEEZE + 1,
+  VANE = SQUEEZE + 1,
+  MEN = VANE + 1,
   ALL = MEN + Cast.count(6),
   IDS = TEAMS.map((t) => `wagons:${t.id}`),
   STAND = { d: 1.475, side: -0.255 }, // where an outrider waits on foot: behind his horse, beside the rack
   STOVE = { d: 1.475, side: -0.158 },
   // four horses of a team are not four copies
   TONES = [[1, 1, 1], [0.9, 0.9, 0.93], [0.96, 0.92, 0.88], [0.84, 0.84, 0.86]], // prettier-ignore
-  HOOF = [['heelL', [0.046, 0, -0.14]], ['heelR', [-0.046, 0, -0.14]], ['pasL', [0.041, 0, 0.126]], ['pasR', [-0.041, 0, 0.126]]], // prettier-ignore       in the order of FALLS
   NOSTRIL = [0.014, 0.405, 0.335];
 const DRIVERS = [
     { seed: 214, as: 'western', hatColor: 'felt', top: 'vest', topColor: 'turquoise', beard: 'moustache', locks: 'short', fine: true },
-    { seed: 87, as: 'western', hatColor: 'leatherDark', top: 'shirt', topColor: 'amber', locks: 'braids', beard: '', scarf: 'riverBlue', fine: true },
+    {
+      seed: 87,
+      as: 'western',
+      hatColor: 'leatherDark',
+      top: 'shirt',
+      topColor: 'amber',
+      locks: 'braids',
+      beard: '',
+      scarf: 'riverBlue',
+      fine: true,
+    },
     { seed: 161, as: 'western', hatColor: 'ink', top: 'coat', topColor: 'pineLight', beard: 'full', locks: 'short', fine: true },
   ],
   RIDERS = [
@@ -45,25 +57,12 @@ const DRIVERS = [
   ];
 
 const _q = new Quaternion(),
-  _e = new Euler(0, 0, 0, 'YXZ'),
-  _p = new Vector3(),
-  _s = new Vector3(1, 1, 1),
   _m = new Matrix4(),
   _n = new Matrix4(),
   _d = new Vector3(),
   _a = new Vector3(),
   _b = new Vector3(),
-  Z = new Vector3(0, 0, 1),
   ONE = new Vector3(1, 1, 1);
-const set = (m, x, y, z, h = 0, rx = 0, rz = 0) => m.compose(_p.set(x, y, z), _q.setFromEuler(_e.set(rx, h, rz, 'YXZ')), ONE);
-/** Twelve numbers that put a horse into the world: turned by h, tilted by rx, leaning by rz. */
-function twelve(o, x, y, z, h, rx, rz) {
-  const cx = cos(rx), sx = sin(rx), cy = cos(h), sy = sin(h), cz = cos(rz), sz = sin(rz); // prettier-ignore
-  o[0] = cy * cz + sy * sx * sz; o[1] = sy * sx * cz - cy * sz; o[2] = sy * cx; o[3] = x; // prettier-ignore
-  o[4] = cx * sz; o[5] = cx * cz; o[6] = -sx; o[7] = y; // prettier-ignore
-  o[8] = cy * sx * sz - sy * cz; o[9] = sy * sz + cy * sx * cz; o[10] = cy * cx; o[11] = z; // prettier-ignore
-  return o;
-}
 
 // ---- how the people move -----------------------------------------------------------------------------------------------------------------
 /** On the box: the elbows give with the mouths of the horses, and he leans into it when they run. k: how fast, hail: 0..1 a hand goes up. */
@@ -77,37 +76,10 @@ function drive(b, t, { k = 0, seed = 0 }) {
   b.shinL.rx -= 0.4;
   b.shinR.rx -= 0.4;
 }
-/** One figure turns into another. */
-const J0 = {},
-  J1 = {};
-for (const J of [J0, J1]) for (const n of ['root', 'hips', 'chest', 'head', 'armL', 'foreL', 'armR', 'foreR', 'legL', 'shinL', 'legR', 'shinR']) J[n] = { x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0 }; // prettier-ignore
-const clean = (J) => {
-  for (const n in J) {
-    const j = J[n];
-    j.x = j.y = j.z = j.rx = j.ry = j.rz = 0;
-  }
-  return J;
-};
-function between(b, f0, f1, k) {
-  f0(clean(J0));
-  f1(clean(J1));
-  for (const n in J0) for (const c in J0[n]) b[n][c] = lerp(J0[n][c], J1[n][c], k);
-}
-/** In the saddle at a gallop: out of the seat, over the neck, a loose rein. */
-function gallops(b, t, k) {
-  MOVES.ride(b, t, { k: 0.5 + k });
-  b.hips.y += 0.012 * k;
-  b.chest.rx += 0.42 * k;
-  b.head.rx -= 0.34 * k;
-  b.armL.rx = -0.75;
-  b.armR.rx = -0.75;
-  b.foreL.rx = b.foreR.rx = -0.75 + 0.1 * k * sin(t * TAU);
-}
 /** What an outrider does. v: 0 on foot .. 1 in the saddle; between them a run and a leap over the croup, legs wide. */
 function outrider(b, t, { v = 0, k = 0, stride = 0, seed = 0, bend = 0, hat = 0 }) {
   if (v >= 1) gallops(b, stride, k);
-  else if (v > 0.42)
-    between(b, (j) => gallops(j, stride, k), (j) => { MOVES.cheer(j, 0, { k: 0 }); j.legL.rx = j.legR.rx = 0.25; j.legL.rz = 0.75; j.legR.rz = -0.75; j.shinL.rx = j.shinR.rx = 0.35; j.chest.rx = 0.35; j.armL.rz = 0.35; j.armR.rz = -0.35; j.armL.rx = j.armR.rx = -1.5; }, sin(PI * clamp((v - 0.42) / 0.58))); // prettier-ignore
+  else if (v > 0.42) between(b, (j) => gallops(j, stride, k), vault, sin(PI * clamp((v - 0.42) / 0.58)));
   else if (v > 0) MOVES.run(b, v * 5);
   else {
     MOVES.stand(b, t, { seed });
@@ -157,7 +129,18 @@ export class Show {
     });
     this.bodies = new Bodies(ctx, list, shapes, { material: ctx.mat.kit, sphere, name: 'wagons:horses', heroes: 2 });
     this.bodies.show(true);
-    this.herd = list.map((_, i) => ({ i, joints: new Joints({ bones: BONES }), at: new Vector3(), h: 0, step: (i * 0.37) % 1, long: 1 + 0.045 * sin(i * 5.1), k: 0, g: 1, breath: 1 + ((i * 0.7) % 3), seed: ((i * 0.618) % 1) + 0.05 }));
+    this.herd = list.map((_, i) => ({
+      i,
+      joints: new Joints({ bones: BONES }),
+      at: new Vector3(),
+      h: 0,
+      step: (i * 0.37) % 1,
+      long: 1 + 0.045 * sin(i * 5.1),
+      k: 0,
+      g: 1,
+      breath: 1 + ((i * 0.7) % 3),
+      seed: ((i * 0.618) % 1) + 0.05,
+    }));
     this.twelve = new Float64Array(12);
     // ---- wagons, barrels, people
     const I = ink(ctx),
@@ -175,11 +158,25 @@ export class Show {
           onBone(k, GATE, () => post(k, I));
           onBone(k, KLAXON, () => horn(k, B));
           onBone(k, SQUEEZE, () => bulb(k));
+          onBone(k, VANE, () => vane(k));
           this.cast.build(k);
         },
       }));
     void p;
-    this.wagons = TEAMS.map((_, i) => ({ i, roll: [0, 0, 0, 0], sway: 0, vs: 0, pitch: 0, vp: 0, box: new Matrix4(), at: new Vector3(), h: 0, was: null, shake: 0, trail: [0, 0] }));
+    this.wagons = TEAMS.map((_, i) => ({
+      i,
+      roll: [0, 0, 0, 0],
+      sway: 0,
+      vs: 0,
+      pitch: 0,
+      vp: 0,
+      box: new Matrix4(),
+      at: new Vector3(),
+      h: 0,
+      was: null,
+      shake: 0,
+      trail: [0, 0],
+    }));
     // hop: 0 where they are turned round .. 1 aside
     this.drums = Array.from({ length: 6 }, (_, i) => ({ team: i >> 1, s: i % 2 ? -1 : 1, hop: 0, x: 0, z: 0, tilt: 0 }));
     this.men = TEAMS.map(() => ({ aboard: 0, stove: 0, bend: 0, x: 0, z: 0, h: 0, sx: 0, sz: 0, hat: 0 }));
@@ -194,20 +191,36 @@ export class Show {
       o = {},
       mid = (4.33 + 5.85) / 2;
     place(LINE, mid, o);
-    p.move(GATE, set(_m, o.x, ctx.terrain.heightAt(o.x, o.z), o.z, LINE - PI / 2));
+    p.move(GATE, stand(_m, o.x, ctx.terrain.heightAt(o.x, o.z), o.z, LINE - PI / 2));
     const a = ANCHORS.barns,
       [x, z, h] = HORN,
       wx = a.x + x * cos(a.h) + z * sin(a.h),
       wz = a.z - x * sin(a.h) + z * cos(a.h);
     this.klaxon = new Vector3(wx, ctx.terrain.heightAt(wx, wz), wz);
     this.klaxonH = a.h + h;
-    p.move(KLAXON, set(_m, wx, this.klaxon.y, wz, this.klaxonH));
+    p.move(KLAXON, stand(_m, wx, this.klaxon.y, wz, this.klaxonH));
     this.hornAt = new Vector3(BULB[0], BULB[1], BULB[2]).applyMatrix4(_m).toArray();
     this.press(0);
+    // the horse on the roof of the middle barn
+    this.vane = {
+      at: new Vector3(a.x + TOP[0] * cos(a.h) + TOP[2] * sin(a.h), 0, a.z - TOP[0] * sin(a.h) + TOP[2] * cos(a.h)),
+      h: 0.4,
+      v: 0,
+    };
+    this.vane.at.y = ctx.terrain.heightAt(this.vane.at.x, this.vane.at.z) + TOP[1];
+  }
+  /** It points into the wind, and swings a while before it has made up its mind. A touch sends it round. */
+  weather(dt, t) {
+    const w = this.vane,
+      wind = this.ctx.wind.at(w.at.x, w.at.y, w.at.z, (this.blows ??= new Vector3())),
+      wish = atan2(wind.z, -wind.x || 0.001) + 0.22 * sin(t * 0.31) + 0.1 * sin(t * 0.83 + 1);
+    w.v += (2.2 * sin(wish - w.h) - 0.55 * w.v) * min(dt, 0.05);
+    w.h += w.v * min(dt, 0.05);
+    this.p.move(VANE, stand(_m, w.at.x, w.at.y, w.at.z, w.h));
   }
   /** The bulb of the klaxon, 0 full of air .. 1 pressed together. */
   press(k) {
-    set(_m, this.klaxon.x, this.klaxon.y, this.klaxon.z, this.klaxonH);
+    stand(_m, this.klaxon.x, this.klaxon.y, this.klaxon.z, this.klaxonH);
     _n.makeTranslation(BULB[0], BULB[1], BULB[2]);
     _m.multiply(_n).multiply(_n.makeScale(1 - 0.42 * k, 1 - 0.42 * k, 1 + 0.12 * k));
     this.p.move(SQUEEZE, _m);
@@ -253,6 +266,7 @@ export class Show {
       this.squeeze = max(0, this.squeeze - dt * 1.7);
       this.press(sin(PI * min(1, this.squeeze)) ** 0.6);
     }
+    if (this.away < 9 || abs(this.vane.v) > 0.3 || this.frame < 3) this.weather(dt, t);
     this.start(dt);
     const lazy = still && this.away > 7 && !flags.still && this.frame > 3;
     for (let i = 0; i < 3; i++) if (!lazy || this.frame % 12 === i * 4) this.team(race.teams[i], race.riders[i], lazy ? dt * 12 : dt, t);
@@ -322,7 +336,19 @@ export class Show {
         h = atan2(a.x - b.x, a.z - b.z),
         x = (a.x + b.x) / 2,
         z = (a.z + b.z) / 2;
-      this.horse(e, x, ground.heightAt(x, z), z, h, angleDelta(h, atan2(P[10].x - a.x, P[10].z - a.z)), r.v, r.moved, dt, t, runs && race.t < 2 ? 0.6 : fresh * 0.7);
+      this.horse(
+        e,
+        x,
+        ground.heightAt(x, z),
+        z,
+        h,
+        angleDelta(h, atan2(P[10].x - a.x, P[10].z - a.z)),
+        r.v,
+        r.moved,
+        dt,
+        t,
+        runs && race.t < 2 ? 0.6 : fresh * 0.7,
+      );
     }
     // ---- the wagon: the rear axle follows the front one, and the front one the pole
     const F = track.behind(q, TEAM.fore, P[11]),
@@ -338,7 +364,9 @@ export class Show {
     const rough = min(1, v / 1.8),
       out = clamp(bend * v * v * 0.09, -0.14, 0.14),
       bump = rough * (0.02 * sin(w.shake * 17 + o.i) + 0.016 * sin(w.shake * 31 + o.i * 2)),
-      nod = rough * (0.012 * sin(w.shake * 23 + o.i * 3) + 0.01 * sin(w.shake * 12.7)) - clamp((v - (w.v ?? v)) / max(dt, 0.008), -4, 4) * 0.012;
+      nod =
+        rough * (0.012 * sin(w.shake * 23 + o.i * 3) + 0.01 * sin(w.shake * 12.7)) -
+        clamp((v - (w.v ?? v)) / max(dt, 0.008), -4, 4) * 0.012;
     w.v = v;
     for (let left = min(dt, 0.1); left > 1e-5; left -= 1 / 90) {
       const g = min(left, 1 / 90);
@@ -349,16 +377,16 @@ export class Show {
     }
     const lift = 0.0045 * rough * (sin(w.shake * 27 + o.i) + 0.6 * sin(w.shake * 43)),
       tilt = -atan2(yf - yr, W.base);
-    set(w.box, R.x, yr + lift, R.z, h, tilt + w.pitch, w.sway * 0.55);
+    stand(w.box, R.x, yr + lift, R.z, h, tilt + w.pitch, w.sway * 0.55);
     w.at.set((F.x + R.x) / 2, (yf + yr) / 2, (F.z + R.z) / 2);
     w.h = h;
     p.move(first + PART.box, w.box);
     // the canvas comes after it, and shivers
     _m.copy(w.box).multiply(_n.makeTranslation(0, 0.168, 0));
-    set(_n, 0, 0, 0, 0, w.pitch * 0.8 + rough * 0.012 * sin(t * 19 + o.i), w.sway * 0.9 + rough * 0.014 * sin(t * 15 + o.i * 2));
+    stand(_n, 0, 0, 0, 0, w.pitch * 0.8 + rough * 0.012 * sin(t * 19 + o.i), w.sway * 0.9 + rough * 0.014 * sin(t * 15 + o.i * 2));
     _m.multiply(_n).multiply(_n.makeTranslation(0, -0.168, 0));
     p.move(first + PART.top, _m);
-    p.move(first + PART.pole, set(_m, F.x, yf, F.z, hp, tilt));
+    p.move(first + PART.pole, stand(_m, F.x, yf, F.z, hp, tilt));
     for (let i = 0; i < 4; i++) {
       const s = i % 2 ? -1 : 1,
         rear = i < 2,
@@ -366,7 +394,10 @@ export class Show {
         c = rear ? R : F,
         size = rear ? W.rear : W.fore;
       w.roll[i] = (w.roll[i] + (o.moved * (1 - s * bend * 0.4)) / size) % TAU;
-      p.move(first + PART.wheels + i, set(_m, c.x + cos(g) * W.wide * s, (rear ? yr : yf) + size, c.z - sin(g) * W.wide * s, g, w.roll[i]));
+      p.move(
+        first + PART.wheels + i,
+        stand(_m, c.x + cos(g) * W.wide * s, (rear ? yr : yf) + size, c.z - sin(g) * W.wide * s, g, w.roll[i]),
+      );
     }
     // ---- the stove goes from the snow into the rack
     _m.copy(w.box).multiply(_n.makeTranslation(...W.rack));
@@ -396,7 +427,10 @@ export class Show {
       t: t + o.i * 7,
       o: this.driver ? Object.assign(this.driver, { k: fast }) : (this.driver = { k: fast }),
       L: put(this.hl ?? (this.hl = [0, 0, 0]), 0.027, 0.262 - 0.012 * fast, 0.1 + 0.035 * fast + pull),
-      R: hail > 0.05 ? put(this.hr ?? (this.hr = [0, 0, 0]), lerp(-0.027, -0.12, hail), lerp(0.262, 0.46, hail), lerp(0.1, 0.03, hail)) : put(this.hr ?? (this.hr = [0, 0, 0]), -0.027, 0.262 - 0.012 * fast, 0.1 + 0.035 * fast - pull),
+      R:
+        hail > 0.05
+          ? put(this.hr ?? (this.hr = [0, 0, 0]), lerp(-0.027, -0.12, hail), lerp(0.262, 0.46, hail), lerp(0.1, 0.03, hail))
+          : put(this.hr ?? (this.hr = [0, 0, 0]), -0.027, 0.262 - 0.012 * fast, 0.1 + 0.035 * fast - pull),
     });
     // ---- his reins: the left hand holds those of the two on the left
     for (let j = 0; j < 4; j++) {
@@ -445,7 +479,8 @@ export class Show {
     arg.stride = e.step;
     arg.bend = m.bend;
     arg.seed = e.seed;
-    arg.hat = u >= 1 ? m.hat : !this.race.t || this.race.phase === 'wait' ? (this.away < 5 ? max(0, sin(t * 0.29 + o.i * 2.4)) ** 20 : 0) : 0;
+    arg.hat =
+      u >= 1 ? m.hat : !this.race.t || this.race.phase === 'wait' ? (this.away < 5 ? max(0, sin(t * 0.29 + o.i * 2.4)) ** 20 : 0) : 0;
     // both hands on the stove while it is on its way
     let R = null,
       L = null;
@@ -494,7 +529,8 @@ export class Show {
       e.joints.point(bone, p, at);
       ctx.snow.stamp({ x: at[0], z: at[2], r: 0.021, depth: 0.9, h: e.h, shape: 'hoof', side: l % 2 ? -1 : 1, cloven: false });
       this.falls = (this.falls ?? 0) + 1;
-      if (e.v > 1.3 && this.falls % 3 === 0) ctx.vapour.puff({ at, count: 1, size: 0.045, spread: 0.1, color: 'snow', seconds: 0.75, opacity: 0.4 });
+      if (e.v > 1.3 && this.falls % 3 === 0)
+        ctx.vapour.puff({ at, count: 1, size: 0.045, spread: 0.1, color: 'snow', seconds: 0.75, opacity: 0.4 });
       if (this.onFall) this.onFall(e, l, at);
     }
   }
@@ -510,7 +546,15 @@ export class Show {
       w.trail[0] -= n * 0.042;
       for (let j = 0; j < n; j++) {
         const back = w.trail[0] + j * 0.042;
-        for (const e of SIDES) ctx.snow.stamp({ x: R.x + c * W.wide * e - s * back, z: R.z - s * W.wide * e - c * back, r: 0.0155, depth: 0.8, shape: 'round', side: 1 });
+        for (const e of SIDES)
+          ctx.snow.stamp({
+            x: R.x + c * W.wide * e - s * back,
+            z: R.z - s * W.wide * e - c * back,
+            r: 0.0155,
+            depth: 0.8,
+            shape: 'round',
+            side: 1,
+          });
       }
     }
     if (w.trail[1] > 0.21) {
@@ -542,7 +586,7 @@ export class Show {
         f = u - floor(u),
         high = d.hop % 0.5 ? sin(PI * f) : 0;
       inZone(zone, TURN * d.s, 0.2 * d.hop, o);
-      set(_m, o.x, ctx.terrain.heightAt(o.x, o.z) + 0.07 * high, o.z, angleAt(0) + i, 0.16 * high * (aside ? -1 : 1));
+      stand(_m, o.x, ctx.terrain.heightAt(o.x, o.z) + 0.07 * high, o.z, angleAt(0) + i, 0.16 * high * (aside ? -1 : 1));
       const squash = 1 - 0.12 * (1 - high) * (d.hop % 0.5 ? 1 : 0);
       _m.multiply(_n.makeScale(1 / sqrt(squash), squash, 1 / sqrt(squash)));
       p.move(DRUM + i, _m);
@@ -552,7 +596,7 @@ export class Show {
       d.set = true;
       if (was > 0 && d.hop < 1 && floor(was * 2) !== floor(d.hop * 2)) {
         ctx.snow.stamp({ x: o.x, z: o.z, r: 0.05, depth: 0.7 });
-        ctx.audio.play('drop', { at: [o.x, GROUND + 0.1, o.z], gain: 0.2, rate: 0.5 });
+        ctx.audio.play('wood.knock', { at: [o.x, GROUND + 0.1, o.z], gain: 0.25, rate: 0.7, caption: '' });
       }
     }
   }
@@ -594,16 +638,3 @@ const HAND_L = [0.068, 0.18, 0],
   HAND_R = [-0.068, 0.18, 0],
   BIT_R = [-BIT[0], BIT[1], BIT[2]],
   SIDES = [-1, 1];
-const put = (o, x, y, z) => {
-  o[0] = x;
-  o[1] = y;
-  o[2] = z;
-  return o;
-};
-/** A line one unit long along +z, stretched from a to b. */
-function line(m, a, b) {
-  _p.subVectors(b, a);
-  const l = _p.length() || 1;
-  _q.setFromUnitVectors(Z, _p.divideScalar(l));
-  return m.compose(a, _q, _s.set(1, 1, l));
-}

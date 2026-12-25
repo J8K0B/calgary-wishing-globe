@@ -1,12 +1,12 @@
 import { ANCHORS } from '../../../core/layout.js';
 import { clamp, lerp, smoothstep } from '../../../core/random.js';
 
-// The last bend of the bobsled run, in numbers. It starts on a tower at the glass, runs away from whoever stands at the walk, comes round in one steep bend at the
-// foot of the ski hill, and then straight toward them, through the finish.
+// The last bend of the bobsled run, in numbers. It starts from a deck at the glass, falls away from whoever stands at the walk, comes round in one steep bend before
+// the wood, and then runs straight toward them, through the finish.
 //
-//   way(s, out)          the middle of the track after s: { x, z, h heading, y the floor over the anchor's ground, bank 0..1, open 0..1 }, in the frame of the piece
-//   on(s, w, out)        a place on the ice: w is how far from the middle, measured along the ice, > 0 to the right, which in the bend is up the wall
-const { sin, cos, PI, max, min, hypot, atan2 } = Math,
+//   way(s, out)          the middle of the track after s: { x, z, h heading, up the floor over the ground there, bank 0..1, open 0..1 }, in the frame of the piece
+//   on(s, w, out)        a place on the ice. w: how far from the middle, measured along the ice, > 0 to the right, which in the bend is up the wall
+const { sin, cos, PI, min, hypot, atan2, abs } = Math,
   { x: AX, z: AZ, h: AH } = ANCHORS.sled;
 
 /** From the plan of the whole globe into the frame of the piece. */
@@ -15,15 +15,23 @@ export const plan = (x, z) => {
     dz = z - AZ;
   return [dx * cos(AH) - dz * sin(AH), dx * sin(AH) + dz * cos(AH)];
 };
-const L1 = 1.86, // down from the tower
-  BEND = 1.86,
-  RAMP = 0.42, //   so long it takes to turn in, and to turn out
-  L2 = 1.86;
-export const LONG = L1 + BEND + L2;
-export const LINE = L1 + BEND + 0.98; //  the finish
-export const STOP = LINE - 0.52, //       where they come to rest
-  HOME = LINE + 0.46, //                  and how far they walk it
-  READY = 0.42; //                        where the sled waits
+/** A heading in the globe, seen from the piece. */
+export const turned = (h) => h - AH;
+
+const L1 = 1.6, //  down from the deck
+  BEND = 1.66,
+  RAMP = 0.4, //    so long it takes to turn in, and to turn out
+  L2 = 1.3,
+  FROM = [8.6, 2.0], // where it begins, in the plan of the globe, and which way it goes
+  OFF = PI - 0.1,
+  HOMEWARD = PI * 2 + 0.02;
+export const LONG = L1 + BEND + L2,
+  OUT = L1 + BEND, //      here the bend ends
+  LINE = OUT + 0.68, //    the finish
+  STOP = OUT + 0.16, //    where they come to rest
+  HOME = LINE + 0.3, //    and how far they walk it
+  READY = 0.5, //          where the sled waits
+  DECK = { z0: 1.32, z1: 2.32, x0: 8.27, x1: 8.86, y: 0.56 }; // the deck, in the plan of the globe
 const curl = (s) => smoothstep(0, RAMP, s - L1) * smoothstep(0, RAMP, L1 + BEND - s);
 
 const N = 260,
@@ -31,30 +39,28 @@ const N = 260,
   Z = new Float64Array(N + 1),
   H = new Float64Array(N + 1);
 {
-  // headings add up to one turn and a bit less, whatever the numbers above are
+  // so much does it have to turn, whatever the numbers above are
   let sum = 0;
   const ds = LONG / N;
   for (let i = 0; i < N; i++) sum += curl((i + 0.5) * ds) * ds;
-  const k = (PI * 0.985) / sum;
-  // it leaves along the glass: away from the walk, and a little outward
-  let [x, z] = plan(8.6, 1.98),
-    h = AH * 0 + (PI - 0.1) - AH;
+  const k = (HOMEWARD - OFF) / sum;
+  let [x, z] = plan(...FROM),
+    h = turned(OFF);
   for (let i = 0; i <= N; i++) {
     X[i] = x;
     Z[i] = z;
     H[i] = h;
-    const g = h + (curl((i + 0.5) * ds) * k * ds) / 2;
-    x += sin(g) * ds;
-    z += cos(g) * ds;
-    h += curl((i + 0.5) * ds) * k * ds;
+    const turn = curl((i + 0.5) * ds) * k * ds;
+    x += sin(h + turn / 2) * ds;
+    z += cos(h + turn / 2) * ds;
+    h += turn;
   }
 }
-const START = 0.66, // so high is the tower
-  FLOOR = 0.035;
-/** Height of the floor of the track over the ground there. */
+/** Height of the floor of the track over the ground there: level at the deck, then down, and in the bend it settles on the snow. */
+const LOW = 0.03;
 const high = (s) => {
-  const a = clamp((s - 0.72) / (L1 + 0.5 - 0.72));
-  return lerp(START, 0.1, a * a * (3 - 2 * a) * 0.55 + a * 0.45) * (1 - smoothstep(L1 + 0.6, L1 + BEND, s)) + FLOOR * smoothstep(L1 + 0.6, L1 + BEND, s);
+  const a = clamp((s - 0.9) / (L1 + 0.35 - 0.9));
+  return lerp(lerp(DECK.y, 0.1, 0.5 * a * a * (3 - 2 * a) + 0.5 * a), LOW, smoothstep(L1 + 0.35, OUT, s));
 };
 export function way(s, out = {}) {
   const f = clamp(s / LONG) * N,
@@ -64,31 +70,42 @@ export function way(s, out = {}) {
   out.z = lerp(Z[i], Z[i + 1], t);
   out.h = lerp(H[i], H[i + 1], t);
   out.up = high(s);
-  out.bank = smoothstep(L1 - 0.12, L1 + 0.62, s) * smoothstep(L1 + BEND + 0.18, L1 + BEND - 0.5, s);
-  out.open = max(smoothstep(1.02, 0.78, s), smoothstep(L1 + BEND + 0.05, L1 + BEND + 0.4, s));
+  out.bank = smoothstep(L1 - 0.14, L1 + 0.6, s) * smoothstep(OUT + 0.16, OUT - 0.46, s);
+  out.open = Math.max(smoothstep(1.12, 0.9, s), smoothstep(OUT + 0.02, OUT + 0.34, s)); // at both ends the walls are low, so that one can climb in and out
   return out;
 }
-/** The slice through the track: half its flat floor, how far out and how high both walls go. The bend lifts the wall on its outer side. */
+/** The slice through the track: half its flat floor, how far out and how high a wall goes. The bend lifts the one on its outer side. */
 export const slice = (q, right) => ({
-  flat: lerp(0.075, 0.165, q.open),
-  out: right ? lerp(lerp(0.05, 0.028, q.open), 0.15, q.bank) : lerp(0.05, 0.028, q.open),
-  high: right ? lerp(lerp(0.13, 0.055, q.open), 0.43, q.bank) : lerp(lerp(0.13, 0.055, q.open), 0.075, q.bank),
+  flat: lerp(0.08, 0.155, q.open),
+  out: right ? lerp(lerp(0.05, 0.026, q.open), 0.17, q.bank) : lerp(0.05, 0.026, q.open),
+  high: right ? lerp(lerp(0.125, 0.045, q.open), 0.44, q.bank) : lerp(lerp(0.125, 0.045, q.open), 0.08, q.bank),
 });
-export const TOP = 1.62; // the wall ends a little past upright
+export const TOP = 1.62; // a wall ends a little past upright
 /** The wall after an angle a: 0 at its foot .. TOP. [across, up] */
-export const wall = (c, a) => [c.flat + c.out * sin(a), c.high * ((1 - cos(a)) / (1 - cos(TOP)))];
+export const wall = (c, a) => [c.flat + c.out * sin(a), (c.high * (1 - cos(a))) / (1 - cos(TOP))];
+/** How far one can go to the side there before one falls out. */
+export function rim(s, right = true) {
+  const c = slice(way(s, q), right);
+  let l = c.flat;
+  for (let e = 0; e < TOP; e += 0.04) {
+    const [x0, y0] = wall(c, e),
+      [x1, y1] = wall(c, e + 0.04);
+    l += hypot(x1 - x0, y1 - y0);
+  }
+  return l;
+}
 
 const q = {};
 export function on(s, w, out = {}) {
   way(s, q);
   const c = slice(q, w > 0),
-    d = Math.abs(w),
+    d = abs(w),
     side = w < 0 ? -1 : 1;
   let a = d,
     b = 0,
     tilt = 0;
   if (d > c.flat) {
-    // along the curve in small steps: it is an ellipse, and nobody knows how long those are
+    // along the curve in small steps: nobody knows how long an ellipse is
     let left = d - c.flat,
       e = 0;
     while (left > 0 && e < TOP) {
@@ -100,17 +117,43 @@ export function on(s, w, out = {}) {
     }
     [a, b] = wall(c, min(TOP, e));
   }
-  // to the right of somebody who looks along h lies -x: heading 0 looks to +z
-  const rx = -cos(q.h),
-    rz = sin(q.h);
-  out.x = q.x + rx * a * side;
-  out.z = q.z + rz * a * side;
+  out.x = q.x - cos(q.h) * a * side;
+  out.z = q.z + sin(q.h) * a * side;
   out.up = q.up;
-  out.b = b;
+  out.b = b; //               so much higher than the floor
   out.h = q.h;
   out.tilt = tilt * side; //  how the ice leans there: > 0 up to the right
   out.bank = q.bank;
   return out;
 }
-/** Where people stand to watch, in the plan of the globe: x, z, and what they turn to. */
-export { AH };
+
+/** The track as it lies on the land. ground(x, z) in the frame of the piece. */
+export function course(ground) {
+  const n = 60,
+    raw = Array.from({ length: n + 1 }, (_, i) => {
+      const { x, z } = way((i / n) * LONG);
+      return ground(x, z);
+    }),
+    // nobody lays a run over every bump
+    g = raw.map((_, i) => {
+      let sum = 0;
+      for (let j = -5; j <= 5; j++) sum += raw[clamp(i + j, 0, n)];
+      return sum / 11;
+    }),
+    t = {};
+  const land = (s) => {
+      const f = clamp(s / LONG) * n,
+        i = min(n - 1, Math.floor(f));
+      return lerp(g[i], g[i + 1], f - i);
+    },
+    floor = (s) => land(s) + way(s, t).up;
+  return {
+    land,
+    floor,
+    on(s, w, out = {}) {
+      on(s, w, out);
+      out.y = land(s) + out.up + out.b;
+      return out;
+    },
+  };
+}

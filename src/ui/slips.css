@@ -64,6 +64,7 @@
   color: var(--red);
 }
 .slip-body {
+  position: relative;
   flex: 1;
   min-height: 0;
   overflow: hidden auto;

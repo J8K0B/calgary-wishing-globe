@@ -164,7 +164,8 @@ ctx.dome.use                                  // what stands there now
 ctx.dome.house(.2, 1.5)                       // the light over seats and floor; null: as the hour has it
 ctx.dome.board(['GOAL!'], 6)                  // up to three short lines on the board over the middle
 ctx.dome.crowd.fill(.8, 3)  .cheer(1)  .wave()     ctx.dome.horn()
-ctx.dome.setLamps(count, { mine })            // one lamp for every vote. mine: the ballot number of the visitor, whose lamp is a little warmer
+ctx.dome.setLamps(count, { mine, gold })      // one lamp for every vote. mine: the ballot number of the visitor, whose lamp is a little warmer.
+                                              // gold: so many places on the ring are golden; in the last hour of the year the ring fills up
 await ctx.dome.light({ number, name })        // a new one comes on
 ctx.dome.lampAt(number)                       // where it is
 ```

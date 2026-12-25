@@ -38,6 +38,9 @@ const { sin, cos, PI, min, max, abs, floor, hypot, atan2 } = Math,
 /** Where player i sits, as an angle: the first ones close to the great screen. */
 const seat = (i) => SIDE[i < 5 ? 0 : 1] + ((i % 5) - 2) * STEP * (i < 5 ? -1 : 1);
 const LEANS = [0.12, 0.3, 0.2, 0.36, 0.16];
+/** Whoever stands behind the great screen sees the race from behind as well: hat, rider, horse. Twelve pixels tall, as they all are. */
+const BEHIND = ['...www...', '.wwwwwww.', '...ccc...', '..ccccc..', '.hhhhhhh.', 'hhhhthhhh', 'hhhtttHhh', '.hhtttHh.', '.hh.t.Hh.', '.hh.t.Hh.', '.hh...Hh.', '.kk...kk.']; // prettier-ignore
+const DIM = 0x8a857c; // the tube behind something written in light: ink on it burns, and black on it is black
 
 // ---- who is there --------------------------------------------------------------------------------
 const CASTERS = 10,
@@ -155,6 +158,19 @@ export default {
       fitText(c, 'supper is at six', w * 0.7, h * 0.34, SHOW);
       c.fillText('supper is at six', w / 2, h * 0.7);
     });
+    ctx.ink.region('behind', 480, 108, (c, { w, h }) => {
+      const P = 6, // a pixel
+        dot = (x, y, color) => ((c.fillStyle = color), c.fillRect(x * P, y * P, P - 0.5, P - 0.5));
+      c.fillStyle = '#000';
+      c.fillRect(0, 0, w, h);
+      for (let x = 0; x < w / P; x++) for (const y of [0, 1]) dot(x, h / P - 1 - y, (x * 7 + y * 3) % 5 ? '#a87b45' : '#8f6637'); // prettier-ignore
+      for (let i = 0; i < 8; i++) {
+        const team = i % 2,
+          up = [1, 3, 0, 2, 4, 1, 3, 0][i], // no two of them touch the ground together
+          paint = { w: '#f6efe0', c: css(TEAMS[team].color), h: team ? '#d9c3a0' : '#a5602f', H: team ? '#b59a74' : '#7e4522', t: team ? '#8a5530' : '#ecdcb9', k: '#4a3a30' };
+        BEHIND.forEach((row, y) => [...row].forEach((q, x) => q !== '.' && dot(i * 10 + 0.5 + x, h / P - 2 - BEHIND.length - up + y, paint[q])));
+      }
+    });
     ctx.ink.region('cup', 256, 64, (c, { w, h }) => {
       c.fillStyle = css('ink');
       c.fillRect(0, 0, w, h);
@@ -220,6 +236,7 @@ export default {
       k.box(w * 1.01, WALL.y1 - WALL.y0 + 0.04, 0.018, { at: [sin(a) * (WALL.r + 0.016), Y + (WALL.y0 + WALL.y1) / 2, cos(a) * (WALL.r + 0.016)], rot: [0, a, 0], bevel: 0.003, ...black });
       if (k.d) k.box(0.018, WALL.y1 + 0.02, 0.034, { at: [sin(a) * (WALL.r + 0.042), Y + WALL.y1 / 2, cos(a) * (WALL.r + 0.042)], rot: [0, a, 0], kind: 'metal', color: 'silver', bevel: 0, snow: 0 });
     }
+    k.sheet((u, v) => [sin(PI - 0.38 + 0.76 * u) * 1.578, Y + 0.56 + 0.27 * v, cos(PI - 0.38 + 0.76 * u) * 1.578], 10, 1, { exact: true, kind: 'neon', color: DIM, snow: 0, ink: ctx.ink.region('behind') });
     const e = [12, 20, 30][k.d],
       edge = (y, c) => k.tube(Array.from({ length: e + 1 }, (_, i) => [PI - WALL.half + (2 * WALL.half * i) / e, y]).map(([a, h]) => [sin(a) * (WALL.r - 0.004), Y + h, cos(a) * (WALL.r - 0.004)]), 0.006, { straight: true, steps: e, seg: 6, kind: 'neon', color: c, snow: 0 }); // prettier-ignore
     edge(WALL.y1 + 0.018, 'amber');
@@ -307,7 +324,7 @@ export default {
       own = people.map((_, i) => ({ seed: (i * 0.618) % 1, k: 0, up: 0, sad: 0, set: 0, look: 0, talk: 0, h: 0.105 })),
       throng = new Throng(ctx, h, crowd, { sticks: true }),
       beams = new Beams(ctx, h, 10, { haze: 0.85 }),
-      paper = new Spray(ctx, h, { most: 260, shape: 'flake' });
+      paper = new Spray(ctx, h, { most: 260, shape: (k) => k.box(1.5, 1, 0.05, { kind: 'neon', color: 'paper', snow: 0, bevel: 0 }) }); // in here even the paper glows
 
     // ---- the race ------------------------------------------------------------------------------------
     const say = () => ctx.dome.board([`PIXELS ${race.score[0]}`, `BYTES ${race.score[1]}`], Infinity);

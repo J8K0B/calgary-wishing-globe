@@ -1,5 +1,5 @@
 import { h, s, bdi } from '../dom.js';
-import { CATALOG, GROUPS } from '../../eggs/catalog.js';
+import { CATALOG } from '../../eggs/catalog.js';
 import { initialOf, pathOf, readsOf, strokesOf, WEIGHT } from './brands.js';
 
 // What is written in the Brand Book. Every secret has a picture, a brand and words; on a wide screen they share one page, on a phone they face each other.
@@ -36,18 +36,17 @@ export function words(ctx, item, small = false) {
   return h('div', { class: 'leaf-words' }, { owner, legend, fortune, egg, last }[item.kind](ctx, item, small));
 }
 
-const SHORT = { stampede: 'Stampede', dome: 'The Dome', games: '1988', calgary: 'Calgary', globe: 'The globe' };
+const SHORT = { stampede: 'Stampede', dome: 'The Dome', games: 'The Games', calgary: 'Calgary', globe: 'The Globe' };
 function egg(ctx, { e, found }, small) {
-  const g = GROUPS.find((x) => x.id === e.group),
-    all = CATALOG.filter((x) => x.group === e.group),
-    no = h('p', { class: 'leaf-no', text: `${small ? SHORT[g.id] : g.title}, ${all.indexOf(e) + 1} of ${all.length}` });
+  const all = CATALOG.filter((x) => x.group === e.group),
+    no = h('p', { class: 'leaf-no', text: `${SHORT[e.group]}, ${all.indexOf(e) + 1} of ${all.length}` });
   if (!found) return [no, h('p', { class: 'leaf-riddle', text: e.riddle }), h('p', { class: 'leaf-foot', text: 'Not found yet.' })];
   return [
     no,
     h('h3', { class: 'title leaf-title', id: `leaf-${e.id}`, text: e.title }),
     h('p', { class: 'leaf-reads' }, h('span', { class: 'vh', text: 'The brand reads ' }), readsFor(ctx, e)),
     h('p', { class: 'leaf-story', text: e.story }),
-    h('p', { class: 'leaf-day hand', text: longDay(whenFound(ctx, e.id)) }),
+    h('p', { class: 'leaf-day hand', text: (small ? shortDay : longDay)(whenFound(ctx, e.id)) }),
   ];
 }
 
@@ -174,7 +173,7 @@ function fortune(ctx, { fortune: f }) {
     h('p', { class: 'leaf-foot', text: 'There is a new one tomorrow.' }),
   ];
 }
-function last(ctx, { full }) {
+function last(ctx, { full }, small) {
   const left = CATALOG.length - ctx.eggs.found.size,
     own = ctx.eggs.own;
   if (!full)
@@ -192,7 +191,7 @@ function last(ctx, { full }) {
       class: 'leaf-story',
       text: own
         ? 'This one is yours. It goes on your ballot stub and on your card.'
-        : 'Forty-two secrets, and you have found every one. Thank you for looking so closely. Now pick your iron.',
+        : `Forty-two secrets, and you have found every one. ${small ? '' : 'Thank you for looking so closely. '}Now pick your iron.`,
     }),
   ];
 }

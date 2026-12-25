@@ -13,7 +13,7 @@ import { ride } from './wagons-ride.js';
 //   ctx.wagons.lead        { x, y, z } of whoever is in front, or null                 .order      the numbers of the teams (barns.js, TEAMS) as they wait
 // On the bus: race { on }, for everybody who walks on that road.
 const { min, sin, PI } = Math,
-  READY = 1.5; // seconds from the klaxon to the start: heads go up, hands go to the stoves
+  READY = 2.6; // seconds from the klaxon to the start: heads go up, hands go to the stoves, and whoever watches gets there in time
 
 export default {
   id: 'wagons',
@@ -32,7 +32,8 @@ export default {
       wheels = null,
       loud = 0,
       watching = false;
-    const results = () => ctx.ink.regions.has('barns:slate') && ctx.ink.paint('barns:slate', slate(kept || race.ran ? race.order : null));
+    const results = () => ctx.ink.regions.has('barns:slate') && ctx.ink.paint('barns:slate', slate(told() ? race.order : null)),
+      told = () => !!kept || race.ran === true;
 
     /** The klaxon. Whoever is still on the road has time to step aside. */
     function sound() {
@@ -150,6 +151,14 @@ export default {
       race,
       show,
       start,
+      /** Whether there has been a race whose order means something. */
+      get told() {
+        return told();
+      },
+      /** The iron horse on the roof goes round. */
+      spin() {
+        show.vane.v += show.vane.v < 0 ? -9 : 9;
+      },
       update(dt, t) {
         if (ready > 0 && (ready -= dt) <= 0) {
           ready = 0;

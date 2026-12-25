@@ -68,7 +68,7 @@ ${GLSL_CLOUD_PAINT}
 void main(){
   vec3 n = normalize(vP);
   float h = height01(n.y), w = sunward(n), near = 0.;
-  vec3 c = wash(h, w);
+  vec3 c = wash(h*(1. - .44*uRoof.y), w); // under the edge of a chinook the light of the horizon reaches far up
 
   // the sun: a small round of light, white when it stands high, gold and then orange when it goes down, in a glow that is wide and soft
   vec3 sd = n - uSunAt; float q = length(sd), r = uSunLook.x, e = fwidth(q)*.75 + .0006;

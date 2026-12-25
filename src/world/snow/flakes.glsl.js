@@ -223,7 +223,8 @@ void poseOf(vec3 b, vec3 c, vec3 p, float age, out vec3 e1, out vec3 e2, out vec
 vec3 lightOn(vec3 p, float sun, vec3 v){
   float mu = dot(-v, uSunDir), glow = .25 + .26*max(mu, 0.) + 1.1*pow(max(mu, 0.), 9.);
   float deep = mix(1., .38 + .62*smoothstep(-3.4, 5.5, p.y), uThick*(1. - .65*uNear)); // inside a thick cloud of snow it is darker below; who stands in it has eyes that adapt
-  vec3 s = uSunColor*sun*glow*deep + (uSkyColor*.62 + uGroundColor*.50 + uHaze.rgb*.12 + vec3(.010, .014, .022))*mix(1., deep, .6);
+  float high = uNight*(1. - .8*uThick)*smoothstep(-1.6, 3.0, p.y); // at night the light comes from the city below: up among the stars a flake is hardly seen
+  vec3 s = uSunColor*sun*glow*deep + (uSkyColor*.62 + uGroundColor*.50 + uHaze.rgb*.12 + vec3(.010, .014, .022))*mix(1., deep, .6)*(1. - .72*high);
   if (uLamp > .004) { vec4 l = textureLod(uLightMap, planUv(p.xz), 0.); s += l.rgb * (exp(-abs(p.y - l.a)*1.05)*uLamp*.85); }
   for (int i = 0; i < 4; i++) { float r = uGlowPos[i].w; if (r > 0.) { vec3 d = uGlowPos[i].xyz - p; float a = max(1. - dot(d, d)/(r*r), 0.); s += uGlowCol[i]*a*a; } }
   for (int i = 0; i < 3; i++) { float r = uFlash[i].w; if (r > 0.) { vec3 d = uFlash[i].xyz - p; float a = max(1. - dot(d, d)/(r*r), 0.); s += uFlashCol[i]*a; } }

@@ -1,18 +1,23 @@
 import { Points, Mesh, BufferGeometry, BufferAttribute, ShaderMaterial, AdditiveBlending, Color, Vector3, DoubleSide } from 'three';
 import { DOME_R, HORIZON_Y, GLSL_DOME, starVector, starDir, domeOf, planets } from '../../core/astro.js';
+import { GLSL_NOISE } from '../../core/glsl.js';
 import { rng, clamp, DEG, TAU } from '../../core/random.js';
 import { col } from '../../core/palette.js';
+import { GLSL_CLOUDS } from './clouds.glsl.js';
 import { STARS, FIGURES, ALIAS } from './starlist.js';
 
-// Some two hundred real stars at their real places, four planets, two thousand faint ones and the figures between them.
+// The night over the prairie: some two hundred real stars at their real places, four planets, three thousand faint ones and the figures between them.
 // One draw call for the stars, one more while a figure is traced in gold.
-const FAINT = 2100,
+const FAINT = 3200,
   R = DOME_R - 0.06,
   BELT = starVector(5.6036, -1.202),
-  SIX = FIGURES.subaru.stars,
-  HERO = new Set(FIGURES.orion.stars);
+  SISTERS = 'seven-sisters',
+  SIX = FIGURES[SISTERS].stars,
+  HERO = new Set(FIGURES.orion.stars),
+  STAY = 9, //                             seconds a figure stays drawn for whoever pointed at it
+  NOTES = [1, 1.122, 1.26, 1.498, 1.682, 2]; // of the music box
 
-/** Colour of a star from its B-V index: blue-white to ember. Slightly richer than life, as a printer would have it. */
+/** Colour of a star from its B-V index: blue-white to ember, slightly richer than life. */
 function starColor(bv, out) {
   const t = clamp((bv + 0.3) / 2.1),
     blue = [0.62, 0.77, 1.0],
@@ -39,7 +44,7 @@ export function makeStars(ctx, S) {
   const at = new Map(),
     heart = new Vector3();
   for (const s of STARS) at.set(s.name, starVector(s.ra, s.dec));
-  // the six Pleiades fit under a fingernail held at arm's length; spread them so that they can be told apart
+  // the Seven Sisters fit under a fingernail held at arm's length; spread them so that they can be told apart
   for (const n of SIX) heart.add(at.get(n));
   heart.normalize();
   for (const n of SIX) {
@@ -58,6 +63,9 @@ export function makeStars(ctx, S) {
     tint = new Float32Array(n * 3),
     c = new Color(),
     v = new Vector3(),
+    w = new Vector3(),
+    mid = new Vector3(),
+    star = new Vector3(),
     index = new Map();
   let k = 0;
   const put = (p, m, bv, phase, hex) => {
@@ -66,8 +74,8 @@ export function makeStars(ctx, S) {
     // size in pixels on a 900-pixel picture, brightness, phase of the twinkle, magnitude
     look.set(
       [
-        mag < 5 ? 2.2 + 6.0 * Math.exp(-(mag + 1.5) * 0.4) : 1.9 - (mag - 5) * 0.16,
-        mag < 5 ? 3.1 * Math.exp(-(mag + 1.5) * 0.41) : 0.24 * Math.exp(-(mag - 5) * 0.5),
+        mag < 5 ? 2.4 + 6.0 * Math.exp(-(mag + 1.5) * 0.4) : 2.1 - (mag - 5) * 0.16,
+        mag < 5 ? 0.12 + 4.2 * Math.exp(-(mag + 1.5) * 0.4) : 0.42 * Math.exp(-(mag - 5) * 0.52),
         phase,
         mag,
       ],
@@ -118,22 +126,34 @@ export function makeStars(ctx, S) {
   };
   const FIRST = Math.min(...SIX.map((name) => index.get(name))),
     SEAT = SIX.map((name) => index.get(name) - FIRST),
-    rings = new Float32Array(6); // the bells go along the figure, the list by brightness
+    rings = new Float32Array(6); // the notes go along the figure, the list by brightness
   const mat = new ShaderMaterial({
     name: 'stars',
     transparent: true,
     depthWrite: false,
     blending: AdditiveBlending,
-    uniforms: { ...shared, uRing: { value: new Float32Array(6) }, uFirst: { value: FIRST }, uVeil: { value: 0 } },
+    uniforms: {
+      ...shared,
+      uCloud: S.uCloud,
+      uCloudRun: S.uCloudRun,
+      uLens: S.uLens,
+      uRoof: S.uRoof,
+      uRing: { value: new Float32Array(6) },
+      uFirst: { value: FIRST },
+      uVeil: { value: 0 },
+    },
     vertexShader: /* glsl */ `
       attribute vec4 aLook; attribute vec3 aTint; uniform mat3 uStarMat; uniform float uTime, uDark, uPx, uCalm, uCrisp, uRing[6]; uniform float uFirst, uVeil; varying vec4 vC; varying vec3 vBig;
       ${GLSL_DOME}
+      ${GLSL_NOISE}
+      ${GLSL_CLOUDS}
       void main(){
         vec3 d = uStarMat * position, n = domeOf(d), P = n*${R.toFixed(3)};
         gl_Position = projectionMatrix * viewMatrix * vec4(P, 1.);
         // the dome is painted on the inside only; low stars drown in the haze; bright ones come out first at dusk
         float seen = smoothstep(.03, .22, dot(-n, normalize(cameraPosition - P))) * smoothstep(.015, .20, d.y);
         float first = clamp((aLook.w + 1.6)/9., 0., 1.); seen *= smoothstep(first*.75, first*.75 + .28, uDark);
+        if (seen > .004) seen *= 1. - min(1.06*cloudCover(P), 1.); // clouds pass before them
         // two slow incommensurate breaths: deeper near the horizon, never quicker than one a second
         float s = aLook.z*6.2831, tw = sin(uTime*(1.3 + 2.6*aLook.z) + s*7.)*.6 + sin(uTime*(.83 + 1.9*fract(aLook.z*7.3)) + s*3.)*.4;
         float b = aLook.y * uCrisp * (1. + tw * mix(.34, .16, smoothstep(.1,.6,d.y)) * uCalm);
@@ -172,11 +192,12 @@ export function makeStars(ctx, S) {
   const names = Object.keys(FIGURES),
     amount = new Float32Array(names.length),
     target = new Float32Array(names.length),
+    held = new Float32Array(names.length),
     ORION = names.indexOf('orion'),
-    SUBARU = names.indexOf('subaru'),
+    SIBS = names.indexOf(SISTERS),
     pencil = { value: 0 };
   let wait = 0,
-    held = 0;
+    ringing = -1;
   const lines = figureLines(names, at, shared, amount, ORION, pencil);
   lines.visible = false;
   scene.add(lines);
@@ -187,25 +208,36 @@ export function makeStars(ctx, S) {
   };
 
   let planetsAt = 0;
-  // whoever touches Orion hears the drum that Japan sees in it, and its cords are drawn in gold
-  const touch = ctx.touch.add({
-    id: 'orion',
-    name: 'Orion',
-    jp: FIGURES.orion.jp,
-    reading: FIGURES.orion.reading,
-    meaning: 'Japan sees a hand drum here, its cord drawn tight round the waist',
-    at: [0, 6, -7],
-    r: 1.5,
-    order: 91,
-    focus: { dist: 9, az: 0, el: -0.3 },
-    enabled: () => api.visible('orion'),
-    act() {
-      held = 9;
-      target[ORION] = 1;
-      for (const [i, d] of [0, 0.42, 0.63].entries())
-        ctx.audio.play('drum.belly', { at: touch.at, gain: 0.55, rate: i ? 1.75 : 1.5, delay: d });
-    },
-  });
+  // whoever points at a figure sees its lines drawn in gold and hears a few notes. The Seven Sisters answer one after the other
+  const touches = names
+    .map((id, f) => {
+      const F = FIGURES[id];
+      if (!F.touch) return null;
+      const t = ctx.touch.add({
+        id,
+        name: F.name,
+        meaning: F.says,
+        at: [0, 6, -7],
+        r: F.touch,
+        order: 91,
+        focus: { dist: 9, az: 0, el: -0.3 },
+        enabled: () => t.up,
+        act() {
+          held[f] = STAY;
+          target[f] = 1;
+          if (f === SIBS) ringing = 0;
+          const n = f === SIBS ? 6 : 3;
+          for (let i = 0; i < n; i++)
+            ctx.audio.play('musicbox.note', { at: t.at, gain: 0.5, rate: NOTES[f === SIBS ? i : (i * 2 + f) % 6], delay: 0.34 * i });
+        },
+      });
+      t.up = false;
+      t.f = f;
+      t.size = F.touch;
+      t.dirs = F.stars.map((s) => at.get(s));
+      return t;
+    })
+    .filter(Boolean);
   const world = (dir) => domeOf(dir.applyMatrix3(S.uStarMat.value), new Vector3()).multiplyScalar(R);
   const api = {
     points,
@@ -216,6 +248,10 @@ export function makeStars(ctx, S) {
       const f = figure(name),
         list = f ? FIGURES[f].stars : at.has(String(name).toLowerCase()) ? [String(name).toLowerCase()] : [];
       return list.map((s) => world(at.get(s).clone()).toArray());
+    },
+    /** What a figure is called, and one sentence about it: { name, says }, or null. */
+    about(name) {
+      return FIGURES[figure(name)] || null;
     },
     /** Trace a figure in thin gold lines: amount 0 (gone) .. 1 (complete). It is drawn at the pace of a hand. */
     light(name, a = 1) {
@@ -237,11 +273,24 @@ export function makeStars(ctx, S) {
       shared.uDark.value = Math.min(1, dark * 1.02) * clamp(1 - 1.56 * gloom);
       shared.uCrisp.value = 1 + 0.45 * crisp;
       points.visible = shared.uDark.value > 0.004;
-      const b = world(at.get('alnilam').clone());
-      b.toArray(touch.at);
-      touch.r = clamp(v.copy(S.uMoonAt.value).multiplyScalar(R).distanceTo(b) - 0.75, 0, 1.5); // with the moon in its arms the moon goes first
-      touch.focus.az = Math.atan2(-b.x, -b.z);
-      touch.focus.el = -Math.asin(clamp(b.y / R, -1, 0.75));
+      const m = v.copy(S.uMoonAt.value).multiplyScalar(R),
+        night = shared.uDark.value > 0.35;
+      for (const t of touches) {
+        // in the middle of its stars, and only while all of them are up
+        let up = night;
+        mid.set(0, 0, 0);
+        for (const d of t.dirs) {
+          w.copy(d).applyMatrix3(S.uStarMat.value);
+          domeOf(w, star).multiplyScalar(R);
+          mid.add(star);
+          if (star.y < HORIZON_Y + 1.1) up = false;
+        }
+        mid.setLength(R).toArray(t.at);
+        t.r = clamp(m.distanceTo(mid) - 0.75, 0, t.size); // with the moon in its arms the moon goes first
+        t.up = up && t.r > 0;
+        t.focus.az = Math.atan2(-mid.x, -mid.z);
+        t.focus.el = -Math.asin(clamp(mid.y / R, -1, 0.75));
+      }
       if (Math.abs(date.getTime() - planetsAt) > 3.6e6) {
         planetsAt = date.getTime();
         planets(date).forEach((p, i) => swell(starVector(p.ra, p.dec, v)).toArray(pos, (firstPlanet + i) * 3));
@@ -255,23 +304,32 @@ export function makeStars(ctx, S) {
       shared.uPx.value = (engine.H / 900) * near;
       shared.uCalm.value = ctx.calm ? 0.35 : 1;
       // on a dark night somebody has pencilled Orion into the sky; it takes them a little while, and it stays until morning
-      const up = shared.uDark.value > 0.6 && touch.at[1] > 1.2;
+      const up = shared.uDark.value > 0.6 && touches[0].up;
       wait = up ? wait + dt : 0;
       pencil.value = clamp(pencil.value + (up ? (wait > 2.5 ? dt / 7 : 0) : -dt / 3));
-      if (held > 0 && (held -= dt) <= 0) target[ORION] = 0;
+      if (ringing >= 0) {
+        // one swells after the other, in time with the notes
+        ringing += dt;
+        for (let i = 0; i < 6; i++) {
+          const q = (ringing - 0.34 * i) / 0.9;
+          rings[i] = q > 0 && q < 1 ? Math.sin(q * Math.PI) ** 2 : 0;
+        }
+        if (ringing > 4) ringing = -1;
+      }
       let any = pencil.value > 0.002;
       for (let i = 0; i < amount.length; i++) {
+        if (held[i] > 0 && (held[i] -= dt) <= 0) target[i] = 0;
         const step = dt / 2.4;
         amount[i] += clamp(target[i] - amount[i], -step * 1.4, step);
         if (amount[i] > 0.002) any = true;
       }
       for (let i = 0; i < 6; i++) mat.uniforms.uRing.value[SEAT[i]] = rings[i];
-      const veil = amount[SUBARU];
+      const veil = amount[SIBS];
       mat.uniforms.uVeil.value = veil * veil * (3 - 2 * veil);
       lines.visible = any && points.visible;
     },
     dispose() {
-      ctx.touch.remove(touch);
+      for (const t of touches) ctx.touch.remove(t);
       g.dispose();
       mat.dispose();
       lines.geometry.dispose();
@@ -297,7 +355,7 @@ function figureLines(names, at, shared, amount, ORION, pencil) {
       total = len.reduce((x, y) => x + y, 0);
     let run = 0;
     strokes.forEach(([a, b], i) => {
-      const gap = Math.min(0.3, ((name === 'subaru' ? 0.24 : 1.0) * DEG) / len[i]),
+      const gap = Math.min(0.3, ((name === SISTERS ? 0.24 : 1.0) * DEG) / len[i]),
         base = A.length / 3;
       for (let j = 0; j <= SEG; j++)
         for (const side of [-1, 1]) {

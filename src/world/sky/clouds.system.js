@@ -1,4 +1,4 @@
-import { clamp, damp, lerp } from '../../core/random.js';
+import { clamp, damp, lerp, smoothstep } from '../../core/random.js';
 import { AT } from './hours.js';
 
 // What the clouds of the day are like. They are painted by the sky itself (clouds.glsl.js, dome.js); here are only their amounts, their colours and their drift.
@@ -37,6 +37,7 @@ export default {
         e = 1 - (1 - a) ** 2.4;
       roof.x = lerp(AWAY, EDGE, e);
       roof.y = clamp(a * 9);
+      roof.z = lerp(2.9, 1.35, smoothstep(9, 0, ctx.sky.sunAlt ?? 10)); // a low sun looks far in under it
     };
     const tint = () => {
       const V = ctx.sky.palette?.v;

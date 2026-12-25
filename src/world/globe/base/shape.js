@@ -256,6 +256,12 @@ export function buildBase(SEG = 124) {
       a: [INSIDE, 0, j ? 0.25 : 0.5, 9],
     };
   });
+  // Closed from below with a plain board, a hair above the finer one (under.js). That one is made ready late, and whoever tips the globe
+  // before then would look straight through it at the wall.
+  grid(out, SEG + 1, 2, (i, j) => {
+    const th = -Math.PI + (i / SEG) * TAU;
+    return { p: on(th, j ? 0.001 : 10.9, FOOT_TOP), n: [0, -1, 0], uv: [th, j], a: [WOOD, 1, j ? 1 : 0.4, 9] };
+  });
   const g = new BufferGeometry();
   g.setAttribute('position', new BufferAttribute(new Float32Array(out.p), 3));
   g.setAttribute('normal', new BufferAttribute(new Float32Array(out.n), 3));

@@ -132,11 +132,12 @@ export function createServices(ctx) {
       board(/* lines (1 to 3 short strings) | null, seconds = 6 */) {}, // the board over the middle
       lift: soon, //                 lift(up = true, seconds = 2.2): the board goes up under the roof, out of the way of a show, or comes back
       lamps: 0, //                   how many lamps burn on the ring beam: one for every vote
-      setLamps(/* count, { mine = null } */) {}, // mine: the number of the visitor's own lamp
+      setLamps(/* count, { mine = null, gold = 0 } */) {}, // mine: the number of the visitor's own lamp. gold: so many places on the ring are golden, from the back to the doors
       light: soon, //                light({ number, name }): a new lamp comes on, for good. Resolves when it burns
       lampAt(/* number, out */) {
         return [0, -1.65, 3.55]; //  where lamp `number` is, in the world
       },
+      ring() {}, //                  a spark runs once round all the lamps
       friend(/* firstName | null */) {}, // a friend's lamp beside the visitor's own
       glow(/* 0..1 | null */) {}, //  how strongly the inside shines out through the glass; null: as the hour has it
       horn: soon, //                 the goal horn and the red light

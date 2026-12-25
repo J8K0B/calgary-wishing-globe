@@ -87,7 +87,7 @@ export const ANCHORS = {
   plaza88: { x: 6.55, z: 2.3, h: -0.42 }, // Olympic Plaza: arches, rink and the bricks, radius ~1.15
   bears: { x: 5.0, z: 3.38, h: -0.28 }, // Hidy and Howdy, side by side
   jump: { x: 7.45, z: -2.0, h: -0.3 }, // top of the ski jump: the run falls 3.0 toward local +z
-  sled: { x: 8.25, z: 0.95, h: -0.5 }, // the last bend of the bobsled track
+  sled: { x: 8.32, z: 0.66, h: -0.5 }, // the last bend of the bobsled track
   // behind the Dome
   tower: { x: -0.1, z: -6.42, h: 0.05 }, // the Calgary Tower: 5.4 tall, seen in the dip of the saddle
   downtown: { x: 3.45, z: -5.35, h: -0.3 }, // the middle of the blocks: see DOWNTOWN

@@ -19,7 +19,7 @@ import { moonDome, TURN } from './arc.js';
 //   dark, moonlight         0..1: how much of night there is, and how much of it the moon lights; sunAlt in degrees
 const SNOW = [0.8, 0.85, 0.92]; // mean albedo of settled snow: the ambient light is set so that this looks like `shade`
 const OPEN = new Vector3(-0.35, 0.9, 0.45).normalize(); // starlight has no direction; from here it models best
-const ROOFED = [1.02, 0.97, 1.08]; // the grey of the shade under a roof of cloud
+const ROOFED = [1.0, 0.975, 1.05]; // the grey of the shade under a roof of cloud
 
 export default {
   id: 'sky',
@@ -131,7 +131,7 @@ export default {
         const k = 1 + 0.12 * arch * smoothstep(-6, 2, alt);
         for (let i = 0; i < 9; i++) V[i] *= k;
         const r = V[AT.shade] * 0.25 + V[AT.shade + 1] * 0.55 + V[AT.shade + 2] * 0.2,
-          grey = 0.42 * arch;
+          grey = 0.4 * arch * smoothstep(-7, 1, alt);
         for (let i = 0; i < 3; i++) V[AT.shade + i] = lerp(V[AT.shade + i], r * ROOFED[i], grey) * (1 - 0.2 * arch * (1 - 0.6 * smoothstep(-4, -9, alt)));
       }
 
@@ -294,7 +294,7 @@ export default {
       },
       flare() {},
       async firstLight() {}, // omens.system.js
-      stars: { find: stars.find, light: stars.light },
+      stars: { find: stars.find, light: stars.light, about: stars.about },
     });
     sky.refresh();
     bus.on('context:restored', () => sky.refresh());

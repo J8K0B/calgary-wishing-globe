@@ -20,8 +20,8 @@ import {
   TEN,
   TOSS,
   YEAR,
-  lampsAfter,
-  lampsAt,
+  goldAfter,
+  goldAt,
   wheelAt,
 } from './when.js';
 import { WORDS } from './words.js';
@@ -112,10 +112,10 @@ export class Show {
     const i = [10, 7, 4].indexOf(left);
     if (i >= 0) ctx.say(WORDS.count[i], { who: 'crowd', seconds: i === 2 ? 3.4 : 2.45, fresh: 1.5 });
   }
-  /** How many of the lamps burn just now. */
-  burning(total) {
-    if (this.struck != null) return this.cut ? total : lampsAfter(this.s - this.struck, total, this.ctx.calm ? 3.6 : 1.8);
-    return this.byClock ? lampsAt(-this.s, total) : lampsAt(-this.s, total, -this.began);
+  /** How many of the lamps are golden just now. */
+  golden() {
+    if (this.struck != null) return this.cut ? 0 : goldAfter(this.s - this.struck);
+    return this.byClock ? goldAt(-this.s) : goldAt(-this.s, -this.began);
   }
 
   // ---- the camera ------------------------------------------------------------------------------------------------------------------
@@ -275,7 +275,7 @@ export class Show {
     if (ceremony.busy && ceremony.id !== 'changeover') ceremony.end(ceremony.id);
     ceremony.begin('changeover', TOLD);
   }
-  /** The year has turned. All of it in one frame, and the lamps run round the ring (see burning). */
+  /** The year has turned. All of it in one frame, and a spark runs round the ring of gold. */
   strike() {
     const { ctx } = this,
       { audio, dome, fireworks, train } = ctx;
@@ -284,6 +284,7 @@ export class Show {
     ctx.ui.quiet();
     ctx.ui.announce(WORDS.aloud);
     dome.horn();
+    dome.ring();
     dome.glow(1);
     dome.crowd.fill(1, 1);
     dome.crowd.cheer(1);

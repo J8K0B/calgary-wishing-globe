@@ -1,4 +1,4 @@
-import { HOUR, LIVE, START, isShort, lampsAt, wheelAt } from './changeover/when.js';
+import { HOUR, LIVE, START, goldAt, isShort, wheelAt } from './changeover/when.js';
 import { Show } from './changeover/show.js';
 import { WORDS } from './changeover/words.js';
 
@@ -14,7 +14,7 @@ import { WORDS } from './changeover/words.js';
 //         changeover:done { live, rehearsal }   it is over. If it was no rehearsal, memory 'midnight' is set
 // ctx.systems.changeover
 //   .due          the year has turned, and this visitor has yet to see how          .on  .s    it runs, and how many seconds from midnight it is
-//   .burn(total)  how many of so many lamps burn just now. The lamps themselves are lit by ctx.systems.vote.lamps()
+//   .gold()       how many places on the ring are golden just now. The lamps themselves are lit by ctx.systems.vote.lamps()
 //   .skip()       enough
 export default {
   id: 'changeover',
@@ -26,7 +26,7 @@ export default {
     let age = 0,
       asked = !!ctx.flags.egg,
       minute = -1,
-      lit = null;
+      told = 0;
     const seen = () => !!memory.get('midnight'),
       newcomer = () => {
         const since = +new Date(ctx.owner?.since ?? ctx.me?.visitor?.createdAt ?? NaN); // a number of milliseconds, or a date in words
@@ -57,7 +57,7 @@ export default {
       show.run({ kind: 'late', short: isShort(clock.now(), clock.changeover), line: newcomer() ? WORDS.newcomer : WORDS.late });
     }
 
-    /** The last hour. The wheel says every full minute, the lamps go out, and twice somebody says why. */
+    /** The last hour. The wheel says every full minute, the lamps turn to gold, and twice somebody says why. */
     function hour() {
       if (show.on || !ctx.entered) return;
       const left = clock.msToChangeover() / 1000;
@@ -74,14 +74,14 @@ export default {
       else if (m === 5) ctx.say(WORDS.five, { fresh: 20 });
     }
     const quiet = () => !ctx.ceremony.busy && !ctx.ui.panel && !ctx.walk.busy && !document.hidden;
-    const burn = (total) => (show.on ? show.burning(total) : clock.turned ? total : lampsAt(clock.msToChangeover() / 1000, total));
-    /** The ring is only written when another lamp has gone out or come on. */
+    const gold = () => (show.on ? show.golden() : clock.turned ? 0 : goldAt(clock.msToChangeover() / 1000));
+    /** The ring is only written when another lamp has turned. */
     function ring() {
       const { vote } = ctx.systems;
       if (!vote || !ctx.entered) return;
-      const n = burn(vote.total);
-      if (n === lit) return;
-      lit = n;
+      const n = gold();
+      if (n === told) return;
+      told = n;
       vote.lamps();
     }
 
@@ -110,7 +110,7 @@ export default {
 
     return {
       show,
-      burn,
+      gold,
       get due() {
         return clock.turned && !seen() && !asked;
       },

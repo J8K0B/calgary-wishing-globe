@@ -51,13 +51,13 @@ export default {
         all = total(),
         midnight = ctx.systems.changeover;
       if (voters == null && own == null && !midnight?.on) return;
-      ctx.dome.setLamps(midnight?.burn(all) ?? all, { mine: own }); // in the last hour of the year they go out one by one
+      ctx.dome.setLamps(all, { mine: own, gold: midnight?.gold() ?? 0 }); // in the last hour of the year they turn to gold one by one
     }
     const total = () => Math.max(voters ?? 0, ballot()?.number ?? 0);
     /** Somebody somewhere has voted since we last asked: their lamps come on while one is looking, at most three of them one after the other. */
     async function company(from, to) {
       const idle = () => !phase && !ctx.ceremony.busy && !ctx.walk.busy && !ctx.ui.panel;
-      if (to <= from || !idle() || document.hidden || ctx.systems.changeover?.burn(to) !== to) return lamps();
+      if (to <= from || !idle() || document.hidden || ctx.systems.changeover?.gold()) return lamps();
       ctx.dome.setLamps(Math.max(from, to - 3), { mine: ballot()?.number ?? null });
       for (let n = Math.max(from, to - 3) + 1; n <= to; n++) {
         if (!idle()) break;

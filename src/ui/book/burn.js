@@ -10,7 +10,7 @@ import { work } from './work.js';
 //   coldBrand(mark, S, { seed })          -> a canvas, clear round the brand
 //   leatherPatch(mark, S, { seed, state })-> a canvas: 'found', 'chalk' (only sketched), 'none'
 //   burnIn(box, o)                        the iron comes down on a piece of leather; box: an element the size of the picture
-const { min, max, sin, cos, PI, hypot } = Math,
+const { min, max, sin, cos, PI } = Math,
   sat = (x) => max(0, min(1, x)),
   ease = (t) => t * t * (3 - 2 * t);
 export const hash = (s) => {
@@ -137,30 +137,35 @@ function smith(mark, S, l) {
   bars(1.12, '#ff9a3c');
   bars(0.94, '#3b2620');
   bars(0.42, '#6d5349', -S * 0.004, -S * 0.006);
+  // the shaft, and the eye at its end by which it hangs on the wall
   const x = S * 0.5,
-    y = S * 0.5,
-    X = w * 1.02,
-    Y = w * 1.06,
-    n = hypot(X - x, Y - y),
-    nx = -(Y - y) / n,
-    ny = (X - x) / n,
-    a = S * 0.026,
-    b = S * 0.085,
-    g = q.createLinearGradient(x + nx * b, y + ny * b, x - nx * b, y - ny * b);
-  for (const [at, col] of [
-    [0, '#15100e'],
-    [0.45, '#4a3a34'],
-    [0.62, '#a08c80'],
-    [0.75, '#4a3a34'],
-    [1, '#221815'],
-  ])
-    g.addColorStop(at, col);
-  q.fillStyle = g;
+    X = S * 1.44,
+    a = S * 0.019, // half as thick, along both axes, at the brand and at the hand
+    b = S * 0.036,
+    R = S * 0.115,
+    e = X + R * 0.68,
+    steel = (c, from, to) => {
+      for (const [at, col] of [
+        [0, '#221815'],
+        [0.28, '#4a3a34'],
+        [0.42, '#a08c80'],
+        [0.58, '#4a3a34'],
+        [1, '#15100e'],
+      ])
+        c.addColorStop(from + (to - from) * at, col);
+      return c;
+    };
+  q.strokeStyle = steel(q.createRadialGradient(e, e, 0, e, e, R + b), (R - b) / (R + b), 1);
+  q.lineWidth = b * 2;
   q.beginPath();
-  q.moveTo(x + nx * a, y + ny * a);
-  q.lineTo(X + nx * b, Y + ny * b);
-  q.lineTo(X - nx * b, Y - ny * b);
-  q.lineTo(x - nx * a, y - ny * a);
+  q.arc(e, e, R, 0, PI * 2);
+  q.stroke();
+  q.fillStyle = steel(q.createLinearGradient(x + b, x - b, x - b, x + b), 0, 1);
+  q.beginPath();
+  q.moveTo(x + a, x - a);
+  q.lineTo(X + b, X - b);
+  q.lineTo(X - b, X + b);
+  q.lineTo(x - a, x + a);
   q.fill();
   return c;
 }
@@ -173,8 +178,8 @@ export async function burnIn(box, { mark, S, css, seed, margin, base, touch, cut
     out = new ImageData(S, S),
     hot = canvas(S),
     iron = smith(mark, S, l),
-    pad = 0.75, // room for the smoke above, the hand below
-    W = Math.round(S * (1 + pad * 2)),
+    pad = 0.75, // room for the smoke above, and for the iron on the right
+    W = Math.round(S * 3.1),
     k = css / S,
     over = canvas(W),
     r = dice(seed + 7),

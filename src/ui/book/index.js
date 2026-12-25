@@ -130,7 +130,7 @@ export async function installBook(ctx) {
         pw,
         ph,
         leather: round(per === 1 ? max(92, min(122, face * 0.39)) : min(116, face * 0.66, high - ph + 18)),
-        big: round(min(face * 0.74, per === 1 ? high * 0.36 : high * 0.62)),
+        big: round(min(face * (per === 1 ? 0.62 : 0.74), per === 1 ? high * 0.3 : high * 0.62)),
       };
     };
     const box = (cls, w, hh = w) => {

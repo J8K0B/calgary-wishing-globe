@@ -7,9 +7,9 @@ import { CONFLUENCE, GROUND, WATER, R } from '../../core/layout.js';
 
 // What the snow does, and how much of it: ctx.snow. The flakes themselves are in flakes.js, their water in flakes.glsl.js.
 //
-//   falling   0..1, written by the weather: 0 nothing, .05 a few drift on a clear night, .5 it simply snows, 1 heavy fall
+//   falling   0..1, written by the weather: 0 nothing, .05 a few drift on a clear night, .4 it simply snows, 1 heavy fall
 //   cover     0..1, how much lies on things (u.uSnowCover). A shake throws it off; it grows back as the flakes land, and
-//             over minutes toward what the weather keeps
+//             over minutes toward what the weather keeps. A chinook eats it in a few seconds, and winter soon has it back
 //   landed    0..1, share of the snow at rest since the last shake
 //   burst({ at, power, radius })   a puff of flakes, taken from those at rest
 //   gold(seconds), blizzard(seconds), flash({ at, r, color, seconds })
@@ -77,6 +77,7 @@ export default {
       low = cover,
       high = cover,
       landed = 1,
+      thawed = false,
       age = 0;
     let gold = 0,
       goldFor = 0,
@@ -196,12 +197,15 @@ export default {
         if (Math.abs(u.uSnowCover.value - wrote) > 1e-6) {
           cover = low = high = u.uSnowCover.value;
         }
-        const keeps = clamp(0.62 + 0.24 * eased + 0.2 * storm);
+        const warm = ctx.weather.warm || 0,
+          keeps = clamp(0.62 + 0.24 * eased + 0.2 * storm) * (1 - 0.66 * warm);
+        if (warm > 0.2 && cover > keeps + 0.04) thawed = true;
         if (W.thick > 0) {
           const back = low + (high - low) * smoothstep(0, 1, landed);
           cover = damp(cover, back, back < cover ? 5 : 1.5, dt);
         } else {
-          cover += (keeps - cover) * (1 - Math.exp(-dt / 200));
+          cover += (keeps - cover) * (1 - Math.exp(-dt / (thawed ? (keeps < cover ? 9 : 16) : 200)));
+          if (thawed && warm < 0.02 && cover > keeps - 0.03) thawed = false;
           low = cover;
           high = cover;
         }

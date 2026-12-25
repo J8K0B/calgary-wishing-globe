@@ -7,7 +7,7 @@ import { extend } from '../../core/services.js';
 // The water: it lags behind the glass (uShakeOff), then keeps several memories of the blow, each fading at its own pace.
 // The snow system reads them from ctx.shaker.water:
 //   erupt  the first second or two: everything is thrown up from the ground
-//   stir   eddies                       swirl  the great slow vortex round the mountain, which takes a breath to gather
+//   stir   eddies                       swirl  the great slow vortex round the Dome, which takes a breath to gather
 //   thick  how much of the thrown snow is still in the air, 1..0 (a model of the simulation: see `falls`)
 //   hand   a visitor who draws circles stirs the water (ctx.shaker.stir, in turns): the vortex follows the hand
 const TIP = 7.4,
@@ -105,20 +105,19 @@ export default {
       sounds(s);
     });
 
-    const pagoda = [-5.9, -0.7, -0.5],
-      porch = [3.5, -2.1, 2],
-      gate = [1.9, -1.7, 6.3];
+    const rail = [-4.85, -2.7, 3.4], //  the harness of the horse at the hitching rail
+      wheel = [-6.75, -1.5, -1.4], //   the gondolas of the Ferris wheel
+      roof = [0.3, -1.4, 2.4];
     const r = (a, b) => a + (b - a) * Math.random();
     function sounds(s) {
       const { audio } = ctx;
       audio.play('whoosh', { gain: 0.35 + 0.45 * s, rate: r(0.88, 1.06) });
-      // wind bells first, the big rattle at the hall a moment later and softer, then stragglers as the globe rocks back
-      audio.play('bell.small', { at: pagoda, gain: 0.5 * s, rate: r(0.95, 1.05), delay: 0.08 });
-      audio.play('bell.suzu', { at: porch, gain: 0.3 * s, rate: r(0.94, 1.02), delay: 0.2 });
-      audio.play('bell.small', { at: gate, gain: 0.32 * s, rate: r(1.12, 1.24), delay: r(0.42, 0.55) });
+      // the harness jingles first, the wheel answers a moment later and softer, then stragglers as the globe rocks back; last the snow comes off the roof
+      audio.play('bell.bead', { at: rail, gain: 0.5 * s, rate: r(0.95, 1.05), delay: 0.08 });
+      audio.play('chime', { at: wheel, gain: 0.28 * s, rate: r(0.9, 1.0), delay: 0.24 });
       if (s > 0.5) {
-        audio.play('bell.small', { at: pagoda, gain: 0.26 * s, rate: r(1.0, 1.1), delay: r(1.0, 1.25) });
-        audio.play('bell.suzu', { at: porch, gain: 0.12 * s, rate: r(0.96, 1.04), delay: r(1.3, 1.6) });
+        audio.play('bell.bead', { at: rail, gain: 0.26 * s, rate: r(1.0, 1.1), delay: r(1.0, 1.25) });
+        audio.play('snow.slide', { at: roof, gain: 0.5 * s, rate: r(0.92, 1.05), delay: r(1.3, 1.6) });
       }
     }
 

@@ -115,6 +115,7 @@ export default {
         await burns;
       },
       lampAt: (number, out) => lamps.at(number, out),
+      ring: () => lamps.run(0),
       friend: (name) => lamps.friend(name),
       lift: (up = true, seconds = 2.2) => hoist.to(up ? 1 : 0, seconds),
       horn() {

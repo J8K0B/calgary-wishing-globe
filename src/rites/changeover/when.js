@@ -1,8 +1,8 @@
 // The numbers of the last night. Time is counted in seconds from the instant the year turns: before it minus, after it plus.
 //
-// The last hour belongs to the lamps on the rim. One after the other goes out, until in the last ten seconds there is one left for each of them. On the
-// stroke the light runs round the whole ring, and everybody's lamp burns again.
-export const HOUR = 3600, // seconds before midnight at which the first lamp goes out
+// The last hour belongs to the lamps on the rim. They turn to gold one after the other, from the back of the Dome round both sides, until in the last ten
+// seconds there is one left for each of them, right above the doors. On the stroke the ring is closed. No lamp ever goes out for it.
+export const HOUR = 3600, // seconds before midnight at which the first lamp turns to gold
   TEN = 10,
   RING = 188; //             lamps there are (RIM_LAMPS in core/layout.js, checked by the test)
 
@@ -41,20 +41,15 @@ export const isShort = (now, changeover) => now > changeover + 31 * 864e5;
 const clamp = (x) => Math.min(1, Math.max(0, x)),
   soft = (x) => clamp(x) ** 2 * (3 - 2 * clamp(x));
 
-/** How many of `total` lamps burn when `left` seconds are left. from: when the first one went out. */
-export function lampsAt(left, total, from = HOUR) {
-  if (left <= 0 || left >= from) return total;
-  if (left <= TEN || total <= TEN) return Math.min(total, Math.ceil(left));
-  const full = Math.min(total, RING), // the second round only makes the first one brighter, and is over within the first minute
-    more = (total - full) * clamp(1 - ((from - left) / from) * 60);
-  return Math.round(TEN + (full - TEN) * ((left - TEN) / (from - TEN)) + more);
+/** How many places on the ring are golden when `left` seconds are left, whether somebody has lit them or not. from: when the first one turned. */
+export function goldAt(left, from = HOUR) {
+  if (left <= 0) return RING;
+  if (left >= from) return 0;
+  if (left <= TEN) return RING - Math.ceil(left);
+  return Math.round((RING - TEN) * (1 - (left - TEN) / (from - TEN)));
 }
-/** And `s` seconds after the stroke: once round the ring, whoever they belong to, and after a while only those that somebody has lit. */
-export function lampsAfter(s, total, round = 1.8) {
-  const all = Math.max(total, RING);
-  if (s < round) return Math.round(all * soft(s / round));
-  return Math.round(total + (all - total) * (1 - soft((s - HAT) / 6)));
-}
+/** And `s` seconds after the stroke: the whole ring, and after a while it is everybody's own lamps again. */
+export const goldAfter = (s) => Math.round(RING * (1 - soft((s - HAT) / 6)));
 
 /** What the wheel writes when this whole number of seconds is left: [text, seconds], or null. The minutes of the last hour, then tens, then every second. */
 export function wheelAt(left) {

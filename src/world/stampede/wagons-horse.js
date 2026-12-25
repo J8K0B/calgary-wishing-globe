@@ -21,9 +21,24 @@ export const BONES = {
   tail: ['hips', [0, 0.362, -0.196]],
   tail2: ['tail', [0, 0.27, -0.236]],
 };
-const FORE = [[0.285, 0.11], [0.148, 0.114], [0.052, 0.108], [0.0, 0.126]], // prettier-ignore      elbow, knee, fetlock, toe: [y, z]
-  HIND = [[0.325, -0.122], [0.245, -0.1], [0.163, -0.167], [0.053, -0.156], [0.0, -0.14]]; // prettier-ignore      hip, stifle, hock, fetlock, toe
-for (const [s, c] of [[1, 'L'], [-1, 'R']]) { // prettier-ignore
+const FORE = [
+    [0.285, 0.11],
+    [0.148, 0.114],
+    [0.052, 0.108],
+    [0.0, 0.126],
+  ], // prettier-ignore      elbow, knee, fetlock, toe: [y, z]
+  HIND = [
+    [0.325, -0.122],
+    [0.245, -0.1],
+    [0.163, -0.167],
+    [0.053, -0.156],
+    [0.0, -0.14],
+  ]; // prettier-ignore      hip, stifle, hock, fetlock, toe
+for (const [s, c] of [
+  [1, 'L'],
+  [-1, 'R'],
+]) {
+  // prettier-ignore
   BONES[`fore${c}`] = ['chest', [s * 0.043, ...FORE[0]]];
   BONES[`knee${c}`] = [`fore${c}`, [s * 0.042, ...FORE[1]]];
   BONES[`pas${c}`] = [`knee${c}`, [s * 0.041, ...FORE[2]]];
@@ -36,6 +51,9 @@ for (const [s, c] of [[1, 'L'], [-1, 'R']]) { // prettier-ignore
 export const SEAT = [0, 0.392, 0.0],
   BIT = [0.019, 0.416, 0.3],
   TRACE = [0.062, 0.29, 0.1];
+
+/** The four hooves, in the order of FALLS: the bone, and where on it the snow is touched. */
+export const HOOF = [['heelL', [0.046, 0, -0.14]], ['heelR', [-0.046, 0, -0.14]], ['pasL', [0.041, 0, 0.126]], ['pasR', [-0.041, 0, 0.126]]]; // prettier-ignore
 
 export const COATS = {
   grey: { coat: 'canvasDark', legs: 'steel', hair: 'silver', nose: 'slate', dark: 0.1 },
@@ -68,7 +86,8 @@ function through(rows, v, out) {
     b = rows[i],
     c = rows[i + 1],
     d = rows[min(n, i + 2)];
-  for (let j = 0; j < b.length; j++) out[j] = b[j] + 0.5 * f * (c[j] - a[j] + f * (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j] + f * (3 * (b[j] - c[j]) + d[j] - a[j])));
+  for (let j = 0; j < b.length; j++)
+    out[j] = b[j] + 0.5 * f * (c[j] - a[j] + f * (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j] + f * (3 * (b[j] - c[j]) + d[j] - a[j])));
   return out;
 }
 /** A body along a line in the plane y, z. rows: [y, z, half as wide, half as high (across the line), x]. */
@@ -174,7 +193,8 @@ export function horse(k, B, { coat = 'bay', gear = 'harness', color = 'turquoise
   const c = COATS[coat],
     by = (...l) => l[k.d],
     below = (y0, y1, a, b) => (x, y) => two(a, b, smoothstep(y0, y1, y)), //      y0 > y1: from a into b on the way down
-    dapple = (x, y, z) => 1 - c.dark * (0.35 * smoothstep(0.3, 0.23, y) + 0.45 * noise3(x * 26 + seed, y * 26, z * 26) * smoothstep(0.2, 0.3, y));
+    dapple = (x, y, z) =>
+      1 - c.dark * (0.35 * smoothstep(0.3, 0.23, y) + 0.45 * noise3(x * 26 + seed, y * 26, z * 26) * smoothstep(0.2, 0.3, y));
   loft(k, TRUNK, by([6, 7], [12, 13], [24, 32]), {
     color: c.coat,
     shade: dapple,
@@ -182,7 +202,11 @@ export function horse(k, B, { coat = 'bay', gear = 'harness', color = 'turquoise
     bulge: (s, e, p) => {
       const z = p[1],
         top = max(0, e);
-      return 0.014 * Math.exp(-(((z - 0.078) / 0.036) ** 2)) * top ** 5 - 0.0035 * top ** 24 * smoothstep(-0.03, -0.1, z) + 0.004 * Math.exp(-(((z - 0.105) / 0.03) ** 2)) * abs(s) ** 3;
+      return (
+        0.014 * Math.exp(-(((z - 0.078) / 0.036) ** 2)) * top ** 5 -
+        0.0035 * top ** 24 * smoothstep(-0.03, -0.1, z) +
+        0.004 * Math.exp(-(((z - 0.105) / 0.03) ** 2)) * abs(s) ** 3
+      );
     },
     skin: (x, y, z) => two(B.hips, B.chest, smoothstep(-0.07, 0.05, z)),
   });
@@ -203,7 +227,11 @@ export function horse(k, B, { coat = 'bay', gear = 'harness', color = 'turquoise
     tint: (x, y, z) => (nose(x, y) > 0.5 ? c.nose : c.coat),
     bone: B.head,
   });
-  for (const [s, e] of [[1, 'L'], [-1, 'R']]) { // prettier-ignore
+  for (const [s, e] of [
+    [1, 'L'],
+    [-1, 'R'],
+  ]) {
+    // prettier-ignore
     const side = (rows) => rows.map(([y, z, w, h, x]) => [y, z, w, h, x * s]),
       legs = (hi, lo, sock) => (x, y) => (sock && y < 0.088 + 0.012 * noise3(x * 120, 1, 8) ? sock : y < lo ? c.legs : y < hi && noise3(x * 90, y * 60, 3) < (hi - y) / (hi - lo) ? c.legs : c.coat);
     loft(k, side(ARM), by([4, 6], [7, 14], [12, 28]), {
@@ -224,9 +252,22 @@ export function horse(k, B, { coat = 'bay', gear = 'harness', color = 'turquoise
     });
     for (const [n, x, z] of [[`pas${e}`, 0.041, 0.1235], [`heel${e}`, 0.046, -0.1415]]) k.cyl(0.0172, 0.0122, 0.025, { at: [s * x, 0.0125, z], rot: [0.06, 0, 0], seg: by(16, 11, 14), open: !k.d, kind: 'leather', color: 'leatherDark', snow: 0, bone: B[n] }); // prettier-ignore
     // ears that listen forward, and a kind eye
-    k.at([s * 0.0125, 0.507, 0.2225], [0.18, s * 0.25, -s * 0.24], () => k.cyl(0.0075, 0.0008, 0.034, { at: [0, 0.016, 0], scale: [1, 1, 0.62], seg: by(11, 9, 9), open: true, kind: 'fur', color: c.coat, snow: 0, bone: B.head }));
-    if (k.d) k.ball(0.0056, { at: [s * 0.0208, 0.4765, 0.2535], sub: k.d, kind: 'skin', color: 'black', rough: 0.12, snow: 0, bone: B.head });
-    if (k.d === 2) k.ball(0.0034, { at: [s * 0.0125, 0.4015, 0.3215], scale: [0.5, 1, 0.8], sub: 1, kind: 'skin', color: 'ink', snow: 0, bone: B.head });
+    k.at([s * 0.0125, 0.507, 0.2225], [0.18, s * 0.25, -s * 0.24], () =>
+      k.cyl(0.0075, 0.0008, 0.034, {
+        at: [0, 0.016, 0],
+        scale: [1, 1, 0.62],
+        seg: by(11, 9, 9),
+        open: true,
+        kind: 'fur',
+        color: c.coat,
+        snow: 0,
+        bone: B.head,
+      }),
+    );
+    if (k.d)
+      k.ball(0.0056, { at: [s * 0.0208, 0.4765, 0.2535], sub: k.d, kind: 'skin', color: 'black', rough: 0.12, snow: 0, bone: B.head });
+    if (k.d === 2)
+      k.ball(0.0034, { at: [s * 0.0125, 0.4015, 0.3215], scale: [0.5, 1, 0.8], sub: 1, kind: 'skin', color: 'ink', snow: 0, bone: B.head });
   }
   if (c.blaze && k.d) k.sheet((u, v) => { const p = through(HEAD, 0.27 + 0.52 * (1 - v), []), w = (0.0052 + 0.004 * v) * (1 + 0.3 * sin(v * 9)); return [(u - 0.5) * 2 * w, p[0] + p[3] * 0.72 + 0.0006 - 0.0012 * (2 * u - 1) ** 2, p[1] + p[3] * 0.69 + 0.0006]; }, by(1, 2, 4), by(2, 6, 14), { exact: true, kind: 'fur', color: c.blaze, snow: 0, bone: B.head }); // prettier-ignore
   // mane and tail stream by themselves: the bones do the large part, the wind of the material the rest
@@ -249,7 +290,13 @@ export function horse(k, B, { coat = 'bay', gear = 'harness', color = 'turquoise
   const locks = by([[0, 1, 1]], [[0, 1, 0.95], [0.007, 0.92, 0.6], [-0.007, 1.04, 0.55]], [[0, 1, 0.8], [0.008, 0.9, 0.55], [-0.008, 0.95, 0.5], [0.004, 1.06, 0.5], [-0.005, 1.1, 0.42]]); // prettier-ignore
   locks.forEach(([x, long, fat], i) =>
     k.tube(
-      [[x * 0.4, 0.358, -0.188], [x * 0.8, 0.354, -0.214], [x * 1.2, 0.35 - 0.055 * long, -0.236 - 0.004 * (i % 2)], [x * 1.7, 0.35 - 0.14 * long, -0.243 + 0.005 * (i % 3)], [x * 2.1, 0.35 - 0.24 * long, -0.23 - 0.006 * (i % 2)]],
+      [
+        [x * 0.4, 0.358, -0.188],
+        [x * 0.8, 0.354, -0.214],
+        [x * 1.2, 0.35 - 0.055 * long, -0.236 - 0.004 * (i % 2)],
+        [x * 1.7, 0.35 - 0.14 * long, -0.243 + 0.005 * (i % 3)],
+        [x * 2.1, 0.35 - 0.24 * long, -0.23 - 0.006 * (i % 2)],
+      ],
       (t) => fat * (0.0085 + 0.0165 * sin(PI * min(1, t * 1.02)) ** 0.9) * (1 - 0.55 * t ** 3) * (t > 0.96 ? 0.3 : 1),
       { steps: by(4, 6, 14), seg: by(14, 9, 9), ...hair, wind: (px, y) => 0.25 * clamp((0.33 - y) / 0.2), skin: (px, y) => two(B.tail, B.tail2, smoothstep(0.33, 0.2, y)) }, // prettier-ignore
     ),
@@ -283,12 +330,14 @@ function tack(k, B, { gear, color, trim, by }) {
         (u, v) => {
           const q = (0.5 - u) * 2 * wide,
             z = lerp(z0, z1, v),
-            p = through(TRUNK, (z + 0.207) / 0.384 * 0.9 + 0.05, []),
+            p = through(TRUNK, ((z + 0.207) / 0.384) * 0.9 + 0.05, []),
             a = min(PI, abs(q)) * Math.sign(q),
             low = 0.012 * Math.exp(-(((z - 0.078) / 0.036) ** 2)) * max(0, cos(a)) ** 5;
           return [-sin(a) * (0.0705 + r), 0.306 + cos(a) * (0.0745 + r) + low + 0 * p[0], z];
         },
-        by(5, 10, 20), by(1, 3, 7), { exact: true, two: true, snow: 0, ...o }, // prettier-ignore
+        by(5, 10, 20),
+        by(1, 3, 7),
+        { exact: true, two: true, snow: 0, ...o }, // prettier-ignore
       );
   // bridle in the colours of the wagon
   const mark = { kind: 'leather', color, snow: 0, bone: B.head },
@@ -372,10 +421,16 @@ function plate(rows) {
     while (j > 0 && rows[j][0] > p) j--;
     const at = (n) => rows[(n + rows.length) % rows.length],
       time = (n) => at(n)[0] + (n < 0 ? -1 : n >= rows.length ? 1 : 0),
-      t0 = time(j - 1), t1 = time(j), t2 = time(j + 1), t3 = time(j + 2), // prettier-ignore
+      t0 = time(j - 1),
+      t1 = time(j),
+      t2 = time(j + 1),
+      t3 = time(j + 2), // prettier-ignore
       f = (p - t1) / (t2 - t1);
     for (let c = 1; c <= m; c++) {
-      const a = at(j - 1)[c], b = at(j)[c], d = at(j + 1)[c], e = at(j + 2)[c], // prettier-ignore
+      const a = at(j - 1)[c],
+        b = at(j)[c],
+        d = at(j + 1)[c],
+        e = at(j + 2)[c], // prettier-ignore
         g = ((d - a) / (t2 - t0)) * (t2 - t1),
         h = ((e - b) / (t3 - t1)) * (t2 - t1),
         f2 = f * f,
@@ -447,7 +502,10 @@ export function gallop(b, t = 0, { k = 1, g = 0, turn = 0, seed = 0, time = t, f
   }
   b.root.rz = 0.012 * still * sin(time * 0.31 + q);
   // the neck reaches out and gives way with every stride
-  b.neck.rx = (0.36 - 0.34 * g + 0.11 * rock * sin(a + 2.7)) * k - front + still * (0.05 * sin(time * 0.41 + q) + 0.12 * max(0, sin(time * 0.17 + q * 2)) ** 3 - 0.1 * fresh);
+  b.neck.rx =
+    (0.36 - 0.34 * g + 0.11 * rock * sin(a + 2.7)) * k -
+    front +
+    still * (0.05 * sin(time * 0.41 + q) + 0.12 * max(0, sin(time * 0.17 + q * 2)) ** 3 - 0.1 * fresh);
   b.neck.ry = 0.16 * still * sin(time * 0.29 + q) * sin(time * 0.11 + q * 2);
   b.head.rx = (-0.3 + 0.3 * g - 0.07 * rock * sin(a + 3.0)) * k + still * (0.05 * sin(time * 0.53 + q) + 0.1 * fresh * sin(time * 7 + q));
   b.head.ry = 0.14 * still * sin(time * 0.37 + q * 1.7);
@@ -483,7 +541,15 @@ export function buck(b, u = 0, { k = 1, twist = 0, seed = 0 } = {}) {
   const s = 0.12 * sin(u * TAU + 1),
     mix = (a, x, y) => a + (x - a) * up * k + (y - a) * kick * k;
   legH(b, 'L', back, mix(REST_H[0], 0.55, -1.15), mix(REST_H[1], -0.72, -1.5), mix(REST_H[2], 0.28, -1.72), mix(REST_H[3], 0.35, -2.1));
-  legH(b, 'R', back, mix(REST_H[0], 0.5 + s, -0.95 + s), mix(REST_H[1], -0.78, -1.62), mix(REST_H[2], 0.2, -1.95 + s), mix(REST_H[3], 0.3, -2.4));
+  legH(
+    b,
+    'R',
+    back,
+    mix(REST_H[0], 0.5 + s, -0.95 + s),
+    mix(REST_H[1], -0.78, -1.62),
+    mix(REST_H[2], 0.2, -1.95 + s),
+    mix(REST_H[3], 0.3, -2.4),
+  );
   legF(b, 'L', front, mix(REST_F[0], 1.0 + s, 0.18), mix(REST_F[1], -0.95 + s, 0.1), mix(REST_F[2], -1.6, 0.6));
   legF(b, 'R', front, mix(REST_F[0], 0.75 - s, 0.26), mix(REST_F[1], -1.25, 0.16), mix(REST_F[2], -1.9, 0.62));
   // the head goes down between the knees when the hind legs fly

@@ -8,7 +8,7 @@ import { CATALOG, TOTAL, byId } from './catalog.js';
 //   ctx.eggs.fresh   Set of ids whose page in the Brand Book the iron has not been to yet; ctx.eggs.branded(id) when that is done
 //   await ctx.eggs.brand(id, canvasContext, size)   its brand, burnt in and cold, filling the square from 0, 0 to size, size on whatever lies there
 //   ctx.eggs.own     the visitor's own brand, { style, letter, reads }, or null: somebody who has found all forty-two may choose one on the last page of
-//                    the book. brand('own', ...) draws it   ctx.eggs.keepOwn(style)   event  brand:own { reads }
+//                    the book. brand('own', ...) draws it   ctx.eggs.keepOwn(style, letter, reads)   event  brand:own { reads }
 //   ?egg=<id>        plays that secret once the visitor has entered
 //
 // Finds are kept in the visitor's own globe through ctx.store.discover. When that fails they wait in this browser and are
@@ -145,14 +145,19 @@ export async function installEggs(ctx) {
       keep();
       send();
     }
-    ctx.audio.play('brand', { gain: 0.45, caption: 'a hot iron on leather' });
+    const walked = ctx.walk.shows(id), // a guided walk has the brand, the name and the story on its own strip
+      sizzle = () => ctx.audio.play('brand', { gain: 0.45, caption: 'a hot iron on leather' });
+    if (photo || walked || flags.still) sizzle();
+    else if (ctx.ui.panel !== 'book')
+      // the open book turns to the page and does it there
+      import('../ui/book/tag.js').then((m) => m.tag(ctx, id, sizzle)).catch(sizzle);
     const tell = () =>
       ctx.say(
         `${called.title ?? e.title}. The brand reads ${called.reads ?? e.reads}.${memory.once('eggs:first') ? ' It has a page in your Brand Book now.' : ''}`,
         { kind: 'note' },
       );
     if (photo) held.push(tell);
-    else if (!ctx.walk.shows(id)) tell(); // a guided walk has the name and the story on its own strip
+    else if (!walked) tell();
     bus.emit('egg:new', { id, title: e.title, count: eggs.found.size, total: TOTAL });
   });
   if (waiting.size) send();

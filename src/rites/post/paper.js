@@ -3,16 +3,15 @@ import { h } from '../../ui/dom.js';
 // A piece of post on its way out of the globe: it grows from the coyote's mouth to somewhere before the visitor's eyes, turns over once, waits there until it has been
 // seen, and lies down on the slip that tells what is written on it.
 //
-//   const p = sheet(ctx, { front, back, ratio });
+//   const p = sheet(ctx, { front, back, ratio, small });    ratio: width by height. small: how wide it is where it comes from, in the units of the globe
 //   await p.rise([x, y, z])      from that place in the world. Resolves when it has been looked at for a moment, or was tapped
 //   await p.into(element)        lies down exactly there. Resolves when it does; then the element is shown and the sheet is gone
 //   p.gone()                     it fades
-const { min, max, sin, PI } = Math,
-  SMALL = 0.1; // so wide it is in the coyote's mouth, in the units of the globe
+const { min, max, sin, PI } = Math;
 const soft = (x) => x * x * (3 - 2 * x),
   out = (x) => 1 - (1 - x) ** 3;
 
-export function sheet(ctx, { front, back, ratio = 1.5 } = {}) {
+export function sheet(ctx, { front, back, ratio = 1.5, small = 0.1 } = {}) {
   const W = ctx.engine.cssW,
     H = ctx.engine.cssH,
     tall = H > W,
@@ -61,7 +60,7 @@ export function sheet(ctx, { front, back, ratio = 1.5 } = {}) {
     async rise(from) {
       const start = () => {
         const p = ctx.rig.project(from),
-          k = (SMALL * (H / 2)) / Math.tan((ctx.camera.fov * PI) / 360) / max(0.3, p.dist || 1) / w;
+          k = (small * (H / 2)) / Math.tan((ctx.camera.fov * PI) / 360) / max(0.3, p.dist || 1) / w;
         return p.visible ? { x: p.x, y: p.y, k: min(0.5, max(0.03, k)) } : { x: W / 2, y: H * 0.7, k: 0.08 };
       };
       const goal = { x: W / 2, y: tall ? H * 0.42 : H * 0.46 };
