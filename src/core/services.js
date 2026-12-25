@@ -275,6 +275,13 @@ export function createServices(ctx) {
         return !!this.id;
       },
     },
+    /** rites/post.system.js: what the coyote brings. One thing at a time, letters before postcards. put() may be called again with the same id. */
+    post: {
+      waiting: 0, //                  how many he is holding
+      put(/* { id, kind: 'letter' | 'postcard', title, open } */) {}, // open(): what happens when the visitor takes it, usually ctx.ui.open(...)
+      take: soon, //                  the visitor takes the first one (the coyote was tapped, or the list was used)
+      kept: [], //                    what lies in the mailbox: { id, kind, title, open }
+    },
     /** rota.system.js: who is out tonight, chosen by the date: 'bears' 'hound' 'roper' 'train' 'coyotes' 'balloon'. ctx.rota.is('bears') */
     rota: {
       tonight: null,

@@ -12,6 +12,7 @@ import {
   FrontSide,
 } from 'three';
 import { GLSL_UNIFORMS, GLSL_NOISE, GLSL_WIND, GLSL_SURFACE } from './glsl.js';
+import { DOME, GROUND } from './layout.js';
 
 // Every solid thing inside the glass is shaded by a MeshStandardMaterial patched here, so
 // snow, lantern light, occlusion, haze, wind and hover shimmer behave the same everywhere.
@@ -55,9 +56,12 @@ export function createSharedUniforms() {
     uGlowCol: { value: [new Vector3(), new Vector3(), new Vector3(), new Vector3()] },
     uHaze: { value: new Vector4(0.35, 0.45, 0.6, 0.0) }, // rgb colour, a density per unit of water crossed
     uMist: { value: new Vector4(0, -3.2, 2.2, 0) }, // x amount, y base height, z falloff
+    uHouse: { value: new Vector4(1, 0.89, 0.72, 0.9) }, // the house light of the Saddledome: rgb colour, a strength
   };
 }
 
+/** A number as GLSL writes it. */
+const f = (x) => x.toFixed(5);
 const VERT_PARS = /* glsl */ `
 ${GLSL_UNIFORMS}
 ${GLSL_NOISE}
@@ -69,7 +73,7 @@ const FRAG_PARS = /* glsl */ `
 ${GLSL_UNIFORMS}
 ${GLSL_NOISE}
 ${GLSL_SURFACE}
-uniform vec4 uHaze; uniform vec4 uMist;
+uniform vec4 uHaze; uniform vec4 uMist; uniform vec4 uHouse;
 in vec3 vWP; in vec3 vWN; in vec3 vQ;
 float gPx;
 vec3 gSnowP = vec3(0.);
@@ -125,6 +129,18 @@ vec3 bumpWorld(vec3 nW, vec3 pW, vec3 q, vec2 g, Surf s){
   float m = length(gr), lim = abs(det)*1.4;
   if (m > lim) gr *= lim/m;
   return normalize(abs(det)*nW - gr);
+}
+/** 1 inside the Saddledome: within its walls and under its roof (core/layout.js, DOME). The sun and the sky stay outside; what one sees by is the house light. */
+float inHall(vec3 p){
+  vec2 d = p.xz - vec2(${f(DOME.x)}, ${f(DOME.z)}); if (dot(d, d) > ${f((DOME.foot - 0.08) ** 2)}) return 0.;
+  vec2 k = vec2(d.x*${f(Math.cos(DOME.h))} - d.y*${f(Math.sin(DOME.h))}, d.x*${f(Math.sin(DOME.h))} + d.y*${f(Math.cos(DOME.h))}) / ${f(DOME.r)};
+  return step(p.y, ${f(GROUND + DOME.mid - 0.03)} + ${f(DOME.high - DOME.mid)}*k.x*k.x - ${f(DOME.mid - DOME.low)}*k.y*k.y);
+}
+/** Lamps in the rafters, more over the middle than over the seats. */
+vec3 houseLight(vec3 p, vec3 n){
+  vec3 to = vec3(${f(DOME.x)}, ${f(GROUND + DOME.mid + 0.5)}, ${f(DOME.z)}) - p; float far = length(to.xz);
+  float wrap = clamp(dot(n, normalize(to))*.55 + .30 + .28*n.y, 0., 1.);
+  return uHouse.rgb * uHouse.a * wrap * mix(1.3, .75, smoothstep(1.5, 3.4, far));
 }
 /** Haze from the liquid between this point and the glass (or the camera, if it is inside). */
 vec3 waterHaze(vec3 c, vec3 p){
@@ -220,9 +236,14 @@ export function makeMaterial(
         float occ = clamp(s.ao * planAO(p, n), 0., 1.);
         reflectedLight.indirectDiffuse *= occ;
         reflectedLight.indirectSpecular *= mix(occ, 1., .25);
+        float hall = inHall(p);
+        if (hall > .5) {
+          reflectedLight.directDiffuse *= .06; reflectedLight.directSpecular *= .06; reflectedLight.indirectDiffuse *= .35; reflectedLight.indirectSpecular *= .3 + .5*uHouse.a;
+          reflectedLight.directDiffuse += material.diffuseContribution * houseLight(p, nB);
+        }
         reflectedLight.directDiffuse += material.diffuseContribution * (lanternLight(p, nB) + glowLight(p, nB));
         // light bleeding through snow, paper and leaves
-        float back = clamp(dot(-nB, uSunDir)*.6 + .4, 0., 1.);
+        float back = clamp(dot(-nB, uSunDir)*.6 + .4, 0., 1.) * (1. - hall);
         reflectedLight.directDiffuse += material.diffuseContribution * uSunColor * s.sss * back * mix(vec3(1.), vec3(.42,.62,1.), s.snow) * .10 * occ;
         if (s.sparkle > .01) {
           float gl = glints(q, nB, v, uSunDir, gPx);

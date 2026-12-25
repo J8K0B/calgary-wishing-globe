@@ -169,11 +169,13 @@ await ctx.dome.light({ number, name })        // a new one comes on
 ctx.dome.lampAt(number)                       // where it is
 ```
 
+Inside the Dome neither sun nor sky shines (`inHall` in `core/material.js`): what one sees by is the house light, `ctx.dome.house()`. `harness.html?use=music` puts a set on the floor for looking at it.
+
 The lamp of ballot `n` is number `(n - 1) % RIM_LAMPS`. When all of them burn, further votes make them brighter.
 
 ## The plaza
 
-`ctx.hat.drop({ from, use, name })` a ticket stub falls into the great white hat; `tip()` it greets; `stir(seconds)` and `toss({ name })` are for the draw. Touching it says `hat` on the bus, and the ballot opens. `ctx.marquee.say(lines, seconds)` writes on the sign; by itself it counts the days. The mailbox on the front bank says `mailbox` when touched: letters and postcards are kept there.
+`ctx.hat.drop({ from, use, name })` a ticket stub falls into the great white hat; `tip()` it greets; `stir(seconds)` and `toss({ name })` are for the draw. Touching it says `hat` on the bus, and the ballot opens. `ctx.marquee.say(lines, seconds)` writes on the sign; by itself it counts the days. The mailbox on the front bank says `mailbox` when touched: letters and postcards are kept there. What the coyote brings goes through `ctx.post.put({ id, kind, title, open })`: he carries one thing at a time, letters before postcards, and what has been read lies in the mailbox (`ctx.post.kept`).
 
 ## Events (`ctx.bus`)
 

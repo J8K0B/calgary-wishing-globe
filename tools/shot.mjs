@@ -67,7 +67,11 @@ try {
   const t0 = Date.now();
   await page.goto(url, { waitUntil: 'load', timeout: 90000 });
   const loaded = Date.now() - t0;
-  await page.waitForFunction(() => window.harness?.ready, null, { timeout: 60000 }).catch(() => {});
+  // a page that broke while it was loading will never be ready: say so at once instead of waiting
+  for (let i = 0; i < 1200 && !(await page.evaluate(() => !!window.harness?.ready)); i++) {
+    if (logs.some((l) => l.startsWith('pageerror'))) break;
+    await page.waitForTimeout(50);
+  }
   const info = await page
     .evaluate(() =>
       Promise.race([window.harness.ready, new Promise((_, r) => setTimeout(() => r(new Error('harness not ready in 150 s')), 150000))]),
