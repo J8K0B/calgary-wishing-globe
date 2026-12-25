@@ -5,6 +5,7 @@
 //   node tools/perf.mjs --only counts,growth   counts | growth | loss | pause
 //                                              and only when asked for: start | frame | programs | heavy
 //
+//   --views desk,chutes,sets (counts: some of them; sets: with everything the Dome can be, one after the other)   --views 'desk,in dining' (loss)
 //   --size 390x844   --quality medium   --rounds 4 (growth)   --time 2026-12-31T20:00:00   --base http://localhost:5210   --out .shots/perf
 //   --secrets tower-flame,chinook (growth: these come in every round too)   --runs 2 (start: the first with an empty cache)
 // Exit code 1 if a view needs more than 150 calls or 500k triangles over all passes, if memory grows, or if the picture does not come back.
@@ -49,10 +50,10 @@ try {
     if (only?.includes('programs')) await parts.programs(page);
     if (only?.includes('frame')) await parts.frame(page);
     if (only?.includes('heavy')) await parts.heavy(page);
-    if (want('counts')) await parts.counts(page, { title: `${size.join('x')}, quality=${quality}. `, bad });
+    if (want('counts')) await parts.counts(page, { title: `${size.join('x')}, quality=${quality}. `, views: a.views?.split(','), bad });
     if (want('growth'))
       await parts.growth(page, { rounds: Number(a.rounds || 4), tier: quality, secrets: a.secrets?.split(',') || [], bad });
-    if (want('loss')) await parts.loss(page, { out, bad });
+    if (want('loss')) await parts.loss(page, { out, views: a.views?.split(','), bad });
     if (want('pause')) await parts.pause(page, { bad });
     if (logs.length) console.log('--- console\n' + [...new Set(logs)].slice(0, 12).join('\n'));
   }

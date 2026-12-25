@@ -1007,6 +1007,16 @@
     min-width: 3.4rem;
   }
 }
+/* the narrowest: two short words, one under the other */
+@media (orientation: portrait) and (max-width: 340px) {
+  .slip.book .slip-head .title {
+    width: min-content;
+    white-space: normal;
+    overflow-wrap: normal;
+    font-size: 1.05rem;
+    line-height: 1;
+  }
+}
 @media (orientation: landscape) {
   .slip.book {
     width: calc(max(var(--book-w, 0px), min(22rem, 100vw - 1.2rem)) + var(--sr));

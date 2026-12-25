@@ -99,12 +99,20 @@ export function createGate(ctx, root, live) {
     high = shownNow.offsetHeight;
     place();
   }
+  /** A phone that is turned: the globe has its new size only some frames later, and the words may not fit on it any more. */
+  let width = innerWidth;
+  function turned() {
+    settle();
+    if (width === innerWidth) return;
+    width = innerWidth;
+    for (const ms of [250, 900]) setTimeout(settle, ms);
+  }
   function show(node, below = null) {
     if (!gate.isConnected) {
       makeBreath().catch(() => {});
       root.append(gate);
       raf = requestAnimationFrame(follow);
-      addEventListener('resize', settle);
+      addEventListener('resize', turned);
       document.fonts?.ready.then(settle);
     }
     if (glass) put(node, below);
@@ -168,7 +176,7 @@ export function createGate(ctx, root, live) {
       cancelAnimationFrame(raf);
       gate.remove();
       shownNow = waiting = null;
-      removeEventListener('resize', settle);
+      removeEventListener('resize', turned);
     }, 1500),
   );
 

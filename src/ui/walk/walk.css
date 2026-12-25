@@ -245,6 +245,18 @@
     line-height: 1.4;
   }
 }
+/* the narrowest phones: "Look around" stays on one line */
+@media (orientation: portrait) and (max-width: 340px) {
+  .walk-key {
+    width: 44px;
+  }
+  .walk-count {
+    margin-inline: 0.3rem auto;
+  }
+  .walk-roam {
+    white-space: nowrap;
+  }
+}
 @keyframes walk-in {
   from {
     opacity: 0;

@@ -85,7 +85,8 @@ void main(){
   float wrap = pow(clamp(dot(n, uSunDir)*.5 + .5, 0., 1.), 1.35);
   float hollow = .66 + .46*f; // the depths between the fibres are darker and bluer
   vec3 amb = mix(uGroundColor, uSkyColor, clamp(n.y*.5 + .5, 0., 1.));
-  vec3 c = vC.rgb * (uSunColor*wrap*.3183*(.55 + .5*hollow) + amb*hollow + (lanternLight(vP, n)*1.15 + glowLight(vP, n))*(.6 + .4*hollow));
+  vec3 glow = glowLight(vP, n); glow /= 1. + 2.6*glow.r; // the fire on the Tower tinges what drifts by, and does not turn it into rags of light
+  vec3 c = vC.rgb * (uSunColor*wrap*.3183*(.55 + .5*hollow) + amb*hollow + (lanternLight(vP, n)*1.15 + glow)*(.6 + .4*hollow));
   float back = pow(clamp(dot(-v, uSunDir), 0., 1.), 5.);
   c += vC.rgb * uSunColor * back * .16 * (1. - deep*.7); // light behind it makes its edges shine
   { // the haze of the water, as in core/material.js

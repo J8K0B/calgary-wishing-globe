@@ -219,7 +219,7 @@ function build(ctx) {
       px = far < NEAR && ahead() ? little.aim(camera) : 0;
       if (far < 2 * NEAR) foot.prepare();
       foot.update(view.inside ? dt : 1, px / engine.dpr > BASE, little.eye);
-      const on = px / engine.dpr > LEAST;
+      const on = px / engine.dpr > LEAST && (open > 0 || !!little.map || little.turn);
       if (!on && !open && !little.texture) return;
       open = ctx.flags.still ? +on : view.inside ? clamp(open + (on ? dt : -dt) / 0.35) : 0;
       idle = on ? 0 : idle + dt;

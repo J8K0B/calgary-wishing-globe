@@ -1,5 +1,6 @@
 // The questions tools/perf.mjs asks. Each takes a page from open(), so that one browser can answer several of them, or compare two servers.
 import { writeFileSync } from 'node:fs';
+import { USES } from '../shared/uses.js';
 
 export const LIMIT = { calls: 150, triangles: 500e3 };
 const kt = (v) => (v >= 1000 ? `${(v / 1000).toFixed(1)}k` : String(Math.round(v))),
@@ -7,64 +8,75 @@ const kt = (v) => (v >= 1000 ? `${(v / 1000).toFixed(1)}k` : String(Math.round(v
 
 /** What a script needs to move time by itself: steps(frames), go(view), small(), full(), memory(), VIEWS. */
 export const hands = (page) =>
-  page.evaluate(() => {
-    window.rest = (ms) => new Promise((r) => setTimeout(r, ms));
-    window.steps = async (n, dt = 1 / 30) => {
-      for (let i = 0; i < n; i++) {
-        ctx.engine.tick(dt);
-        if (i % 4 === 3) {
-          ctx.renderer.getContext().finish();
-          await rest(0);
+  page.evaluate(
+    (uses) => {
+      window.rest = (ms) => new Promise((r) => setTimeout(r, ms));
+      window.steps = async (n, dt = 1 / 30) => {
+        for (let i = 0; i < n; i++) {
+          ctx.engine.tick(dt);
+          if (i % 4 === 3) {
+            ctx.renderer.getContext().finish();
+            await rest(0);
+          }
         }
-      }
-    };
-    // null: the view from the desk. use: with the roof clear, and that on the floor
-    window.go = async ({ use, ...o } = {}) => {
-      if (use) {
-        ctx.dome.show(use, { seconds: 600, quick: true });
-        for (let i = 0; i < 40 && !(ctx.dome.use === use && ctx.dome.clearness > 0.98); i++) await steps(4, 1 / 15);
-      } else if (ctx.dome.clearness > 0) {
-        ctx.dome.rest();
-        ctx.dome.clear(0, 0.4);
-        await steps(24, 1 / 15);
-      }
-      if (o.at) ctx.rig.flyTo({ seconds: 0.4, ...o });
-      else ctx.rig.home({ seconds: 0.4 });
-      await steps(16, 1 / 15);
-    };
-    // the same work on few pixels: calls and triangles do not depend on the size
-    window.small = () => {
-      ctx.quality.s.dpr = 0.25;
-      ctx.engine.resize(true);
-    };
-    window.full = () => {
-      ctx.quality.s.dpr = 1;
-      ctx.engine.resize(true);
-    };
-    window.memory = () => {
-      gc();
-      gc();
-      const m = ctx.renderer.info.memory;
-      return {
-        geometries: m.geometries,
-        textures: m.textures,
-        programs: ctx.renderer.info.programs.length,
-        heap: performance.memory.usedJSHeapSize / 1048576,
       };
-    };
-    window.VIEWS = {
-      desk: {},
-      diorama: { at: [0, -2.4, 1.5], dist: 9, az: -0.15, el: 0.2 },
-      macro: { at: [...ctx.touch.get('griddle').at], dist: 1.1, az: 0.4, el: 0.15 },
-      river: { at: [-1.2, -2.9, 6.6], dist: 3.2, az: 0.1, el: 0.2 },
-      midway: { at: [-6.6, -2.2, -0.3], dist: 4.8, az: -0.45, el: 0.16 },
-      rodeo: { at: [-7, -2.75, 2.3], dist: 3.6, az: -0.35, el: 0.3 },
-      plaza: { at: [6.2, -2.6, 2.2], dist: 4.4, az: 0.45, el: 0.22 },
-      downtown: { at: [0.6, -0.9, -5.6], dist: 8, az: 0.1, el: 0.12 },
-      hockey: { use: 'hockey', at: [ctx.dome.floor[0], ctx.dome.floor[1] + 0.25, ctx.dome.floor[2]], dist: 5.4, az: 0.1, el: 0.52 },
-      music: { use: 'music', at: [ctx.dome.floor[0], ctx.dome.floor[1] + 0.25, ctx.dome.floor[2]], dist: 5.4, az: 0.1, el: 0.52 },
-    };
-  });
+      // null: the view from the desk. use: with the roof clear, and that on the floor
+      window.go = async ({ use, ...o } = {}) => {
+        if (use) {
+          ctx.dome.show(use, { seconds: 600, quick: true });
+          for (let i = 0; i < 40 && !(ctx.dome.use === use && ctx.dome.clearness > 0.98); i++) await steps(4, 1 / 15);
+        } else if (ctx.dome.clearness > 0) {
+          ctx.dome.rest();
+          ctx.dome.clear(0, 0.4);
+          await steps(24, 1 / 15);
+        }
+        if (o.at) ctx.rig.flyTo({ seconds: 0.4, ...o });
+        else ctx.rig.home({ seconds: 0.4 });
+        await steps(16, 1 / 15);
+      };
+      // the same work on few pixels: calls and triangles do not depend on the size
+      window.small = () => {
+        ctx.quality.s.dpr = 0.25;
+        ctx.engine.resize(true);
+      };
+      window.full = () => {
+        ctx.quality.s.dpr = 1;
+        ctx.engine.resize(true);
+      };
+      window.memory = () => {
+        gc();
+        gc();
+        const m = ctx.renderer.info.memory;
+        return {
+          geometries: m.geometries,
+          textures: m.textures,
+          programs: ctx.renderer.info.programs.length,
+          heap: performance.memory.usedJSHeapSize / 1048576,
+        };
+      };
+      const [x, y, z] = ctx.dome.floor,
+        floor = (use) => ({ use, at: [x, y + 0.25, z], dist: 5.4, az: 0.1, el: 0.52 });
+      // everything the Dome can be, one after the other: asked for with --views sets
+      window.SETS = Object.fromEntries([...uses, 'hockey'].map((use) => [`in ${use}`, floor(use)]));
+      window.VIEWS = {
+        desk: {},
+        diorama: { at: [0, -2.4, 1.5], dist: 9, az: -0.15, el: 0.2 },
+        macro: { at: [...ctx.touch.get('griddle').at], dist: 1.1, az: 0.4, el: 0.15 },
+        river: { at: [-1.2, -2.9, 6.6], dist: 3.2, az: 0.1, el: 0.2 },
+        midway: { at: [-6.6, -2.2, -0.3], dist: 4.8, az: -0.45, el: 0.16 },
+        rodeo: { at: [-7, -2.75, 2.3], dist: 3.6, az: -0.35, el: 0.3 },
+        chutes: { at: [-6.5, -2.9, 2.75], dist: 2.4, az: -0.9, el: 0.2 },
+        breakfast: { at: [-3.75, -2.85, 3.98], dist: 2.4, az: 0.4, el: 0.2 },
+        camp: { at: [-5.35, -2.85, 6.6], dist: 2.6, az: 0.75, el: 0.2 },
+        bears: { at: [5, -2.85, 3.38], dist: 2.2, az: -0.28, el: 0.15 },
+        plaza: { at: [6.2, -2.6, 2.2], dist: 4.4, az: 0.45, el: 0.22 },
+        downtown: { at: [0.6, -0.9, -5.6], dist: 8, az: 0.1, el: 0.12 },
+        hockey: floor('hockey'),
+        music: floor('music'),
+      };
+    },
+    USES.map((u) => u.id),
+  );
 
 /** A page with the globe open and complete, and time in the hands of whoever asks: steps(frames), go(view), small(), full(), memory(), VIEWS. */
 export async function open(
@@ -136,15 +148,17 @@ export async function open(
   return { page, logs, entered };
 }
 
-/** Calls and triangles of every pass in every view. bad(ok) is told whether each stays within the limit. */
-export async function counts(page, { title = '', bad = () => '', print = console.log } = {}) {
-  const table = await page.evaluate(async () => {
+/** Calls and triangles of every pass in every view. bad(ok) is told whether each stays within the limit. views: names of them, `sets` for all that can stand in the Dome. */
+export async function counts(page, { title = '', views = null, bad = () => '', print = console.log } = {}) {
+  const table = await page.evaluate(async (views) => {
     small();
     const all = {},
       { stats } = ctx.engine,
+      known = { ...VIEWS, ...SETS },
+      chosen = views ? views.flatMap((v) => (v === 'sets' ? Object.keys(SETS) : known[v] ? [v] : [])) : Object.keys(VIEWS),
       name = (fn) => Object.entries(ctx.systems).find(([, l]) => l.prepass === fn)?.[0] || 'text';
-    for (const [k, o] of Object.entries(VIEWS)) {
-      await go(o);
+    for (const k of chosen) {
+      await go(known[k]);
       const r = (all[k] = { passes: {}, calls: 0, triangles: 0, worst: 0, worstT: 0, tier: ctx.view.tier, n: 0 });
       for (let i = 0; i < 12; i++) {
         await steps(1);
@@ -165,28 +179,20 @@ export async function counts(page, { title = '', bad = () => '', print = console
     await go();
     full();
     return all;
-  });
-  const ids = [...new Set(Object.values(table).flatMap((r) => Object.keys(r.passes)))],
-    row = (id, f) =>
-      print(
-        id.padEnd(12) +
-          Object.values(table)
-            .map((r) => pad(f(r), 20))
-            .join(''),
-      );
-  print(`\n${title}Calls / triangles when the pass runs`);
-  print(
-    ' '.repeat(12) +
-      Object.entries(table)
-        .map(([k, r]) => pad(`${k} (${r.tier})`, 20))
-        .join(''),
-  );
-  for (const id of ids) row(id, (r) => (r.passes[id]?.[0] ? `${r.passes[id][0]} / ${kt(r.passes[id][1])}` : '-'));
-  row('average', (r) => `${(r.calls / r.n).toFixed(0)} / ${kt(r.triangles / r.n)}`);
-  row('worst frame', (r) => `${r.worst} / ${kt(r.worstT)}`);
-  for (const [k, r] of Object.entries(table)) {
-    const ok = r.worst <= LIMIT.calls && r.worstT <= LIMIT.triangles,
-      said = bad(ok);
+  }, views);
+  const rows = Object.entries(table),
+    ids = [...new Set(rows.flatMap(([, r]) => Object.keys(r.passes)))].filter((id) => rows.some(([, r]) => r.passes[id]?.[0])),
+    line = (first, cells) => print(first.padEnd(24) + cells.map((c) => pad(c, 14)).join(''));
+  print(`\n${title}Calls / triangles when the pass runs, on average, and in the worst frame`);
+  line('', ['average', 'worst frame', ...ids]);
+  for (const [k, r] of rows) {
+    const ok = r.worst <= LIMIT.calls && r.worstT <= LIMIT.triangles;
+    line(`${k} (${r.tier})`, [
+      `${(r.calls / r.n).toFixed(0)} / ${kt(r.triangles / r.n)}`,
+      `${r.worst} / ${kt(r.worstT)}`,
+      ...ids.map((id) => (r.passes[id]?.[0] ? `${r.passes[id][0]} / ${kt(r.passes[id][1])}` : '-')),
+    ]);
+    const said = bad(ok);
     if (!ok) print(`${k}${said}: the limit is ${LIMIT.calls} calls and ${LIMIT.triangles / 1000}k triangles`);
   }
   const m = await page.evaluate(() => memory());
@@ -304,13 +310,17 @@ export async function loss(page, { out, views = ['desk', 'diorama'], bad = () =>
   print('\nlost context:');
   for (const v of views) {
     await page.evaluate(async (v) => {
-      await go(VIEWS[v]);
+      await go({ ...VIEWS, ...SETS }[v]);
       small();
     }, v);
     const before = await grab();
     await page.evaluate(async () => {
       const x = ctx.renderer.getContext().getExtension('WEBGL_lose_context');
-      const back = new Promise((r) => ctx.bus.once('context:restored', r));
+      // the page paints its signs again before it shows itself, and until then it is not to be judged
+      const back = new Promise((r) => {
+        ctx.bus.once('context:shown', r);
+        setTimeout(r, 60000);
+      });
       x.loseContext();
       await rest(400);
       x.restoreContext();

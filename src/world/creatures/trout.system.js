@@ -138,7 +138,6 @@ class Pool {
     this.bed = new InstancedMesh(g, this.skin, 1);
     this.bed.setMatrixAt(0, m4.identity());
     this.bed.name = 'trout-bed';
-    this.bed.frustumCulled = false;
     this.bed.visible = false;
     this.bed.receiveShadow = true;
     this.ctx.scene.add(this.bed);

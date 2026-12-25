@@ -78,7 +78,7 @@ export default {
       at: [line.x + 0.08, run.track.floor(LINE) + 0.24, line.z - 0.05],
       r: 0.24,
       order: 37,
-      // from over the finish line, before the spruce that stands there. A narrow screen has room for one side of it
+      // from over the finish line. A narrow screen has room for one side of it
       focus() {
         const { aspect } = ctx.camera,
           { x, y, z } = run.crowd[3];

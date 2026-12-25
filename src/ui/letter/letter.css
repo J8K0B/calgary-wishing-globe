@@ -140,3 +140,9 @@
     max-width: 9.9rem;
   }
 }
+/* a short phone: the red ticket below the drawing is to be seen without scrolling */
+@media (orientation: portrait) and (max-height: 700px) {
+  .letter-slip .own-globe {
+    max-width: 6.8rem;
+  }
+}

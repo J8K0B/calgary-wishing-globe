@@ -39,7 +39,7 @@ export function claimForm(ctx, { claim, name, plaque, sent }) {
     const grow = () => {
       if (!many || !input.isConnected) return;
       input.style.setProperty('height', 'auto');
-      input.style.setProperty('height', `${input.scrollHeight}px`);
+      input.style.setProperty('height', `${input.scrollHeight + input.offsetHeight - input.clientHeight}px`); // with its border, which would lie on the line to write on
     };
     const count = () => {
       const n = characters(input.value.trim());

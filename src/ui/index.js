@@ -18,7 +18,7 @@ import { onBack } from './back.js';
 //
 //   await ctx.ui.enter()                         { visitor, owner, how: 'new' | 'back' | 'restored' | 'guest' | 'friend' }   see gate.js
 //   ctx.ui.define(id, { title, kicker, build(el, data, api), onClose, tall })          see slips.js
-//   ctx.ui.open(id, data) .toggle(id, data) .close(id?) .panel .has(id)
+//   ctx.ui.open(id, data) .toggle(id, data) .rebuild(id, data) .close(id?) .panel .has(id)
 //   ctx.ui.tool({ id, label, short, icon, order, act | panel, hint, state, when })     see toolbar.js; icons in icons.js
 //   ctx.ui.hide(true)                            photo mode, tour, postcard: only #ui's own children by others stay visible
 //   ctx.ui.announce(text)                        for screen readers only          ctx.ui.root    the #ui element
@@ -361,6 +361,7 @@ export function createUI(ctx) {
     startOwn: () => gate.startOwn(),
     define: slips.define,
     open: slips.open,
+    rebuild: slips.rebuild,
     close: slips.close,
     toggle: slips.toggle,
     has: slips.has,

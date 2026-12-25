@@ -14,7 +14,8 @@ import { seatAt, seats, toWorld } from './shape.js';
 const { sin, cos, PI, max, min } = Math,
   TAU = PI * 2,
   NEAR = 170, //  so many at most are drawn with care
-  TURN = PI + DOME.h; // from the angle of a seat to the way whoever sits there looks
+  TURN = PI + DOME.h, // from the angle of a seat to the way whoever sits there looks
+  SOFT = 0.05; // while the hall fills or empties, one in twenty is on the way
 /** Half as wide as the gap in the C, as an angle, and where it is: on the right for whoever looks from the river. */
 const GAP = [0.44, PI / 2];
 
@@ -195,7 +196,7 @@ in vec3 aUp; in vec2 aPart; in vec4 aSeat, aOwn; // the same point of somebody w
 uniform vec4 uFolk;   // how full, how loud, how red, how many cards are up
 uniform vec4 uRound;  // how far the wave has come (in radians, below -9: there is none), where it began, whether it dyes, how lively
 uniform vec4 uCare;   // where the finer figures are, and how far around it
-uniform float uFine;
+uniform float uFine, uSoft; // uSoft: how many are on their way at a time
 flat out float vSlot; out vec3 vTone; out float vShade;
 ${list('COATS', COATS)}
 ${list('TOQUES', TOQUES)}
@@ -205,7 +206,7 @@ ${list('HAIRS', HAIRS.map(hex))}
 const WORLD = /* glsl */ `
 {
   vec4 o = aOwn; float slot = aPart.x, side = aPart.y, a = aSeat.w - ${TURN.toFixed(5)}, T = uTime*uRound.w;
-  float here = smoothstep(o.x, o.x + .05, uFolk.x*1.05); if ((distance(aSeat.xyz, uCare.xyz) < uCare.w) != (uFine > .5)) here = 0.;
+  float here = smoothstep(o.x, o.x + uSoft, uFolk.x*1.05); if ((distance(aSeat.xyz, uCare.xyz) < uCare.w) != (uFine > .5)) here = 0.;
   // who gets up: some at the first good pass, some only for a goal
   float loud = smoothstep(o.y*.72, o.y*.72 + .26, uFolk.y), d = uRound.x - mod(a - uRound.y, ${TAU.toFixed(5)});
   float wave = uRound.x > -9. ? smoothstep(-.42, .02, d)*smoothstep(1.25, .35, d) : 0., card = smoothstep(o.y*.6, o.y*.6 + .4, uFolk.w);
@@ -271,6 +272,7 @@ export class Crowd {
       uFolk: { value: new Vector4(0, 0, 0, 0) },
       uRound: { value: new Vector4(-99, 0, 0, 1) },
       uCare: { value: new Vector4(0, 99, 0, 0) },
+      uSoft: { value: SOFT },
     };
     this.many = this.#mesh('dome:crowd', figure(false), n, this.place, this.own, 0);
     this.few = this.#mesh('dome:crowd-near', figure(true), NEAR, new Float32Array(NEAR * 4), new Float32Array(NEAR * 4), 1);
@@ -384,6 +386,9 @@ export class Crowd {
     const { U, ctx } = this,
       folk = U.uFolk.value,
       round = U.uRound.value;
+    // when it is as full as it is to be, the last ones sit down: nobody stays half there, a hat on the seat and two small legs under it
+    const soft = this.level === this.goal ? 0.0005 : SOFT;
+    U.uSoft.value += clamp(soft - U.uSoft.value, -dt * 0.08, dt * min(0.08, this.pace)); // no faster than the hall fills, or those who sit would shrink
     if (this.level !== this.goal) {
       const by = this.pace * dt;
       this.level = this.level < this.goal ? min(this.goal, this.level + by) : max(this.goal, this.level - by);

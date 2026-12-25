@@ -156,11 +156,14 @@ export class Little {
     this.#snow(whole ? 1 : clamp((this.px / 900) ** 1.2 / Math.sqrt(engine.dpr), 0.04, 1));
     const old = renderer.getRenderTarget(),
       need = renderer.shadowMap.needsUpdate;
-    this.#shade(now, soon ? SOON : STALE); // from here the shadows are those of the whole land
+    this.#shade(now, whole ? Infinity : soon ? SOON : STALE); // from here the shadows are those of the whole land. In the last steps, when everything is drawn twice, they are not made anew: they are a few seconds old at most
     this.#river(rt, tiny);
+    const { shadow } = engine.stats.passes,
+      dark = shadow.triangles;
     renderer.setRenderTarget(rt);
     renderer.render(scene, eye);
     renderer.setRenderTarget(old);
+    if (this.fresh) cast.dark = shadow.triangles - dark;
     this.#river(null);
     this.#unshade(now);
     renderer.shadowMap.needsUpdate = need;
@@ -288,6 +291,12 @@ export class Little {
   }
 
   // ---- shadows -----------------------------------------------------------------------------------------------------------
+  /** Is this a frame in which the big shadow map surely rests (engine.fitShadow)? Both in one would be too much for a phone. At the best quality it never rests. */
+  get turn() {
+    const { engine, quality, flags } = this.ctx,
+      n = quality.s.shadowEvery;
+    return n < 2 || flags.still || engine.frame % n !== n - 1;
+  }
   /** The big shadow map is fitted to whatever the visitor looks at, now a shelf in the booth. The little world has one of its own, of the whole land. */
   #shade(now, old) {
     const { ctx, was, light } = this,
@@ -300,7 +309,7 @@ export class Little {
     was.bias = shadow.bias;
     was.normalBias = shadow.normalBias;
     shadow.map = this.map;
-    this.fresh = !this.map || now - this.taken > old || light.dir.distanceToSquared(u.uSunDir.value) > 1e-4;
+    this.fresh = !this.map || (this.turn && (now - this.taken > old || light.dir.distanceToSquared(u.uSunDir.value) > 1e-4));
     shadow.matrix.copy(light.matrix);
     if (!this.fresh) {
       shadow.bias = light.bias;
@@ -325,6 +334,7 @@ export class Little {
     fit.r = 0;
     engine.fitShadow();
     renderer.shadowMap.needsUpdate = true;
+    if (!this.map) this.cast.still(); // the first time comes while the visitor is still on the way to the shelf, and most is to be drawn: those of animals and people follow a moment later
   }
   #unshade(now) {
     const { ctx, was, light } = this,
@@ -333,8 +343,8 @@ export class Little {
       { shadow } = sun,
       c = shadow.camera;
     if (this.fresh) {
+      this.taken = this.map ? now : now + 1.5 - STALE;
       this.map = shadow.map;
-      this.taken = now;
       light.matrix.copy(shadow.matrix);
       light.bias = shadow.bias;
       light.normalBias = shadow.normalBias;

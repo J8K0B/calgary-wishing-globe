@@ -621,14 +621,30 @@
 [data-large] .photo-tab-name {
   display: none;
 }
+/* a narrow phone, and a small one on its side: the words of a row share all of it, or the last one hangs over the edge */
+@media (max-width: 400px), (orientation: landscape) and (max-width: 720px) {
+  .photo-choice {
+    gap: 0;
+  }
+  .photo-pick {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 0 0.15rem;
+    font-size: 0.875rem;
+  }
+  .photo-pick[aria-pressed='true']::after {
+    left: 0.15rem;
+    right: 0.15rem;
+  }
+}
+@media (max-width: 340px), (orientation: landscape) and (max-width: 720px) {
+  .photo-pick {
+    font-size: 0.8125rem;
+  }
+}
 @media (max-width: 370px) {
   .photo-tab-name {
     display: none;
-  }
-  .photo-pick {
-    min-width: 40px;
-    padding: 0 0.25rem;
-    font-size: 0.875rem;
   }
   .photo-ctl {
     gap: 0.4rem;

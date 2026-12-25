@@ -201,7 +201,7 @@ export default {
         solid: (k) => put(k, sweep(t.curve, t.rad, { seg: 6, n: 2 }), { kind: 'spruceBark' }),
       });
       sprays.add({ id: `spruce${i}`, centre: t.centre, radius: t.radius, sites: t.boughs.flatMap((b) => b.sites(r, 0.082, 1.1)) });
-      ctx.colliders.add({ type: 'cyl', at: t.foot.toArray(), r: t.R * 1.1, h0: 0, h1: t.H });
+      ctx.colliders.add({ type: 'cyl', at: t.foot.toArray(), r: t.R * 1.1, h0: 0, h1: t.H, tip: t.tip.toArray() }); // the hawk sleeps on a tip
     }
     // one of them can tell you its name
     const q = this.trees[0],

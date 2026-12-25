@@ -12,7 +12,7 @@ export function face(use, n = null) {
     h('span', { class: 'stub-cut' }, use ? cut(use, 48) : null),
     h(
       'span',
-      { class: 'stub-no' },
+      { class: 'stub-no', 'aria-hidden': n == null ? 'true' : null },
       h('span', { text: 'No.' }),
       ' ',
       h('b', n == null ? { class: 'stub-open', text: '\u00a0' } : { text: n }),

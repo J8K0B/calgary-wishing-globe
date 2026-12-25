@@ -1290,7 +1290,7 @@ const CHICK = {
     for (const a of [-0.1, 0.04]) p.bar(a, -0.1, a - 0.01, 0, 0.03).furrow(a - 0.11, 0, a + 0.07, 0, 0.034);
   },
 };
-/** The truck beside the road, with its bonnet up and no plans. */
+/** The truck beside the road, with its hood up and no plans. */
 function truck(p, part) {
   p.at(
     710,

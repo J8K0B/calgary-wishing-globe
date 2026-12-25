@@ -199,8 +199,10 @@ function twoSteps(ctx, api, o) {
     try {
       await o.run();
     } catch (err) {
-      const why = err.code === 'offline' ? 'The line is down' : 'That did not work';
-      step(`${why}, so nothing has changed. Please try again in a moment.`, button('Try again', go, 'red'), button('Not now', back));
+      const why = `${err.code === 'offline' ? 'The line is down' : 'That did not work'}, so nothing has changed. Please try again in a moment.`;
+      step(why, button('Try again', go, 'red'), button('Not now', back));
+      box.querySelector('button').focus({ preventScroll: true }); // the button that was pressed is gone, and the focus with it
+      ctx.ui.announce(why);
       return;
     }
     ctx.memory.clear();

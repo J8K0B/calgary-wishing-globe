@@ -95,7 +95,7 @@ export default {
       at: show.hornAt,
       r: 0.16,
       order: 44,
-      focus: { dist: 0.85, az: 0, el: 0.14 }, // from between the wheel and the horses
+      focus: { aim: [show.hornAt[0] - 0.08, show.hornAt[1], show.hornAt[2]], dist: 0.72, az: -0.3, el: 0.14 }, // past the horse that waits beside it
       act: () => start(),
     });
     const carts = TEAMS.map((t, i) =>

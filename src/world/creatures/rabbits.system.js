@@ -1,6 +1,6 @@
 import { makeRig } from '../../core/rig.js';
 import { extend } from '../../core/services.js';
-import { DOME, POPLARS, RING, SPRUCES, TRAILS } from '../../core/layout.js';
+import { ANCHORS, DOME, POPLARS, RING, SPRUCES, TRAILS } from '../../core/layout.js';
 import { TAU, angleDelta, clamp, damp, makeRng, smoothstep as ss } from '../../core/random.js';
 import { wayField } from '../land/heightfield.js';
 import { groveOf } from '../nature/lib/grove.js';
@@ -26,7 +26,7 @@ const HARES = [
   ['thaw', 'Thaw', 0.83],
   ['crumb', 'Crumb', 0.66], // the smallest
 ];
-/** Open snow where a drift would not surprise anybody. They choose among these every day anew. */
+/** Open snow where a drift would not surprise anybody: not on the plaza, and not where the ski jumpers come to a stop. They choose among these every day anew. */
 const FRONT = [
     [-0.95, 8.55],
     [0.42, 8.68],
@@ -37,12 +37,8 @@ const FRONT = [
   ],
   WIDE = [
     [5.45, 1.75],
-    [6.5, 0.55],
-    [7.25, 1.75],
-    [6.15, 2.45],
     [7.85, 2.2],
     [4.75, 2.75],
-    [6.95, 2.9],
     [-3.95, 7.15],
     [-3.45, 7.4],
     [-2.35, 5.72],
@@ -484,6 +480,7 @@ class Flock {
     this.timers = [];
     this.paths = new Paths(ctx);
     this.paths.extra.push([DOME.x, DOME.z, RING.r + RING.half + 0.08]); // the race is run without them
+    this.paths.extra.push([ANCHORS.plaza88.x, ANCHORS.plaza88.z, 1.35]); // and no drift lies on bricks, or in the kerb of the rink
     this.hares = HARES.map((h, i) => new Hare(this, h, i, rig));
     this.drifts = new Drifts(ctx, HARES.length);
     this.check = 9;

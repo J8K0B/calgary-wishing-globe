@@ -183,6 +183,7 @@ export class Cast {
     this.lows = [];
     this.all = [];
     this.movers = []; // what moves about a piece of the stage: { mesh, piece, always }
+    this.shades = []; // the shadows of whoever moves
     this.always = new WeakSet();
     this.kids = -1;
     this.notes = new Notes();
@@ -191,6 +192,7 @@ export class Cast {
     this.levels = new Int8Array(0);
     this.shown = [];
     this.rest = 2.4e5;
+    this.dark = 0; // what the shadows of the whole land have cost, when they were last made for the small globe
     this.room = new Matrix4();
     this.half = new Vector2();
     const own = (name) => {
@@ -208,7 +210,7 @@ export class Cast {
   }
   /** Find out who there is. Cheap while nobody has joined or left. */
   gather() {
-    const { ctx, lows, own, all, movers } = this,
+    const { ctx, lows, own, all, movers, shades } = this,
       { scene, stage, engine } = ctx,
       wide = engine.casters?.wide;
     if (this.kids === scene.children.length && this.things.geometry === wide?.geometry) return;
@@ -245,7 +247,7 @@ export class Cast {
     this.indoors = scene.children.filter((o) => INDOORS.includes(o.name));
     this.grove = engine.updaters.find((q) => q.items && q.batch);
     this.paving = [0, 1, 2].map((d) => get(`paving:${d}`));
-    lows.length = all.length = movers.length = 0;
+    lows.length = all.length = movers.length = shades.length = 0;
     const groups = new Map(),
       low = (mesh, kin) => {
         if (mesh) {
@@ -264,6 +266,7 @@ export class Cast {
       return stage.pieces.get(o.name.split(':')[0]);
     };
     scene.traverse((o) => {
+      if (o.name.endsWith(':shadow') && o.name !== 'trees:shadow') shades.push(o);
       if (!drawable(o) || !o.layers.isEnabled(LAYER.MAIN) || own.includes(o)) return;
       const piece = pieceOf(o),
         steps = levelled(o.name);
@@ -328,6 +331,10 @@ export class Cast {
           break;
         }
     }
+  }
+  /** Without the shadows of whoever moves, until strike(). */
+  still() {
+    for (const m of this.shades) this.notes.set(m, false);
   }
   /** Seen from as far as the desk, the river shows the Dome, and what stands on the near bank keeps out of the way (land/river.system.js). */
   #across() {
@@ -401,7 +408,7 @@ export class Cast {
   /** After such a picture of so many triangles: what everything but the pieces will cost before the big globe. The table and the shadows are not in the little picture. */
   reckon(triangles) {
     const { shadow, room } = this.ctx.engine.stats.passes;
-    this.rest = Math.max(0, triangles - this.twin.spent) + shadow.lastTriangles + room.lastTriangles;
+    this.rest = Math.max(0, triangles - this.twin.spent) + Math.max(shadow.lastTriangles, this.dark) + room.lastTriangles;
   }
   /** The visitor has gone through. The stage goes on with the detail he saw last: its own reckoning still contains the little picture, and it would save where nothing need be saved. */
   settle() {

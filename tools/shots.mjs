@@ -36,15 +36,15 @@ const SCENES = [
   { name: 'desk-morning', day: DAY, at: '08:50' },
   { name: 'desk', day: EVE, at: '16:50' },
   { name: 'desk-night', day: DAY, at: '20:30', wait: 8 },
-  { name: 'dome', day: EVE, at: '16:50', act: { fly: { at: [0.1, -2.1, 1.2], dist: 10.5, az: 0.12, el: 0.2 } } },
+  { name: 'dome', day: EVE, at: '16:50', act: { fly: { at: [0.2, -1.2, 0.4], dist: 11.5, az: 0.22, el: 0.16 } } },
   { name: 'game', day: DAY, at: '19:20', act: { use: 'hockey' }, wait: 7 },
   { name: 'music', day: DAY, at: '19:20', act: { use: 'music' }, wait: 9 },
   { name: 'breakfast', day: DAY, at: '10:30', act: { use: 'breakfast' }, wait: 9 },
   { name: 'ballot', day: DAY, at: '16:20', act: { open: 'vote' }, wait: 8 },
   { name: 'downtown', day: EVE, at: '17:20', act: { fly: { at: [0.6, 0.2, -5.6], dist: 8.5, az: 0.1, el: 0.13 } } },
   { name: 'midway', day: DAY, at: '18:10', act: near('wheel', { dist: 6.4 }) },
-  { name: 'rodeo', day: DAY, at: '14:30', act: { fly: { at: [-7.1, -2.75, 2.4], dist: 4.2, az: -0.35, el: 0.36 } } },
-  { name: 'plaza', day: DAY, at: '15:40', act: { fly: { at: [6.4, -2.5, 1.8], dist: 5.4, az: 0.5, el: 0.24 } } },
+  { name: 'rodeo', day: DAY, at: '14:30', act: near('chute') },
+  { name: 'plaza', day: DAY, at: '15:40', act: near('plaza-ice') },
   { name: 'river', day: DAY, at: '15:40', act: near('peace-bridge', { dist: 4.6 }) },
   { name: 'book', day: DAY, at: '16:20', act: { open: 'book' }, wait: 8 },
   { name: 'card', day: DAY, at: '16:20', act: { open: 'share' }, wait: 9 },
@@ -165,12 +165,10 @@ await Promise.all(
                   : ctx.rig.flyTo({ ...(t ? { at: t.at, az: t.az, el: t.el } : {}), ...o }));
               }
               if (use) {
+                // as the ballot looks in, through the clear roof and under the ring that the board hangs from
                 const [x, y, z] = ctx.dome.floor,
-                  wide = innerWidth > innerHeight; // a phone goes nearer, or half of the picture is roof
-                await Promise.all([
-                  ctx.dome.show(use, { seconds: 600 }),
-                  ctx.rig.flyTo({ at: [x, y + 0.25, z], dist: wide ? 5.4 : 4.6, az: 0.1, el: wide ? 0.52 : 0.42 }),
-                ]);
+                  focus = { dist: innerWidth > innerHeight ? 5.6 : 6.4, az: 0, el: 0.55, clear: 5, front: 0.5 };
+                await Promise.all([ctx.dome.show(use, { seconds: 600 }), ctx.rig.focusOn({ at: [x, y + 0.5, z], r: 0.9, focus })]);
               }
               if (egg) await ctx.eggs.trigger(egg);
               if (open) ctx.ui.open(open);

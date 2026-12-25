@@ -415,7 +415,7 @@ export default {
       at: [0, g0 + 0.36, 0.04],
       r: 0.27,
       order: 28,
-      focus: { dist: 1.06, az: h.at.h - 0.06, el: 0.07, clear: 0.25 },
+      focus: { dist: 0.82, az: h.at.h - 0.41, el: 0.22, clear: 0.2, front: 0.2 }, // between the gate post and the carousel horse
       act: ask,
     });
     h.touch({

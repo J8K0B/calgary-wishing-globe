@@ -104,7 +104,7 @@ Relief: put coarse relief in `s.height`; put fine relief in `s.dq` (slope in obj
 
 Writing: `ctx.ink.region(id, w, h, painter)` reserves a rectangle of the shared atlas, and `ink: region` on a primitive puts it there, painted or `engrave`d. Repaint with `ctx.ink.paint(id)`. Anything a visitor typed goes through `fitText` or `wrapText`, and through `ctx.ink.loadGlyphs(text)` before painting. The atlas has 2048 x 2560 pixels for the whole world, and each set inside the Dome has one of its own: a plaque gets 1024 x 256, a sign 256 x 256 or so. Faces (`src/core/ink.js`, `src/core/fonts.js`): `SHOW` for signs and titles, `READ` for print, `HAND` for handwriting; in the page `var(--show)`, `var(--read)`, `var(--hand)`.
 
-A surface that `Kit` cannot make gets its own material from `kitMaterial(ctx.u, params, kinds)`. `kinds` names the substances it really uses; the others are left out of its program, which then compiles in a fraction of the time. Trees split themselves further with `treeMaterial(ctx, part)` (`nature/lib/substance.js`), creatures with `puppetSkin(ctx, looks, { wears })` (`creatures/lib/skin.js`), where `wears` lists what a creature is made of; the things on the desk with `madeOf(material, ...meshes)` (`globe/base/things.js`).
+A surface that `Kit` cannot make gets its own material from `kitMaterial(ctx.u, params, kinds)`. `kinds` names the substances it really uses; the others are left out of its program, which then compiles in a fraction of the time. Trees split themselves further with `treeMaterial(ctx, part)` (`nature/lib/substance.js`), creatures with `puppetSkin(ctx, looks, { wears })` (`creatures/lib/skin.js`), where `wears` lists what a creature is made of; the things on the desk with `madeOf(material, ...meshes)` (`globe/base/stuff.js`).
 
 Inside a loop, sample with `textureLod(t, uv, 0.)`: compilers on Windows unroll a loop that asks for the automatic level of detail, or give it an undefined one.
 
@@ -177,7 +177,7 @@ The lamp of ballot `n` is number `(n - 1) % RIM_LAMPS`. When all of them burn, f
 
 ## The plaza
 
-`ctx.hat.drop({ from, use, name })` a ticket stub falls into the great white hat; `tip()` it greets; `stir(seconds)` and `toss({ name })` are for the draw. Touching it says `hat` on the bus, and the ballot opens. `ctx.marquee.say(lines, seconds)` writes on the sign; by itself it counts the days. The mailbox on the front bank says `mailbox` when touched: letters and postcards are kept there. What the coyote brings goes through `ctx.post.put({ id, kind, title, open })`: he carries one thing at a time, letters before postcards, and what has been read lies in the mailbox (`ctx.post.kept`).
+`ctx.hat.drop({ from, use, name })` a ticket stub falls into the great white hat; `tip()` it greets; `stir(seconds)` and `toss({ name })` are for the draw. Touching it says `hat` on the bus, and the ballot opens. `ctx.marquee.say(lines, seconds)` writes on the sign; by itself it counts the days. The mailbox on the front bank says `mailbox` when touched: letters and postcards are kept there. What the coyote brings goes through `ctx.post.put({ id, kind, title, open })`: it carries one thing at a time, letters before postcards, and what has been read lies in the mailbox (`ctx.post.kept`).
 
 ## Downtown
 
@@ -294,7 +294,7 @@ ctx.ui.announce(text);  ctx.ui.icon(name, size);  ctx.ui.root;  ctx.ui.inset;   
 
 `ctx.ui.stuck(true)` leaves a strip with a way out on the page when the picture does not come back. `src/ui/back.js` gives the back gesture of a phone something to close (`CloseWatcher`, where the browser has it).
 
-The slips `year`, `settings`, `more`, `scene`, `about`, `touch` and `check` (the hat check) belong to the shell. `vote`, `fortune`, `letter`, `results`, `book` and `share` are defined by their own parts, and their buttons appear with them. Whatever a visitor opens later lives in `src/ui/<part>/index.js`, `src/eggs/index.js` or `src/share/index.js` and exports `install<Something>(ctx)`, which the interface calls once after `entered`. Helpers: `h s bdi` in `src/ui/dom.js`, `iron` in `src/ui/iron.js`. Tokens, type and controls: the head of `src/ui/style.css`.
+The slips `year`, `settings`, `more`, `scene`, `about`, `touch` and `check` (the hat check) belong to the shell. `vote`, `fortune`, `letter`, `results`, `book` and `share` are defined by their own parts, and their buttons appear with them. Whatever a visitor opens later lives in `src/ui/<part>/index.js`, `src/eggs/index.js` or `src/share/index.js` and exports `install<Something>(ctx)`, which the interface calls once after `entered`. Helpers: `h s bdi` in `src/ui/dom.js`, the branding iron in `src/ui/book/burn.js`. Tokens, type and controls: the head of `src/ui/style.css`.
 
 `ctx.memory` keeps small facts in this browser: `get(key, fallback)`, `set`, `add`, `once`, `remove`. Sound, captions, calm mode and quality belong to the device; everything else to the visitor, under their id, and moves in with them when they get a globe. Under `?time=` it writes into a book of its own, so a look ahead changes nothing for the real days.
 
@@ -315,7 +315,7 @@ A secret whose show flies the camera a second time, seconds after it began, has 
 
 ## The vote (`ctx.store`, `shared/ledger.js`)
 
-One person, one ballot. It can be changed until the year turns. Until then nobody, the server's own address included, says how the vote stands: only how many have voted. At New Year the count is opened, and one ballot is drawn at random from all of them, each with the same chance, whatever it was cast for.
+One person, one ballot. It can be changed until the year turns. Until then neither the globe, nor the server, nor the tools say how the vote stands: only how many have voted. (Whoever has the disk can read the files. The voters are told.) At New Year the count is opened, and one ballot is drawn at random from all of them, each with the same chance, whatever it was cast for.
 
 `shared/ledger.js` holds those rules and is run by the server (rows in CSV files) and by the browser when there is no server (rows in local storage), so both behave alike. `createStore(ctx)` picks `ApiStore` when `/api/health` answers and `LocalStore` when it does not. If the first question got no answer at all, it is asked once more while the frost is still up (`store.meanwhile`), and the gate waits up to seven seconds for that before it starts a globe in the browser. Both offer the same interface:
 

@@ -129,30 +129,29 @@ export async function noWebGL(root) {
 
   /** Everything about the visitor goes, after one more question. */
   function eraser() {
-    const box = h('p', { class: 'small' }),
+    const box = h('div', { class: 'small' }),
+      act = (text, onclick, cls = '') => h('button', { class: `btn ${cls}`, type: 'button', text, onclick }),
       ask = () => {
-        const sure = h('span', {
+        const sure = h('p', {
           tabindex: '-1',
-          text: `This cannot be undone. ${clock.turned ? 'Your' : 'Your ballot leaves the hat, and your'} three words will open nothing. Delete everything? `,
+          text: `This cannot be undone. ${clock.turned ? 'Your' : 'Your ballot leaves the hat, and your'} three words will open nothing. Delete everything?`,
         });
-        box.replaceChildren(
-          sure,
-          h('button', { class: 'link', type: 'button', text: 'Yes, delete everything', onclick: erase }),
-          ' ',
-          h('button', { class: 'link', type: 'button', text: 'Keep it', onclick: rest }),
-        );
+        box.replaceChildren(sure, h('div', { class: 'acts' }, act('Yes, delete everything', erase, 'red'), act('Keep it', back)));
         sure.focus({ preventScroll: true });
       },
-      rest = () => box.replaceChildren(h('button', { class: 'link', type: 'button', text: 'Delete everything about me', onclick: ask }));
+      rest = () => box.replaceChildren(act('Delete everything about me', ask)),
+      onto = () => box.querySelector('button').focus({ preventScroll: true }), // the button that was pressed is gone, and the focus with it
+      back = () => {
+        rest();
+        onto();
+      };
     async function erase(e) {
       e.target.disabled = true;
       try {
         await store.erase();
       } catch (err) {
-        box.replaceChildren(
-          h('span', { role: 'alert', text: `${err.message} ` }),
-          h('button', { class: 'link', type: 'button', text: 'Try again', onclick: erase }),
-        );
+        box.replaceChildren(h('p', { role: 'alert', text: err.message }), act('Try again', erase));
+        onto();
         return;
       }
       me = null;
@@ -237,9 +236,14 @@ export async function noWebGL(root) {
       said,
       send,
     );
+    /** The reason stands at the field it is about: on a phone the form is three screens long, and the button is at its end. */
     const refuse = (text, field) => {
+      if (!field) send.before(said);
+      else if (field.type === 'radio') form.querySelector('legend').after(said);
+      else field.after(said);
       said.textContent = text;
-      field?.focus();
+      field?.focus({ preventScroll: true });
+      said.scrollIntoView({ block: 'center' });
     };
     below.replaceChildren(form);
     if (old) form.querySelector('input:checked')?.focus();

@@ -2,9 +2,16 @@
 
 A snow globe on a desk at night, with Calgary inside it. The Saddledome stands in the middle, the Rockies are behind it, and the last days of 2026 are going by. Give your first name, look around, and vote on what the Dome should be next.
 
-![The globe on its desk](docs/shots/desk.jpg)
+![The globe on its desk](docs/shots/desk-1440x900.jpg)
 
 The Dome is one of a kind, and there is room for a lot of life under that roof. Behind the twelve doors of the ballot are a home for music, a year-round sports house, a Stampede breakfast that never ends, and nine more. Open a door, and the Dome becomes it while you watch. Every ballot keeps one more lamp burning on the rim. When the year turns, the hat goes round, and one voter wins a snow globe made only for them.
+
+| | |
+|---|---|
+| ![The Dome, with downtown and the Rockies behind it](docs/shots/dome-1440x900.jpg) | ![The Calgary Tower and downtown at dusk](docs/shots/downtown-1440x900.jpg) |
+| ![The Flames and the Lightning on the ice, seen through the clear roof](docs/shots/game-1440x900.jpg) | ![The ballot with its twelve doors](docs/shots/ballot-1440x900.jpg) |
+| ![A Stampede breakfast on the floor of the Dome](docs/shots/breakfast-1440x900.jpg) | ![The midway and the big wheel](docs/shots/midway-1440x900.jpg) |
+| ![The rodeo, with a rider in the chute](docs/shots/rodeo-1440x900.jpg) | ![Olympic Plaza, as it was in 1988](docs/shots/plaza-1440x900.jpg) |
 
 Everything you see and hear is made in code. There is no model, picture, sound file or video in the project. It is drawn live with [three.js](https://threejs.org).
 
@@ -67,7 +74,7 @@ Add these to the address. They can be combined.
 | `?demo=1` | a hat that is filling up, without a server. `voted`: the hat has gone round and it was somebody else. `won`: it was you |
 | `?egg=tower-flame` | brings one secret about. The names are in `docs/SECRETS.md` |
 | `?walk=short`, `medium`, `full`, `new-year`, `off` | begins that walk, or does not offer one |
-| `?tour=1` | a film of 60 seconds through the whole globe |
+| `?tour=1` | a film of about a minute through the whole globe |
 | `?days=7` | pretends you have come seven days in a row |
 | `?quality=low`, `medium`, `high` | keeps the picture at that level |
 | `?calm=1` | calm mode |

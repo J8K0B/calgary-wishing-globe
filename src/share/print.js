@@ -7,8 +7,11 @@ export const sheet = (w, h = w) => {
   cv.height = Math.max(1, Math.round(h));
   return cv;
 };
-/** "12 of 42 brands", of whoever the globe belongs to. */
-export const brandsOf = ({ owner, eggs }) => `${owner.mine ? eggs.count : owner.brandCount || 0} of ${eggs.total} brands`;
+/** "12 of 42 brands", of whoever the globe belongs to. Whoever has found nothing yet is not reminded of it: then it says where the globe is. */
+export const brandsOf = ({ owner, eggs }) => {
+  const n = owner.mine ? eggs.count : owner.brandCount || 0;
+  return n ? `${n} of ${eggs.total} brands` : 'Calgary, Alberta';
+};
 
 /** The tooth of the card over everything that lies on it, so that a photograph looks printed as well. */
 let tile = null;

@@ -20,7 +20,7 @@
   opacity: 0.75;
 }
 .card-title {
-  font: 400 1.44rem/1 var(--show);
+  font: 400 23px/1 var(--show); /* the units of the drawing */
   text-anchor: middle;
   fill: currentColor;
 }

@@ -64,7 +64,7 @@ vec4 herring(vec2 p){
  *  and angle. rgb: the stone, w: 0 in the joints .. 1 on top of it. sl: slope of its worn edges */
 vec4 wheelwork(vec2 c, float r, float a, out vec2 sl){
   const float BAY = ${F((Math.PI * 2) / COURT.bays)};
-  float w = a/BAY + .5, bay = floor(w), f = w - bay, across = (f < .5 ? f : f - 1.)*BAY*r, near = lodf(.012);
+  float w = a/BAY + .5, bay = floor(w), f = w - bay, across = (f < .5 ? f : f - 1.)*BAY*r, near = lodf(.012), fine = lodf(.0032); // fine: a joint full of snow and only two or three pixels wide breaks up into dots
   vec2 out1 = c/r, along1 = vec2(out1.y, -out1.x); sl = vec2(0.);
   float rim = 9., R = 0.;
   ${COURT.r.map((q) => `if (abs(r - ${F(q)}) < abs(rim)) { rim = r - ${F(q)}; R = ${F(q)}; }`).join(' ')}
@@ -75,7 +75,7 @@ vec4 wheelwork(vec2 c, float r, float a, out vec2 sl){
     vec3 col = mix(vec3(.300,.305,.315), vec3(.430,.425,.415), id)*(.86 + .28*cloud)*mix(1., .74 + .52*grain, lodf(.0042));
     vec2 side = e1 < e2 ? (ring ? out1 : along1)*sign(x) : (ring ? along1 : out1)*sign(g);
     sl = side*(.55*smoothstep(.010, .002, d)*near);
-    return vec4(col, mix(.86, smoothstep(.0005, .0060, d), near));
+    return vec4(col, mix(.86, smoothstep(.0005, .0060, d), fine));
   }
   float t = bay*BAY + ${F(DOME.h)}, ct = cos(t), st = sin(t); vec2 u = vec2(c.x*ct - c.y*st, c.x*st + c.y*ct), q = vec2(u.x + u.y, u.y - u.x)*(.7071/.034); // each bay is laid square to its own middle and cut at the spokes
   vec4 h = herring(q); float k = lodf(.034), odd = mod(bay, 2.);
@@ -83,7 +83,7 @@ vec4 wheelwork(vec2 c, float r, float a, out vec2 sl){
   col = mix(mix(vec3(.205,.130,.103), vec3(.235,.158,.126), odd), col*mix(.88, 1.10, odd), k)*(.80 + .40*cloud)*mix(1., .80 + .40*grain, lodf(.0042));
   vec2 b = vec2(h.z - h.w, h.z + h.w)*.7071; b = vec2(b.x*ct + b.y*st, -b.x*st + b.y*ct); // back into the world
   sl = b*(.50*smoothstep(.20, .04, h.x)*near);
-  return vec4(col, mix(.80, smoothstep(.02, .13, h.x), k));
+  return vec4(col, mix(.80, smoothstep(.02, .13, h.x), fine)); // the joints go before the bricks do
 }
 `;
 

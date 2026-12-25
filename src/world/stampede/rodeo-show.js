@@ -601,7 +601,8 @@ export class Life {
     if (!shown) return;
     const s = sight(ctx),
       bias = ctx.quality.s.lodBias,
-      level = max(0, s.eye.distanceTo(this.middle) - 1.1) < 2.4 * bias ? 2 : 1;
+      from = s.eye.distanceTo(this.middle) - 1.1,
+      level = from < 2.4 * bias ? 2 : from < this.p.reach ? 1 : 0;
     if (p.detail !== level) p.show(level);
   }
   dispose() {

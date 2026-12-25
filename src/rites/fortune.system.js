@@ -61,7 +61,7 @@ export default {
     /** The one way to stand before the cabinet without a carousel horse in the picture. */
     const booth = () => {
       const t = ctx.touch.get('fortune');
-      return t && { at: t.at, r: 0.2, focus: { dist: 0.82, az: t.focus.az - 0.35, el: 0.22, clear: 0.2, front: 0.2 } };
+      return t && { at: t.at, r: 0.2, focus: t.focus };
     };
     /** To the place where it happens, unless one stands there already. */
     async function there(t, near = 1.5) {

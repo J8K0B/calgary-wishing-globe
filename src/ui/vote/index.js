@@ -298,13 +298,13 @@ export function installVote(ctx) {
       count.textContent = n ? `${n} of ${most}` : '';
       count.classList.toggle('over', rest < 0);
       const step = rest < 0 ? -1 : rest <= 5 ? 5 : rest <= 20 ? 20 : 0;
-      if (step && step !== told)
-        left.textContent = rest < 0 ? `${-rest} too many` : `${rest} ${rest === 1 ? 'character' : 'characters'} left`;
+      if (step !== told)
+        left.textContent = !step ? '' : rest < 0 ? `${-rest} too many` : `${rest} ${rest === 1 ? 'character' : 'characters'} left`;
       told = step;
     };
     const grow = () => {
       input.style.setProperty('height', 'auto');
-      input.style.setProperty('height', `${input.scrollHeight}px`);
+      input.style.setProperty('height', `${input.scrollHeight + input.offsetHeight - input.clientHeight}px`); // with its border, which would lie on the line to write on
     };
     input.addEventListener('input', () => {
       note.textContent = '';
@@ -330,6 +330,9 @@ export function installVote(ctx) {
         input.setAttribute('aria-invalid', 'true');
         input.focus();
         api.fit();
+        // the reason stands under the line, which on a phone can be below the edge (scrollIntoView would move the page as well)
+        const under = note.getBoundingClientRect().bottom + 28 - api.body.getBoundingClientRect().bottom;
+        if (under > 0) api.body.scrollTop += under;
       },
     };
   }

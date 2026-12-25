@@ -109,7 +109,7 @@ class Magpie {
         return !ctx.magpie.self?.found;
       },
       enabled: () => this.ready && body.root.visible,
-      focus: () => ({ dist: 0.72, az: body.h + 0.55, el: 0.1 }),
+      focus: () => ({ dist: 0.72, az: body.h + 0.55, el: 0.1, front: 0.04 }), // sharp on the bird, not on the bow it may stand on
       act: () => this.tapped(),
     });
   }
@@ -516,7 +516,7 @@ export default {
       if (bird.mode !== 'home') bird.settle();
       body.sleepTo = 0;
       body.sleep = 0;
-      await ctx.rig.flyTo({ at: [body.at[0], body.at[1], body.at[2]], dist: 0.78, az: body.h + 0.5, el: 0.12, r: 0.14 });
+      await ctx.rig.flyTo({ at: [body.at[0], body.at[1], body.at[2]], dist: 0.78, az: body.h + 0.5, el: 0.12, r: 0.06 }); // small, or the lens takes the bow for the bird
       await new Promise((ok) => bird.rest(0.8).then(ok));
       if (bird.mode === 'home') bird.leave(true);
     });

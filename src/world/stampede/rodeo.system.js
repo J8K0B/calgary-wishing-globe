@@ -220,7 +220,7 @@ export default {
         at: stand,
         r: 0.3,
         order: 42.4,
-        focus: { dist: 1.5, az: at.h + 0.95, el: 0.16 },
+        focus: { dist: 1.4, az: at.h + 2.35, el: 0.22 }, // out of the ring: from outside a light pole stands before their faces
         act() {
           life.cheer(2.6);
           audio.play('crowd.cheer', { at: stand, gain: 0.45, caption: 'The grandstand cheers' });

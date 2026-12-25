@@ -235,9 +235,9 @@ export function post(k, I) {
     return [s * x, low + (high - low) * v - sag, 0.012 * sin(u * PI * 3) * (1 - v) + s * 0.0012];
   };
   for (const s of [1, -1]) k.sheet((u, v) => at(u, v, s), n, [1, 2, 5][k.d], cloth);
+  for (let i = 1; i < 14; i++) bulb(k, [(i / 7 - 1) * (half - 0.02), high + 0.006, 0.004], 0.0068); // seen as far as the desk
   if (!k.d) return;
   bar(k, [-half, high + 0.004, 0], [half, high + 0.004, 0], 0.0028, { kind: 'metal', color: 'iron', snow: 0.3 });
   bunting(k, [-half, 1.0, 0], [half, 1.0, 0], { n: 18, sag: 0.03, size: 0.036, colors: ['amber', 'turquoise', 'canvas', 'pineLight'] });
   for (const s of [-1, 1]) pole(k, s * half, 0, -0.03, 0.07, 0.026, { round: true, color: 'board' });
-  for (let i = 1; i < 14; i++) bulb(k, [(i / 7 - 1) * (half - 0.02), high + 0.006, 0.004], 0.0068);
 }

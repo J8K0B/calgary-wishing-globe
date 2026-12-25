@@ -78,6 +78,7 @@ export default {
         // the ends hang from the gateways and stay where they are, so it is drawn out rather than moved
         swing.rotation.z = M.a * 0.55;
         swing.scale.y = 1 - (M.y * 0.5) / (TOP - b.deck(0));
+        swing.castShadow = Math.abs(M.y) > 0.003 || Math.abs(M.a) > 0.02; // the shadow of the bridge at rest is there already (core/casters.js)
       },
       dispose: () => off?.(),
     };

@@ -161,7 +161,7 @@ export default {
       at: [0, 4.17, 0],
       r: 0.46,
       order: 8,
-      focus: { dist: 2.1, el: 0.1 },
+      focus: { dist: 2.4, az: 0.15, el: 0.07 }, // from the Dome, level with the deck: from other sides a neighbour stands in the way
       act() {
         ctx.audio.play('lift', { at: h.world([0, 3.4, 0]).toArray(), gain: 0.5 });
         ride(car > 2 ? LOW : HIGH);
@@ -175,7 +175,7 @@ export default {
       r: 0.24,
       order: 9,
       hidden: true,
-      focus: { dist: 2.1, el: 0.13 },
+      focus: { dist: 2.1, az: 0.15, el: 0.13 },
       async act() {
         if (show || (want && left > 0)) return;
         await kindle();

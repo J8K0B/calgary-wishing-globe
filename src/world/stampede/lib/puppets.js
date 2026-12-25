@@ -179,10 +179,10 @@ export class Puppets {
         eye = false;
         s = camera === ctx.camera ? sight(ctx) : null;
         frustum = frustumOf(lamp, light);
-        set = this.sets[1];
+        set = this.dark;
         set.sun.lay(set.g, needs);
       };
-      t.onAfterShadow = () => this.sets[1].sun.lift(this.sets[1].g);
+      t.onAfterShadow = () => this.dark.sun.lift(this.dark.g);
     }
     (ctx.rigs ??= new Set()).add(this); // macro detail is built in idle time, like the animals'
   }
@@ -201,13 +201,27 @@ export class Puppets {
     this.geo(2);
     this.wear();
   }
-  /** Choose a level of detail, or -1 to hide everything. */
+  /** Choose a level of detail, or -1 to hide everything. The coarse form is quickly made, and made when somebody asks for it. */
   show(d) {
     this.detail = d;
     const on = d >= 0;
     this.mesh.visible = on;
-    if (this.twin) this.twin.visible = on;
+    if (d === 0) this.geo(0);
+    if (this.twin) {
+      this.twin.visible = on;
+      this.twin.geometry = this.dark.g;
+    }
     if (on) this.wear();
+  }
+  /** From how near the middle form is due. On the way into the globe not before one is inside: until then its foot and the widest shadows are in the picture as well. */
+  get reach() {
+    const { stage, engine } = this.ctx,
+      aim = stage?.aim;
+    return aim?.soon && !engine.view.inside && aim.then.eye.length() < 9 ? 0 : 13;
+  }
+  /** What casts the shadow: from afar the coarse form, or else the middle one. */
+  get dark() {
+    return this.sets[this.detail ? 1 : 0];
   }
   wear() {
     const q = this.sets[this.detail === 2 && !this.near ? 1 : Math.max(0, this.detail)] || this.sets[1];
@@ -222,7 +236,7 @@ export class Puppets {
     for (const q of this.sets) q?.g.dispose();
     this.sets = [];
     for (const d of had) this.geo(d);
-    if (this.twin) this.twin.geometry = this.geo(1);
+    if (this.twin) this.twin.geometry = this.dark.g;
     this.wear();
   }
   matrix(i) {

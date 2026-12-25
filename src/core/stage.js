@@ -74,6 +74,8 @@ export class Stage {
     this.ctx = ctx;
     this.pieces = new Map();
     this.updaters = [];
+    this.ran = []; // the last picture in which the shadows and each prepass of the engine ran
+    this.owed = 0; // triangles of those that rest just now
     this._v = new Vector3();
   }
   /** Build one piece. Detail 1 and 0 now; detail 2 now (`eager`) or later in idle time. */
@@ -196,15 +198,33 @@ export class Stage {
     return m;
   }
   update(dt, t, camera, bias = 1) {
-    const { engine } = this.ctx; // what everything but the pieces costs: the highest of the last frames, for shadows and reflections do not run in every one. Underway it has to keep up with the view
+    const { engine } = this.ctx; // what everything but the pieces costs: the highest of the last frames. Underway it has to keep up with the view
     this.others = Math.max(
-      (engine?.stats.triangles ?? 0) - (this.spent ?? 0),
+      (engine?.stats.triangles ?? 0) + (engine?.stats.passes ? this.owing(engine) : 0) - (this.spent ?? 0),
       (this.others ?? 0) * (this.aim?.way ? 0.97 : this.aim?.arrived < 1 ? 0.9 : 0.99),
     );
     this.peak = this.spent === Infinity ? this.others : Math.max(this.others, (this.peak ?? 0) * 0.99); // remembered longer, and what counts for whoever wants more than he has: while the camera is moving, shadows and reflections now and then fall into one frame. (Infinity: somebody has told us what the rest costs)
     if (!this.rests(camera, bias)) this.choose(camera, bias);
     engine?.casters?.settle();
     for (const u of this.updaters) u.update(dt, t);
+  }
+  /** Shadows and reflections take turns, and seen from the desk the shadows come only in every twelfth picture or more. So the heaviest of those that rest counts as if it stood in the place
+   *  of the one that has its turn: the pieces must leave room for it, or the picture in which it comes back goes over the limit. */
+  owing({ pictures, stats: { passes, prepasses } }) {
+    const { ran } = this;
+    if (pictures === this.counted) return this.owed;
+    this.counted = pictures;
+    let now = 0,
+      most = 0;
+    for (let i = 0; i <= prepasses.length; i++) {
+      const p = i ? prepasses[i - 1] : passes.shadow;
+      if (!p) continue;
+      if (p.calls) {
+        if (ran[i] !== pictures - 1) now += p.triangles;
+        ran[i] = pictures;
+      } else if (pictures - ran[i] < 24) most = Math.max(most, p.lastTriangles);
+    }
+    return (this.owed = Math.max(0, most - now));
   }
   /** Nothing has happened since the last choice: then it holds. What one looks at does not change while one looks. */
   rests(camera, bias) {

@@ -66,7 +66,7 @@ export const CARDS = [
     id: 'trout',
     title: 'The day the truck broke down',
     back: 'In 1925 a truck with 45,000 young trout in the back broke down near Banff. There was no saving the truck, so the driver saved the fish and let them go. Their families have lived in the Bow ever since, and people come from far away to meet them. The trout find this a bit much.',
-    alt: 'A driver in a hat empties a milk can of small fish into a river. Behind the driver a truck with its bonnet up and steam coming out. In the water swim large spotted trout. It says Let Them Go.',
+    alt: 'A driver in a hat empties a milk can of small fish into a river. Behind the driver a truck with its hood up and steam coming out. In the water swim large spotted trout. It says Let Them Go.',
     look: { id: 'river', text: 'Show me the river' },
   },
   {

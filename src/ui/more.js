@@ -121,10 +121,14 @@ export function defineMore(ctx, slips, bar, say) {
         sect(
           'The vote',
           h('p', {
-            text: 'What should the Saddledome be next? Take a ballot from the great white hat, look at each idea on the floor of the Dome, and mark one. One person, one ballot, and you can change it until New Year.',
+            text: ctx.clock.turned
+              ? 'What should the Saddledome be next? Until New Year everybody could take a ballot from the great white hat, look at each idea on the floor of the Dome, and mark one. One person, one ballot.'
+              : 'What should the Saddledome be next? Take a ballot from the great white hat, look at each idea on the floor of the Dome, and mark one. One person, one ballot, and you can change it until New Year.',
           }),
           h('p', {
-            text: 'Every ballot lights a lamp on the rim. How the vote stands stays a secret until midnight in Calgary. Then the count is opened and one name comes out of the hat. That person gets a snow globe made only for them.',
+            text: ctx.clock.turned
+              ? 'Every ballot lit a lamp on the rim, and the lamps stay on. How the vote stood was a secret until midnight in Calgary. Then the count was opened and one name came out of the hat. That person gets a snow globe made only for them.'
+              : 'Every ballot lights a lamp on the rim. How the vote stands stays a secret until midnight in Calgary. Then the count is opened and one name comes out of the hat. That person gets a snow globe made only for them.',
           }),
           draw ? h('p', {}, draw) : null,
         ),

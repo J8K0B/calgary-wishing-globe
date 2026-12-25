@@ -247,6 +247,7 @@ class Grove {
           want = 1;
         }
       }
+      if (want === 2 && soon && s.eye.distanceTo(t.centre) > 8) want = 1; // ready, but not needed yet: in the first half of a flight the foot of the globe and the widest shadows are in the picture as well
       if (want === t.shown) continue;
       t.shown = want;
       if (t.mesh) t.mesh.visible = want === 2;

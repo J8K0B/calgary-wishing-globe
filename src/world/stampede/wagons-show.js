@@ -626,7 +626,7 @@ export class Show {
     else bodies.shadow(1, 0);
     // the banner, the klaxon and the vane stay when the horses are off round the Dome
     near = min(near, s.eye.distanceTo(this.gate), s.eye.distanceTo(this.klaxon), s.eye.distanceTo(this.vane.at));
-    const level = near < (p.detail === 2 ? 3.4 : 3.1) * bias ? 2 : near < 13 ? 1 : 0;
+    const level = near < (p.detail === 2 ? 3.4 : 3.1) * bias ? 2 : near < p.reach ? 1 : 0;
     if (p.detail !== level) p.show(level);
   }
   dispose() {

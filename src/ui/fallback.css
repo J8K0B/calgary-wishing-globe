@@ -35,7 +35,7 @@
   max-width: none;
 }
 .plain .count {
-  font: 400 1.75rem/1.2 var(--show);
+  font: 600 1.6rem/1.2 var(--read); /* in the show face 1d looks like Id */
 }
 .plain .count + p {
   margin-top: 0.2rem;

@@ -151,15 +151,15 @@
 }
 .ballot-band {
   display: flex;
+  flex-wrap: wrap; /* large type on a narrow slip */
   justify-content: space-between;
-  gap: 0.6rem;
+  gap: 0 0.6rem;
   font: 600 0.75rem/1.5rem var(--read);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: #f4f0e2;
   background: var(--band);
   padding: 0 0.5rem;
-  white-space: nowrap;
 }
 .ballot-words {
   flex: 1;
@@ -239,6 +239,10 @@
   pointer-events: none;
   transform-origin: 50% 50%;
   will-change: transform;
+}
+/* on its way it passes behind whatever is opened meanwhile */
+.stub.loose.up {
+  z-index: 1;
 }
 
 /* ---- what is written by hand */
@@ -443,6 +447,18 @@
     max-width: 38rem;
     margin-inline: auto;
     padding-bottom: 1.05rem;
+  }
+  .vote-act .btn.red {
+    padding-inline: 0.5rem;
+  }
+}
+/* the narrowest: the question on the ticket and the count beside it on one line */
+@media (orientation: portrait) and (max-width: 340px) {
+  .ballot .field > label {
+    font-size: 0.8125rem;
+  }
+  .ballot .field-count {
+    font-size: 0.75rem;
   }
 }
 /* a short one: everything a little closer together, so that the question under the ticket is seen without scrolling and the picture keeps its room */

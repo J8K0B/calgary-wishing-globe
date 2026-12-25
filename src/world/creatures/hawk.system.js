@@ -99,15 +99,12 @@ class Hawk {
       top.heightAt(x, z - 0.35),
     );
   }
+  /** On the tip of the highest spruce. The trees say where it is: the plan from above knows only the trunk, and that ends deep in the crown. */
   findPerch() {
-    const c = SPRUCES.reduce(
-      (q, s) => {
-        const y = this.floor(s.x, s.z);
-        return y > q[1] ? [s, y] : q;
-      },
-      [SPRUCES[0], -99],
-    );
-    return { at: [c[0].x, c[1] - 0.01, c[0].z], h: Math.atan2(-c[0].x, 8 - c[0].z) };
+    const first = SPRUCES[0],
+      tips = this.ctx.colliders.list.filter((c) => c.tip).map((c) => c.tip),
+      [x, y, z] = tips.reduce((q, t) => (t[1] > q[1] ? t : q), [first.x, GROUND + 2 * first.s, first.z]);
+    return { at: [x, y + 0.08, z], tip: [x, y + 0.08, z], h: Math.atan2(-x, 8 - z) };
   }
 
   update(dt) {
@@ -290,7 +287,11 @@ class Hawk {
   /** Asleep: feathers up, one foot drawn in, the head turned over the shoulder. */
   rest(dt, night) {
     const { b, r } = this,
+      { at, tip } = this.perch,
       close = b.near < 1.6;
+    this.ctx.wind.at(...tip, w); // the tip gives way to the wind (swayOffset in glsl.js), and the hawk with it
+    at[0] = tip[0] + w.x * 0.055;
+    at[2] = tip[2] + w.z * 0.055;
     this.nap = Math.max(0, this.nap - dt);
     b.sight = this.nap > 0 && this.nap < 11 ? this.ctx.camera.position : null;
     const z = this.nap > 0 ? 0 : 1;

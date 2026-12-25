@@ -6,7 +6,7 @@ import { domeDistance } from '../../core/heightfield.js';
 import { groveOf } from './lib/grove.js';
 import { glassAt, mix, needle, put, raw } from './lib/shape.js';
 
-// The forest at the foot of the Rockies: some 1900 small conifers, no two alike, baked into tiles of the grove's one draw call.
+// The forest at the foot of the Rockies: some 700 small conifers, no two alike, baked into tiles of the grove's one draw call.
 // Dense and dark in the hollows, breaking up into groups and then single wind-bent dwarfs at a ragged treeline; taller along the glass at the
 // back, where it closes the edge of the world. Spruces and firs carry snow in steps; the larches between them stand bare and russet.
 const MOUNTAIN = 1560,
