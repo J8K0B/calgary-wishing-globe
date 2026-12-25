@@ -8,20 +8,24 @@ import { hatCheck } from '../shared/words.js';
 /** The salt of this globe. Made once, unless `make` is false; without it nobody's token or hat check works any more. */
 export async function readSalt(dir, make = true) {
   const path = join(dir, 'salt.txt');
-  for (let i = 0; i < 2; i++) {
+  for (let i = 0; ; i++) {
     const salt = await readFile(path, 'utf8').then(
       (t) => t.trim(),
       (e) => {
         if (e.code !== 'ENOENT') throw e;
-        return '';
+        return null;
       },
     );
-    if (salt.length >= 32 || !make) return salt;
-    await writeFile(path, `${randomBytes(32).toString('base64url')}\n`, { flag: salt ? 'w' : 'wx', mode: 0o600 }).catch((e) => {
+    if (salt?.length >= 32 || !make) return salt ?? '';
+    // Empty: another process has made it this very moment and is about to write. What stays empty is left over from a full disk
+    if (salt === '' && i < 10) {
+      await new Promise((r) => setTimeout(r, 20));
+      continue;
+    }
+    await writeFile(path, `${randomBytes(32).toString('base64url')}\n`, { flag: salt === null ? 'wx' : 'w', mode: 0o600 }).catch((e) => {
       if (e.code !== 'EEXIST') throw e;
     });
   }
-  return (await readFile(path, 'utf8')).trim();
 }
 
 export const newToken = () => randomBytes(32).toString('base64url');

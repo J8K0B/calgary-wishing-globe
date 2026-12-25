@@ -186,9 +186,14 @@ export class Store {
           await writeFile(join(this.dir, 'README.txt'), ABOUT, { flag: 'wx', mode: 0o600 }).catch(() => {}); // it is there, or cannot be written
       }
       this.salt = await readSalt(this.dir, writes);
-      await this.#look();
-      if (this.role === 'server') this.#agree();
-      if (!(await this.#save())) throw new Problem(503, 'busy', 'The keeper is writing in the book. Please try again in a moment.');
+      for (let i = 0; ; i++) {
+        await this.#look();
+        if (this.role === 'server') this.#agree();
+        if (await this.#save()) break;
+        if (i === 5) throw new Problem(503, 'busy', 'The keeper is writing in the book. Please try again in a moment.');
+        this.news = []; // another process opens this folder at the same moment and has written first: theirs, and then what is still to be said
+        this.files.known.clear();
+      }
       if (this.role === 'server') {
         this.broom ??= setInterval(() => this.#knock(), HOUR).unref(); // what has served its time goes, even if nobody comes
         this.#wake();

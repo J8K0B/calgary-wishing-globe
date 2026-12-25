@@ -1,8 +1,12 @@
 // The draw as the server holds it: by itself, sealed until the year turns, and once, whatever happens to the files, the settings or the machine.
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, readdirSync, rmdirSync, statSync, unlinkSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmdirSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import { hostname } from 'node:os';
+import { join } from 'node:path';
 import { test } from 'node:test';
+import { readCsv } from '../server/csv.js';
+import { readSalt } from '../server/secrets.js';
+import { Store } from '../server/store.js';
 import { skillTest } from '../shared/ledger.js';
 import { USES } from '../shared/uses.js';
 import { CHANGEOVER, DAY, HOUR, code, folder, makeClock, rawRequest, startApp } from './helpers.js';
@@ -142,6 +146,43 @@ test('two servers on one folder hold one draw between them, and count what eithe
     [one.warned, two.warned].flat().filter((w) => !/a name has been drawn/.test(w)),
     [],
   );
+});
+
+test('a folder that another server opens at the same moment is opened all the same', async (t) => {
+  const dataDir = folder(t),
+    make = () =>
+      new Store({ dataDir, now: () => makeClock().now(), changeover: () => CHANGEOVER, warn: (w) => warned.push(w), hatCost: 256 }),
+    warned = [],
+    one = make(),
+    two = make(),
+    write = one.files.write.bind(one.files);
+  t.after(() => Promise.all([one.close(), two.close()]));
+  let turns = 0;
+  one.files.write = async (...what) => {
+    if (!turns++) await two.open(); // the other one is quicker by a hair
+    return write(...what);
+  };
+  await one.open();
+  assert.equal(one.salt, two.salt);
+  assert.deepEqual(
+    readCsv(readFileSync(join(dataDir, 'protocol.csv'), 'utf8')).rows.map((l) => l.what),
+    ['opened'],
+  );
+  assert.deepEqual(warned, []);
+});
+
+test('a salt that another server is about to write is waited for, and one that stays empty is made anew', async (t) => {
+  const dir = folder(t),
+    path = join(dir, 'salt.txt'),
+    theirs = 's'.repeat(43);
+  writeFileSync(path, '');
+  setTimeout(() => writeFileSync(path, `${theirs}\n`), 40);
+  assert.equal(await readSalt(dir), theirs);
+  writeFileSync(path, '');
+  const made = await readSalt(dir);
+  assert.ok(made.length >= 32 && made !== theirs);
+  assert.equal(await readSalt(dir), made);
+  assert.equal(await readSalt(folder(t), false), '');
 });
 
 test('three servers start at once after a crash at midnight, find the lock of the one that died, and hold one draw', async (t) => {
