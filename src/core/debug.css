@@ -1,0 +1,172 @@
+/* ?debug=1. A small panel in the lower left corner; its title folds it away. */
+.dbg {
+  position: fixed;
+  z-index: 9;
+  left: env(safe-area-inset-left, 0px);
+  bottom: env(safe-area-inset-bottom, 0px);
+  width: 236px;
+  max-height: 88vh;
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 7px 10px 9px;
+  font:
+    11px/1.45 ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    Consolas,
+    monospace;
+  font-variant-numeric: tabular-nums;
+  color: #dfe6ee;
+  background: rgb(9 13 22 / 0.74);
+  border-top-right-radius: 5px;
+  scrollbar-width: none;
+}
+.dbg button {
+  all: unset;
+  box-sizing: border-box;
+  cursor: pointer;
+  padding: 3px 6px;
+  border: 1px solid rgb(223 230 238 / 0.28);
+  border-radius: 3px;
+  text-align: center;
+}
+.dbg button:hover {
+  background: rgb(223 230 238 / 0.14);
+}
+.dbg button:focus-visible,
+.dbg input:focus-visible {
+  outline: 2px solid #ffb95e;
+  outline-offset: 1px;
+}
+.dbg button[aria-pressed='true'] {
+  background: #dfe6ee;
+  color: #0a0e17;
+  border-color: #dfe6ee;
+}
+.dbg button.dbg-top {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  align-items: baseline;
+  white-space: nowrap;
+  border: 0;
+  padding: 0 0 3px;
+  font-size: 13px;
+  font-weight: 600;
+  background: none;
+}
+.dbg-top .few {
+  display: none;
+}
+.dbg-top::after {
+  content: '\2212';
+  font-weight: 400;
+}
+.dbg.shut .dbg-top::after {
+  content: '+';
+  order: 1;
+}
+.dbg-top .rest {
+  margin-left: auto;
+  padding-right: 9px;
+  font-size: 11px;
+  font-weight: 400;
+  color: #a9b6c6;
+}
+.dbg-top .bad {
+  color: #ff9d7a;
+}
+.dbg canvas {
+  display: block;
+  width: 100%;
+  height: 30px;
+  margin: 0 0 5px;
+}
+.dbg dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0 10px;
+  margin: 0;
+}
+.dbg dt {
+  color: #a9b6c6;
+}
+.dbg dd {
+  margin: 0;
+  text-align: right;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dbg table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 5px 0;
+  border-block: 1px solid rgb(223 230 238 / 0.18);
+}
+.dbg td {
+  padding: 0;
+}
+.dbg td + td {
+  text-align: right;
+}
+.dbg td:first-child {
+  color: #a9b6c6;
+}
+.dbg .dbg-row {
+  display: flex;
+  gap: 4px;
+  margin-top: 5px;
+}
+.dbg .dbg-row > button {
+  flex: 1;
+}
+.dbg label {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 8px;
+  align-items: center;
+  margin-top: 7px;
+  color: #a9b6c6;
+}
+.dbg input {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  accent-color: #ffb95e;
+}
+.dbg .note {
+  margin: 5px 0 0;
+  color: #a9b6c6;
+  min-height: 1.45em;
+}
+.dbg.shut {
+  width: max-content;
+  max-width: none;
+}
+.dbg.shut > :not(.dbg-top) {
+  display: none;
+}
+.dbg.shut .dbg-top {
+  flex-wrap: wrap;
+  gap: 0 12px;
+  padding-bottom: 0;
+}
+.dbg.shut .few {
+  display: block;
+  order: 2;
+  flex-basis: 100%;
+  text-align: left;
+  font-size: 11px;
+  font-weight: 400;
+}
+@media (orientation: portrait) {
+  .dbg {
+    bottom: auto;
+    top: calc(var(--under, 66px) + 8px);
+    width: 206px;
+    max-height: 62vh;
+    font-size: 10px;
+    border-bottom-right-radius: 5px;
+  }
+}

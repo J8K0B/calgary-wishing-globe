@@ -1,0 +1,69 @@
+/* Buttons for everything that can be touched: unseen until the keyboard reaches one, which then shows as a slip of paper. */
+.reach {
+  position: absolute;
+  z-index: 2;
+  left: 0;
+  right: 0;
+  height: 0;
+  pointer-events: none;
+}
+.reach li {
+  position: static;
+}
+.reach button:not(:focus) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.reach button:focus {
+  pointer-events: auto;
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  translate: -50% 0;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(30rem, calc(100vw - 2rem));
+  padding: 0.7rem 1.5rem 0.75rem;
+  text-align: center;
+  --e: 8px;
+  --el: 320px;
+}
+.reach .mean {
+  display: block;
+  font-size: 0.875rem;
+  color: var(--ink-faint);
+}
+.reach .nm {
+  font-weight: 600;
+}
+.skip {
+  position: fixed;
+  z-index: 9;
+  left: 1rem;
+  top: -6rem;
+  padding: 0.7rem 1.2rem;
+  background: var(--paper);
+  color: var(--ink);
+}
+.skip:focus {
+  top: calc(1rem + env(safe-area-inset-top, 0px));
+}
+@media (orientation: portrait) {
+  .reach {
+    bottom: calc(var(--floor, 60px) + 14px);
+  }
+}
+@media (orientation: landscape) {
+  .reach {
+    bottom: calc(1.2rem + var(--sb));
+    right: calc(max(var(--wall, 0px), var(--bar)) + 1rem);
+    left: calc(var(--bar) + 1rem);
+  }
+}
+.shell:has(.reach button:focus) .say {
+  visibility: hidden;
+}

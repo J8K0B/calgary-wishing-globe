@@ -1,0 +1,250 @@
+/* The globe before it can be drawn. A browser needs a moment, on a slow machine many, to prepare the programs of the real picture; until
+   then these gradients stand in for it: the same desk, the same light, and the ball in the same place and of the same size, so that the
+   real one can fade in over it (.lit, set by main.js) without anything moving. No file is loaded and no script has to run for it.
+
+   1em is the radius of the ball, --globe-x --globe-y its middle. They follow from the lens (camera/pose.js: lensFor) and from where the
+   camera waits (camera.system.js: arrival); main.js corrects them if it stands elsewhere, in a film or a still for example.
+   The light in the room is that of the visitor's hour: night, unless main.js sets data-light to "day" or "dusk".
+   Everything set on the root is called --globe-… or --room-…: the interface keeps measures and colours of its own there. */
+:root {
+  --globe-vh: 100vh;
+  --globe-tall: 0;
+  --globe-lens: min(
+    var(--globe-vh) / 0.3153,
+    100vw / 0.2575
+  ); /* half the height of the picture, divided by the tangent of half the angle it shows */
+  --globe-r: calc((0.0964 + 0.0007 * var(--globe-tall)) * var(--globe-lens));
+  --globe-x: 50vw;
+  --globe-y: calc(var(--globe-vh) / 2 - (0.0057 + 0.0124 * var(--globe-tall)) * var(--globe-lens));
+  --room-pane: #3c4a76;
+  --room-lamp: #dcbd8c;
+  --room-glow: rgb(196 146 84 / 0.5);
+  --room-wall: #33323f;
+  --room-wall-low: #1f1c22;
+  --room-desk: #6e3c2e;
+  --room-desk-low: #1d1014;
+  --room-sheet: #7d6c60;
+  --room-seal: #5e1420;
+  --room-sun: #0000;
+}
+@supports (height: 100dvh) {
+  :root {
+    --globe-vh: 100dvh;
+  }
+}
+@supports (opacity: tan(atan2(1px, 2px))) {
+  @media (max-aspect-ratio: 1/1) {
+    :root {
+      --globe-tall: clamp(0, 2 - 2 * tan(atan2(100vw, var(--globe-vh))), 1);
+    }
+  }
+} /* on tall screens the globe sits a little higher */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --globe-r: calc((0.1117 + 0.0007 * var(--globe-tall)) * var(--globe-lens));
+    --globe-y: calc(var(--globe-vh) / 2 - (0.0067 + 0.0147 * var(--globe-tall)) * var(--globe-lens));
+  }
+} /* the camera waits where it will stay */
+:root[data-light='day'] {
+  --room-pane: #a9b3c4;
+  --room-lamp: #846c53;
+  --room-glow: rgb(120 92 62 / 0.14);
+  --room-wall: #5a5653;
+  --room-wall-low: #2b2829;
+  --room-desk: #5b3a30;
+  --room-desk-low: #100e15;
+  --room-sheet: #c8bfaa;
+  --room-seal: #b3181e;
+  --room-sun: rgb(190 124 84 / 0.62);
+}
+:root[data-light='dusk'] {
+  --room-pane: #a07a76;
+  --room-lamp: #cfa671;
+  --room-glow: rgb(176 126 74 / 0.34);
+  --room-wall: #52443e;
+  --room-wall-low: #241c1e;
+  --room-desk: #6f412f;
+  --room-desk-low: #1b1014;
+  --room-sheet: #8d7a64;
+  --room-seal: #7d1a20;
+}
+
+html:not(.settled, .plainly) body {
+  background: none;
+}
+html:not(.settled, .plainly)::before,
+html:not(.settled, .plainly)::after,
+html:not(.settled, .plainly) body::before,
+html:not(.settled, .plainly, .failed) body::after {
+  content: '';
+  position: fixed;
+  z-index: -1;
+  font-size: var(--globe-r);
+  pointer-events: none;
+  animation: stand-in 0.4s ease-out both;
+}
+@keyframes stand-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* the room: the window far out of focus, the lamp, the wall, the desk */
+html:not(.settled, .plainly)::before {
+  inset: 0;
+  --wx: calc(var(--globe-x) - 1.835em);
+  --wy: calc(var(--globe-y) - 1em);
+  --lx: calc(var(--globe-x) + 1.85em);
+  --ly: calc(var(--globe-y) - 0.965em);
+  --pw: 0.39em;
+  --ph: 0.62em;
+  --foot: color-mix(in srgb, var(--room-wall) 44%, var(--room-wall-low));
+  --pane: color-mix(in srgb, var(--room-pane) 80%, #0000);
+  --bar: linear-gradient(#0000, color-mix(in srgb, var(--room-wall) 34%, #0000), #0000);
+  background:
+    radial-gradient(120vmax 96vmax at 50% 44%, #0000 40%, rgb(5 5 11 / 0.74)),
+    radial-gradient(circle 0.375em at var(--lx) var(--ly), color-mix(in srgb, var(--room-lamp) 94%, #000), var(--room-lamp) 80%, #0000),
+    radial-gradient(
+      circle 0.17em at calc(var(--lx) - 0.58em) calc(var(--ly) - 0.3em),
+      color-mix(in srgb, var(--room-lamp) 24%, #0000) 66%,
+      #0000
+    ),
+    radial-gradient(
+      circle 0.15em at calc(var(--lx) - 0.4em) calc(var(--ly) - 0.44em),
+      color-mix(in srgb, var(--room-lamp) 15%, #0000) 66%,
+      #0000
+    ),
+    radial-gradient(
+      circle 0.18em at calc(var(--lx) + 0.5em) calc(var(--ly) - 0.6em),
+      color-mix(in srgb, var(--room-lamp) 22%, #0000) 66%,
+      #0000
+    ),
+    radial-gradient(circle 2.5em at var(--lx) var(--ly), var(--room-glow), #0000),
+    linear-gradient(var(--room-wall) 2px, #0000) calc(var(--wx) - var(--pw)) calc(var(--wy) - var(--ph) - 2px) / calc(2 * var(--pw))
+      calc(0.18em + 2px) no-repeat,
+    linear-gradient(#0000, var(--foot) 0.18em) calc(var(--wx) - var(--pw)) calc(var(--wy) + var(--ph) - 0.18em) / calc(2 * var(--pw))
+      calc(0.18em + 2px) no-repeat,
+    var(--bar) calc(var(--wx) - var(--pw)) calc(var(--wy) - var(--ph) * 0.29 - 0.07em) / calc(2 * var(--pw)) 0.14em no-repeat,
+    var(--bar) calc(var(--wx) - var(--pw)) calc(var(--wy) + var(--ph) * 0.29 - 0.07em) / calc(2 * var(--pw)) 0.14em no-repeat,
+    linear-gradient(
+        90deg,
+        #0000,
+        var(--pane) 0.18em calc(50% - 0.08em),
+        color-mix(in srgb, var(--pane) 64%, #0000) 50%,
+        var(--pane) calc(50% + 0.08em) calc(100% - 0.18em),
+        #0000
+      )
+      calc(var(--wx) - var(--pw)) calc(var(--wy) - var(--ph)) / calc(2 * var(--pw)) calc(2 * var(--ph)) no-repeat,
+    conic-gradient(from 149deg at calc(var(--globe-x) - 0.7em) 1.06em, #0000, var(--room-sun) 5deg 158deg, #0000 172deg) 0 100% / 100%
+      calc(var(--globe-vh) - var(--globe-y) - 0.2em) no-repeat,
+    linear-gradient(102deg, #0000 calc(50% + 1.42em), rgb(8 5 9 / 0.6) calc(50% + 1.425em) calc(50% + 1.45em), #0000 calc(50% + 1.46em)) 0
+      100% / 100% calc(var(--globe-vh) - var(--globe-y) - 0.02em) no-repeat,
+    linear-gradient(68deg, #0000 calc(50% - 1.1em), rgb(8 5 9 / 0.5) calc(50% - 1.095em) calc(50% - 1.075em), #0000 calc(50% - 1.065em)) 0
+      100% / 100% calc(var(--globe-vh) - var(--globe-y) - 0.02em) no-repeat,
+    linear-gradient(
+        var(--room-desk-low),
+        var(--room-desk) 30%,
+        color-mix(in srgb, var(--room-desk) 70%, var(--room-desk-low)) 58%,
+        var(--room-desk-low)
+      )
+      0 100% / 100% calc(var(--globe-vh) - var(--globe-y) + 0.02em) no-repeat,
+    linear-gradient(
+      var(--room-wall),
+      color-mix(in srgb, var(--room-wall) 92%, var(--room-wall-low)) calc(var(--globe-y) - 0.7em),
+      var(--room-wall-low) calc(var(--globe-y) - 0.02em)
+    );
+}
+/* the ball: ice on the pane, thick at the upper left, and the dawn behind it where it is thin */
+html:not(.settled, .plainly) body::before {
+  --ice: rgb(240 246 255 / 0.2);
+  left: calc(var(--globe-x) - 1em);
+  top: calc(var(--globe-y) - 1em);
+  width: 2em;
+  height: 2em;
+  border-radius: 50%;
+  background:
+    radial-gradient(
+      closest-side,
+      #0000 95.6%,
+      rgb(206 218 240 / 0.5) 97.4%,
+      rgb(60 66 92 / 0.5) 98.4%,
+      rgb(196 202 216 / 0.8) 99.4%,
+      #0000
+    ),
+    radial-gradient(0.58em 0.62em at 1.34em 1em, rgb(214 138 70 / 0.97), rgb(208 134 78 / 0.82) 42%, #0000),
+    radial-gradient(0.5em 0.3em at 0.8em 0.78em, rgb(206 160 144 / 0.8), #0000),
+    radial-gradient(closest-side, #0000 60%, rgb(74 108 172 / 0.5) 95%),
+    repeating-conic-gradient(from 12deg at 0.6em 0.34em, var(--ice) 0 1.3deg, #0000 2.8deg 9deg, rgb(24 40 92 / 0.2) 11deg, #0000 13.8deg),
+    repeating-conic-gradient(from 40deg at 0.2em 1.3em, var(--ice) 0 1deg, #0000 2.4deg 7deg, rgb(24 40 92 / 0.2) 9deg, #0000 11deg),
+    repeating-conic-gradient(from 3deg at 1.7em 0.24em, var(--ice) 0 1.4deg, #0000 3deg 10deg, rgb(24 40 92 / 0.16) 12deg, #0000 15deg),
+    repeating-conic-gradient(from 20deg at 1.02em 1.9em, var(--ice) 0 1.2deg, #0000 2.6deg 8deg, rgb(24 40 92 / 0.16) 10deg, #0000 13deg),
+    radial-gradient(1em 1.02em at 0.52em 0.62em, #c9cce8, rgb(178 186 220 / 0.8) 42%, #0000),
+    radial-gradient(0.62em 1.2em at 2em 1.24em, rgb(62 56 78 / 0.85), #0000),
+    linear-gradient(#86a4d4, #8a98c6 38%, #66699a 66%, #403b4d 92%);
+}
+/* the lacquer base in front of it: collar, lip, body, the band of gold waves, the red line, the foot, and its shadow on the desk */
+html:not(.settled, .plainly, .failed) body::after {
+  left: calc(var(--globe-x) - 1.6em);
+  top: calc(var(--globe-y) + 0.1em);
+  width: 3.2em;
+  height: 1.5em;
+  background:
+    radial-gradient(0.965em 0.335em at 1.6em 0.28em, #0000 91%, #7d4c1d 92.5%, #dba65c 95.5%, #8b5a28 98.6%, #0000),
+    linear-gradient(97deg, #6d4a22, #a5743a 45%, #7d5426) 2.1em 0.645em / 0.4em 0.11em no-repeat,
+    radial-gradient(1.015em 0.352em at 1.6em 0.335em, #0e0c14 92%, #4a332c 95.5%, #17121a 98.4%, #0000),
+    radial-gradient(0.5em 0.06em at 1.05em 0.655em, rgb(120 124 140 / 0.3), #0000),
+    radial-gradient(1em 0.335em at 1.6em 0.5em, #0a0b14 95%, #2d2119 98.4%, #0000),
+    radial-gradient(1.035em 0.35em at 1.6em 0.61em, #2c2118 89%, #6e532f 94.5%, #4c341d 98.4%, #0000),
+    radial-gradient(1.04em 0.352em at 1.6em 0.635em, #661a1a 98.4%, #0000),
+    radial-gradient(1.075em 0.355em at 1.6em 0.76em, #0d0d16 95%, #37282b 97.2%, #120e15 98.4%, #0000),
+    radial-gradient(1.085em 0.357em at 1.6em 0.785em, #08080f 97.6%, #0000),
+    radial-gradient(1.5em 0.56em at 1.62em 0.88em, rgb(5 5 11 / 0.84) 52%, #0000);
+  --near: linear-gradient(#0000 0.24em, #000 0.33em);
+  --hole: radial-gradient(0.892em 0.3em at 1.6em 0.28em, #0000 98%, #000);
+  -webkit-mask: var(--near), var(--hole);
+  -webkit-mask-composite: source-in;
+  mask: var(--near), var(--hole);
+  mask-composite: intersect;
+}
+/* the letter */
+html:not(.settled, .plainly)::after {
+  left: calc(var(--globe-x) - 2.42em);
+  top: calc(var(--globe-y) + 0.81em);
+  width: 0.94em;
+  height: 0.86em;
+  clip-path: polygon(0 9%, 73% 0, 100% 78%, 3% 100%);
+  background:
+    linear-gradient(97deg, #0000 9%, #0a0a12 10% 33%, #0000 34%) 0 0.15em / 100% 0.33em no-repeat,
+    linear-gradient(97deg, #0000 45%, var(--room-seal) 46% 70%, #0000 71%) 0 0.22em / 100% 0.09em no-repeat,
+    linear-gradient(100deg, var(--room-sheet), color-mix(in srgb, var(--room-sheet) 88%, #000));
+}
+@media (max-aspect-ratio: 9/10) {
+  html:not(.settled, .plainly)::before {
+    --wx: calc(var(--globe-x) - 0.81em);
+    --wy: calc(var(--globe-y) - 2.17em);
+    --lx: calc(var(--globe-x) + 0.823em);
+    --ly: calc(var(--globe-y) - 1.881em);
+    --pw: 0.43em;
+    --ph: 0.68em;
+    --foot: color-mix(in srgb, var(--room-wall) 95%, var(--room-wall-low));
+  }
+  html:not(.settled, .plainly)::after {
+    left: calc(var(--globe-x) - 1.72em);
+    top: calc(var(--globe-y) + 1.42em);
+    width: 1.34em;
+    height: 1.42em;
+    filter: blur(0.01em);
+    clip-path: polygon(0 5%, 41% 0, 99% 75%, 0 100%);
+    background:
+      linear-gradient(105deg, #0000 30%, var(--room-seal) 31% 56%, #0000 57%) 0 0.34em / 96% 0.14em no-repeat,
+      linear-gradient(120deg, var(--room-sheet), color-mix(in srgb, var(--room-sheet) 88%, #000));
+  }
+}
+@media (forced-colors: active) {
+  html::before,
+  html::after,
+  body::before,
+  html:not(.failed) body::after {
+    display: none !important;
+  }
+}

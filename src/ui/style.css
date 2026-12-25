@@ -1,0 +1,389 @@
+/* The paper interface: tokens and shell. Loads before everything else, so it stays small; each component brings its own file.
+
+   What the parts of the interface share
+   tokens    --ink --ink-soft --ink-faint --hair --paper --light-ink --red --denim --brass --leather   --show --read --hand   --ease   --bar (thickness of the toolbar strip)
+   paper     class="paper" is poster stock; data-edge="t r b l" names the worn edges
+   text      .title (wood type)   .small   .faint   .hand (handwriting)   .vh (screen readers only)
+   controls  .btn (ink over a hairline)   .btn.red (the one that matters)   .link   .field > label + input or textarea
+   colours   on paper: ink 13:1, ink-soft 8:1, ink-faint 5:1, red 5:1. Do not use anything paler for text.
+   The resets below have no weight (:where), so one class is enough to override them. */
+:root {
+  --ink: #26170f;
+  --ink-soft: #4a382b;
+  --ink-faint: #655140;
+  --hair: rgb(38 23 15 / 0.24);
+  --paper: #f0e2c4;
+  --light-ink: #f8eeda;
+  --red: #ae2018;
+  --red-press: #8d1711;
+  --denim: #28486b;
+  --brass: #a8752a;
+  --leather: #6e3f22;
+  --room: #0d0a09;
+  --rest: 'Noto Serif', 'Noto Serif CJK JP', 'Hiragino Mincho ProN', 'Songti SC', Georgia, serif;
+  --show: Sancreek, 'Zilla Slab', var(--rest);
+  --read: 'Zilla Slab', var(--rest);
+  --hand: Caveat, 'Segoe Print', 'Bradley Hand', var(--rest);
+  --ease: cubic-bezier(0.22, 0.8, 0.24, 1);
+  --bar: 60px;
+  --whole: linear-gradient(
+    #0000 0 0
+  ); /* an edge that is not torn. A layer of `none` between two pictures makes Firefox drop the whole sheet */
+  --st: env(safe-area-inset-top, 0px);
+  --sr: env(safe-area-inset-right, 0px);
+  --sb: env(safe-area-inset-bottom, 0px);
+  --sl: env(safe-area-inset-left, 0px);
+}
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: var(--room);
+}
+body {
+  background: var(--room);
+  color: var(--ink);
+  font: 400 1rem/1.62 var(--read);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+body {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+} /* a finger held on the glass, or dragged over it, must not pick up words */
+.slip-body,
+input,
+textarea {
+  -webkit-user-select: text;
+  user-select: text;
+}
+#globe {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  touch-action: none;
+  outline: none;
+  opacity: 0;
+} /* cover: while a window is being resized the last picture is cropped, not squeezed */
+.lit #globe {
+  opacity: 1;
+  transition: opacity 0.7s ease-out;
+} /* it fades in; a picture that is lost goes at once */
+#globe:focus-visible {
+  outline: none;
+}
+#globe.keyed:focus-visible ~ #ui::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 3px solid var(--paper);
+  outline: 2px solid var(--red);
+  outline-offset: -5px;
+} /* .keyed: somebody finds the way with Tab or the arrows, see core/camera/keys.js */
+.failed body::after {
+  content: 'The globe could not be built. Reload the page to try again.';
+  position: fixed;
+  inset: auto 0 12vh;
+  text-align: center;
+  color: var(--light-ink);
+}
+
+#ui {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  -webkit-tap-highlight-color: transparent;
+}
+:where(#ui, .skip) :where(button, input, textarea, select) {
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+}
+:where(#ui button) {
+  background: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+  text-align: inherit;
+}
+:where(#ui) :where(p, h1, h2, h3, ul, ol, dl, dd, figure) {
+  margin: 0;
+  padding: 0;
+}
+:where(#ui) :where(ul, ol) {
+  list-style: none;
+}
+#ui [hidden] {
+  display: none !important;
+}
+.shell {
+  position: absolute;
+  inset: 0;
+  transition:
+    opacity 0.7s,
+    visibility 0.7s;
+}
+.shell[data-off] {
+  opacity: 0;
+  visibility: hidden;
+}
+:where(.shell > *) {
+  pointer-events: auto;
+}
+
+.vh {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+:focus-visible {
+  outline: 2px solid var(--red);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+:where(button, a, summary):where(:focus-visible) {
+  box-shadow: 0 0 0 3px var(--paper);
+} /* the red line lies on a band of paper: one of the two stands out, on paper and on the night behind it */
+[tabindex='-1']:focus {
+  outline: none;
+}
+
+/* ---- washi. paper.js paints the fibre tile and the torn strips; until then, and in high contrast, it is a plain sheet */
+:where(.paper) {
+  position: relative;
+} /* a sheet that has a place of its own keeps it, whichever file is read first */
+.paper {
+  isolation: isolate;
+  color: var(--ink);
+  --e: 11px;
+  --el: 520px;
+}
+.paper::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    var(--light, linear-gradient(#0000, #0000)),
+    var(--washi, none) 0 0 / 320px,
+    var(--paper);
+  mask-image: linear-gradient(#000 0 0), var(--t, var(--whole)), var(--b, var(--whole)), var(--l, var(--whole)), var(--r, var(--whole));
+  mask-size:
+    auto,
+    var(--el) var(--e),
+    var(--el) var(--e),
+    var(--e) var(--el),
+    var(--e) var(--el);
+  mask-position:
+    0 0,
+    var(--ex, 0) -1px,
+    var(--ex, 0) calc(100% + 1px),
+    -1px var(--ey, 0),
+    calc(100% + 1px) var(--ey, 0); /* one pixel out, so no hairline is left where a sheet falls between pixels */
+  mask-repeat: no-repeat, repeat-x, repeat-x, repeat-y, repeat-y;
+  mask-composite: subtract, add, add, add, add;
+}
+.paper::after {
+  content: '';
+  position: absolute;
+  inset: 7px;
+  z-index: -2;
+  box-shadow:
+    0 1px 5px 3px rgb(4 5 10 / 0.3),
+    0 7px 24px 5px rgb(4 5 10 / 0.28);
+}
+.paper[data-edge~='t'] {
+  --t: var(--bite-t);
+}
+.paper[data-edge~='b'] {
+  --b: var(--bite-b);
+}
+.paper[data-edge~='l'] {
+  --l: var(--bite-l);
+}
+.paper[data-edge~='r'] {
+  --r: var(--bite-r);
+}
+
+/* ---- words */
+.title {
+  font: 400 1.5rem/1.25 var(--show);
+  letter-spacing: -0.02em;
+}
+.ap {
+  margin-inline: -0.03em -0.15em;
+} /* the brush face's apostrophe, see kern() */
+.small {
+  font-size: 0.875rem;
+  line-height: 1.55;
+}
+.faint {
+  color: var(--ink-faint);
+}
+.ja {
+  font-family: var(--show);
+  font-style: normal;
+  letter-spacing: 0;
+}
+.yomi {
+  font-style: italic;
+  margin-inline-end: 0.08em;
+}
+
+/* ---- controls */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5em;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 0.15em;
+  position: relative;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.42em;
+  text-decoration-skip-ink: none;
+  text-decoration-color: color-mix(in srgb, currentColor 48%, #0000);
+  transition: text-decoration-color 0.2s;
+}
+a.btn {
+  color: inherit;
+}
+.btn:hover {
+  text-decoration-color: var(--red);
+}
+.btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.btn.red {
+  text-decoration: none;
+  color: #fbf4e4;
+  padding: 0.1rem 1.15rem;
+  isolation: isolate;
+  font-weight: 600;
+  transition: transform 0.16s var(--ease);
+}
+.btn.red::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--red);
+  mask-image: linear-gradient(#000 0 0), var(--bite-t, none), var(--bite-b, none), var(--bite-l, none), var(--bite-r, none);
+  mask-size:
+    auto,
+    260px 5px,
+    260px 5px,
+    5px 260px,
+    5px 260px;
+  mask-position:
+    0 0,
+    -40px -1px,
+    -130px calc(100% + 1px),
+    -1px -70px,
+    calc(100% + 1px) -20px;
+  mask-repeat: no-repeat, repeat-x, repeat-x, repeat-y, repeat-y;
+  mask-composite: subtract, add, add, add, add;
+  transition: background 0.2s;
+}
+.btn.red:hover::before {
+  background: var(--red-press);
+}
+.btn.red:active {
+  transform: translateY(1px) scale(0.97);
+}
+.link {
+  text-decoration: underline;
+  text-decoration-color: var(--red);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.28em;
+  color: inherit;
+  position: relative;
+}
+.link::after {
+  content: '';
+  position: absolute;
+  inset: -8px -6px -14px;
+} /* a fingertip is higher than a line of text */
+.link:hover {
+  text-decoration-thickness: 2px;
+}
+.field {
+  display: block;
+}
+.field > label {
+  display: block;
+  font-size: 0.9375rem;
+}
+.field :is(input, textarea) {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--ink-soft);
+  border-radius: 0;
+  padding: 0.4rem 0;
+  min-height: 44px;
+  outline: none;
+  font-size: max(1rem, 16px);
+  caret-color: var(--red);
+}
+.field :is(input, textarea):focus {
+  border-bottom-color: var(--red);
+  box-shadow: 0 1px 0 var(--red);
+}
+
+.calm *,
+.calm *::before,
+.calm *::after {
+  animation-duration: 0.01s !important;
+  animation-delay: 0s !important;
+}
+@media (prefers-contrast: more) {
+  :root {
+    --ink: #000;
+    --ink-soft: #1c1917;
+    --ink-faint: #342d27;
+    --hair: #000;
+    --paper: #fffdf6;
+    --red: #7d130e;
+  }
+  .paper::before {
+    background: var(--paper);
+  }
+}
+@media (forced-colors: active) {
+  .paper::before {
+    background: Canvas;
+    mask: none;
+    border: 1px solid CanvasText;
+  }
+  .btn.red {
+    color: ButtonText;
+  }
+  .btn.red::before {
+    mask: none;
+    background: ButtonFace;
+    border: 1px solid ButtonText;
+  }
+  :focus-visible {
+    outline-color: Highlight;
+  }
+}

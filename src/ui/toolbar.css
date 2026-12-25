@@ -1,0 +1,208 @@
+/* The strip of paper with the ink icons: along the bottom on portrait screens, on the right edge on landscape ones. */
+.tools {
+  position: absolute;
+  z-index: 3;
+  display: flex;
+}
+.tools.paper {
+  --light: linear-gradient(100deg, rgb(52 34 14 / 0.06), rgb(52 34 14 / 0.16));
+}
+.tool {
+  position: relative;
+  flex: none;
+  min-width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  transition: color 0.2s;
+}
+.icon {
+  display: block;
+  transition: transform 0.18s var(--ease);
+}
+.icon .accent {
+  fill: var(--red);
+}
+.tool:active .icon {
+  transform: scale(0.9) rotate(-3deg);
+}
+.tool[aria-expanded='true']::after {
+  content: '';
+  position: absolute;
+  background: var(--red);
+  border-radius: 50%;
+}
+.tool-name {
+  position: absolute;
+  padding: 0.3rem 0.75rem 0.34rem;
+  font-size: 0.8125rem;
+  line-height: 1.3;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition:
+    opacity 0.16s,
+    translate 0.22s var(--ease);
+  --e: 6px;
+  --el: 280px;
+}
+.tool:focus-visible .tool-name {
+  opacity: 1;
+  translate: 0 0;
+}
+@media (hover: hover) {
+  .tool:hover .tool-name {
+    opacity: 1;
+    translate: 0 0;
+  }
+  .tool:hover .icon {
+    transform: translateY(-1px) rotate(-2deg);
+  }
+}
+
+@media (orientation: portrait) {
+  .tools {
+    left: 0;
+    right: 0;
+    bottom: 0;
+    justify-content: space-evenly;
+    min-height: calc(var(--strip, 60px) + var(--sb));
+    padding: 6px calc(0.25rem + var(--sr)) var(--sb) calc(0.25rem + var(--sl));
+    box-sizing: border-box;
+  }
+  .tools.paper {
+    --l: var(--whole);
+    --b: var(--whole);
+  }
+  .tools .tool[aria-expanded='true']::after {
+    left: 50%;
+    bottom: 3px;
+    width: 18px;
+    height: 2.5px;
+    margin-left: -9px;
+  }
+  .tool-name {
+    bottom: calc(100% + 9px);
+    left: 50%;
+    transform: translateX(-50%);
+    translate: 0 5px;
+  }
+}
+@media (orientation: landscape) {
+  .tools {
+    right: 0;
+    top: 0;
+    bottom: 0;
+    margin-block: auto;
+    height: fit-content;
+    flex-direction: column;
+    width: calc(var(--strip, 60px) + var(--sr));
+    padding: 0.8rem calc(3px + var(--sr)) 0.8rem 7px;
+    box-sizing: border-box;
+  }
+  .tools .tool[aria-expanded='true']::after {
+    top: 50%;
+    right: 1px;
+    width: 2.5px;
+    height: 18px;
+    margin-top: -9px;
+  }
+  .tool-name {
+    right: calc(100% + 12px);
+    top: 50%;
+    transform: translateY(-50%);
+    translate: 6px 0;
+  }
+  .shell[data-panel] .tools .tool-name {
+    display: none;
+  }
+}
+@media (orientation: landscape) and (max-height: 340px) {
+  .tools {
+    padding-block: 0.2rem;
+  }
+  .tool {
+    height: 44px;
+  }
+}
+/* No pointer to hover with: the names stand under the icons, as on any strip a thumb uses. */
+@media (hover: none) and (orientation: portrait) {
+  .tools {
+    flex-wrap: wrap;
+  }
+  .tools .tool {
+    flex: 1 1 0;
+    min-width: max-content;
+    height: auto;
+    min-height: 50px;
+    align-content: center;
+    padding: 1px 0.15rem 4px;
+  } /* equal shares while the names fit, two rows when they do not */
+  .tools .tool-name {
+    position: static;
+    opacity: 1;
+    translate: none;
+    transform: none;
+    padding: 0;
+    margin-top: -1px;
+    font-size: 0.6875rem;
+    line-height: 1.15;
+    letter-spacing: 0.01em;
+    text-align: center;
+    color: var(--ink-soft);
+  }
+  .tools .tool-name::before,
+  .tools .tool-name::after {
+    display: none;
+  }
+}
+/* The way back out, in the far corner, only while the camera is under the glass. */
+.back {
+  position: absolute;
+  z-index: 3;
+  right: 0;
+  top: calc(var(--st) + 0.85rem);
+  padding: 0 calc(0.35rem + var(--sr)) 0 0.6rem;
+  --e: 8px;
+  --el: 320px;
+  --ey: -120px;
+  --light: linear-gradient(100deg, rgb(52 34 14 / 0.06), rgb(52 34 14 / 0.16));
+  transition:
+    translate 0.5s var(--ease),
+    visibility 0.5s;
+}
+.back:not(.there) {
+  translate: 110% 0;
+  visibility: hidden;
+}
+.back .tool-name {
+  bottom: auto;
+  left: auto;
+  top: 50%;
+  right: calc(100% + 10px);
+  transform: translateY(-50%);
+}
+@media (hover: none) {
+  .back .tool-name {
+    display: none;
+  }
+}
+/* A phone on its side is too low to have it above the tools. There it hangs from the upper edge beside them, and like the charm it makes way for an open slip. */
+@media (orientation: landscape) and (max-height: 460px) {
+  .back {
+    top: 0;
+    right: calc(var(--bar, 60px) + var(--sr) + 0.7rem);
+    height: calc(46px + var(--st));
+    padding: var(--st) 0.45rem 0;
+    box-sizing: border-box;
+  }
+  .back.paper[data-edge] {
+    --t: var(--whole);
+    --r: var(--bite-r);
+  }
+  .back:not(.there),
+  .shell[data-panel] .back {
+    translate: 0 -115%;
+    visibility: hidden;
+  }
+}

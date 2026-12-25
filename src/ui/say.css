@@ -1,0 +1,122 @@
+/* One brushed line at a time, on a torn strip near the bottom edge. */
+.say {
+  position: absolute;
+  z-index: 1;
+  left: calc(1rem + var(--sl));
+  right: calc(1rem + var(--sr));
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+.line {
+  pointer-events: auto;
+  cursor: default;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  max-width: min(100%, 46rem);
+  padding: 0.62rem 1.35rem 0.66rem;
+  box-sizing: border-box;
+  --e: 8px;
+  --el: 320px;
+  --ex: -60px;
+  --ey: -90px;
+  animation: line-in 0.5s var(--ease);
+}
+.line-text {
+  font: 400 1.1875rem/1.38 var(--show);
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  mask-image: linear-gradient(90deg, #000 45%, #0000 55%);
+  mask-size: 230% 100%;
+  animation: brushed var(--write, 1s) 0.12s cubic-bezier(0.3, 0.1, 0.5, 1) both;
+}
+.line-text [lang='ja'] {
+  word-break: keep-all;
+}
+.line-text:dir(rtl) {
+  mask-image: linear-gradient(270deg, #000 45%, #0000 55%);
+  animation-direction: normal;
+}
+.line .icon {
+  flex: none;
+  margin-inline-start: -0.35rem;
+}
+.line[data-kind='note'] .line-text,
+.line[data-kind='sound'] .line-text {
+  font-family: var(--read);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+.line[data-kind='sound'] {
+  padding-block: 0.3rem 0.34rem;
+}
+.line[data-kind='sound'] .line-text {
+  font-size: 0.9375rem;
+  font-style: italic;
+  color: var(--ink-soft);
+}
+.line.going {
+  position: absolute;
+  animation: line-out 0.45s ease-in forwards;
+} /* the next one has the whole width at once */
+@keyframes line-in {
+  from {
+    opacity: 0;
+    transform: translateY(9px) rotate(-0.5deg);
+  }
+}
+@keyframes line-out {
+  to {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+}
+@keyframes brushed {
+  from {
+    mask-position: 100% 0;
+  }
+  to {
+    mask-position: 0 0;
+  }
+}
+.stuck {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  bottom: calc(max(var(--floor, 0px), 60px) + 12px);
+  translate: -50%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem 1.1rem;
+  width: max-content;
+  max-width: calc(100vw - 3rem);
+  padding: 0.7rem 1.35rem;
+  box-sizing: border-box;
+  pointer-events: auto;
+  --e: 8px;
+  --el: 320px;
+} /* the picture is gone and does not come back */
+/* it stands on the strip, or on an open slip, below the glass */
+@media (orientation: portrait) {
+  .say {
+    bottom: calc(var(--floor, 60px) + 12px);
+    transition: bottom 0.45s var(--ease);
+  }
+}
+@media (orientation: landscape) {
+  .say {
+    bottom: calc(var(--floor, 0px) + 1.1rem + var(--sb)); /* above the strip of a guided walk */
+    right: calc(max(var(--wall, 0px), var(--bar)) + 1rem);
+    left: calc(var(--bar) + 1rem);
+  }
+  .shell[data-panel] .say {
+    left: 1rem;
+  }
+}
+.calm .line-text {
+  mask-image: none;
+}

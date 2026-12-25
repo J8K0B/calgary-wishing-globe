@@ -1,0 +1,16 @@
+# Ballots never go into an image, and neither does anything the build does not need.
+data
+.env*
+.git
+.gitignore
+.dockerignore
+Dockerfile
+node_modules
+dist
+.shots
+docs
+test
+tools
+*.md
+*.log
+.DS_Store

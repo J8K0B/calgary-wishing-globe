@@ -1,0 +1,44 @@
+/* The page for browsers without WebGL 2: one sheet of paper, one ink drawing, the countdown. */
+.plain {
+  position: absolute;
+  inset: 0;
+  pointer-events: auto;
+  overflow: auto;
+  display: grid;
+  place-items: center;
+  padding: 2rem 1.25rem;
+  box-sizing: border-box;
+}
+.plain-sheet {
+  max-width: 34rem;
+  padding: 2.4rem 2.2rem 2.2rem;
+  text-align: center;
+  animation: plain-in 1.2s var(--ease);
+}
+.plain-sheet > * + * {
+  margin-top: 1rem;
+}
+.plain-sheet p {
+  text-wrap: pretty;
+}
+.plain svg.fuji {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-bottom: 1.4rem;
+}
+.fuji .line {
+  fill: var(--ink);
+}
+.fuji .sun {
+  fill: var(--red);
+}
+.plain .count {
+  font: 400 1.75rem/1.3 var(--show);
+}
+@keyframes plain-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}

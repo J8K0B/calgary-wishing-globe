@@ -1,0 +1,165 @@
+/* The quiet line at the edge, and the note behind it. */
+.corner {
+  position: absolute;
+  z-index: 3;
+  top: calc(var(--st) + 0.85rem);
+  left: 0;
+  max-width: calc(100vw - 2.5rem);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.55rem;
+  pointer-events: none;
+}
+.corner-line,
+.visiting {
+  pointer-events: auto;
+  padding: 0.5rem 1.25rem 0.52rem calc(1.1rem + var(--sl));
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  --e: 8px;
+  --el: 320px;
+  --ey: -40px;
+  --light: linear-gradient(90deg, rgb(52 34 14 / 0.16), rgb(52 34 14 / 0.05));
+}
+.corner-line {
+  display: block;
+  min-height: 44px;
+  transition: transform 0.3s var(--ease);
+}
+.corner-line b {
+  font-weight: 600;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.corner-line .dot {
+  display: inline-block;
+  width: 0.42em;
+  height: 0.42em;
+  margin-inline-end: 0.6em;
+  border-radius: 48% 52% 45% 55%;
+  background: var(--red);
+  vertical-align: 0.12em;
+}
+.corner-line .ja {
+  font-size: 1.1875rem;
+  line-height: 1.2;
+}
+.corner-line .t {
+  white-space: nowrap;
+}
+[data-large] .corner-line .t {
+  white-space: normal;
+} /* very large type: the line may break */
+@media (max-width: 480px), (max-height: 480px) {
+  .corner-line .yomi {
+    display: none;
+  }
+} /* one line on a phone; the note behind it gives the reading */
+.corner-line:hover .t {
+  text-decoration: underline;
+  text-decoration-color: var(--red);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.3em;
+}
+@media (hover: hover) {
+  .corner-line:hover {
+    transform: translateX(3px);
+  }
+}
+.visiting {
+  --ex: -200px;
+  --ey: -140px;
+}
+.visiting .btn {
+  font-weight: 600;
+  min-height: 44px;
+}
+@media (orientation: portrait) {
+  .visiting {
+    max-width: 21rem;
+  }
+}
+@media (orientation: landscape) and (max-width: 420px) {
+  .shell:has(.slip:not(.leaving)) .corner {
+    visibility: hidden;
+  }
+} /* a page magnified four times: the open slip needs all there is */
+
+.turn {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 1.1rem;
+  font-family: var(--show);
+}
+.turn div + div {
+  border-inline-start: 1px solid var(--hair);
+  padding-inline-start: 1.1rem;
+}
+.turn b {
+  display: block;
+  font-weight: 400;
+  font-size: 2.125rem;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+}
+.turn span {
+  font: 400 0.8125rem/1.4 var(--read);
+  color: var(--ink-faint);
+}
+.turning {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.4rem 1rem;
+}
+.thread-row {
+  display: flex;
+  align-items: center;
+  gap: 0.15rem;
+  max-width: 100%;
+}
+.thread-row .icon {
+  flex: none;
+}
+.thread-row svg:not(.icon) {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.thread-row .gone {
+  fill: var(--red);
+}
+.thread-row .to-come {
+  fill: var(--ink-faint);
+}
+@media (orientation: landscape) and (max-width: 800px) {
+  .turn {
+    column-gap: 0.7rem;
+  }
+  .turn div + div {
+    padding-inline-start: 0.7rem;
+  }
+} /* three numbers, one row */
+@media (max-height: 480px) {
+  .turn b {
+    font-size: 1.75rem;
+  }
+  .turning {
+    gap: 0.1rem 1rem;
+  }
+  .thread-row {
+    margin-block: -0.15rem;
+  }
+}
+.greeting-ja {
+  font: 400 2.375rem/1.1 var(--show);
+  color: var(--red);
+  letter-spacing: 0.06em;
+}
+.remind {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 1rem;
+}
