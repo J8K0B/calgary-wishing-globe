@@ -567,10 +567,10 @@ export class Pilot {
       hit = true;
     }
     if (ctx.colliders.push(P, 0.05)) hit = true;
-    const { sheep } = ctx.flock;
-    for (let i = 0; i < sheep.length; i++) {
-      // they walk where they please
-      const a = sheep[i].at;
+    const { list } = ctx.rabbits;
+    for (let i = 0; i < list.length; i++) {
+      // they run where they please
+      const a = list[i].at;
       if (!a) continue;
       const x = P.x - a[0],
         y = P.y - a[1] - 0.14,

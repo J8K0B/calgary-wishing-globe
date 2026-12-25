@@ -4,7 +4,7 @@ import { LAYER } from '../layers.js';
 import { fill, H, N, X0, LOW, CAP, STEP } from './fieldwork.js';
 
 // What is solid, for the camera: a distance field in three dimensions. Every cell of a grid knows how far it is to the nearest
-// thing that stands still, so the camera can go under the lintel of the gate, into the hall and through the tunnel, slide along a
+// thing that stands still, so the camera can go through the arches of the plaza, along the Peace Bridge and under a canopy, slide along a
 // wall instead of stopping at it, and look along a ray without asking the GPU.
 //
 // The grid is filled from what is really drawn: the merged static geometry, instanced trees, and the simple colliders. The land

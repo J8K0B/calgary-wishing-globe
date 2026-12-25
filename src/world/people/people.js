@@ -5,7 +5,7 @@
 //     carry: { foreR: (k, b) => {...}, head: ... }   things of your own on a joint. Draw them where they are at rest (the right hand at [-.068, .18, 0]) and pass b on
 //   figure(k, look, B)      the same, skinned, for a rig or a crowd: B gives the number of every bone. See folk.js for the easy way
 //
-// Cost, triangles: about 90 from afar, 420 near by, 3000 at the nose.
+// Cost, triangles: about 340 from afar, 1100 near by, 4900 at the nose.
 import { Euler, Matrix4 } from 'three';
 import { lookOf } from './looks.js';
 import { BONES, MOVES, joints, rest } from './moves.js';
@@ -14,9 +14,18 @@ const { sin, cos, PI } = Math,
   TAU = PI * 2,
   NAMES = Object.keys(BONES);
 
+/** An egg, turned on a lathe: rounder than a ball of the same number of triangles, and that is what a head needs. */
+function egg(k, r, rows, o) {
+  const profile = Array.from({ length: rows + 1 }, (_, i) => [r * sin((i / rows) * PI), -r * cos((i / rows) * PI)]);
+  profile[0][0] = profile[rows][0] = 0;
+  k.lathe(profile, { crease: 3, ...o });
+}
+
 /** One figure at rest. `on(bone, fn)` draws a part in the frame of a bone: fn(b) passes b on to every primitive. */
 function draw(k, look, on, carry = {}) {
   const d = k.d,
+    // a ball that is only there to fill a joint, or as small as a nose, needs fewer triangles than the kit would give it
+    small = 1,
     skin = { kind: 'skin', color: look.skin, snow: 0 },
     hair = { kind: 'cloth', color: look.hair, snow: 0.1 },
     legs = { kind: 'cloth', color: look.legColor, snow: 0 },
@@ -31,28 +40,31 @@ function draw(k, look, on, carry = {}) {
   for (const s of [1, -1]) {
     const L = s > 0 ? 'L' : 'R',
       x = s * 0.0255;
-    on(`leg${L}`, (b) => k.cyl(0.0165 * pads, 0.0225 * pads, 0.094, { at: [x, 0.143, 0], seg: 11, ...legs, ...b }));
+    on(`leg${L}`, (b) => k.cyl(0.0165 * pads, 0.0225 * pads, 0.094, { at: [x, 0.143, 0], seg: 11, open: true, ...legs, ...b }));
     on(`shin${L}`, (b) => {
       k.cyl(0.0145 * pads, 0.0165 * pads, 0.088, {
         at: [x, 0.062, 0],
         seg: 11,
+        open: true,
         ...legs,
         color: look.legs === 'pads' ? look.topColor : look.legColor,
         ...b,
       });
-      if (d) k.ball(0.0172 * pads, { at: [x, 0.1, 0.001], sub: 2, ...legs, ...b });
+      if (d) k.ball(0.0172 * pads, { at: [x, 0.1, 0.001], sub: small, ...legs, ...b });
       if (look.feet === 'western') {
-        k.cyl(0.0165, 0.0185, 0.05, { at: [x, 0.043, 0], seg: 11, ...feet, ...b });
+        if (d) k.cyl(0.0165, 0.0185, 0.05, { at: [x, 0.043, 0], seg: 11, ...feet, ...b });
         k.ball(0.0165, { at: [x, 0.013, 0.013], scale: [0.78, 0.68, 1.75], sub: 2, ...feet, ...b });
         if (d) k.box(0.017, 0.012, 0.012, { at: [x, 0.006, -0.01], ...feet, ...b });
       } else {
-        k.cyl(0.019, 0.0185, 0.03, { at: [x, 0.03, 0], seg: 11, ...feet, ...b });
+        if (d) k.cyl(0.019, 0.0185, 0.03, { at: [x, 0.03, 0], seg: 11, ...feet, ...b });
         k.ball(0.019, { at: [x, 0.016, 0.01], scale: [0.86, 0.78, 1.55], sub: 2, ...feet, ...b });
         if (look.feet === 'skates') k.box(0.0035, 0.012, 0.058, { at: [x, -0.003, 0.008], kind: 'metal', color: 'silver', snow: 0, ...b });
       }
     });
   }
-  on('hips', (b) => k.cyl(0.033, 0.035, 0.05, { at: [0, 0.191, 0], scale: [1.12 * look.wide, 1, 0.84], seg: 13, ...legs, ...b }));
+  on('hips', (b) =>
+    k.cyl(0.033, 0.035, 0.05, { at: [0, 0.191, 0], scale: [1.12 * look.wide, 1, 0.84], seg: 13, open: !!d, ...legs, ...b }),
+  );
 
   // the body, in one shell that hangs over the hips
   on('chest', (b) => {
@@ -71,7 +83,7 @@ function draw(k, look, on, carry = {}) {
       ],
       { scale: [1.14 * wide, 1, 0.84], seg: 17, ...top, crease: 0.9, ...b },
     );
-    k.cyl(0.0125, 0.0125, 0.026, { at: [0, 0.342, 0], seg: 9, open: true, ...skin, ...b });
+    if (d) k.cyl(0.0125, 0.0125, 0.026, { at: [0, 0.342, 0], seg: 9, open: true, ...skin, ...b });
     if (d && look.top === 'jersey')
       for (const [y, r] of [
         [hem + 0.014, flare + 0.0022],
@@ -144,9 +156,9 @@ function draw(k, look, on, carry = {}) {
           [s * 0.0605, 0.249, 0],
         ],
         (t) => (0.0168 - 0.002 * t) * thick,
-        { straight: true, steps: 1, seg: 10, ...top, ...b },
+        { straight: true, steps: 1, seg: 10, caps: false, ...top, ...b },
       );
-      if (d) k.ball(0.0168 * thick, { at: [s * 0.043 * Math.sqrt(wide), 0.311, 0], sub: 2, ...top, ...b });
+      if (d) k.ball(0.0168 * thick, { at: [s * 0.043 * Math.sqrt(wide), 0.311, 0], sub: small, ...top, ...b });
     });
     on(`fore${L}`, (b) => {
       k.tube(
@@ -155,9 +167,9 @@ function draw(k, look, on, carry = {}) {
           [s * 0.067, 0.196, 0.001],
         ],
         (t) => (0.0152 - 0.0022 * t) * thick,
-        { straight: true, steps: 1, seg: 10, ...top, ...b },
+        { straight: true, steps: 1, seg: 10, caps: false, ...top, ...b },
       );
-      if (d) k.ball(0.0152 * thick, { at: [s * 0.0603, 0.25, 0], sub: 2, ...top, ...b });
+      if (d) k.ball(0.0152 * thick, { at: [s * 0.0603, 0.25, 0], sub: small, ...top, ...b });
       if (d && look.top === 'jersey')
         k.cyl(0.0157 * thick, 0.016 * thick, 0.007, {
           at: [s * 0.0645, 0.217, 0.0005],
@@ -169,19 +181,20 @@ function draw(k, look, on, carry = {}) {
           snow: 0,
           ...b,
         });
-      k.ball(0.0143, { at: [s * 0.068, 0.183, 0.002], scale: [0.8, 1.12, 1], sub: 2, ...hands, ...b });
-      if (d === 2) k.ball(0.0062, { at: [s * 0.0605, 0.187, 0.011], scale: [1, 1.5, 1], sub: 2, ...hands, ...b });
+      k.ball(0.0143, { at: [s * 0.068, 0.183, 0.002], scale: [0.8, 1.12, 1], sub: d === 1 ? 1 : 2, ...hands, ...b });
+      if (d === 2) k.ball(0.0062, { at: [s * 0.0605, 0.187, 0.011], scale: [1, 1.5, 1], sub: small, ...hands, ...b });
     });
   }
 
   // the head
   on('head', (b) => {
-    k.ball(0.0335, { at: [0, 0.372, 0.002], scale: [0.92, 1.1, 0.97], sub: 3, ...skin, ...b });
-    if (d) k.ball(0.0062, { at: [0, 0.3685, 0.0345], scale: [0.85, 1, 1], sub: 2, ...skin, ...b });
+    if (d) egg(k, 0.0335, d === 2 ? 11 : 6, { at: [0, 0.372, 0.002], scale: [0.92, 1.1, 0.97], seg: 22, ...skin, ...b });
+    else k.ball(0.0342, { at: [0, 0.372, 0.002], scale: [0.92, 1.1, 0.97], sub: 2, ...skin, ...b });
+    if (d) k.ball(0.0062, { at: [0, 0.3685, 0.0345], scale: [0.85, 1, 1], sub: small, ...skin, ...b });
     if (d === 2) {
       for (const s of [-1, 1]) {
-        k.ball(0.0036, { at: [s * 0.0125, 0.3765, 0.0305], scale: [1, 1.25, 0.6], sub: 2, kind: 'skin', color: 'ink', snow: 0, ...b });
-        k.ball(0.0082, { at: [s * 0.0308, 0.371, 0.002], scale: [0.4, 1, 0.75], sub: 2, ...skin, ...b });
+        k.ball(0.0036, { at: [s * 0.0125, 0.3765, 0.0305], scale: [1, 1.25, 0.6], sub: small, kind: 'skin', color: 'ink', snow: 0, ...b });
+        k.ball(0.0082, { at: [s * 0.0308, 0.371, 0.002], scale: [0.4, 1, 0.75], sub: small, ...skin, ...b });
         k.box(0.011, 0.0022, 0.003, { at: [s * 0.0125, 0.3842, 0.0302], rot: [0, s * 0.35, -s * 0.12], ...hair, ...b });
       }
       const mouth = [-1, -0.5, 0, 0.5, 1].map((u) => [u * 0.0092, 0.3565 + 0.0022 * u * u, 0.0312 - 0.0018 * u * u]);
@@ -201,7 +214,7 @@ function draw(k, look, on, carry = {}) {
     if (d && look.beard === 'full') k.ball(0.0262, { at: [0, 0.3535, 0.0085], scale: [0.98, 0.82, 0.94], sub: 2, ...hair, ...b });
     if (d && look.beard === 'moustache')
       for (const s of [-1, 1])
-        k.ball(0.0072, { at: [s * 0.0064, 0.3608, 0.0322], scale: [1.35, 0.6, 0.65], rot: [0, 0, -s * 0.35], sub: 2, ...hair, ...b });
+        k.ball(0.0072, { at: [s * 0.0064, 0.3608, 0.0322], scale: [1.35, 0.6, 0.65], rot: [0, 0, -s * 0.35], sub: small, ...hair, ...b });
     if (look.locks !== 'bald' && look.hat !== 'helmet' && look.hat !== 'hood') {
       k.ball(0.0355, {
         at: [0, 0.3785, -0.0052],

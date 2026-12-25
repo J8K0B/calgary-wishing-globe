@@ -18,7 +18,9 @@ export class Walk {
     this.p = curve.getSpacedPoints(n);
     this.t = this.p.map((_, i) => curve.getTangentAt(i / n));
     this.ramp = this.p.map((q) => terrain.heightAt(q.x, q.z) - GROUND); // the land under the centreline
-    this.box = [0, 1].map((k) => Math[k ? 'max' : 'min'](...this.p.map((q) => q.x))).concat([0, 1].map((k) => Math[k ? 'max' : 'min'](...this.p.map((q) => q.z)))); // x0 x1 z0 z1
+    this.box = [0, 1]
+      .map((k) => Math[k ? 'max' : 'min'](...this.p.map((q) => q.x)))
+      .concat([0, 1].map((k) => Math[k ? 'max' : 'min'](...this.p.map((q) => q.z)))); // x0 x1 z0 z1
   }
   at(s, w = 0, out = {}) {
     const f = clamp(s / this.ds, 0, this.n - 1e-4),

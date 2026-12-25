@@ -7,7 +7,8 @@ export function iron(mark, { round = false, worn = false } = {}) {
   s.setAttribute('viewBox', '0 0 64 64');
   s.setAttribute('class', `iron-mark${worn ? ' worn' : ''}`);
   const ring = document.createElementNS(NS, round ? 'circle' : 'rect');
-  for (const [k, v] of Object.entries(round ? { cx: 32, cy: 32, r: 28 } : { x: 5, y: 5, width: 54, height: 54, rx: 7 })) ring.setAttribute(k, v);
+  for (const [k, v] of Object.entries(round ? { cx: 32, cy: 32, r: 28 } : { x: 5, y: 5, width: 54, height: 54, rx: 7 }))
+    ring.setAttribute(k, v);
   ring.setAttribute('class', 'iron-line');
   const t = document.createElementNS(NS, 'text');
   for (const [k, v] of Object.entries({ x: 32, y: 44, 'text-anchor': 'middle', class: 'iron-text' })) t.setAttribute(k, v);

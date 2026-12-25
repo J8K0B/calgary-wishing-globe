@@ -64,7 +64,7 @@ export function createContext(canvas, { replace = false } = {}) {
     last = (home) => signed.session(home)?.visitorId; // whose globe it was last time; main.js knows for certain once the gate has opened
   ctx.memory = new Memory({ id: (flags.params.get('store') !== 'local' && last('api')) || last('local') });
 
-  /** One quiet line at the edge of the interface. o.who: 'fox', 'horse', 'narrator' ...; o.kind: 'say' | 'sound' (a caption) | 'note'; o.seconds. */
+  /** One quiet line at the edge of the interface. o.who: 'coyote', 'horse', 'narrator' ...; o.kind: 'say' | 'sound' (a caption) | 'note'; o.seconds. */
   ctx.say = (text, o = {}) => bus.emit('say', { text, kind: 'say', ...o });
   /** Shake the globe. strength 0..1. Implemented by shake.system.js, which listens for 'shake'. */
   ctx.shake = (strength = 1, o = {}) => bus.emit('shake', { strength, ...o });

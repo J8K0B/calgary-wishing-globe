@@ -11,6 +11,7 @@ import { systemLoaders, pieceLoaders, loadModules } from './world/index.js';
 import { createStore } from './store/index.js';
 import { createUI } from './ui/index.js';
 import { flags } from './core/flags.js';
+import { wallHours } from './core/clock.js';
 import { Works } from './core/works/index.js';
 
 const FIRST = ['sky', 'glass', 'image', 'base'];
@@ -53,7 +54,7 @@ function appear({ engine }, then) {
 }
 
 async function boot(canvas) {
-  paint(new Date(flags.time ?? Date.now()).getHours());
+  paint(wallHours(flags.time ?? Date.now()));
   let ctx;
   try {
     ctx = createContext(canvas, { replace: true });
@@ -223,8 +224,8 @@ function clouded(ctx) {
   });
 }
 
-/** A page may stay open for days. The first quiet second of a new one is announced to everybody who has something to change: the weather, the black
- *  sheep, a crack in the glass. And whoever then touches the globe has come back, so that no day is missing from the row. */
+/** A page may stay open for days. The first quiet second of a new one is announced to everybody who has something to change: the weather, where the
+ *  magpie sits, a crack in the glass. And whoever then touches the globe has come back, so that no day is missing from the row. */
 function days(ctx) {
   const { clock, bus } = ctx,
     back = () => {

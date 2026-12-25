@@ -18,7 +18,8 @@ export function checkText(raw, most, what) {
   const value = tidyText(raw),
     n = characters(value);
   if (blank(value)) return { ok: true, value: '', code: '', reason: '' };
-  if (n > most || value.length > LIMITS.units) return { ok: false, value, code: 'long', reason: `${what} ${most} characters. This is ${n}.` };
+  if (n > most || value.length > LIMITS.units)
+    return { ok: false, value, code: 'long', reason: `${what} ${most} characters. This is ${n}.` };
   return { ok: true, value, code: '', reason: '' };
 }
 

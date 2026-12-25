@@ -191,7 +191,7 @@ The lamp of ballot `n` is number `(n - 1) % RIM_LAMPS`. When all of them burn, f
 | `tier` | `{ tier, from }` | zoom tier: `desk`, `diorama`, `macro` |
 | `crossing` | `{ inside }` | the camera passed through the glass |
 | `tap`, `doubletap` | `{ u, v, x, y, ray, hit, touch, place }` | u, v on screen 0..1 (y up); x, y CSS pixels; `hit` world point or null; `touch` the touchable or null; `place`: `in` the globe, on its `base`, in the `room` |
-| `hold:start`, `hold:move`, `hold:end` | the same | press and hold |
+| `hold:start`, `hold:move`, `hold:end` | the same | press and hold. A touchable with `pull: true` is taken hold of by any drag that begins on it, from less than 3.2 away: a lever, a sled, a patch of thin ice |
 | `touch` | `{ id, how, target }` | a touchable was used (tap, key, list) |
 | `touchables` | - | the list changed |
 | `shake`, `shake:settled` | `{ strength, how }`, - | how: `key`, `flick`, `device`, `button`, `egg` |

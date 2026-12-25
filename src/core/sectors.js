@@ -1,9 +1,9 @@
 import { Box3, Frustum, Matrix4, Sphere, Vector3 } from 'three';
 
-// A mountain seen from its foot shows a third of itself. This sorts the triangles of a mesh that stands round an upright axis like the slices
+// Something large and round, seen from its foot, shows a third of itself. This sorts the triangles of a mesh that stands round an upright axis like the slices
 // of a cake, and draws only the run of slices that is in the picture and on this side. Other cameras (the plan from above) still get all of it.
 //
-//   sectors(mesh, ctx.camera, { x: FUJI.x, z: FUJI.z, high })     high: an eye above this height can see round to the far side
+//   sectors(mesh, ctx.camera, { x: DOME.x, z: DOME.z, high })     high: an eye above this height can see round to the far side
 const view = new Matrix4(),
   frustum = new Frustum(),
   TAU = Math.PI * 2;

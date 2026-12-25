@@ -6,7 +6,20 @@ const NAMES =
   'Amara Ben Chantal Devon Elena Farid Grace Hassan Ivy Jamal Kaya Liam Mei Noor Omar Priya Quinn Rosa Sam Tara Uma Viktor Wren Xavier Yara Zane Ada Beau Cleo Dakota Emeka Freya Gus Hana Imran June Kofi Lena Mateo Nina'.split(
     ' ',
   );
-const LIKED = { music: 9, spectacle: 6, sports: 8, esports: 3, health: 3, studios: 5, songs: 2, community: 7, breakfast: 6, barbecue: 4, dining: 3, own: 2 };
+const LIKED = {
+  music: 9,
+  spectacle: 6,
+  sports: 8,
+  esports: 3,
+  health: 3,
+  studios: 5,
+  songs: 2,
+  community: 7,
+  breakfast: 6,
+  barbecue: 4,
+  dining: 3,
+  own: 2,
+};
 
 /** Tables for Ledger.load: `many` voters who came in the weeks before `changeover` (ms). */
 export function voters(changeover, many = 141) {

@@ -26,7 +26,9 @@ const PLAIN = new Set(
  be am is are was were been being do does did doing done have has had having will would shall should can could may might must let lets get gets got getting make makes made making able keep stay come bring give take put
  very really just more most much many some any all every each other another own such only again still even finally always ever forever please truly actually simply lot lots bit little few one ones maybe perhaps somehow soonest once
  there here live lives living thing things something anything everything someone somebody anyone anybody way kind sort etc ok okay well yes hey hi hello dear
- want wants wanted wanting wish wishes wished wishing hope hopes hoped hoping hopefully pray praying need needs needed like would fox santa god lord universe amen thanks thank`.split(/\s+/),
+ want wants wanted wanting wish wishes wished wishing hope hopes hoped hoping hopefully pray praying need needs needed like would fox santa god lord universe amen thanks thank`.split(
+    /\s+/,
+  ),
 );
 
 /** True when this folded name is also a common word. */

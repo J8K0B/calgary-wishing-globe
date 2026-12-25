@@ -6,14 +6,14 @@ import { shade } from './slices.js';
 
 // Creatures: one skinned mesh per animal, so one draw call each.
 //
-//   const sheep = makeRig(ctx, {
-//     name: 'sheep',
+//   const hare = makeRig(ctx, {
+//     name: 'hare',
 //     bones: { root: [null, [0, 0, 0]], body: ['root', [0, .2, 0]], head: ['body', [0, .3, .16]] }, // positions in MODEL space at rest
 //     build(k, B) { k.ball(.12, { kind: 'wool', color: 'wool', bone: B.body, at: [0, .2, 0] }); },   // geometry in MODEL space at rest
 //     lod: [2.5],        // camera distance beyond which detail 1 is used instead of 2 (add a second number for detail 0). Out of focus it is used sooner;
 //                        // but the animal one has come to look at always has its finest body
 //   });
-//   const a = sheep.spawn();          // shares geometry, has its own bones
+//   const a = hare.spawn();          // shares geometry, has its own bones
 //   ctx.scene.add(a.root); a.bones.head.rotation.x = .3; a.update(camera) picks the LOD
 //
 // Detail 2 is built in idle time after the globe is on screen (ctx.rigs), so creatures cost little at start.

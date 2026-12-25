@@ -13,8 +13,8 @@ import { narrow, run, shade, slice } from './slices.js';
 // A PIECE is a set piece placed at an anchor from layout.js:
 //
 //   export default {
-//     id: 'torii',
-//     anchor: 'gate',              // name in ANCHORS, or { x, z, h }
+//     id: 'marquee',
+//     anchor: 'marquee',            // name in ANCHORS, or { x, z, h }
 //     lod: [2.6, 11],              // camera distance to the piece's surface: closer than 2.6 detail 2, closer than 11 detail 1, else 0
 //     static(k, ctx, h) { ... },   // build with Kit in LOCAL space (origin on the ground, +z front). Runs once per detail: read k.d
 //     setup(ctx, h) { ...; return { update(dt, t) {}, dispose() {} }; },  // optional: moving parts, touchables, lamps, colliders
@@ -431,7 +431,7 @@ export class Stage {
       }
       line[i] = h;
     }
-    // The camera arrives with what the budget allows. Once it is there it may draw on a reserve, for a sheep that comes along or whatever else nobody could foresee. up: how much may be
+    // The camera arrives with what the budget allows. Once it is there it may draw on a reserve, for a rabbit that comes along or whatever else nobody could foresee. up: how much may be
     // spent for somebody to take on more than he has
     const there = held || !!aim?.there,
       flying = aim?.way && !aim.way.keys,

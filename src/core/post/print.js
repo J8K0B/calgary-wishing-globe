@@ -98,7 +98,7 @@ vec2 cut(vec2 p, vec3 c, float r, float a){
 }
 void main(){
   vec2 q = u, P = gl_FragCoord.xy/unit; vec3 g0 = G(q);
-  // characters, cords and sheep's eyes in black, snowflakes and stars as bare paper
+  // letters, ropes and rabbits' eyes in black, snowflakes and stars as bare paper
   float w1 = 1.1*unit; vec3 L5 = texture2D(tStill,q).rgb*2. + texture2D(tStill,q+px*vec2(w1,0.)).rgb + texture2D(tStill,q-px*vec2(w1,0.)).rgb + texture2D(tStill,q+px*vec2(0.,w1)).rgb + texture2D(tStill,q-px*vec2(0.,w1)).rgb;
   float mean = textureLod(tLab, vec2(.5), 20.).r, ex = expo(mean), s = pow(max(toLab(L5/6.).x,0.), ex), flatL = pow(clamp(texture2D(tFlat,q).r,0.,1.), ex);
   float fine = smoothstep(.10,.20, flatL - s), bare = smoothstep(.12,.24, s - flatL);

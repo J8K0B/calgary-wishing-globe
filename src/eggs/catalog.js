@@ -108,7 +108,8 @@ export const CATALOG = [
     title: 'The Hound',
     reads: 'Hound Tongue',
     riddle: 'A very good dog works the stairs. Mind the tongue.',
-    story: 'They say Harvey the Hound was the first mascot in the NHL. In 2003 a coach from up north pulled his tongue out. He grew another.',
+    story:
+      'They say Harvey the Hound was the first mascot in the NHL. In 2003 a coach from up north pulled his tongue out. He grew another.',
   },
   {
     id: 'spring-of-89',
@@ -232,7 +233,8 @@ export const CATALOG = [
     title: 'Chinook',
     reads: 'Quarter Circle W',
     riddle: 'Hold your hand over the mountains until they feel it.',
-    story: 'A warm wind drops off the Rockies and an arch opens in the clouds. One January it took the city from 17 below to 13 above in four hours.',
+    story:
+      'A warm wind drops off the Rockies and an arch opens in the clouds. One January it took the city from 17 below to 13 above in four hours.',
   },
   {
     id: 'three-sisters',

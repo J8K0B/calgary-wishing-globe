@@ -19,7 +19,7 @@ import { rng, noise3, clamp, TAU } from './random.js';
 
 // Kit: build geometry in code and merge it as you go. One Kit becomes one mesh, one draw call.
 //
-//   const k = new Kit({ detail: 2, name: 'torii' });
+//   const k = new Kit({ detail: 2, name: 'marquee' });
 //   k.box(1, .1, .2, { kind: 'lacquer', color: 'signal', at: [0, 1, 0], bevel: .012 });
 //   k.at([0, 2, 0], [0, .3, 0], () => { ...children in a moved frame... });
 //   k.clay(clay, { kind: 'fur', cell: .012 });          // organic forms: see clay.js

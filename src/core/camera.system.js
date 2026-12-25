@@ -32,7 +32,6 @@ const Y = new Vector3(0, 1, 0),
 const NONE = { top: 0, right: 0, bottom: 0, left: 0 };
 const IDLE = 6,
   TURN = 0.032; // left alone for so many seconds, the globe turns by itself, so many radians a second
-const PULLED = new Set(['koi', 'bell']); // what a drag takes hold of instead of turning the view
 
 export default {
   id: 'camera',
@@ -325,10 +324,8 @@ export default {
       },
       {
         fogged: (x, y) =>
-          view.inside
-            ? PULLED.has(touch.hover?.id) && rig.distanceTo(touch.hover.at) < 3.2
-            : ctx.glass.fogAt(x / aim.w, 1 - y / aim.h) > 0.3,
-      } /* a finger on thin ice rubs it at once, and a hand on the bell rope pulls */,
+          view.inside ? !!touch.hover?.pull && rig.distanceTo(touch.hover.at) < 3.2 : ctx.glass.fogAt(x / aim.w, 1 - y / aim.h) > 0.3,
+      } /* a finger on thin ice rubs it at once, and a hand on a lever pulls (touchables with pull: true) */,
     );
 
     const keys = new Keys(ctx, {

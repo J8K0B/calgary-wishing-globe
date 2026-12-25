@@ -31,7 +31,7 @@ import { Rehearsal } from './works/rehearsal.js';
 
 // Frame order:
 //   1 updates        clock, wind, creatures, camera, LOD
-//   2 prepasses      snow simulation, lake reflection, ink atlas, lantern plan
+//   2 prepasses      snow simulation, river reflection, ink atlas, lamp plan
 //   3 shadow map     cached; refreshed when the light or the view moves, else on a cadence set by the quality tier and the distance
 //   4 interior       everything under the glass, into an HDR target with depth
 //   5 room           desk, base and glass; the glass refracts the interior image (camera outside only)
@@ -338,7 +338,7 @@ export class Engine {
     }
     sun.color.copy(this.u.uSunColor.value);
     sun.intensity = 1;
-    // Seen from the desk, a sheep's shadow moves less than a pixel in several frames. Not in the even frames: those draw the lake's mirror (ground/mirror.js).
+    // Seen from the desk, a rabbit's shadow moves less than a pixel in several frames. Not in the even frames: those draw the river's mirror (ground/mirror.js).
     const every = this.quality.s.shadowEvery * (flags.still || this.u.uShake.value > 0.02 || view.dist < 9 ? 1 : view.dist < 24 ? 2 : 6);
     if (this.shadowDirty || flags.still || this.frame % every === every - 1) {
       this.renderer.shadowMap.needsUpdate = true;

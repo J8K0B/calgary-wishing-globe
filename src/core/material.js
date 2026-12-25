@@ -316,7 +316,7 @@ export const KINDS = {
   bark: [8, 0.95, 0, 0.7],
   metal: [9, 0.34, 1, 0.8], //steel, iron, brass, silver by colour
   snow: [10, 0.86, 0, 1], //  packed snow; `aux` > 0 sinks away as uSnowCover drops
-  wool: [11, 0.95, 0, 0.35], //tight curls: sheepskin, a steer's forehead
+  wool: [11, 0.95, 0, 0.35], // tight curls: sheepskin, a steer's forehead
   fur: [12, 0.85, 0, 0.3], // short coat, strokes along g.x
   cloth: [13, 0.9, 0, 0.5], //woven: wool, denim, flags
   tent: [14, 0.8, 0, 0.35], //canvas lit from inside by uLamp; `aux` 0 bright .. 1 stays dark

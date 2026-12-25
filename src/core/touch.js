@@ -4,13 +4,14 @@ import { Vector3, Ray } from 'three';
 // pointer picking, keyboard Tab order and the screen-reader button list.
 //
 //   ctx.touch.add({
-//     id: 'bell', name: 'Shrine bell', jp: '鈴', reading: 'suzu', meaning: 'Rung to greet the kami',
+//     id: 'hat', name: 'The great white hat', meaning: 'Ballots go in here',
 //     at: [x, y, z], r: .12,                       // world space; h.touch() converts from piece space
 //     act(ctx) {},                                  // tapped or Enter
 //     focus: { dist: 1.4, az: .2, el: .15 },        // optional camera pose for double-tap/Tab (az relative to world +z)
 //                                                   // and clear: how far in front of `at` things may stand that belong to it (a porch), so the camera need not look over them
 //     enabled: () => true, hidden: false,           // hidden: a secret; not announced in the list, still tappable
 //     order: 10,                                    // Tab order
+//     pull: true,                                   // near by, a drag that begins on it takes hold of it instead of turning the view (hold:start, hold:move, hold:end)
 //   });
 // Moving things: keep the returned object and write to .at each frame. The camera follows them once it has been sent there.
 //

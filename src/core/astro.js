@@ -179,7 +179,17 @@ export function starMatrix(angle, out = new Matrix3()) {
     sf = Math.sin(FACING),
     cf = Math.cos(FACING);
   // seen from the ground, for hour angle H = angle - ra: west (s, 0, -c), up (cl c, sl, cl s), north (-sl c, cl, -sl s); then turned to face south-west
-  return out.set(sf * sl * c - cf * s, -sf * cl, sf * sl * s + cf * c, cl * c, sl, cl * s, cf * sl * c + sf * s, -cf * cl, cf * sl * s - sf * c);
+  return out.set(
+    sf * sl * c - cf * s,
+    -sf * cl,
+    sf * sl * s + cf * c,
+    cl * c,
+    sl,
+    cl * s,
+    cf * sl * c + sf * s,
+    -cf * cl,
+    cf * sl * s - sf * c,
+  );
 }
 
 // ---- planets: Keplerian elements (Standish, valid 1800 to 2050) ------------------------------

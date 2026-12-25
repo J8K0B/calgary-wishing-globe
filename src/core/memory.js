@@ -1,12 +1,12 @@
 import { flags } from './flags.js';
 
-// Small facts this browser remembers for its visitors: coins tossed, shakes, days visited, hints already given.
-// Kept apart from the wish store and wiped by "erase everything", in every tab. Guests get memory that ends with the tab.
+// Small facts this browser remembers for its visitors: fortunes drawn, shakes, days visited, hints already given.
+// Kept apart from the store of the votes and wiped by "erase everything", in every tab. Guests get memory that ends with the tab.
 //
-//   ctx.memory.get('coins', 0); ctx.memory.set('coins', 5); ctx.memory.add('shakes'); ctx.memory.once('fox-line')  // true the first time only
+//   ctx.memory.get('cards', 0); ctx.memory.set('cards', 5); ctx.memory.add('shakes'); ctx.memory.once('coyote-line')  // true the first time only
 //
 // What was chosen for the device belongs to everybody who uses it. All the rest belongs to one visitor and is kept under their id, so that nobody
-// inherits another's coins, greetings or wish of the day. What somebody does before they have a globe goes with them when they get one.
+// inherits another's cards, greetings or days in a row. What somebody does before they have a globe goes with them when they get one.
 // Whoever looks ahead with ?time= has not really been there: what happens then is written into a book of its own, and only read under such an address.
 const REAL = 'dome:mem:',
   AHEAD = 'dome:then:',
@@ -131,15 +131,13 @@ export class Memory {
     }
     this.guest = true; // the page is still open for a moment, and a last shake of the globe is not worth a trace
   }
-  /** Record today's visit. Returns { count, streak, firstToday, days } where streak counts consecutive local days ending today. */
+  /** Record today's visit. Returns { count, streak, firstToday, days } where streak counts consecutive days in Calgary, ending today. */
   visit(clock) {
     const today = clock.dayKey(),
       v = { ...this.get('visits', { count: 0, streak: 0, last: null, days: 0 }) };
     const firstToday = v.last !== today;
     if (firstToday) {
-      const y = clock.date();
-      y.setDate(y.getDate() - 1);
-      v.streak = v.last === clock.dayKey(y) ? v.streak + 1 : 1;
+      v.streak = v.last === clock.dayKey(clock.now() - 864e5) ? v.streak + 1 : 1; // no day in Calgary is longer or shorter than another
       v.days++;
       v.last = today;
     }
