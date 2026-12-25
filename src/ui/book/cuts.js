@@ -106,7 +106,7 @@ export class Block {
     this.h = Math.round((px * H) / W);
     this.r = dice(seed);
     this.plates = {};
-    for (const name of ['a', 'b', 'k'].slice(3 - Math.max(1, inks + 1))) {
+    for (const name of ['k', 'a', 'b'].slice(0, inks + 1)) {
       const el = canvas(this.w, this.h),
         c = pen(el);
       c.scale(this.k, this.k);
@@ -315,8 +315,8 @@ export function rockies(b, p, base, peaks, { snow = true, deep = 0.5 } = {}) {
   }
 }
 /** The Calgary Tower. x, y: its foot; s: height. p: the shaft (null: pale), c: the crown. */
-export function tower(b, x, y, s, { shaft = null, crown = 'a', edge = 'k', gap = 0.8 } = {}) {
-  b.at(x, y, 0, s / 100, () => {
+export function tower(b, x, y, s, { shaft = null, crown = 'a', edge = 'k', gap = 0.8, wide = 1 } = {}) {
+  b.at(x, y, 0, [(s / 100) * wide, s / 100], () => {
     const g = (gap * 100) / s,
       sh = (c) => {
         c.moveTo(-6.4, 1);
@@ -327,8 +327,8 @@ export function tower(b, x, y, s, { shaft = null, crown = 'a', edge = 'k', gap =
       };
     b.form(shaft, sh, g);
     if (edge && !shaft) {
-      b.line(edge, C([-6.4, 1], [-4.1, -30], [-3.1, -76]), 1.3);
-      b.ink(edge, P([1.1, -74], [3.1, -76], [3.7, -40], [6.4, 1], [2.6, 1], [1.4, -40]));
+      b.line(edge, C([-6.4, 1], [-4.1, -30], [-3.1, -76]), 1.1);
+      b.ink(edge, P([1.9, -74], [3.3, -76], [3.9, -40], [6.6, 1], [4.2, 1], [2.3, -40]));
     }
     // the crown: a shallow bowl that opens upward, two rows of windows, steps and a mast
     b.form(
@@ -567,28 +567,33 @@ export function bear(b, line, red, vest) {
     );
   });
 }
-export function trout(b, p, spots = null) {
-  b.form(p, S([-0.5, 0.0, 1], [-0.82, 0.22, 1], [-0.74, 0.0], [-0.82, -0.2, 1]), 0.02);
-  b.form(p, S([0.06, 0.15, 1], [-0.02, 0.29], [-0.16, 0.27, 1], [-0.2, 0.13, 1]), 0.015);
-  b.form(p, S([0.62, 0.0], [0.5, 0.1], [0.2, 0.185], [-0.1, 0.165], [-0.4, 0.08], [-0.56, 0.055], [-0.56, -0.05], [-0.35, -0.095], [0, -0.17], [0.3, -0.16], [0.52, -0.08])); // prettier-ignore
-  b.form(p, S([0.18, -0.1, 1], [0.02, -0.25], [-0.07, -0.22, 1], [0.05, -0.08, 1]), 0.015);
-  b.hole(S([0.44, -0.07], [0.1, -0.13], [-0.3, -0.085], [-0.5, -0.03], [-0.3, -0.035], [0.1, -0.06], [0.4, -0.02])); // the pale belly
-  b.cut(C([0.34, 0.145], [0.27, 0.0], [0.34, -0.13]), 0.024);
-  b.hole(O(0.46, 0.045, 0.03));
-  b.ink(p, O(0.462, 0.045, 0.014));
+/** A trout to the right, 1.4 long, y up. stripe: the ink along its side, spots: the ink of its spots (null: paper). */
+export function trout(b, p, { spots = null, stripe = null, gap = 0.03 } = {}) {
+  b.form(p, S([-0.5, 0.0, 1], [-0.82, 0.22, 1], [-0.74, 0.0], [-0.82, -0.2, 1]), gap);
+  b.form(p, S([0.06, 0.15, 1], [-0.02, 0.29], [-0.16, 0.27, 1], [-0.2, 0.13, 1]), gap);
+  b.form(p, S([0.62, 0.0], [0.5, 0.1], [0.2, 0.185], [-0.1, 0.165], [-0.4, 0.08], [-0.56, 0.055], [-0.56, -0.05], [-0.35, -0.095], [0, -0.17], [0.3, -0.16], [0.52, -0.08]), gap); // prettier-ignore
+  b.form(p, S([0.18, -0.1, 1], [0.02, -0.27], [-0.09, -0.24, 1], [0.05, -0.08, 1]), gap * 0.5);
+  b.hole(S([0.5, -0.05], [0.3, -0.125], [0.02, -0.13], [-0.35, -0.066], [-0.5, -0.03], [-0.3, -0.03], [0.1, -0.056], [0.42, -0.016])); // the pale belly
+  if (stripe)
+    b.form(stripe, S([0.34, 0.03], [0.1, 0.045], [-0.3, 0.022], [-0.52, 0.0], [-0.3, -0.014], [0.1, -0.026], [0.36, -0.006]), 0.012);
+  b.cut(C([0.34, 0.145], [0.27, 0.0], [0.34, -0.13]), 0.03);
+  b.hole(O(0.46, 0.045, 0.042));
+  b.ink(p, O(0.464, 0.045, 0.02));
   for (const [x, y] of [
-    [0.16, 0.1],
-    [0.05, 0.12],
-    [-0.08, 0.1],
-    [-0.2, 0.085],
-    [-0.33, 0.06],
-    [0.1, 0.045],
-    [-0.14, 0.045],
-    [-0.02, 0.05],
-    [-0.27, 0.03],
+    [0.16, 0.115],
+    [0.05, 0.13],
+    [-0.08, 0.115],
+    [-0.2, 0.09],
+    [-0.33, 0.066],
+    [0.105, 0.075],
+    [-0.14, 0.066],
+    [-0.02, 0.08],
+    [-0.27, 0.045],
+    [0.23, 0.09],
   ]) {
-    b.hole(O(x, y, 0.017));
-    if (spots) b.ink(spots, O(x, y, 0.015));
+    // prettier-ignore
+    b.hole(O(x, y, 0.019));
+    if (spots) b.ink(spots, O(x, y, 0.017));
   }
 }
 /** A small person made of limbs, about 100 high: feet near y = 0, head up at -88. arms, legs: lists of [x, y] from the shoulder and the hip. */

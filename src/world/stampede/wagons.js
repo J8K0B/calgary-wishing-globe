@@ -1,7 +1,8 @@
 import { clamp, lerp } from '../../core/random.js';
 import { SHOW, READ, fitText } from '../../core/ink.js';
 import { css } from '../../core/palette.js';
-import { bar, block, hoop, part, wagonWheel } from './lib/parts.js';
+import { bar, block, cap, hoop, part, post as pole, wagonWheel } from './lib/parts.js';
+import { bunting } from './lib/canvas.js';
 import { onBone } from './lib/puppets.js';
 import { TEAMS } from './barns.js';
 
@@ -10,7 +11,8 @@ import { TEAMS } from './barns.js';
 //
 //   PART          the bones of a wagon, in their order         W            its measures
 //   build(k, i, first, I)   wagon number i, its bones from `first` on      drum(k, i)   one of the barrels they turn round
-//   ink(ctx)      the names on the canvas
+//   post(k, I)    the winning post: a banner over the road. Its origin is the ground in the middle; +x points away from the Dome, +z toward those who come racing
+//   ink(ctx)      the names on the canvas, and the words on the banner
 const { sin, cos, PI, floor, min, max, abs } = Math;
 export const PART = { box: 0, top: 1, pole: 2, wheels: 3, stove: 7, rein: 8, all: 12 };
 /** The origin of the box lies on the ground under the rear axle; the front is +z. */
@@ -52,7 +54,30 @@ export function ink(ctx) {
       c.restore();
     });
   });
-  return (i) => part(tops, 0, (i + 0.004) / 3, 1, 0.992 / 3);
+  const banner = ctx.ink.region('wagons:banner', 640, 128, (c, { w, h }) => {
+    c.fillStyle = css('canvas');
+    c.fillRect(0, 0, w, h);
+    c.fillStyle = css('turquoise');
+    for (const y of [0, h * 0.88]) c.fillRect(0, y, w, h * 0.12);
+    c.textAlign = 'center';
+    c.textBaseline = 'alphabetic';
+    c.fillStyle = css('leatherDark');
+    fitText(c, 'THE HALF-MILE', w * 0.72, h * 0.62, SHOW);
+    c.fillText('THE HALF-MILE', w / 2, h * 0.7);
+    // a wheel at either end
+    for (const x of [w * 0.075, w * 0.925]) {
+      c.lineWidth = 5;
+      c.strokeStyle = css('leatherDark');
+      c.beginPath();
+      c.arc(x, h / 2, h * 0.25, 0, PI * 2);
+      for (let i = 0; i < 4; i++) {
+        c.moveTo(x - cos((i * PI) / 4) * h * 0.25, h / 2 - sin((i * PI) / 4) * h * 0.25);
+        c.lineTo(x + cos((i * PI) / 4) * h * 0.25, h / 2 + sin((i * PI) / 4) * h * 0.25);
+      }
+      c.stroke();
+    }
+  });
+  return { top: (i) => part(tops, 0, (i + 0.004) / 3, 1, 0.992 / 3), banner };
 }
 
 const BOW = [[-0.074, 0.168], [-0.088, 0.232], [-0.0835, 0.308], [-0.0525, 0.374], [0, 0.398], [0.0525, 0.374], [0.0835, 0.308], [0.088, 0.232], [0.074, 0.168]]; // prettier-ignore
@@ -116,8 +141,8 @@ export function build(k, i, first, I) {
     m = [3, 5, 9][k.d],
     blow = (x, yy, z) => clamp((0.24 - yy) * 5) * 0.16 + clamp(-z * 6 - 0.35) * 0.12;
   // both sides with the name, the ridge in white between them
-  k.sheet((u, v) => onTop(1 - v * 0.41, 1 - u), n, m, { ...top, color: t.color, ink: I(i), aux: 0.3, wind: blow });
-  k.sheet((u, v) => onTop(v * 0.41, u), n, m, { ...top, color: t.color, ink: I(i), aux: 0.3, wind: blow });
+  k.sheet((u, v) => onTop(1 - v * 0.41, 1 - u), n, m, { ...top, color: t.color, ink: I.top(i), aux: 0.3, wind: blow });
+  k.sheet((u, v) => onTop(v * 0.41, u), n, m, { ...top, color: t.color, ink: I.top(i), aux: 0.3, wind: blow });
   k.sheet((u, v) => onTop(0.41 + 0.18 * (1 - u), 1 - v), [1, 3, 5][k.d], n, { ...top, color: 'canvas', aux: 0.2, snow: 0.3 });
   if (k.d) {
     for (let j = 0; j <= 3; j++)
@@ -171,4 +196,30 @@ export function drum(k, i, bone) {
   for (const [a, b, c] of [[0, 0.27, color], [0.27, 0.5, 'canvas'], [0.5, 0.77, color], [0.77, 1, 'canvas']]) k.cyl(0.043, 0.043, (b - a) * 0.115, { at: [0, ((a + b) / 2) * 0.115, 0], ...o, color: c }); // prettier-ignore
   k.cyl(0.043, 0.0425, 0.004, { at: [0, 0.114, 0], ...o, open: false, color: 'canvas', snow: 0.8 });
   if (k.d) for (const y of [0.031, 0.0575, 0.0885]) k.cyl(0.0448, 0.0448, 0.0045, { at: [0, y, 0], ...o, color: 'silver', kind: 'metal' });
+}
+
+/** Half of the way between the two posts, and how high the banner hangs. */
+export const POST = { half: 0.76, low: 0.785, high: 0.955 };
+export function post(k, I) {
+  const { half, low, high } = POST;
+  for (const s of [-1, 1]) {
+    // striped like a barber's pole, but in the colours of the road
+    const n = [3, 7, 7][k.d];
+    for (let i = 0; i < n; i++) k.cyl(0.0165, 0.0165, 1.03 / n + 0.0005, { at: [s * half, -0.02 + ((i + 0.5) * 1.03) / n, 0], seg: [16, 13, 18][k.d], open: true, kind: 'paint', color: i % 2 ? 'canvas' : 'turquoise', snow: 0.25 }); // prettier-ignore
+    k.ball(0.028, { at: [s * half, 1.03, 0], sub: [1, 1, 3][k.d], kind: 'goldleaf', color: 'goldLeaf', snow: 0.3 });
+    if (k.d) cap(k, [s * half, 1.054, 0], 0.017, 0.017, 0.012);
+  }
+  // the cloth hangs from a line and swells a little; words on both sides
+  const cloth = { two: false, exact: true, kind: 'cloth', color: 'canvas', ink: I.banner, snow: 0, aux: 0.2, wind: (x, y) => 0.16 * clamp((high - y) / (high - low)) },
+    n = [2, 14, 36][k.d];
+  const at = (u, v, s) => {
+    const x = (u - 0.5) * 2 * (half - 0.05),
+      sag = 0.018 * (1 - (2 * u - 1) ** 2);
+    return [s * x, low + (high - low) * v - sag, 0.012 * sin(u * PI * 3) * (1 - v) + s * 0.0012];
+  };
+  for (const s of [1, -1]) k.sheet((u, v) => at(u, v, s), n, [1, 2, 5][k.d], cloth);
+  if (!k.d) return;
+  bar(k, [-half, high + 0.004, 0], [half, high + 0.004, 0], 0.0028, { kind: 'metal', color: 'iron', snow: 0.3 });
+  bunting(k, [-half, 1.0, 0], [half, 1.0, 0], { n: 18, sag: 0.03, size: 0.036, colors: ['amber', 'turquoise', 'canvas', 'pineLight'] });
+  for (const s of [-1, 1]) pole(k, s * half, 0, -0.03, 0.07, 0.026, { round: true, color: 'board' });
 }

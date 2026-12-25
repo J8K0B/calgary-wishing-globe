@@ -19,10 +19,10 @@ export const R0 = RING.r,
   TURN = 0.4, //                 how wide they go round a barrel
   YARD = R0 + TURN, //           the line of the barrels
   VERGE = YARD + TURN, //        the line on which they wait
-  ZONES = [-57, -75.1, -93.2].map((a) => a * RAD), //   front, middle, rear
+  ZONES = [-57, -75.1, -99.6].map((a) => a * RAD), //   front, middle, rear. Between the last two stands the ticket booth of the wheel
   EIGHT = 3 * PI * TURN,
   BEFORE = 0.1, //               the noses stand so far before the first turn
-  OFF = [-123, -105].map((a) => R0 * (a * RAD - LINE)); //   where they leave the road for the verge when it is all over: past the corner of the last barn
+  OFF = [-125, -107].map((a) => R0 * (a * RAD - LINE)); //   where they leave the road for the verge when it is all over: past the corner of the last barn
 /** Places along a team, measured from the noses of the leaders. */
 export const TEAM = { lead: 0.33, wheel: 0.78, fore: 1.08, rear: 1.33, tail: 1.505, hip: 0.13 };
 export const ROLES = ['lead', 'chase', 'last'];
@@ -42,8 +42,9 @@ export const exitOf = (zone) => R0 * (ZONES[zone] - TURN / YARD - LINE),
 // How far in and how far out a pair of horses can go. The kerb and the lamps are inside, the hat, the Tower and the platform of the train outside.
 //   degrees, inner lane, outer lane
 const LANES = [
-  [-180, 4.53, 4.72], [-170, 4.53, 4.8], [-162, 4.52, 4.72], [-155, 4.5, 4.66], [-147, 4.5, 4.66], [-140, 4.52, 4.83], [-60, 4.53, 4.85],
-  [-28, 4.53, 4.85], [-16, 4.57, 4.8], [-8, 4.54, 4.7], [0, 4.62, 4.82], [10, 4.54, 4.85], [165, 4.53, 4.85], [175, 4.53, 4.74], [180, 4.53, 4.72],
+  [-180, 4.53, 4.72], [-172, 4.53, 4.76], [-165, 4.52, 4.68], [-155, 4.5, 4.66], [-147, 4.5, 4.66], [-136, 4.52, 4.81], [-60, 4.53, 4.85],
+  [-28, 4.53, 4.85], [-16, 4.57, 4.8], [-9, 4.65, 4.77], [-3.5, 4.74, 4.8], [2, 4.68, 4.86], [11, 4.65, 4.9], [19, 4.54, 4.85], [146, 4.53, 4.85],
+  [154, 4.53, 4.73], [160, 4.53, 4.73], [167, 4.53, 4.8], [175, 4.53, 4.74], [180, 4.53, 4.72],
 ]; // prettier-ignore
 /** The radius of a lane at an angle: 0 the inner one, 1 the outer one. */
 export function laneAt(a, lane) {
@@ -73,7 +74,7 @@ const WAY = {
 const SHIFT = {
   lead: [[9, 0], [22.5, -3.9]], // prettier-ignore
   chase: [[-1.4, -1.449], [1.2, -1.62], [6.2, -1.62], [14, 0.5], [20, 0.5], [LAP, 0]], // prettier-ignore
-  last: [[-1, -2.898], [3, -3.3], [6.2, -3.3], [17, -1.25], [23.4, -1.25], [LAP, 0]], // prettier-ignore
+  last: [[-1, -3.405], [3, -3.5], [6.2, -3.3], [17, -1.25], [23.4, -1.25], [LAP, 0]], // prettier-ignore
 };
 /** How far a team is ahead of the pace S. win: this one comes in first; a nose more is enough. */
 export const offset = (role, S, win = false) => keyed(SHIFT[role], S) + (win ? 0.11 : 0) * smoothstep(LAP - 2.2, LAP, S);

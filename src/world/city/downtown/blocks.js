@@ -1,5 +1,5 @@
-// What stood here before the glass, and what lies between the towers: City Hall with its clock, brick blocks with a tank on the roof,
-// a house with a rink on top, and the glass bridges one crosses downtown by without a coat. Fronts (+z) look at the Dome.
+// What stood here before the glass, and what lies between the towers: City Hall with its clock and the blue stairs behind it, the big store and the brick shops
+// of Stephen Avenue, and the bridges one crosses downtown by without a coat. Fronts (+z) look at the Dome.
 import { mixColor } from '../../../core/kit.js';
 import { HAND, SHOW } from '../../../core/ink.js';
 import { css } from '../../../core/palette.js';
@@ -265,112 +265,84 @@ export function brick(
   });
 }
 
-// ---- a rink on the roof ---------------------------------------------------------------------------------------------------------
-export const RINK = { w: 0.66, d: 0.42, h: 0.66, a: 0.225, b: 0.125 };
-/** A hall of glass with a tree in it, offices, and on top of it all the best ice downtown. */
-export function rinkHouse(k) {
+// ---- the blue stairs --------------------------------------------------------------------------------------------------------------
+/** The Municipal Building: a flight of stairs made of mirrors, behind the old City Hall, with a terrace on every step. */
+export function municipal(k) {
   const { d } = k,
-    { w, d: t, h: H, a, b } = RINK,
-    G = 0.27,
-    white = { kind: 'lacquer', color: 'canvas', snow: 0.5 };
-  block(
-    k,
-    rect(w - 0.06, t - 0.04),
-    G,
-    H - 0.02,
-    { kind: 'tower', color: mixColor('glass', 'denim', 0.35), snow: 0, aux: 0.1, phase: 0, lot: 31 },
-    null,
-  );
-  k.box(w, 0.03, t, { at: [0, H, 0], bevel: 0.005, ...stone('concrete') });
-  if (d) for (const y of [G, G + 0.15, G + 0.3]) k.box(w - 0.02, 0.016, t, { at: [0, y, 0], bevel: 0.003, ...stone('concrete') });
-  if (d < 2)
-    k.box(w - 0.06, G + 0.03, t - 0.06, {
-      at: [0, -0.03, 0],
-      base: true,
-      kind: 'tower',
-      color: 'glass',
-      grain: 'z',
-      gs: 0.5,
-      aux: 0,
-      snow: 0,
-      phase: 0,
-    });
-  else {
-    // the lobby is open to the eye: a back wall that shines, a floor, a desk, and the tree
-    const z0 = -t / 2 + 0.03,
-      z1 = t / 2 - 0.03,
-      x1 = w / 2 - 0.03;
-    k.box(2 * x1, G + 0.02, 0.01, { at: [0, G / 2 - 0.01, z0 + 0.1], ...lit() });
-    k.box(2 * x1, G + 0.03, 0.1, { at: [0, G / 2 - 0.015, z0 + 0.05], ...stone('concrete') });
-    k.box(2 * x1, 0.01, t - 0.06, { at: [0, 0.006, 0], kind: 'stone', color: 'canvasDark', snow: 0 });
-    for (let i = 0; i <= 8; i++) k.box(0.006, G, 0.01, { at: [-x1 + (2 * x1 * i) / 8, G / 2, z1], kind: 'metal', color: 'steel', snow: 0 });
-    for (const s of [-1, 1]) for (let i = 0; i <= 3; i++) k.box(0.01, G, 0.006, { at: [s * x1, G / 2, z0 + 0.1 + ((z1 - z0 - 0.1) * i) / 3], kind: 'metal', color: 'steel', snow: 0 }); // prettier-ignore
-    k.box(2 * x1, 0.006, 0.01, { at: [0, 0.2, z1], kind: 'metal', color: 'steel', snow: 0 });
-    // the tree
-    k.at([-0.13, 0.011, 0.04], () => {
-      k.cyl(0.017, 0.014, 0.022, { base: true, seg: 12, kind: 'wood', color: 'walnut', snow: 0 });
-      for (let i = 0; i < 5; i++) {
-        const r = 0.062 - 0.0105 * i;
-        k.cyl(r, r * 0.42, 0.05, { at: [0, 0.042 + 0.034 * i, 0], seg: 16, kind: 'leaf', color: 'pine', snow: 0, wob: 0.003 });
-        for (let j = 0; j < 7 - i; j++) {
-          const q = ((j + i * 0.4) / (7 - i)) * TAU;
-          k.ball(0.0045, { at: [sin(q) * r * 0.93, 0.026 + 0.034 * i, cos(q) * r * 0.93], sub: 1, kind: 'neon', color: ['amber', 'neonRed', 'lantern', 'turquoise'][(i + j) % 4] }); // prettier-ignore
-        }
-      }
-      k.ball(0.0085, { at: [0, 0.226, 0], sub: 1, kind: 'neon', color: 'amber' });
-      for (const [x, q, c] of [[0.05, 0.03, 'signal'], [0.02, 0.058, 'turquoise'], [-0.045, 0.04, 'canvas']]) k.box(0.022, 0.018, 0.02, { at: [x, 0, q], base: true, rot: [0, x * 9, 0], bevel: 0.002, kind: 'paper', color: c, snow: 0 }); // prettier-ignore
-    });
-    k.box(0.13, 0.055, 0.035, { at: [0.12, 0.011, -0.03], base: true, bevel: 0.004, kind: 'wood', color: 'walnut', snow: 0 });
-    small(k, { at: [0.12, 0.011, -0.065], scale: 0.42, seed: 941, as: 'plain', hat: '', move: 'stand', t: 2 });
-    small(k, { at: [-0.045, 0.011, 0.075], h: -1.1, scale: 0.42, seed: 942, as: 'winter', move: 'stand', t: 1 });
-    small(k, { at: [-0.055, 0.011, 0.035], h: -1.3, scale: 0.28, seed: 943, as: 'winter', move: 'cheer', t: 0.3 });
-    small(k, { at: [0.2, 0.011, 0.09], h: 2.6, scale: 0.42, seed: 944, as: 'western', move: 'wave', t: 0.2 });
+    W = 0.96,
+    D = 0.36,
+    n = 6,
+    low = 0.32,
+    step = 0.186,
+    blue = mixColor('riverBlue', 'sky', 0.52),
+    white = { kind: 'lacquer', color: mixColor('sky', 'canvas', 0.6), snow: 0.5 };
+  for (let i = n - 1; i >= 0; i--) {
+    // from below: every storey is shorter than the one under it, and stands a little farther back
+    const y0 = i ? low + (i - 1) * step : -0.03,
+      y1 = low + i * step,
+      x = W / 2 - i * 0.152,
+      z = D / 2 - i * 0.02;
+    block(k, [[-W / 2, z], [x, z], [x, -D / 2], [-W / 2, -D / 2]], y0, y1, { kind: 'tower', color: blue, snow: 0, aux: 0.1, phase: 0, lot: 70 + i }, { snow: 1 }); // prettier-ignore
+    if (!d) continue;
+    k.box(x + W / 2 + 0.01, 0.014, 0.01, { at: [(x - W / 2) / 2, y1 + 0.004, z], ...white });
+    k.box(0.01, 0.014, z + D / 2, { at: [x, y1 + 0.004, (z - D / 2) / 2], ...white });
+    if (d === 2) for (let y = y1 - 0.075; y > y0 + 0.02; y -= 0.075) k.box(x + W / 2, 0.006, 0.006, { at: [(x - W / 2) / 2, y, z], ...white, snow: 0 }); // prettier-ignore
   }
-  // the ice, with boards round it
-  const n = [16, 24, 48][d],
-    oval = (q, y) => (i) => {
-      // a rounded rectangle, near enough
-      const u = (i / n) * TAU,
-        c = cos(u),
-        s = sin(u),
-        f = 1 / Math.pow(Math.abs(c) ** 4 + Math.abs(s) ** 4, 0.25);
-      return [c * f * (a + q), y, s * f * (b + q)];
-    },
-    rim = (q, y) => Array.from({ length: n }, (_, i) => oval(q, y)(i));
-  k.sheet((u, v) => { const p = oval(0.01, H + 0.019)(-u * n); return [p[0] * v, p[1], p[2] * v]; }, n, 1, { exact: true, kind: 'ice', color: 'ice', snow: 0 }); // prettier-ignore
-  if (d) {
-    k.sheet((u, v) => oval(0.014, H + 0.014 + 0.046 * v)(-u * n), n, 1, {
-      exact: true,
-      two: true,
-      kind: 'lacquer',
-      color: 'canvas',
-      snow: 0,
-    });
-    k.tube(rim(0.014, H + 0.06), 0.0042, { closed: true, straight: true, seg: 6, kind: 'lacquer', color: 'signal', snow: 0.5 });
-    // lights on strings from four posts
-    const posts = rect(w - 0.05, t - 0.05).map(([x, z]) => [x, z]);
-    for (const [x, z] of posts)
-      k.cyl(0.0045, 0.0035, 0.2, { at: [x, H + 0.01, z], base: true, seg: 6, kind: 'metal', color: 'steel', snow: 0.4 });
-    const runs = [[0, 1], [1, 2], [2, 3], [3, 0], [0, 2], [1, 3]]; // prettier-ignore
-    for (const [p, q] of runs) {
-      const A = posts[p],
-        Z = posts[q],
-        at = (f) => [A[0] + (Z[0] - A[0]) * f, H + 0.205 - 0.17 * f * (1 - f), A[1] + (Z[1] - A[1]) * f],
-        m = Math.round(hypot(Z[0] - A[0], Z[1] - A[1]) / 0.075);
-      k.tube(Array.from({ length: 7 }, (_, i) => at(i / 6)), 0.0014, { straight: true, seg: 5, kind: 'leather', color: 'ink', snow: 0 }); // prettier-ignore
-      for (let i = 1; i < m; i++) k.ball(0.0068, { at: at(i / m), sub: d === 2 ? 2 : 1, kind: 'neon', color: 'lantern' });
-    }
-    k.box(0.09, 0.09, 0.075, {
-      at: [w / 2 - 0.055, H + 0.015, -0.03],
-      base: true,
-      bevel: 0.004,
-      kind: 'wood',
-      color: 'cedarwood',
-      snow: 0.4,
-    });
-    k.box(0.11, 0.012, 0.1, { at: [w / 2 - 0.055, H + 0.112, -0.03], rot: [0, 0, 0.12], ...white, snow: 1 });
-    k.box(0.004, 0.04, 0.05, { at: [w / 2 - 0.101, H + 0.07, -0.03], ...lit() });
+  if (!d) return;
+  // the hall on the square, and the three flags
+  k.box(0.5, 0.15, 0.02, { at: [0.1, 0.075, D / 2], ...lit() });
+  k.box(0.6, 0.016, 0.07, { at: [0.1, 0.158, D / 2 + 0.03], bevel: 0.003, ...stone('concrete') });
+  for (let i = 0; i < 7; i++)
+    k.box(0.016, 0.155, 0.016, { at: [-0.18 + i * 0.0935, 0.078, D / 2 + 0.05], ...stone('concrete', { snow: 0 }) });
+  [
+    ['signal', 'canvas'],
+    ['riverBlue', 'riverBlue'],
+    ['crimson', 'crimson'],
+  ].forEach(([a, b], i) => {
+    // prettier-ignore
+    const x = 0.36 + i * 0.05,
+      z = D / 2 + 0.05;
+    k.cyl(0.0032, 0.0018, 0.34, { at: [x, 0, z], base: true, seg: d === 2 ? 6 : 4, open: true, kind: 'metal', color: 'silver', snow: 0 });
+    k.sheet((u, v) => [x + 0.002 + 0.042 * u, 0.292 + 0.036 * v - 0.004 * u * u, z + 0.004 * sin(u * 5 + i)], d === 2 ? 9 : 3, 1, { exact: true, two: true, kind: 'cloth', color: a, tint: (px) => (px - x > 0.013 && px - x < 0.031 ? b : a), snow: 0, wind: (px) => Math.max(0, (px - x) / 0.042) * 0.3 }); // prettier-ignore
+  });
+}
+
+// ---- cream and columns ------------------------------------------------------------------------------------------------------------
+/** The big store on Stephen Avenue: cream terracotta, and an arcade so that one can look at the windows out of the snow. */
+export function store(k) {
+  const { d } = k,
+    W = 0.5,
+    D = 0.34,
+    G = 0.15,
+    H = 0.6,
+    cream = mixColor('plaster', 'canvas', 0.4),
+    trim = stone(cream);
+  block(k, rect(W, D), G, H, { kind: 'facade', color: cream, snow: 0, aux: 0.05, phase: 0, lot: 80 }, { snow: 1 });
+  k.box(W - 0.09, G + 0.03, D - 0.09, { at: [0, -0.03, 0], base: true, ...lit() });
+  const n = d ? 10 : 5,
+    m = d ? 7 : 3,
+    col = (x, z) => k.cyl(0.0105, 0.009, G + 0.03, { at: [x, -0.03, z], base: true, seg: d === 2 ? 10 : 5, open: true, ...trim, snow: 0 });
+  for (let i = 0; i <= n; i++) for (const s of d ? [-1, 1] : [1]) col(-W / 2 + 0.014 + ((W - 0.028) * i) / n, s * (D / 2 - 0.014));
+  if (d) for (let i = 1; i < m; i++) for (const s of [-1, 1]) col(s * (W / 2 - 0.014), -D / 2 + 0.014 + ((D - 0.028) * i) / m);
+  if (!d) return;
+  for (const [y, o, h] of [
+    [G, 0.014, 0.022],
+    [H - 0.06, 0.012, 0.012],
+    [H, 0.045, 0.024],
+  ])
+    k.box(W + o, h, D + o, { at: [0, y, 0], bevel: 0.003, ...trim, snow: y === H ? 1 : 0.6 });
+  if (d < 2) return;
+  for (let i = 0; i <= 20; i++) for (const s of [-1, 1]) k.box(0.009, 0.018, 0.016, { at: [-W / 2 + 0.01 + (i * (W - 0.02)) / 20, H - 0.02, s * (D / 2 + 0.008)], ...trim, snow: 0 }); // prettier-ignore
+  // what is in the windows: a tree, a parcel, somebody in a hat
+  for (const [i, c] of ['pine', 'signal', 'amber', 'turquoise', 'pine', 'crimson', 'denim'].entries()) {
+    const x = -0.17 + i * 0.056;
+    if (c === 'pine')
+      for (let j = 0; j < 3; j++) k.cyl(0.018 - 0.004 * j, 0.004, 0.022, { at: [x, 0.045 + 0.017 * j, D / 2 - 0.04], seg: 10, kind: 'leaf', color: c, snow: 0 }); // prettier-ignore
+    else k.box(0.02, 0.017, 0.012, { at: [x, 0.034, D / 2 - 0.04], rot: [0, i, 0], kind: 'paper', color: c, snow: 0 });
   }
+  small(k, { at: [0.2, 0, D / 2 - 0.03], h: 2.8, scale: 0.36, seed: 941, as: 'plain', move: 'stand', t: 2 });
+  small(k, { at: [0.155, 0, D / 2 + 0.03], h: 2.2, scale: 0.36, seed: 942, as: 'winter', move: 'stand', t: 1 });
+  small(k, { at: [-0.1, 0, D / 2 + 0.035], h: 3.0, scale: 0.25, seed: 943, as: 'winter', move: 'cheer', t: 0.3 });
 }
 
 // ---- without a coat -------------------------------------------------------------------------------------------------------------

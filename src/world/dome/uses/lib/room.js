@@ -20,6 +20,7 @@ const AT = Object.freeze({ x: DOME.x, y: GROUND, z: DOME.z, h: DOME.h }),
   LIT = { value: 1 }, // the lamps of the hall burn all day
   LAND = GROUND + 0.1, // the camera aims no lower than this, and stands no lower than AIR (core/camera)
   AIR = GROUND + 0.21,
+  NEARER = [1, 0.85, 0.72, 0.6],
   _d = new Vector3();
 
 export class Room {
@@ -186,16 +187,35 @@ export class Room {
         const f = (typeof focus === 'function' ? focus(ctx) : focus) ?? {},
           [x, y, z] = f.aim ?? o.at,
           low = LAND - y,
-          dist = f.dist ?? 3;
+          near = f.clear ?? Math.max(0.06, o.r) + 0.05,
+          narrow = 1 / Math.sqrt(Math.min(1, camera.aspect || 1)), // by so much it steps back on a narrow screen
+          { pilot } = rig;
         see.front = f.front;
         if (low <= 0) return f;
+        const from = (az, e, dist) => {
+          const el = Math.max(e, Math.asin(Math.min(1, (AIR - y) / dist))),
+            k = low / Math.sin(el),
+            flat = k * Math.cos(el);
+          see.front = (f.front ?? 0) - k;
+          return { ...f, az, el, aim: [x + Math.sin(az) * flat, LAND, z + Math.cos(az) * flat], dist: Math.max(0.2, dist - k / narrow) };
+        };
         const az = f.az ?? rig.state?.az ?? 0,
-          el = Math.max(f.el ?? 0.6, Math.asin(Math.min(1, (AIR - y) / dist))),
-          k = low / Math.sin(el),
-          flat = k * Math.cos(el),
-          narrow = 1 / Math.sqrt(Math.min(1, camera.aspect || 1)); // by so much it steps back on a narrow screen
-        see.front = (f.front ?? 0) - k;
-        return { ...f, az, el, aim: [x + Math.sin(az) * flat, LAND, z + Math.cos(az) * flat], dist: Math.max(0.2, dist - k / narrow) };
+          el = f.el ?? 0.6,
+          dist = f.dist ?? 3;
+        let to;
+        // where there are seats behind the visitor, nearer is better than round the corner
+        for (const s of NEARER) {
+          to = from(az, el, dist * s);
+          if (!pilot || pilot.free(_d.fromArray(to.aim), to.az, to.el, to.dist * narrow, near)) return to;
+        }
+        // and if that does not help the pilot looks for another place, and from there it is another line
+        to = from(az, el, dist);
+        for (let i = 0; i < 3; i++) {
+          const p = pilot.settle(_d.fromArray(to.aim), to.az, to.el, to.dist * narrow, { near });
+          if (Math.abs(p.az - to.az) + Math.abs(p.el - to.el) < 0.02) break;
+          to = from(p.az, p.el, dist);
+        }
+        return to;
       };
     return see;
   }
@@ -249,6 +269,13 @@ export class Room {
       // a getter stays one: touch.js wants to ask again
       touch: (t) =>
         room.touch(Object.defineProperties({}, { ...Object.getOwnPropertyDescriptors(t), at: { value: world(t.at || [0, 0, 0]).toArray(), writable: true, enumerable: true } })),
+      /** What walks about is touched where it is: once a frame, with what h.touch gave back. */
+      follow: (o, x, y, z) => {
+        _d.set(x, y, z).applyMatrix4(MATRIX);
+        o.at[0] = _d.x;
+        o.at[1] = _d.y;
+        o.at[2] = _d.z;
+      },
       lamp: (l) => room.lamp({ ...l, at: world(l.at).toArray() }),
       solid: (s) => {
         const off = this.outer.colliders.add({ ...s, at: world(s.at || [0, 0, 0]).toArray(), h: AT.h + (s.h || 0) });

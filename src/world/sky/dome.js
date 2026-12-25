@@ -18,33 +18,35 @@ import { DOME_R, HORIZON_Y, CAP, GLSL_DOME } from '../../core/astro.js';
 import { GLSL_NOISE } from '../../core/glsl.js';
 import { LAYER } from '../../core/layers.js';
 import { fullscreenTriangle } from '../../core/post.js';
+import { GLSL_CLOUDS, GLSL_CLOUD_PAINT, cloudUniforms } from './clouds.glsl.js';
 
 // The painted inside of the glass, and the light it gives.
 //
-// The dome is a woodblock sky: bokashi, the graded wash a printer wipes onto the block by hand. A deep band at the crown,
-// a clear middle, a warm line over the land that gathers toward the sun. The same function, seen from the ground and
-// blurred by roughness, is written straight into a small prefiltered cube map: the ambient light of the whole scene.
+// The sky is a graded wash: a deep band at the crown, a clear middle, a warm line over the land that gathers toward the sun. Before it lie the sun, the glow
+// of the moon, the Milky Way and the clouds (clouds.glsl.js). The same wash, seen from the ground and blurred by roughness, is written straight into a small
+// prefiltered cube map: the ambient light of the whole scene.
 
 export const makeSkyUniforms = () => ({
   uBand: { value: Array.from({ length: 5 }, () => new Color()) }, // toward the sun: horizon, low, middle, high, crown
   uFar: { value: Array.from({ length: 3 }, () => new Color()) }, //  away from it: horizon, low, middle
   uSunAt: { value: new Vector3(0, 0.3, -1) }, //  unit vector from the centre of the globe to the painted sun
-  uDisc: { value: new Color() }, //               colour of the disc, linear: vermilion ink when low, light itself when high
-  uGlow: { value: new Color() }, //               and of the glow around it
-  uSunLook: { value: new Vector3(0.056, 1, 0) }, // radius of the disc (chord), glow around it, broad rays 0..1
+  uDisc: { value: new Color() }, //               the light of the disc, linear and brighter than the picture can show
+  uGlow: { value: new Color() }, //               and the colour of the glow around it
+  uSunLook: { value: new Vector3(0.05, 1, 0) }, // radius of the disc (chord), glow around it, broad rays 0..1
   uDogs: { value: 0 }, //                         0..1 the ring and the two mock suns of a frosty day
   uMoonAt: { value: new Vector3(0, 0.3, -1) },
   uHalo: { value: new Color(0, 0, 0) }, //        light the moon spreads in the haze
   uStarry: { value: 0 }, //                       0 day .. 1 dark night: the breath of the Milky Way
   uStarMat: { value: new Matrix3() }, //          stars -> world
-  uJewel: { value: 0 }, //                        Diamond Fuji
-  uPearl: { value: 0 }, //                        Pearl Fuji
+  uJewel: { value: 0 }, //                        the sun sits in the saddle
+  uPearl: { value: 0 }, //                        the full moon does
+  ...cloudUniforms(),
 });
 
 const GLSL_SKY = /* glsl */ `
 uniform vec3 uBand[5], uFar[3], uSunAt, uDisc, uGlow, uSunLook, uMoonAt, uHalo; uniform float uStarry, uJewel;
 /** h: 0 at the land .. 1 at the crown. w: 1 toward the sun .. 0 away. */
-vec3 bokashi(float h, float w){
+vec3 wash(float h, float w){
   vec3 c = mix(mix(uFar[0], uBand[0], w), mix(uFar[1], uBand[1], w), smoothstep(-.01, .125, h));
   c = mix(c, mix(uFar[2], uBand[2], .35 + .65*w), smoothstep(.055, .29, h));
   c = mix(c, uBand[3], smoothstep(.20, .60, h));
@@ -61,26 +63,24 @@ varying vec3 vP; uniform mat3 uStarMat; uniform float uTime, uDogs, uPearl;
 ${GLSL_NOISE}
 ${GLSL_DOME}
 ${GLSL_SKY}
+${GLSL_CLOUDS}
+${GLSL_CLOUD_PAINT}
 void main(){
   vec3 n = normalize(vP);
-  float h = height01(n.y), az = atan(n.x, -n.z);
-  // a hand-wiped gradation is never quite level, and the grain of the cherry block shows in it
-  float wipe = vnoise(vec2(az*2.3 + 7., h*5.))*.6 + vnoise(vec2(az*5.7, h*17.))*.4 - .5;
-  float grain = vnoise(vec2(az*4.5 + 3., h*150. + 5.*vnoise(vec2(az*1.6, h*7.)))) - .5;
-  float hh = h + wipe*.030*smoothstep(-.02, .12, h) + grain*.006;
-  vec3 c = bokashi(hh, sunward(n)) * (1. + grain*.030);
+  float h = height01(n.y), w = sunward(n), near = 0.;
+  vec3 c = wash(h, w);
 
-  // the sun: low, a flat printed disc of vermilion wiped a little darker at its foot; high, a round of gold leaf, paler in the middle. Both in a wide soft glow
+  // the sun: a small round of light, white when it stands high, gold and then orange when it goes down, in a glow that is wide and soft
   vec3 sd = n - uSunAt; float q = length(sd), r = uSunLook.x, e = fwidth(q)*.75 + .0006;
   float glow = uSunLook.y;
   if (glow > .001) {
-    float leaf = smoothstep(.45, 2.2, uDisc.g), k1 = q/r;
-    c += uGlow * glow * (mix(.42, .30, leaf)*exp(-q*q*26.) + .16*exp(-q*3.4) + (mix(.55, .16, leaf) + 2.*uJewel)*exp(-q*q*230.) + leaf*.13*exp(-((k1 - 1.75)/.30)*((k1 - 1.75)/.30)));
-    if (uDogs > .01) { // ice in the air bends the light: a ring round the sun, red inside, and a mock sun to its left and right
+    near = glow*(exp(-q*q*34.) + .35*exp(-q*4.));
+    c += uGlow * glow * (.34*exp(-q*q*24.) + .15*exp(-q*3.2) + (.62 + 2.*uJewel)*exp(-q*q*260.));
+    if (uDogs > .01) { // ice in the air bends the light: a ring round the sun, red inside, and a sun dog to its left and right
       vec3 e1 = normalize(cross(vec3(0.,1.,0.), uSunAt)), u1 = cross(uSunAt, e1); float x = dot(sd, e1), y = dot(sd, u1), s = q - .335;
       vec3 bow = vec3(exp(-((s + .004)/.0085)*((s + .004)/.0085)), exp(-((s - .003)/.0095)*((s - .003)/.0095)), exp(-((s - .011)/.013)*((s - .011)/.013)));
       float dog = exp(-y*y/.00042), tail = s > 0. ? exp(-s*22.) : exp(-s*s/.00012);
-      c += uDogs * (bow*(.07 + .15*smoothstep(.55, 1., y/max(q, .01))) + mix(bow, vec3(1.,.96,.88), .5)*dog*tail*.75) * smoothstep(.0, .06, h);
+      c += uDogs * (bow*(.07 + .15*smoothstep(.55, 1., y/max(q, .01))) + mix(bow, vec3(1.,.96,.88), .5)*dog*tail*.95) * smoothstep(.0, .06, h);
     }
     if (uSunLook.z > .001) { // the first sunrise: beams between unseen clouds, no two alike, that wander slowly and tire on the way up
       vec3 east = normalize(cross(vec3(0.,1.,0.), uSunAt)), up = cross(uSunAt, east); float a = atan(dot(sd, east), dot(sd, up));
@@ -88,24 +88,24 @@ void main(){
       beam *= uSunLook.z * smoothstep(r*1.1, r*4.2, q) * exp(-q*1.25) * smoothstep(-.03, .06, h);
       c = mix(c, c*vec3(.72,.55,.42) + vec3(.98,.63,.27), clamp(beam*.66, 0., .62)) + uSunLook.z*vec3(.34,.17,.05)*exp(-q*3.2)*smoothstep(-.03, .05, h);
     }
-    float disc = smoothstep(r+e, r-e, q) * smoothstep(-.035, -.012, h);
-    vec3 ink = mix(uDisc, vec3(1.25,.085,.04), uSunLook.z*.85) * mix(.80, 1.08, smoothstep(-r, r, dot(sd, vec3(0.,1.,0.))));
-    ink *= mix(vec3(1.), mix(vec3(1.22,1.24,1.32), vec3(.86,.70,.44), smoothstep(.45, 1., k1)), leaf)*(1. + 1.6*uJewel*leaf);
-    c = mix(c, ink, disc);
+    float disc = smoothstep(r+e, r-e, q) * smoothstep(-.035, -.012, h), k = q/r;
+    c = mix(c, uDisc*(1.12 - .30*k*k)*(1. + 1.2*uJewel), disc);
   }
-  if (uHalo.b > .0005) { float m = length(n - uMoonAt); c += uHalo * (exp(-m*m*130.)*.9 + exp(-m*7.5)*.42 + .10*exp(-m*2.2)); }
+  float m = length(n - uMoonAt);
+  if (uHalo.b > .0005) { c += uHalo * (exp(-m*m*130.)*.9 + exp(-m*7.5)*.42 + .10*exp(-m*2.2)); near += 5.*uHalo.b*exp(-m*m*26.); }
 
-  if (uPearl > .002) { // the full moon on the summit: a corona like the inside of a shell, pale blue, then bronze, then ring after ring of rose and green, each fainter
-    float m = length(n - uMoonAt), k = m/.068 - 1.; vec3 shell = .5 + .5*cos(6.2831*(vec3(.02, .16, .34) - k*.40 + .02*sin(uTime*.10)));
+  if (uPearl > .002) { // the full moon in the saddle: a corona like the inside of a shell, pale blue, then bronze, then ring after ring of rose and green, each fainter
+    float k = m/.068 - 1.; vec3 shell = .5 + .5*cos(6.2831*(vec3(.02, .16, .34) - k*.40 + .02*sin(uTime*.10)));
     c += uPearl * (vec3(.50,.62,.86)*(.55*exp(-m*m*95.) + .10*exp(-m*4.5)) + shell*vec3(1.,.94,1.04)*.36*exp(-k*.95)*smoothstep(-.1, .35, k)) * smoothstep(-.01, .05, h);
   }
-  if (uStarry > .01) { // the Milky Way, thin in winter, where the arm turns away behind Orion and the Charioteer
+  if (uStarry > .01) { // the Milky Way, thin in winter, where the arm turns away behind Orion and Auriga; out here one still sees it
     vec3 s = skyOf(n); s = s * uStarMat; // transpose: world -> stars
     float b = dot(s, vec3(-.8677,.4560,-.1981)), l = dot(s, vec3(-.0549,-.4839,-.8734));
-    float cloud = fbm2(s*4.2 + 3.) , rift = vnoise(s*8.6 + 11.);
-    float band = exp(-b*b/.032) * smoothstep(.20,.78, cloud) + .5*exp(-b*b/.10)*cloud;
-    c += vec3(.030,.040,.066) * uStarry * band * (1. - .55*rift*exp(-b*b/.006)) * (.62 + .75*max(l,0.)) * smoothstep(.04,.30,h);
+    float cloud = fbm2(s*4.2 + 3.), rift = vnoise(s*8.6 + 11.), dust = vnoise(s*31.);
+    float band = exp(-b*b/.030) * smoothstep(.22,.74, cloud) + .42*exp(-b*b/.11)*cloud;
+    c += vec3(.050,.060,.088) * uStarry * band * (1. - .60*rift*exp(-b*b/.007)) * (.72 + .56*dust) * (.72 + .75*max(l,0.)) * smoothstep(.05,.32,h);
   }
+  c = cloudy(c, vP, w, min(near, 1.));
   // below the line of the land there is only the shaded inside of the base
   c = mix(c, uFar[2]*.18, smoothstep(.0, -.055, h));
   gl_FragColor = vec4(c, 1.);
@@ -139,6 +139,7 @@ const ENV = /* glsl */ `
 varying vec2 u; uniform int uFace, uCount; uniform float uRough; uniform vec3 uTint, uGround, uGlowCol;
 ${GLSL_DOME}
 ${GLSL_SKY}
+uniform vec4 uRoof; uniform vec3 uRoofLow;
 vec3 dirOf(vec2 p){ // the GL cube convention, as three.js reads render-target cubes
   if (uFace == 0) return vec3(1., -p.y, -p.x); if (uFace == 1) return vec3(-1., -p.y, p.x);
   if (uFace == 2) return vec3(p.x, 1., p.y); if (uFace == 3) return vec3(p.x, -1., -p.y);
@@ -146,7 +147,8 @@ vec3 dirOf(vec2 p){ // the GL cube convention, as three.js reads render-target c
 }
 vec3 around(vec3 d){
   vec3 n = squeezeY(vec3(d.x, max(d.y, -.2), d.z), ${CAP.toFixed(5)});
-  vec3 c = bokashi(height01(n.y), sunward(n));
+  vec3 c = wash(height01(n.y), sunward(n));
+  c = mix(c, uRoofLow, uRoof.y*.7*smoothstep(-.25, .35, d.z/max(d.y, .2) + uRoof.x)); // the roof of a chinook darkens what is overhead
   float q = length(d - uSunAt);
   c += uGlowCol * (.5*exp(-q*q*9.) + .25*exp(-q*2.2));
   return mix(c*uTint, uGround*(1. + .35*d.y), smoothstep(.045, -.10, d.y));
@@ -246,8 +248,8 @@ export function makeAmbient(ctx, S) {
   };
 }
 
-/** The JS twin of bokashi(): adds weight * colour at dome height h to out. `v` is a palette row (hours.js). */
-export function bokashiAt(v, h, w, weight, out) {
+/** The JS twin of wash(): adds weight * colour at dome height h to out. `v` is a palette row (hours.js). */
+export function washAt(v, h, w, weight, out) {
   const s = (a, b, x) => {
     const t = x <= a ? 0 : x >= b ? 1 : (x - a) / (b - a);
     return t * t * (3 - 2 * t);

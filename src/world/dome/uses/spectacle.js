@@ -223,13 +223,11 @@ export default {
     const LAP = TAU * RING;
     const lookAt = { x: 0, z: 0 },
       hands = [[0, 0, 0], [0, 0, 0]]; // prettier-ignore
-    h.touch({
+    const roman = h.touch({
       id: 'dome-roman',
       name: 'Two horses, one rider',
       meaning: 'One boot on each. Nobody has ever told them that this is difficult.',
-      get at() {
-        return h.world([lookAt.x, Y + 0.3, lookAt.z]).toArray();
-      },
+      at: [0, Y + 0.3, RING],
       r: 0.2,
       focus: { dist: 2.6, el: 0.42 },
       act: () => {
@@ -447,6 +445,7 @@ export default {
           B = seats[1];
         lookAt.x = (A.x + B.x) / 2;
         lookAt.z = (A.z + B.z) / 2;
+        h.follow(roman, lookAt.x, Y + 0.3, lookAt.z);
         own[ROMAN].k = hurry ? 1 : 0;
         put(ROMAN, lookAt.x, (A.p[1] + B.p[1]) / 2 - 0.004, lookAt.z, A.h, ridesTwo, A.t, -0.05);
         const on = (i, s, move, dy, turn = 0, t0 = s.t, back = 0) => put(i, s.p[0] - sin(s.h) * back, s.p[1] + dy, s.p[2] - cos(s.h) * back, s.h + turn, move, t0, turn ? -s.lean : s.lean);

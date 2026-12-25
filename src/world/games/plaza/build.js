@@ -1,14 +1,14 @@
 import { mixColor } from '../../../core/kit.js';
-import { TAU, clamp, lerp, noise3, rng, smoothstep } from '../../../core/random.js';
+import { clamp, lerp, noise3, rng } from '../../../core/random.js';
 import { person } from '../../people/people.js';
-import { bar, block, cap, cord, groundOf, heap, hoop, icicles, planks, post } from '../../stampede/lib/parts.js';
+import { bar, block, cap, groundOf, heap, hoop, icicles, planks, post } from '../../stampede/lib/parts.js';
 import { bead, bulb, lantern, lights } from '../../stampede/lib/lights.js';
 import { ARCH, BRICK, FLOOR, PILLAR, RINK, YOURS, boards, inside, paved, row, unswept } from './shape.js';
-import { cell, ink, yours } from './ink.js';
+import { beside, cell, ink, yours } from './ink.js';
 
 // Olympic Plaza as it stands: a floor of bricks with names in them, the ice with its stone edge, a row of open arches behind it with a bulb wherever there is
 // room for one, the podium where the medals were handed out, a warm hut, two benches, and lights strung over everything.
-const { sin, cos, PI, max, min, abs, round, floor } = Math;
+const { sin, cos, PI, max, min, abs, floor } = Math;
 const STONE = { kind: 'stone', color: mixColor('sandstone', 'canvas', 0.42), grain: 'x' },
   BANNERS = ['turquoise', 'amber', 'riverBlue', 'wine', 'turquoise', 'amber'];
 /** Where the poles for the lights stand, and the hut. */
@@ -17,6 +17,13 @@ export const POLES = [
     [0.72, 0.86],
   ],
   HUT = { x: 1.0, z: 0.03, h: -0.98, w: 0.46, d: 0.3, eaves: 0.27, ridge: 0.45 };
+
+/** Where the smoke comes out of the hut. */
+export const chimney = () => {
+  const a = -HUT.w * 0.27,
+    b = -0.05;
+  return [HUT.x + a * cos(HUT.h) + b * sin(HUT.h), HUT.ridge + 0.17, HUT.z - a * sin(HUT.h) + b * cos(HUT.h)];
+};
 
 export function build(k, ctx, h) {
   const ground = groundOf(ctx, h);
@@ -65,6 +72,7 @@ function floorOf(k, ctx, ground) {
       let n = floor(r() * 48);
       if (n === last) n = (n + 7) % 48;
       last = n;
+      if (!own && abs(cz - YOURS.z) < w * 0.5 && abs(cx - YOURS.x) < l * 1.5) n = beside(cx < YOURS.x ? 0 : 1);
       const [u0, v0, u1, v1] = own ? [0, 0, 1, 1] : cell(n),
         raw = { p: [], n: [], g: [], t: [], i: [0, 1, 2, 0, 2, 3] },
         put = (x, yy, z, nx, ny, nz, u, v) => {
@@ -430,7 +438,13 @@ function overhead(k, ground) {
   lights(k, ends[0], tops[0], { n: 11, sag: 0.13, ...o });
   lights(k, ends[1], tops[1], { n: 13, sag: 0.15, ...o });
   lights(k, tops[0], tops[1], { n: 13, sag: 0.15, ...o });
-  if (k.d) lights(k, ends[0], tops[1], { n: 17, sag: 0.17, ...o });
-  if (k.d) lights(k, ends[1], tops[0], { n: 17, sag: 0.17, ...o });
+  // two more over the ends of the ice; the middle stays free, for whoever wants to see what is written on it
+  if (!k.d) return;
+  for (const [i, top] of [
+    [1, tops[0]],
+    [4, tops[1]],
+  ]) {
+    const x = (i - ARCH.n / 2) * ARCH.w;
+    lights(k, [x, ARCH.top - 0.01, row(x).z + 0.05], top, { n: 13, sag: 0.15, ...o });
+  }
 }
-export { cord, noise3, round, smoothstep, TAU };

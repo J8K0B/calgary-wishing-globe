@@ -11,7 +11,7 @@ export default {
       I = ink(ctx),
       last = ctx.ink.region('barns:slate', 256, 256, slate(null));
     yard(k, I, ground);
-    k.at([SLATE[0], ground(...SLATE), SLATE[1]], [0, 0.3, 0], () => {
+    k.at([SLATE[0], ground(SLATE[0], SLATE[1]), SLATE[1]], [0, SLATE[2], 0], () => {
       easel(k);
       k.at([0, 0.188, 0.0056], [-0.1, 0, 0], () => k.quad(0.166, 0.166, { kind: 'paint', color: 'slate', ink: last, snow: 0, rough: 0.9 }));
     });

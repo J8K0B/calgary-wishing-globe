@@ -1,8 +1,8 @@
 // A proper dinner. White tables on a dark polished floor, one candle on each, a wagon wheel full of light above them, and the city in brass and glass round the edge.
 //
-// Floor plan, seen from the doors: in the middle a table for two, round it six more, then seven. The kitchen at the far end with its one flame, the piano on the left.
-// It snows a little, from the rafters, and never reaches the floor.
-import { TAU, clamp, rng } from '../../../core/random.js';
+// Floor plan, seen from the doors: in the middle a table for two, round it six more, then seven. The kitchen at the far end with its one flame. The piano in front on
+// the right, open toward whoever comes in. It snows a little, from the rafters, and never reaches the floor.
+import { TAU, rng } from '../../../core/random.js';
 import { css } from '../../../core/palette.js';
 import { FLOOR } from '../shape.js';
 import { Y, bake, mix, rounds, slab, spot } from './kitchen/craft.js';
@@ -21,7 +21,7 @@ const EVENING = ['wine', 'turquoise', 'ember', 'riverBlue', 'signal', 'amber', '
 const TABLES = [
   { a: 0, r: 0, w: 0.115, n: 2, turn: PI / 2 },
   ...[0, 1, 2, 3, 4, 5].map((i) => ({ a: ((i + 0.5) / 6) * TAU, r: 0.62, w: 0.15, n: [2, 4, 3, 2, 3, 2][i], turn: i * 1.7 })),
-  ...[1, 2, 3, 4, 8, 9, 11].map((i) => ({
+  ...[2, 3, 4, 8, 9, 10, 11].map((i) => ({
     a: (i / 12) * TAU + 0.02,
     r: 1.16,
     w: i % 2 ? 0.17 : 0.145,
@@ -29,7 +29,7 @@ const TABLES = [
     turn: i * 2.3,
   })),
 ].map((t) => ({ ...t, x: sin(t.a) * t.r, z: cos(t.a) * t.r }));
-const PIANO = { x: -0.86, z: 0.79, h: 2.35 },
+const PIANO = { x: 0.66, z: 0.97, h: -1.75, lid: 0.74 },
   STOVE = { x: 0.2, z: -1.3 };
 
 export default {
@@ -67,7 +67,7 @@ export default {
     const lamps = TABLES.map((t, i) => ({ at: [t.x, Y + 0.16, t.z], color: 'lantern', power: i ? 1.35 : 1.6, radius: 0.5 }));
     lamps.push({ at: [0, Y + 0.8, 0], color: 'lantern', power: 0.7, radius: 1.5 });
     for (const x of [-0.3, 0, 0.3]) lamps.push({ at: [x, Y + 0.28, -1.12], color: 'lantern', power: 0.7, radius: 0.45 });
-    lamps.push({ at: [PIANO.x + 0.08, Y + 0.26, PIANO.z - 0.02], color: 'lantern', power: 0.6, radius: 0.4 });
+    lamps.push({ at: [PIANO.x - 0.02, Y + 0.19, PIANO.z + 0.09], color: 'lantern', power: 1.1, radius: 0.34 }); // the candle, and what the gold gives back to the lid
     bake(k, { house: 0.16, ao: 0.6, lamps });
   },
 
@@ -100,7 +100,7 @@ export default {
     const wheel = h.spot({ at: [0, Y + 0.93, 0], color: 'lantern', power: 1.25, reach: 0.8 }),
       stove = h.spot({ at: [STOVE.x, Y + 0.3, STOVE.z + 0.06], color: 'ember', power: 0.7, reach: 0.4 });
     h.spot({
-      at: [PIANO.x + 0.25, Y + 1.05, PIANO.z + 0.3],
+      at: [PIANO.x - 0.2, Y + 1.0, PIANO.z + 0.42],
       to: [PIANO.x, Y + 0.1, PIANO.z],
       color: 'window',
       power: 0.8,
@@ -135,10 +135,10 @@ export default {
       id: 'dining-piano',
       name: 'The pianist',
       meaning: 'Knows every slow waltz there is, and one hockey song.',
-      at: [PIANO.x, Y + 0.16, PIANO.z],
+      at: [PIANO.x - 0.05, Y + 0.16, PIANO.z],
       r: 0.17,
       order: 61,
-      focus: { dist: 1.2, az: 0.5, el: 0.3 },
+      focus: { dist: 1.2, az: -0.2, el: 0.34 },
       act() {
         if (time - asked < 6) return;
         asked = time;
@@ -435,11 +435,11 @@ function piano(k) {
     );
     if (k.d === 2) for (let i = 0; i < 16; i++) k.box(0.0007, 0.0007, 0.2 + 0.1 * (i / 16) * 0.8, { at: [0.11 - i * 0.0145, 0.187, -0.1 - 0.05 * (i / 16)], rot: [0, 0.12, 0], kind: 'metal', color: 'silver', bevel: 0, snow: 0 }); // prettier-ignore
   }
-  // the lid stands open toward the tables
-  k.at([-0.16, 0.185, 0], [0, 0, 0.62], () =>
+  // the lid stands open toward +x, as always
+  k.at([-0.16, 0.185, 0], [0, 0, PIANO.lid], () =>
     k.at([0.16, 0, 0], [-PI / 2, 0, 0], () => k.extrude(ccw(flat), 0.005, { ...white, bevel: 0 })),
   );
-  k.tube([[0.11, 0.185, -0.06], [0.075, 0.345, -0.06]], 0.0028, { straight: true, steps: 1, seg: 5, ...white }); // prettier-ignore
+  k.tube([[0.11, 0.185, -0.06], [0.06, 0.182 + 0.22 * Math.tan(PIANO.lid), -0.06]], 0.0028, { straight: true, steps: 1, seg: 5, ...white }); // prettier-ignore
   slab(k, 0.32, 0.022, 0.07, { at: [0, 0.148, 0.13], ...white });
   k.box(0.27, 0.003, 0.045, { at: [0, 0.1605, 0.135], kind: 'paint', color: 'paper', rough: 0.3, bevel: 0, snow: 0 });
   if (k.d === 2) for (let i = 0; i < 24; i++) if (![2, 6].includes(i % 7)) k.box(0.0055, 0.004, 0.026, { at: [-0.128 + i * 0.0111, 0.1635, 0.126], ...white, color: 'ink', bevel: 0 }); // prettier-ignore

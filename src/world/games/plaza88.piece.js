@@ -1,5 +1,16 @@
 // Olympic Plaza: a little rink, a row of arches, and thousands of names underfoot.
-import { build } from './plaza/build.js';
+//
+//   ctx.stage.get('plaza88').api.rink     { y, inside(x, z), part(seconds), line(...), stand(i, x, z, look), skaters, h }: the ice for somebody else who wants to skate
+//                                         on it, in the frame of the plaza (plaza/shape.js)
+import { Vector3 } from 'three';
+import { yourBrick } from './plaza/brick.js';
+import { build, chimney } from './plaza/build.js';
+import { Ice } from './plaza/ice.js';
+import { isEight, isTwo } from './plaza/eight.js';
+import { RINK, inside } from './plaza/shape.js';
+import { Skaters } from './plaza/skaters.js';
+
+const MID = RINK.mid;
 
 export default {
   id: 'plaza88',
@@ -9,5 +20,154 @@ export default {
   setup(ctx, h) {
     h.lamp({ at: [0, 0.55, -0.55], color: 'lantern', power: 0.9, radius: 1.25 });
     h.lamp({ at: [0.72, 0.3, 0.2], color: 'window', power: 0.5, radius: 0.7 });
+    const ice = new Ice(ctx, h),
+      skaters = new Skaters(ctx, h, ice),
+      { star } = skaters,
+      { audio, bus } = ctx,
+      level = h.at.y + RINK.y,
+      centre = h.world([0, RINK.y, MID]).toArray();
+    h.api.rink = { y: RINK.y, inside, part: (s) => skaters.part(s), line: (...a) => ice.line(...a), stand: (...a) => ice.stand(...a), skaters, h };
+    // the ice has been skated on before one comes
+    for (let i = 0; i < 900; i++) skaters.update(0.08, i * 0.08);
+    const smoke = ctx.vapour.plume({ at: h.world(chimney()).toArray(), rise: 0.42, size: 0.035, rate: 0.8, color: 'canvas', opacity: 0.34, spread: 0.12 });
+
+    // ---- a finger on the ice --------------------------------------------------------------------------------------
+    const touch = {
+      star: h.touch({
+        id: 'skater',
+        name: 'The figure skater',
+        meaning: 'She goes wherever a finger on the ice goes.',
+        at: [star.x, 0.25, star.z],
+        r: 0.17,
+        order: 30,
+        pull: true,
+        focus: { dist: 1.9, az: h.at.h + 0.12, el: 0.72, clear: 1.2, aim: centre, front: 0.4 },
+        act: () => void star.play('greet', star.greet()),
+      }),
+      ice: h.touch({
+        id: 'plaza-ice',
+        name: 'The ice on the plaza',
+        meaning: 'Smooth enough to write on.',
+        at: [0, RINK.y, MID],
+        r: 0.52,
+        hidden: true,
+        pull: true,
+        focus: { dist: 1.9, az: h.at.h + 0.12, el: 0.72, clear: 1.2, front: 0.4 },
+        act: () => void skaters.greet(),
+      }),
+    };
+    h.touch({
+      id: 'plaza-skaters',
+      name: 'Three on skates',
+      meaning: 'A gentleman, a chair with a child behind it, and an aeroplane.',
+      at: [-0.45, 0.2, MID],
+      r: 0.2,
+      order: 31,
+      focus: { dist: 2.3, az: h.at.h - 0.1, el: 0.36, clear: 1.2, aim: h.world([0, 0.16, MID]).toArray() },
+      act() {
+        skaters.greet();
+        audio.play('skate', { at: centre, gain: 0.3 });
+      },
+    });
+    const v = new Vector3(),
+      line = [], //   what the finger has drawn, in the frame of the plaza
+      before = { line: [], at: -9 },
+      asked = { n: 0 };
+    let drawing = false,
+      now = 0;
+    const spot = (ray) => {
+      const { origin: o, direction: d } = ray;
+      if (d.y > -0.02) return null;
+      const s = (level - o.y) / d.y;
+      v.copy(o).addScaledVector(d, s);
+      h.group.worldToLocal(v);
+      // not into the boards, and not into those who stand there
+      let { x, z } = v;
+      for (let i = 0; i < 12 && inside(x, z) < 0.13; i++) {
+        x *= 0.95;
+        z = MID + (z - MID) * 0.95;
+      }
+      return [x, z];
+    };
+    const what = () => (function* () {
+      const eight = isEight(line) || (now - before.at < 9 && isTwo(before.line, line));
+      if (eight) {
+        ctx.say('An eight!', { who: 'crowd', seconds: 1.8, fresh: 1 });
+        return yield* star.finale(found);
+      }
+      if (line.length > 40 && !asked.n++) ctx.say('Was that a number? She knows a good one with two rounds.', { who: 'crowd', fresh: 5 });
+      yield* line.length > 40 ? star.spinning(1.7, 0.4) : star.rest(0.6);
+    })();
+    const found = () => {
+      const at = star.world();
+      ctx.discover('figure-eight', { at });
+      audio.play('applause', { at, gain: 0.5, caption: 'Everybody on the plaza claps' });
+      audio.play('crowd.cheer', { at, gain: 0.35 });
+      skaters.joy = 6;
+      skaters.part(6.5);
+    };
+    const off = [
+      bus.on('hold:start', (e) => {
+        const t = ctx.touch.hover;
+        if ((t !== touch.star && t !== touch.ice) || star.name === 'show') return;
+        const p = spot(e.ray);
+        if (!p) return;
+        drawing = true;
+        if (line.length > 12) {
+          before.line = line.slice();
+          before.at = now;
+        }
+        line.length = 0;
+        line.push(...p);
+        skaters.part(3);
+        star.begin(...p);
+        star.play('led', star.led(what));
+        audio.play('skate', { at: centre, gain: 0.35 });
+      }),
+      bus.on('hold:move', (e) => {
+        if (!drawing) return;
+        const p = spot(e.ray);
+        if (!p) return;
+        skaters.part(3);
+        line.push(...p);
+        star.draw(...p);
+      }),
+      bus.on('hold:end', () => {
+        if (!drawing) return;
+        drawing = star.open = false;
+        skaters.part(3);
+      }),
+    ];
+    ctx.eggs.define('figure-eight', async () => {
+      const { leg } = ctx.walk;
+      ctx.ceremony.begin('figure-eight', 40);
+      drawing = star.open = false;
+      skaters.part(16);
+      star.play('show', star.rest(9));
+      await ctx.rig.flyTo({ at: h.world([0, 0.1, MID + 0.02]), dist: 2.2, az: h.at.h + 0.08, el: 0.86, r: 0.5 });
+      if (ctx.walk.leg === leg) await star.play('show', star.own(0.165, () => star.finale(found)));
+      ctx.ceremony.end('figure-eight');
+    });
+
+    const brick = yourBrick(ctx, h);
+    return {
+      update(dt, t) {
+        now += dt;
+        brick.update(dt);
+        skaters.update(dt, t);
+        const { at } = touch.star;
+        h.world([star.x, 0.24 + star.air, star.z], v);
+        at[0] = v.x;
+        at[1] = v.y;
+        at[2] = v.z;
+      },
+      dispose() {
+        for (const f of off) f();
+        brick.dispose();
+        smoke.stop();
+        skaters.dispose();
+        ice.dispose();
+      },
+    };
   },
 };

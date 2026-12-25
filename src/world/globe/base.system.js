@@ -39,6 +39,12 @@ const CARVED = {
 /** Lists of gifts come as ids, as { id }, or as keys. */
 const ids = (x) => (x == null || x === true ? [] : Array.isArray(x) ? x : typeof x === 'object' ? ('id' in x ? [x] : Object.keys(x).filter((k) => x[k])) : [x]).map((g) => String(g?.id ?? g)); // prettier-ignore
 const GIFTS = { pin: /pin/i, buckle: /buckle/i, ticket: /ticket|stub/i };
+/** How many typefaces have arrived so far. */
+const faces = () => {
+  let n = 0;
+  for (const f of document.fonts) n += f.status === 'loaded';
+  return n;
+};
 
 export default {
   id: 'base',
@@ -47,7 +53,8 @@ export default {
   async init(ctx) {
     const { bus, rig, room } = ctx;
     room.background = null;
-    const print = buildPrint(),
+    const bare = faces(),
+      print = buildPrint(),
       leather = leatherMaterial(ctx),
       metal = stuffMaterial(ctx, { name: 'buckle', moving: true }),
       below = stuffMaterial(ctx, { name: 'under' }),
@@ -85,28 +92,19 @@ export default {
       look.uFine.value = ctx.quality.tier === 'low' ? 0 : 1;
     };
     tier();
-    // A name may need letters the page has not loaded yet: write at once, then again when the right ones are here.
-    const FACES = [
-        '400 48px "Sancreek"',
-        ...[400, 500, 600, 700].map((w) => `${w} 48px "Zilla Slab"`),
-        '500 48px "Caveat"',
-        '700 48px "Caveat"',
-      ],
-      fonts = document.fonts;
+    // A name may need letters the page has not fetched yet: write at once, then again when the right ones are here.
     const sign = () => {
       const o = ctx.owner,
-        n = o?.firstName;
+        n = o?.firstName,
+        had = faces();
       if (!n) return;
       text.name(n);
       print.sign(n, o.since ?? null);
-      Promise.all(FACES.map((f) => fonts.load(f, `${n}’s Saddledome · 2027 Made for Flurry & Daughters`))).then(
-        (got) => {
-          if (ctx.owner?.firstName !== n || !got.some((l) => l.length)) return;
-          text.repaint();
-          print.paint();
-        },
-        () => {},
-      );
+      ctx.ink.loadGlyphs(`${n}’s Saddledome · 2027 Made for Flurry & Daughters`).then(() => {
+        if (gone || ctx.owner?.firstName !== n || faces() === had) return;
+        text.repaint();
+        print.paint();
+      });
     };
     // What days in a row have brought (rites/rewards.system.js)
     const give = (list, fresh) => {
@@ -132,6 +130,10 @@ export default {
       bus.on('rewards', (e) => give(e?.list ?? e, e?.fresh)),
     ];
     sign();
+    // what lies on the desk is written and printed before anybody has said a name
+    ctx.ink.loadGlyphs('Seen from this desk: 2027').then(() => {
+      if (!gone && !ctx.owner?.firstName && faces() > bare) print.paint();
+    });
     give(ctx.memory.get('rewards'));
 
     // Slow work, in slices, while the glass is still frosted: first what one sees first.
@@ -329,6 +331,15 @@ export default {
       ctx.memory.set('woken', Math.floor(ctx.shaker.total / 100));
       return bull.wake();
     };
+    // From the desk he is no taller than a thumbnail. Whoever has nothing else in hand is taken nearer while he opens his eyes, and home again when he sleeps.
+    const free = () => !rig.busy && !ctx.ui?.panel && !ctx.walk.busy && !ctx.ceremony.busy;
+    const meet = () => {
+      const near = rig.state.dist > 26 && rig.idle > 1 && free();
+      if (near) rig.flyTo({ at: [0, -5.1, 10], dist: wide() ? 13 : 21, az: 0, el: 0.12, seconds: 2.4 });
+      wake().then(() => {
+        if (near && rig.idle > 9 && free()) rig.home({ seconds: 3.6 });
+      });
+    };
     ctx.eggs.define('bull-on-the-buckle', async () => {
       await rig.flyTo({ at: [0, -5.1, 10], dist: wide() ? 11 : 19, az: 0, el: 0.12, seconds: 2 });
       await wake();
@@ -379,7 +390,7 @@ export default {
         look_ = 0.4;
         if (!owed) owed = ctx.shaker.total >= 100 && ctx.memory.get('woken', 0) < Math.floor(ctx.shaker.total / 100);
         if (!owed || bull.awake || ctx.shaker.energy > 0.2 || rig.busy) return;
-        if (front()) wake();
+        if (front()) meet();
         else if (!told) {
           told = true;
           ctx.say('The base creaks. Someone has counted to a hundred.', { who: 'narrator' });

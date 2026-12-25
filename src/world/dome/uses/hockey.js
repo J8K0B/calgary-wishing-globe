@@ -671,7 +671,7 @@ export default {
       at: [0.86, Y + 0.13, 0.245],
       r: 0.08,
       order: 44,
-      focus: { dist: 1.5, el: 0.4, az: 1.9 },
+      focus: { dist: 1.2, el: 0.42, az: -1.9 },
       act() {
         sinner.up = 3;
         crowd(0.2);
@@ -695,7 +695,7 @@ export default {
       at: [1.03, Y + 0.17, -0.98],
       r: 0.09,
       order: 46,
-      focus: { dist: 1.3, el: 0.35, az: 2.3 },
+      focus: { dist: 1.2, el: 0.36, az: -1.4 },
       act: () => h.play('spark', { at: [1.03, Y + 0.2, -0.98], gain: 0.5 }),
     });
     h.touch({
@@ -705,7 +705,7 @@ export default {
       at: [0.86, Y + 0.08, 0.82],
       r: 0.08,
       order: 47,
-      focus: { dist: 1.2, el: 0.35, az: 0.9 },
+      focus: { dist: 1.1, el: 0.38, az: -1.65 },
       act: () => spray.burst({ at: [0.86, Y + 0.13, 0.82], n: 14, go: [0, 0.4, 0], spread: 0.25, color: 'snow', size: 0.006, life: 0.8 }),
     });
 
@@ -792,7 +792,7 @@ export default {
         d.o.h = 0.11;
         cast.put(MACHINE, m);
         cast.put(DRIVER, d);
-        wagon.at = h.world([drive.x, Y + 0.12, drive.z]).toArray();
+        h.follow(wagon, drive.x, Y + 0.12, drive.z);
       } else {
         cast.hide(MACHINE);
         cast.hide(DRIVER);

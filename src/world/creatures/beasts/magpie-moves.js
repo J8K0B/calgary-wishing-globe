@@ -83,7 +83,7 @@ export class MagpieBody {
 
   // ---- asking it to do things ---------------------------------------------------------------------
   /** Fly through points (the last one is where its feet land). Resolves true when it stands there. */
-  wing(points, { speed = 1.35, face = null, lazy = 0 } = {}) {
+  wing(points, { speed = 1.6, face = null } = {}) {
     this.halt();
     const P = [this.p.clone().setY(this.p.y + 0.002), ...points.map((q) => new Vector3(...q))],
       curve = new CatmullRomCurve3(P, false, 'centripetal');
@@ -96,7 +96,6 @@ export class MagpieBody {
       v: 0.25,
       speed,
       face,
-      lazy,
       wait: 0.13,
       h: this.h,
       task: new Task(),
@@ -284,7 +283,7 @@ export class MagpieBody {
       g = 1 - f,
       Z = this.sleep * g,
       flare = up ? F.flare || 0 : 0;
-    this.shut = clamp(this.shut + (up || A.open > 0.1 ? -dt * 9 : dt * 4.5), clamp(0.62 - A.open * 0.62), 1);
+    this.shut += clamp((up ? 0 : 1 - clamp(A.open)) - this.shut, -dt * 9, dt * 4.5);
     this.root.position.copy(this.p);
     this.root.rotation.y = this.h;
     // the body: level in the air, chest up on its feet
@@ -300,12 +299,12 @@ export class MagpieBody {
     // neck and head: whatever the body does, the head stays level
     const out = clamp(this.stretch + A.up, 0, 1.4) * g * (1 - Z),
       quick = 26;
-    spring(S.x, lerp(G.x, 0.55, Z), quick, 0.85, dt);
-    spring(S.y, lerp(G.y, 2.35 * G.eye, Z), quick * lerp(1, 0.2, Z), 0.85, dt);
+    spring(S.x, lerp(G.x, 0.2, Z), quick, 0.85, dt);
+    spring(S.y, lerp(G.y, 0.3 * G.eye, Z), quick * lerp(1, 0.2, Z), 0.85, dt);
     spring(S.z, G.z * (1 - Z), quick, 0.85, dt);
     const yaw = S.y.x * lerp(1, 0.12, f) + A.hy;
-    b.neck.position.set(J.neck[0] - J.body[0], J.neck[1] - J.body[1] + 0.0045 * out - 0.0035 * Z, J.neck[2] - J.body[2] - 0.001 * out);
-    b.head.position.set(0, J.head[1] - J.neck[1] + 0.0055 * out - 0.004 * Z, J.head[2] - J.neck[2] - 0.0035 * out - 0.005 * Z);
+    b.neck.position.set(J.neck[0] - J.body[0], J.neck[1] - J.body[1] + 0.0045 * out - 0.0055 * Z, J.neck[2] - J.body[2] - 0.001 * out);
+    b.head.position.set(0, J.head[1] - J.neck[1] + 0.0055 * out - 0.0065 * Z, J.head[2] - J.neck[2] - 0.0035 * out - 0.0045 * Z);
     b.neck.rotation.set(-pitch * 0.45 + A.nx, yaw * 0.32, 0);
     b.head.rotation.set(-pitch * 0.55 + S.x.x * lerp(1, 0.2, f) + A.hx, yaw * 0.68, S.z.x * g - this.bank * 0.8 + A.hz);
     b.bill.rotation.x = 0.03 + 0.5 * A.bill;

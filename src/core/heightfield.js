@@ -175,7 +175,7 @@ export function landHeight(x, z) {
     if (d < r1) h = lerp(h, y, bump(d, r0, r1));
   }
   // downtown stands on one level
-  if (x > 0 && z < -2) {
+  if (z < -2) {
     const a = atan2(x - DOME.x, DOME.z - z),
       { a0, a1, d0, d1 } = DOWNTOWN,
       out = max((a0 - a) * dd, (a - a1) * dd, d0 - dd, dd - d1);

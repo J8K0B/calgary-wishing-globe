@@ -32,7 +32,7 @@ function foot(k) {
   for (const [kind, color, line] of FOOT)
     k.lathe(
       line.map(([r, y]) => [(r * k.R) / 10, (y * k.R) / 10]),
-      { seg, kind, color, snow: 0, crease: 0.5, glow: 0.015, rough: kind === 'metal' ? 0.3 : 0.42 },
+      { seg, kind, color, snow: 0, crease: 0.5, glow: kind === 'leather' ? 0.07 : 0.015, rough: kind === 'metal' ? 0.3 : 0.42 },
     );
   // the buckle, and a row of studs
   const at = (a, y, r) => [sin(a) * r * k.R, y * k.R, cos(a) * r * k.R],
@@ -51,7 +51,7 @@ function foot(k) {
       3,
       { ...brass, exact: true, ...o },
     );
-  oval(0.286, 0.143, 0, 0.004, { color: 'silver' });
+  oval(0.286, 0.143, 0, 0.004, { color: mixColor(mixColor('silver', 'goldLeaf', 0.4), 'walnut', 0.45) });
   oval(0.225, 0.045, -0.004, 0, {});
   if (!fine) return;
   for (let i = 0; i < 36; i++) {

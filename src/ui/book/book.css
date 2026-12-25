@@ -339,6 +339,8 @@
   margin-right: 0;
 }
 [data-per='2'] .leaf-art {
+  font-size: 0.8125rem;
+  line-height: 1.14rem;
   padding: 9px 13px 0 4px;
   height: 100%;
   box-sizing: border-box;
@@ -430,9 +432,24 @@
   color: #2b4c74;
   margin-top: 0.5rem;
 }
-/* beside the piece of leather there is room for the first words */
-[data-per='1'] .leaf[data-kind='egg'] .leaf-words {
-  margin-top: calc(var(--leather, 5.4rem) * -1);
+/* the first words stand beside the piece of leather, a riddle below it */
+[data-per='1'] .leaf[data-kind='egg'][data-found] .leaf-words {
+  margin-top: calc(2.5rem - var(--patch, 6rem));
+}
+[data-per='1'] .leaf[data-kind='egg'][data-found] .leaf-words::before {
+  content: '';
+  float: right;
+  width: calc(var(--patch, 6rem) - 0.7rem);
+  height: calc(var(--patch, 6rem) - 2.4rem);
+}
+[data-per='1'] .leaf[data-kind='egg'][data-found][data-side='l'] .leaf-words::before {
+  width: calc(var(--patch, 6rem) - 1.3rem);
+}
+.leaf .leaf-spare {
+  margin: auto;
+  transform: rotate(-4deg);
+  font-size: 1.6rem;
+  color: rgb(43 76 116 / 0.72);
 }
 .leaf-list {
   margin: 0.2rem 0 0;
@@ -665,8 +682,9 @@
   position: absolute;
   right: -3px;
   top: 63%;
-  width: 62%;
+  width: 31%;
   height: 27px;
+  display: none;
   border-radius: 14px 3px 3px 14px;
   transform-origin: 100% 50%;
   box-shadow:
@@ -687,6 +705,10 @@
   height: 46px;
   margin-top: -23px;
   filter: drop-shadow(0 2px 2px rgb(20 6 0 / 0.6));
+}
+.opening .book-strap {
+  display: block;
+  transform: translateZ(8px);
 }
 .opening .book-board {
   clip-path: inset(-40px -60px -60px 50%);
@@ -728,7 +750,8 @@
     0 6px 14px rgb(60 32 10 / 0.3);
   scrollbar-width: thin;
   scrollbar-color: rgb(60 28 8 / 0.5) #0000;
-  outline: none;
+  outline: 1.4px dashed rgb(255 240 208 / 0.75);
+  outline-offset: -6px;
   animation: slip-fade 0.2s;
 }
 .book-index[hidden] {
@@ -828,8 +851,10 @@
   display: grid;
   place-items: center;
 }
-.book-key:hover:not(:disabled) {
-  color: var(--red);
+@media (hover: hover) {
+  .book-key:hover:not(:disabled) {
+    color: var(--red);
+  }
 }
 .book-key:disabled {
   opacity: 0.32;
@@ -916,7 +941,8 @@
     font-size: 0.8125rem;
   }
   .book-index {
-    inset: 0 0 6px;
+    inset: 0 -13px 4px;
+    padding-inline: 1.15rem;
   }
 }
 @media (orientation: portrait) and (max-width: 380px) {

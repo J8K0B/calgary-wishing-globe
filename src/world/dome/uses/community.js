@@ -52,6 +52,7 @@ export default {
   sound: [['crowd.murmur', 0.55]],
   lod: [3.6, 14],
   write(ctx) {
+    for (const [id, paint] of Object.entries(WOVEN)) ctx.ink.region(`rug:${id}`, 144, 208, (c, { w, h }) => paint(c, w, h));
     const say = (id, w, h, text, color, font, weight, paper) =>
       ctx.ink.region(id, w, h, (c) => {
         if (paper) {
@@ -66,7 +67,6 @@ export default {
       });
     say('fair', 512, 96, 'SCIENCE FAIR', 'crimson', SHOW, 400);
     say('found', 160, 96, 'found!', 'ink', HAND, 700);
-    for (const [id, paint] of Object.entries(WOVEN)) ctx.ink.region(`rug:${id}`, 144, 208, (c, { w, h }) => paint(c, w, h));
     // what a poster says: a headline, a drawing, a curve that goes up
     ctx.ink.region('poster', 256, 160, (c, { w, h }) => {
       c.fillStyle = css('crimson');

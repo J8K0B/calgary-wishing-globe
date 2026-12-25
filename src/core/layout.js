@@ -89,7 +89,7 @@ export const ANCHORS = {
   jump: { x: 7.45, z: -2.0, h: -0.3 }, // top of the ski jump: the run falls 3.0 toward local +z
   sled: { x: 8.25, z: 0.95, h: -0.5 }, // the last bend of the bobsled track
   // behind the Dome
-  tower: { x: -0.1, z: -6.36, h: 0.05 }, // the Calgary Tower: 5.3 tall, seen in the dip of the saddle
+  tower: { x: -0.1, z: -6.42, h: 0.05 }, // the Calgary Tower: 5.4 tall, seen in the dip of the saddle
   downtown: { x: 3.45, z: -5.35, h: -0.3 }, // the middle of the blocks: see DOWNTOWN
   station: { x: -3.05, z: -4.95, h: 0.5 }, // the CTrain stops behind the Dome
   // in front of the river
@@ -100,8 +100,9 @@ export const ANCHORS = {
   boat: { x: 6.0, z: 5.72, h: 1.2 }, // a drift boat frozen in at the bank
 };
 
-/** Where the blocks of downtown stand: between two angles and two distances seen from the middle of the Dome (angle 0 straight behind it, growing toward +x). */
-export const DOWNTOWN = { a0: 0.16, a1: 0.98, d0: 5.5, d1: 6.55 };
+/** Where the blocks of downtown stand, on both sides of the Tower: between two angles and two distances seen from the middle of the Dome (angle 0 straight behind
+ *  it, growing toward +x). */
+export const DOWNTOWN = { a0: -0.58, a1: 0.98, d0: 5.5, d1: 6.6 };
 /** The CTrain: out of a tunnel in the foothills, round the back of the Dome past the Tower and downtown, and into the ski hill. [x, z] */
 export const TRACK = [
   [-6.3, -4.75],

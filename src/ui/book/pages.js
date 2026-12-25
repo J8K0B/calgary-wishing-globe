@@ -130,12 +130,12 @@ export const plate = (ctx) =>
 
 const SIGNS = [
   ['Lazy', 'It lies down.', 'red-light'],
-  ['Rocking', 'It stands on a rocker.', 'c-of-red'],
+  ['Rocking', 'It stands on a curve.', 'c-of-red'],
   ['Flying', 'It has wings.', 'night-herd'],
-  ['Tumbling', 'It is falling over.', 'eight-seconds'],
+  ['Tumbling', 'It is falling.', 'eight-seconds'],
   ['Walking', 'It has feet.', 'magpie'],
   ['Bar', 'A straight line.', 'spring-of-89'],
-  ['Box', 'Four walls round it.', 'glass-floor'],
+  ['Box', 'Four walls.', 'glass-floor'],
   ['Rafter', 'A roof over it.', 'under-the-roof'],
 ];
 export const sign = (strokes, size = 40) =>
@@ -210,7 +210,7 @@ export const ABOUT = {
   'white-hat': 'a great white hat with the sun behind it',
   pancakes: 'a pancake in the air over a tall stack of others',
   'half-mile': 'a chuckwagon behind two galloping horses',
-  'eight-seconds': 'a rider on a bucking horse in front of a large number eight',
+  'eight-seconds': 'a rider on a bucking horse in front of the sun, and a number eight',
   'midway-wheel': 'a big wheel at night',
   'fancy-roper': 'a roper who has caught a snowstorm in his loop',
   'elbow-camp': 'two rivers that meet, and three plain tipis beside them',

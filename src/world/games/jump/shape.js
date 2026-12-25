@@ -17,8 +17,12 @@ export const fall = (z) => -(z >= RUN.bend ? RUN.flat + ((RUN.steep - RUN.flat) 
 export const TOP = run(RUN.z0);
 /** The cabin on the tower: its floor is where one starts. */
 export const CABIN = { z: -1.03, w: 0.4, d: 0.34, floor: TOP + 0.012, high: 0.25 };
-/** Where the sitting beam is from which one pushes off. */
-export const START = { z: RUN.z0 + 0.13 };
+/** Where the sitting beam is from which one pushes off, and the deck beside it where one waits. */
+export const START = { z: RUN.z0 + 0.13 },
+  DECK = { x: 0.215, z: -0.78, y: TOP + 0.012 };
+/** Where they come down: those who do this every day, and he. */
+export const FAR = 2.22,
+  SHORT = 1.52;
 /** The landing hill: groomed from under the table to the end of the outrun, half its width at both ends. */
 export const HILL = { z0: 0.9, z1: 3.02, half0: 0.27, half1: 0.42 };
 export const halfAt = (z) => HILL.half0 + (HILL.half1 - HILL.half0) * clamp((z - HILL.z0) / (HILL.z1 - HILL.z0));

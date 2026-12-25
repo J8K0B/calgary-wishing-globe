@@ -1,9 +1,11 @@
-// Downtown: fifteen houses in two rows behind the right half of the Dome, low in front and tall behind, with room between them for the Three Sisters.
-// Three pieces, so that whoever stands before one block does not pay for the fine work on the others.
+// Downtown as one sees it from Scotsman's Hill, from the left to the right: Eighth Avenue Place with its slanted crown, the two of Bankers Hall with their hats on,
+// the Palliser, the Tower, Stephen Avenue Place, Brookfield Place, Telus Sky, the red granite of Suncor, the Bow with the head of wire before it, City Hall and the
+// blue stairs of the Municipal Building. In front of them the shops of Stephen Avenue, and room at the right for the Three Sisters.
+// Four pieces, so that whoever stands before one block does not pay for the fine work on the others.
 import { DOME, GROUND } from '../../core/layout.js';
 import { Folk } from '../people/folk.js';
-import { CLOCK, RINK, brick, cityHall, paintClock, plus15, rinkHouse } from './downtown/blocks.js';
-import { LIFT, crescent, granite, platform, pyramid, slab, slant, steps, twist } from './downtown/towers.js';
+import { CLOCK, brick, cityHall, municipal, paintClock, plus15, store } from './downtown/blocks.js';
+import { LIFT, bankersHall, brookfield, eighthAvenue, palliser, platform, slab, stephenAvenue, suncor, teal, telusLights, telusSky, theBow, wonderland } from './downtown/towers.js'; // prettier-ignore
 
 const { sin, cos, PI } = Math,
   FLOOR = GROUND + 0.06; // downtown stands on one level
@@ -14,69 +16,78 @@ const spot = (a, q, turn = 0) => ({ x: DOME.x + sin(a) * q, z: DOME.z - cos(a) *
 const of = ({ x, z, h }, [px, py, pz]) => [x + px * cos(h) + pz * sin(h), FLOOR + py, z - px * sin(h) + pz * cos(h)];
 
 const S = {
-  bootShop: spot(0.2, 5.74, 0.05),
-  hall: spot(0.325, 5.74),
-  granite: spot(0.445, 5.75),
-  rink: spot(0.553, 5.74),
-  bank: spot(0.668, 5.72),
-  bakery: spot(0.768, 5.74, -0.04),
-  steps: spot(0.862, 5.74),
-  corner: spot(0.948, 5.72, -0.05),
-  ribs: spot(0.21, 6.24),
-  pyramid: spot(0.334, 6.2),
-  crescent: spot(0.497, 6.27),
-  slantA: spot(0.642, 6.2),
-  slantB: spot(0.734, 6.2),
-  twist: spot(0.835, 6.18, 0.12),
-  slab: spot(0.938, 6.2),
+  // left of the Tower
+  eighth: spot(-0.503, 6.14, 0.06),
+  west: spot(-0.36, 6.1),
+  east: spot(-0.243, 6.06),
+  palliser: spot(-0.134, 5.8, 0.06),
+  // right of it, the tall ones
+  stephen: spot(0.166, 6.22),
+  brookfield: spot(0.28, 6.26),
+  telus: spot(0.39, 6.24),
+  suncor: spot(0.497, 6.2),
+  sister: spot(0.572, 5.98),
+  teal: spot(0.578, 6.52),
+  bow: spot(0.685, 6.17, 1.17),
+  // and the low ones before them
+  bootShop: spot(0.205, 5.74, 0.03),
+  store: spot(0.303, 5.75),
+  bakery: spot(0.401, 5.75),
+  grey: spot(0.487, 5.72),
+  wonderland: spot(0.6, 5.55, 0.12),
+  hall: spot(0.705, 5.73),
+  municipal: spot(0.862, 5.86),
 };
 const BLOCKS = [
   {
-    id: 'downtown-hall',
+    id: 'downtown-west',
     houses: [
-      [
-        'bootShop',
-        (k, ctx) =>
-          brick(k, ctx, { floors: 2, awning: 'turquoise', sign: 'BOOTS & SADDLES', words: 'GOOD|boots|TAKE YOU FAR', people: 900 }),
-      ],
-      ['hall', cityHall],
-      ['ribs', (k) => slab(k, { h: 2.2, w: 0.55, t: 0.28, seed: 2 })],
-      ['pyramid', (k) => pyramid(k, { h: 2.9 })],
+      ['eighth', (k) => eighthAvenue(k)],
+      ['west', (k) => bankersHall(k, { hat: 'gold', lot: 1 })],
+      ['east', (k) => bankersHall(k, { hat: 'silver', lot: 2 })],
+      ['palliser', palliser],
     ],
     bridges: [
-      ['ribs', [0.27, 0], 'pyramid', [-0.21, 0], 0.42, 1],
-      ['pyramid', [0.21, 0], 'crescent', [-0.38, 0.1], 0.62, 2],
+      ['eighth', [0.3, 0], 'west', [-0.32, 0.04], 0.34, 1],
+      ['west', [0.32, 0.06], 'east', [-0.32, 0.06], 0.34, 2],
+      ['east', [0.32, 0], 'palliser', [-0.25, -0.1], 0.3, 3],
     ],
+  },
+  {
+    id: 'downtown-hall',
+    houses: [
+      ['stephen', (k) => stephenAvenue(k)],
+      ['brookfield', (k) => brookfield(k)],
+      ['bootShop', (k, ctx) => brick(k, ctx, { floors: 2, awning: 'turquoise', sign: 'BOOTS & SADDLES', words: 'GOOD|boots|TAKE YOU FAR', people: 900 })], // prettier-ignore
+      ['store', store],
+    ],
+    bridges: [['stephen', [0.25, 0.02], 'brookfield', [-0.33, 0.02], 0.32, 4]],
   },
   {
     id: 'downtown',
     houses: [
-      ['granite', (k) => granite(k, { h: 1.95 })],
-      ['rink', rinkHouse],
-      ['bank', (k) => slab(k, { h: 1.5, w: 0.55, t: 0.36, bands: true, color: 'canvasDark', seed: 4 })],
-      ['crescent', (k) => crescent(k, { h: 3.9 })],
-      ['slantA', (k) => slant(k, { h: 3.0, way: 1 })],
+      ['telus', telusSky],
+      ['suncor', (k) => suncor(k)],
+      ['sister', (k) => suncor(k, { h: 2.45, w: 0.4, t: 0.38, lot: 18 })],
+      ['teal', (k) => teal(k)],
+      ['bakery', (k, ctx) => brick(k, ctx, { w: 0.46, floors: 3, color: 'rust', awning: 'denim', sign: 'SOURDOUGH', people: 930 })],
+      ['grey', (k) => slab(k, { h: 1.35, w: 0.4, t: 0.3, how: 'grid', color: 'canvasDark', seed: 4 })],
     ],
     bridges: [
-      ['granite', [0.21, 0.02], 'rink', [-0.3, 0.02], 0.34, 3],
-      ['rink', [0.3, 0.04], 'bank', [-0.26, 0.04], 0.34, 4],
-      ['crescent', [0.38, 0.1], 'slantA', [-0.19, 0], 0.62, 5],
+      ['telus', [0.25, 0], 'suncor', [-0.28, 0], 0.32, 5],
+      ['suncor', [0.28, 0], 'sister', [-0.18, -0.1], 0.32, 6],
+      ['bakery', [0.23, -0.02], 'grey', [-0.2, -0.02], 0.36, 7],
     ],
   },
   {
     id: 'downtown-east',
     houses: [
-      ['bakery', (k, ctx) => brick(k, ctx, { w: 0.46, floors: 3, color: 'rust', awning: 'denim', sign: 'SOURDOUGH', people: 930 })],
-      ['steps', (k) => steps(k, { h: 2.35 })],
-      ['corner', (k) => slab(k, { h: 1.25, w: 0.36, t: 0.36, bands: true, color: 'sandstone', seed: 7 })],
-      ['slantB', (k) => slant(k, { h: 3.35, way: -1 })],
-      ['twist', (k) => twist(k, { h: 2.7 })],
-      ['slab', (k) => slab(k, { h: 2.45, w: 0.5, t: 0.3, seed: 5 })],
+      ['bow', (k) => theBow(k)],
+      ['wonderland', wonderland],
+      ['hall', cityHall],
+      ['municipal', municipal],
     ],
-    bridges: [
-      ['slantB', [0.19, 0], 'twist', [-0.2, 0], 0.42, 6],
-      ['twist', [0.2, 0], 'slab', [-0.24, 0], 0.62, 7],
-    ],
+    bridges: [],
   },
 ];
 
@@ -112,100 +123,127 @@ function steam(ctx, list) {
 }
 
 const SETUP = {
+  'downtown-west'(ctx, h) {
+    spill(h, S.palliser, 0.3, 0.55, 0.65);
+    h.touch({
+      id: 'bankers-hall',
+      name: 'Bankers Hall',
+      meaning: 'Two towers with cowboy hats on, one gold and one silver.',
+      at: of(S.east, [-0.36, 3.45, 0]),
+      r: 0.5,
+      order: 41,
+      focus: { dist: 2.5, az: S.east.h - 0.1, el: 0.12 },
+    });
+    h.touch({
+      id: 'palliser',
+      name: 'The Palliser',
+      meaning: 'The railway opened its hotel in 1914, right beside its own tracks.',
+      at: of(S.palliser, [0, 0.45, 0.1]),
+      r: 0.3,
+      order: 46,
+      focus: { dist: 1.7, az: S.palliser.h, el: 0.14 },
+    });
+    // the breath of the two hats on a cold day
+    return { dispose: steam(ctx, [
+      { at: of(S.west, [0.03, 3.78, 0]), rise: 0.9, size: 0.06, rate: 0.6, opacity: 0.32, spread: 0.5 },
+      { at: of(S.east, [-0.02, 3.78, 0]), rise: 1.1, size: 0.07, rate: 0.7, opacity: 0.36, spread: 0.5 },
+    ]) }; // prettier-ignore
+  },
   'downtown-hall'(ctx, h) {
-    const at = of(S.hall, [0, 1.13, 0.2]);
     spill(h, S.bootShop, 0.3, 0.5, 0.6);
+    spill(h, S.store, 0.3, 0.6, 0.6);
+    return {
+      dispose: steam(ctx, [{ at: of(S.bootShop, [0.134, 0.77, -0.1]), rise: 0.7, size: 0.035, rate: 0.5, opacity: 0.36, spread: 0.4 }]),
+    };
+  },
+  downtown(ctx, h) {
+    spill(h, S.bakery, 0.3, 0.5, 0.6);
+    h.touch({
+      id: 'downtown',
+      name: 'Downtown',
+      meaning: 'Glass bridges run from tower to tower, so nobody needs a coat to buy a coffee.',
+      at: of(S.telus, [0, 1.5, 0.05]),
+      r: 0.6,
+      order: 42,
+      focus: { aim: [2.6, -1.5, -5.6], dist: 5.4, az: 0.4, el: 0.5 },
+    });
+    // only after dark, and only if somebody can see it
+    const lights = h.mesh('telus-lights', telusLights, {
+      at: [S.telus.x, FLOOR, S.telus.z],
+      rot: [0, S.telus.h, 0],
+      detail: 1,
+      cast: false,
+    });
+    lights.visible = false;
+    return { update: () => void (lights.visible = ctx.u.uLamp.value > 0.05) };
+  },
+  'downtown-east'(ctx, h) {
+    const at = of(S.hall, [0, 1.13, 0.2]);
     spill(h, S.hall, 0.34, 0.45, 0.7);
     let minute = -1;
-    const cold = steam(ctx, [
-      { at: of(S.bootShop, [0.134, 0.77, -0.1]), rise: 0.7, size: 0.035, rate: 0.5, opacity: 0.36, spread: 0.4 },
-      { at: of(S.ribs, [0.12, 2.3, 0]), rise: 1.1, size: 0.07, rate: 0.6, opacity: 0.3, spread: 0.5 },
-    ]);
     h.touch({
       id: 'city-hall',
       name: 'City Hall',
-      meaning: 'Sandstone, a red roof, and a clock that keeps Calgary time.',
+      meaning: 'Sandstone, a red roof, and a clock that keeps Calgary time. The blue stairs behind it came in 1985.',
       at,
       r: 0.24,
       order: 44,
-      focus: { dist: 1.7, az: S.hall.h, el: 0.16 },
+      focus: { dist: 1.9, az: S.hall.h, el: 0.16 },
       act() {
         // it strikes the hour, as clocks on towers do
         const n = Math.floor(ctx.clock.hours()) % 12 || 12;
         for (let i = 0; i < n; i++) ctx.audio.play('chime', { at, gain: 0.7, rate: 0.5, delay: i * 0.9 });
       },
     });
-    return {
-      update() {
-        const m = Math.floor(ctx.clock.hours() * 60);
-        if (m === minute || (minute >= 0 && h.shown < 1)) return;
-        minute = m;
-        ctx.ink.region(CLOCK, 128, 128, (c, { w }) => paintClock(c, w, ctx.clock.hours()));
-        ctx.ink.paint(CLOCK);
-      },
-      dispose: cold,
-    };
-  },
-  downtown(ctx, h) {
-    const rink = S.rink,
-      mid = of(rink, [0, RINK.h + 0.1, 0]);
-    spill(h, rink, 0.12, 0.7, 0.62);
-    spill(h, S.bakery, 0.3, 0.5, 0.6);
     h.touch({
-      id: 'downtown',
-      name: 'Downtown',
-      meaning: 'Glass bridges run from tower to tower, so nobody needs a coat to buy a coffee.',
-      at: of(S.crescent, [0, 1.5, 0.05]),
-      r: 0.6,
-      order: 42,
-      focus: { aim: [2.6, -1.7, -5.6], dist: 4.9, az: 0.52, el: 0.58 },
-    });
-    // who skates on the roof, and who hangs before the crescent with a bucket
-    const folk = new Folk(ctx, {
-      name: 'downtown',
-      centre: of(rink, [-0.1, 1.5, -0.2]),
-      radius: 1.9,
-      near: 2,
-      far: 9,
-      people: [
-        { seed: 951, as: 'skater' },
-        { seed: 952, as: 'skater' },
-        { seed: 953, as: 'skater', size: 0.7 },
-        { seed: 954, as: 'western' },
-        { seed: 955, as: 'crew' },
-      ],
-    });
-    const all = [0, 1, 2, 3].map((i) => ({ a: i * 1.7, v: 0.13 + 0.035 * i, r: 0.86 - 0.17 * (i % 3), step: i * 0.3 })),
-      lift = h.mesh('platform', platform, { detail: 1, cast: false }),
-      cleaner = { y: 1.35, to: 1.35, v: 0, wait: 12, wave: 0 };
-    let cheer = 0;
-    h.touch({
-      id: 'roof-rink',
-      name: 'The rink on the roof',
-      meaning: 'The best ice downtown is five floors up.',
-      at: mid,
-      r: 0.26,
+      id: 'the-bow',
+      name: 'The Bow',
+      meaning: '236 metres of glass in the shape of a bow, and it is named after the river.',
+      at: of(S.bow, [0, 2.7, 0.02]),
+      r: 0.55,
       order: 43,
-      focus: { dist: 1.5, az: S.rink.h + 0.25, el: 0.5 },
-      act() {
-        cheer = 2.6;
-        ctx.audio.play('skate', { at: mid, gain: 0.5 });
-      },
+      focus: { dist: 4.2, az: S.bow.h - 0.5, el: 0.1 },
     });
+    h.touch({
+      id: 'wonderland',
+      name: 'Wonderland',
+      meaning: 'A head of white wire, twelve metres tall. You can walk in and stand among the thoughts.',
+      at: of(S.wonderland, [0, 0.16, 0]),
+      r: 0.15,
+      order: 47,
+      focus: { dist: 0.95, az: S.wonderland.h + 0.35, el: 0.12 },
+    });
+    // who hangs before the Bow with a bucket
+    const folk = new Folk(ctx, {
+        name: 'downtown',
+        centre: of(S.bow, [LIFT.x, 2, LIFT.z]),
+        radius: 2.6,
+        near: 2,
+        far: 9,
+        people: [{ seed: 955, as: 'crew' }],
+      }),
+      lift = h.mesh('platform', platform, { detail: 1, cast: false }),
+      face = S.bow.h + LIFT.turn,
+      cleaner = { y: 1.35, to: 1.35, v: 0, wait: 12, wave: 0 };
     const man = h.touch({
       id: 'window-cleaner',
       name: 'The window cleaner',
       meaning: 'By the time the last pane is done, the first one has snow on it again.',
-      at: of(S.crescent, [LIFT.x, 1.43, LIFT.z]),
+      at: of(S.bow, [LIFT.x, 1.43, LIFT.z]),
       r: 0.12,
       order: 45,
       hidden: true,
-      focus: { dist: 0.95, az: S.crescent.h + 0.42, el: 0.1 },
+      focus: { dist: 0.95, az: face + 0.42, el: 0.1 },
       act: () => void (cleaner.wave = 3),
     });
     return {
       update(dt) {
-        cheer = Math.max(0, cheer - dt);
+        const m = Math.floor(ctx.clock.hours() * 60);
+        if (m !== minute && (minute < 0 || h.shown > 0)) {
+          minute = m;
+          ctx.ink.region(CLOCK, 128, 128, (c, { w }) => paintClock(c, w, ctx.clock.hours()));
+          ctx.ink.paint(CLOCK);
+        }
         const near = ctx.camera.position.distanceTo(folk.centre) < 11;
         lift.visible = near;
         if (near) {
@@ -220,30 +258,16 @@ const SETUP = {
           } else {
             c.v = 0;
             c.wait = 9 + 16 * Math.random();
-            c.to = c.y < 0.9 ? c.y + 0.3 : c.y > 3.3 ? c.y - 0.3 : c.y + (Math.random() < 0.55 ? 0.15 : -0.3);
+            c.to = c.y < 0.9 ? c.y + 0.3 : c.y > 3.7 ? c.y - 0.3 : c.y + (Math.random() < 0.55 ? 0.15 : -0.3);
           }
-          const [x, y, z] = of(S.crescent, [LIFT.x, c.y, LIFT.z]),
+          const [x, y, z] = of(S.bow, [LIFT.x, c.y, LIFT.z]),
             sway = 0.012 * sin(ctx.u.uTime.value * 0.7) + 0.006 * sin(ctx.u.uTime.value * 1.63);
           lift.position.set(x, y, z);
           man.at[0] = x;
           man.at[1] = y + 0.08;
           man.at[2] = z;
-          lift.rotation.set(0, S.crescent.h, sway * 0.5);
-          folk.put(4, { x, y: y + 0.001, z, h: S.crescent.h + (c.wave > 0 ? 0.3 : PI), scale: 0.34, move: c.wave > 0 ? 'wave' : 'work', t: ctx.u.uTime.value }); // prettier-ignore
-          all.forEach((p, i) => {
-            const w = RINK.a * p.r,
-              q = RINK.b * p.r,
-              c = cos(p.a),
-              s = sin(p.a),
-              f = 1 / (Math.abs(c) ** 4 + Math.abs(s) ** 4) ** 0.25,
-              v = p.v * (cheer ? 1.7 : 1) * (0.8 + 0.2 * sin(p.a * 2 + i));
-            p.a += ((dt * v) / Math.hypot(w * s, q * c, 0.02)) * 0.9;
-            p.step += (dt * v) / 0.3;
-            const [x, y, z] = of(rink, [c * f * w, RINK.h + 0.02, s * f * q]),
-              dx = -s * w,
-              dz = c * q;
-            folk.put(i, { x, y, z, h: rink.h + Math.atan2(dx, dz), lean: 0.1, scale: 0.4, move: 'skate', t: p.step });
-          });
+          lift.rotation.set(0, face, sway * 0.5);
+          folk.put(0, { x, y: y + 0.001, z, h: face + (c.wave > 0 ? 0.3 : PI), scale: 0.34, move: c.wave > 0 ? 'wave' : 'work', t: ctx.u.uTime.value }); // prettier-ignore
         }
         folk.update();
       },

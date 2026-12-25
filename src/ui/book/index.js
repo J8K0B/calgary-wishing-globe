@@ -3,6 +3,7 @@ import { CATALOG, GROUPS, byId } from '../../eggs/catalog.js';
 import { STYLES, ownBrand } from './brands.js';
 import { burnIn, canvas, coldBrand, hash, leatherPatch, letterOf, markOf, pen, seedOf } from './burn.js';
 import { concho, cover, hides } from './leather.js';
+import { glyphs } from '../../core/fonts.js';
 import { NAMES, describe, listPages, plate, readsFor, sign, signs, words } from './pages.js';
 import { picture } from './prints.js';
 import { createTurner } from './turn.js';
@@ -32,27 +33,30 @@ export async function installBook(ctx) {
     fresh.delete(id);
     if (!waiting().length) ui.tool({ id: 'book' });
   };
-  const fonts = () =>
-    Promise.race([
-      Promise.allSettled(
-        ['20px Sancreek', '500 20px Caveat', "600 20px 'Zilla Slab'"].map((f) => document.fonts.load(f, 'Brand Book 89’')),
-      ),
-      pause(1500),
-    ]);
-  function carve(w, hh, k) {
+  const fonts = () => Promise.race([glyphs(`Brand Book 89’ ${ctx.owner?.firstName || ''}`), pause(1500)]);
+  /** The cover is carved for a shape, not for a size: h is how many times as high as wide. */
+  function carve(shape, w) {
     const name = ctx.owner?.firstName || '',
-      key = `${w}x${hh}x${k}|${name}`;
+      tall = round(shape * 12) / 12,
+      key = `${tall}|${w}|${name}`;
     if (art?.key !== key)
       art = {
         key,
         done: fonts()
-          .then(() => cover(round(w * k), round(hh * k), { name }))
+          .then(() => cover(w, round(w * tall), { name }))
           .catch((e) => {
             console.error('[book] cover', e);
             return null;
           }),
       };
     return art.done;
+  }
+  /** Somebody who has just found something may want to look at the book: have the leather ready. */
+  function warm() {
+    if (open || ctx.calm || ctx.flags.still) return;
+    const wide = innerWidth > innerHeight;
+    hides();
+    carve(wide ? 1.84 : 1.38, wide ? 500 : 374);
   }
 
   function build(el, data, api) {
@@ -87,10 +91,10 @@ export async function installBook(ctx) {
       board = h('div', { class: 'book-board', 'aria-hidden': 'true' }, seam, right, left),
       lace = s('svg', { class: 'book-lace', 'aria-hidden': 'true' }),
       strap = h('div', { class: 'book-strap' }, h('i', { class: 'strap-end' })),
-      out = h('div', { class: 'lid-out' }, strap),
+      out = h('div', { class: 'lid-out' }),
       inside = h('div', { class: 'lid-in' }),
       lid = h('div', { class: 'book-lid', 'aria-hidden': 'true' }, out, inside),
-      stage = h('div', { class: 'book-stage' }, board, stagePages, lace, lid);
+      stage = h('div', { class: 'book-stage' }, board, stagePages, lace, lid, strap);
     const button = (name, label, act, icon) =>
       h('button', { class: 'book-key', type: 'button', 'data-key': name, 'aria-label': label, title: label, onclick: act }, icon);
     // while the cover is still going over, the last wish is kept
@@ -187,10 +191,11 @@ export async function installBook(ctx) {
       const S = round(q.S * dpr),
         name = ctx.owner?.firstName || '';
       if (item.kind === 'last') {
-        const mark = markOf(ctx, 'own');
-        q.leather = async (state) =>
+        q.leather = async (state) => {
+          const mark = markOf(ctx, 'own');
           show(q.patch, await leatherPatch(mark || { strokes: [] }, S, { state, seed: hash(`own:${mark?.reads}`), margin: 0.22 }));
-        await q.leather(mark ? 'found' : 'none');
+        };
+        await q.leather(eggs.own ? 'found' : 'none');
         return;
       }
       const jobs = [];
@@ -245,8 +250,10 @@ export async function installBook(ctx) {
     }
     const make = (i, side) => {
       if (per === 1) {
-        const n = i * 2 + (side === 'r' ? 1 : 0);
-        return leaf(pages[n], 'both', side, n + 1);
+        const n = i * 2 + (side === 'r' ? 1 : 0),
+          q = leaf(pages[n], 'both', side, n + 1);
+        if (n === pages.length) q.append(h('p', { class: 'leaf-spare hand', text: 'Room for next year.' }));
+        return q;
       }
       return leaf(pages[i], side === 'l' ? 'art' : 'words', side, i + 1);
     };
@@ -413,54 +420,48 @@ export async function installBook(ctx) {
       return group;
     }
     async function pick(style, group) {
-      if (busy || turner.moving) return;
-      busy = {};
-      const item = pages.at(-1),
+      const letter = letterOf(ctx.owner?.firstName),
+        { reads } = ownBrand(style, letter);
+      if (busy || turner.moving || eggs.own?.reads === reads) return;
+      const token = (busy = {}),
+        item = pages.at(-1),
         q = artOf(item);
-      const letter = letterOf(ctx.owner?.firstName);
-      eggs.keepOwn(style, letter, ownBrand(style, letter).reads);
+      eggs.keepOwn(style, letter, reads);
       for (const b of group.children) {
         const on = b.dataset.style === style;
         b.setAttribute('aria-checked', String(on));
         b.tabIndex = on ? 0 : -1;
       }
       await q.done;
-      const mark = markOf(ctx, 'own'),
-        tap = skipper();
-      if (!calm() && q.el.isConnected) {
-        await q.leather('none');
-        q.done = paint(q); // a fresh piece of hide for a new brand
-        const seed = hash(`own:${mark.reads}`);
-        await leatherPatch({ strokes: [] }, round(q.S * dpr), { state: 'none', seed }).then((c) => {
-          q.patch.querySelector('canvas')?.remove();
-          q.patch.prepend(c);
-        });
+      const tap = skipper();
+      if (calm() || !q.el.isConnected) {
+        sizzle(0.5);
+        await q.leather('found');
+      } else {
+        await q.leather('none'); // a fresh piece of hide
         await burnIn(q.patch, {
-          mark,
+          mark: markOf(ctx, 'own'),
           S: round(q.S * min(2, dpr)),
           css: q.S,
-          seed,
+          seed: hash(`own:${reads}`),
           margin: 0.22,
           smoky: 1.3,
           cut: () => dead || turner.moving || tap.skip,
           touch: () => sizzle(1),
-          base: () => q.done,
+          base: () => q.leather('found'),
         });
-      } else {
-        sizzle(0.5);
-        await paint(q);
       }
       tap.end();
-      busy = null;
+      if (busy === token) busy = null;
       if (dead) return;
       q.el.setAttribute('aria-label', aboutLast());
       const w = stagePages.querySelector('.leaf[data-kind="last"] .leaf-words');
       if (w) {
-        const fresh = words(ctx, item, per === 2);
-        w.replaceChildren(...fresh.childNodes, group);
-        if (document.activeElement === document.body) group.querySelector('[aria-checked="true"]')?.focus({ preventScroll: true });
+        const at = document.activeElement;
+        w.replaceChildren(...words(ctx, item, per === 2).childNodes, group);
+        if (group.contains(at)) at.focus({ preventScroll: true });
       }
-      ui.announce(`Your brand is ${eggs.own.reads}. It goes on your ballot stub and on your card.`);
+      ui.announce(`Your brand is ${reads}. It goes on your ballot stub and on your card.`);
     }
 
     // ---- all brands at a glance
@@ -598,6 +599,7 @@ export async function installBook(ctx) {
         ['--h', `${high}px`],
         ['--rim', `${GAP.rim}px`],
         ['--stack', `${GAP.stack}px`],
+        ['--patch', `${sizes().leather}px`],
       ])
         stage.style.setProperty(k, v);
       wrap.dataset.per = per;
@@ -647,15 +649,15 @@ export async function installBook(ctx) {
       turner.jump(at);
       if (!calm() && !still()) {
         stage.classList.add('opening', 'shut');
-        const k = per === 1 ? min(1.5, dpr) : min(2, dpr),
-          w = face + GAP.rim + GAP.stack,
-          t0 = performance.now();
+        const t0 = performance.now();
         const lay = (c) => {
           if (!c || dead) return;
-          c.className = 'lid-art';
-          out.prepend(c);
+          const own = canvas(c.width, c.height);
+          pen(own).drawImage(c, 0, 0);
+          own.className = 'lid-art';
+          out.prepend(own);
         };
-        const carved = carve(w, high + 2 * GAP.rim, k).then(lay),
+        const carved = carve((high + 2 * GAP.rim) / (face + GAP.rim + GAP.stack), per === 1 ? 500 : 374).then(lay),
           button = concho(round(46 * dpr)).then((c) => {
             c.className = 'strap-concho';
             strap.append(c);
@@ -668,7 +670,7 @@ export async function installBook(ctx) {
         if (dead) return;
         ctx.audio.play('paper.fold', { gain: 0.35, rate: 0.7, caption: ' ' });
         await strap
-          .animate([{ transform: 'rotateY(0deg)' }, { transform: 'rotateY(168deg)' }], {
+          .animate([{ transform: 'translateZ(8px) rotateY(0deg)' }, { transform: 'translateZ(8px) rotateY(168deg)' }], {
             duration: 380,
             easing: 'cubic-bezier(.5,.1,.5,1)',
             fill: 'forwards',
@@ -676,6 +678,7 @@ export async function installBook(ctx) {
           .finished.catch(() => {});
         if (dead) return;
         ctx.audio.play('page', { gain: 0.5, rate: 0.8, caption: 'a book is opened' });
+        strap.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, fill: 'forwards' });
         const page = turner.open()[0];
         inside.append(page);
         stage.classList.remove('shut');
@@ -691,6 +694,7 @@ export async function installBook(ctx) {
         turner.jump(at);
       }
       lid.remove();
+      strap.remove();
       opening = false;
       first = true;
       const v = visible();
@@ -704,6 +708,7 @@ export async function installBook(ctx) {
       opening = false;
       stage.classList.remove('opening', 'shut');
       lid.remove();
+      strap.remove();
       show();
     });
 
@@ -795,7 +800,10 @@ export async function installBook(ctx) {
     return i;
   };
   ui.tool({ id: 'book', icon: () => (waiting().length ? marked() : 'book') });
-  bus.on('egg:new', () => ui.tool({ id: 'book' }));
+  bus.on('egg:new', () => {
+    ui.tool({ id: 'book' });
+    setTimeout(() => (window.requestIdleCallback || setTimeout)(warm), 2500);
+  });
 
   ui.define('book', {
     title: 'Brand Book',

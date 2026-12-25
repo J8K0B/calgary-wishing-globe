@@ -4,100 +4,133 @@ import { clamp, smoothstep, lerp } from '../../core/random.js';
 // The colour of every hour, keyed by the true altitude of the sun.
 //
 // All colours here are written as they should LOOK on the screen. display() runs them backwards through the film curve
-// of core/post.js, so a printer's swatch goes in and that swatch comes out, at any exposure. Between keys everything is
+// of core/post.js, so a swatch goes in and that swatch comes out, at any exposure. Between keys everything is
 // mixed in square-root space, which keeps the brightness of the steps even and the mixtures clean.
 //
-//   sky    bokashi from the land up: horizon, low, middle, high, crown (toward the sun)
-//   far    horizon, low, middle on the side away from the sun (the earth's shadow, the belt of Venus)
+//   sky    from the land up: horizon, low, middle, high, crown (toward the sun)
+//   far    horizon, low, middle on the side away from the sun (the earth's shadow, and the pink belt over it)
 //   shade  what white snow looks like in open shade: this fixes the strength and hue of the ambient light
-//   cloud  mist bands: in the light, in the shade
-//   sun    the key light itself, linear; disc  the sun on the dome, linear
-//   am, pm override for the morning and the evening: dawn is rose and pale gold, dusk is amber and vermilion
+//   cloud  in the light, in the shade
+//   roof   the underside of a chinook: by itself, and lit from under its edge
+//   sun    the key light itself, linear; disc  the sun on the dome, linear, much brighter than white so that it glows
+//   am, pm override for the morning and the evening: dawn is rose and pale gold, for the sun comes up over the prairie and its light goes the long way
+//          to the mountains; the evening is orange behind blue peaks, with purple above
 const HOURS = [
   {
     alt: -16,
     expo: 1.5,
     sun: [0, 0, 0],
-    disc: '#dc3a20',
-    shade: '#26376f',
-    cloud: ['#7088bd', '#2a3f78'],
-    sky: ['#3a5f8f', '#284a80', '#193767', '#0e204c', '#060d28'],
-    far: ['#33558a', '#244478', '#183362'],
+    disc: [0, 0, 0],
+    shade: '#24346a',
+    cloud: ['#4b5f92', '#1b2950'],
+    roof: ['#0f1730', '#2b3252'],
+    sky: ['#34507a', '#22406f', '#142d5b', '#0a1a40', '#040a1f'],
+    far: ['#2d4772', '#1d3763', '#122855'],
   },
   {
     alt: -9,
     expo: 1.38,
     sun: [0, 0, 0],
-    disc: '#dc3a20',
-    shade: '#3e5399',
-    cloud: ['#8d8dbd', '#3b518e'],
-    am: { sky: ['#8f7ba0', '#566a9e', '#2e4f8d', '#193570', '#0b1a43'] },
-    pm: { sky: ['#a06f82', '#626495', '#31498a', '#1a306b', '#0b1840'] },
-    far: ['#4a6699', '#3e5a92', '#2b4987'],
+    disc: [0, 0, 0],
+    shade: '#374a8e',
+    cloud: ['#8d8dbd', '#33467f'],
+    roof: ['#1a2348', '#5b4a68'],
+    am: { sky: ['#8f7ba0', '#566a9e', '#2e4f8d', '#193570', '#0a1840'] },
+    pm: { sky: ['#a9605f', '#6b568a', '#2f4588', '#162b62', '#081537'], cloud: ['#8f6888', '#262f61'], roof: ['#1a2046', '#8a4350'] },
+    far: ['#40598c', '#365287', '#263f7e'],
   },
   {
     alt: -5.5,
     expo: 1.22,
     sun: [0.08, 0.06, 0.1],
-    disc: '#e03a20',
-    shade: '#6276b6',
-    cloud: ['#d08d92', '#5f6da6'],
-    am: { sky: ['#e58670', '#ae86a0', '#5b71a9', '#2a4a88', '#102757'] },
-    pm: { sky: ['#e0623a', '#b27288', '#5866a3', '#274180', '#0f2252'], cloud: ['#d9785f', '#5f64a0'] },
-    far: ['#6c81b2', '#928fb8', '#586fa8'],
+    disc: [1, 0.3, 0.1],
+    shade: '#5468ab',
+    cloud: ['#dc9a9c', '#545f9c'],
+    roof: ['#37406e', '#e09a94'],
+    am: { sky: ['#ea8f78', '#b688a2', '#5d74ad', '#2a4a88', '#0f2656'] },
+    pm: {
+      sky: ['#f0682e', '#cb6664', '#5f5c9c', '#22397c', '#0c1c4a'],
+      sun: [0.16, 0.07, 0.09],
+      cloud: ['#ee7a4e', '#3f3f78'],
+      roof: ['#2d2d57', '#f5693a'],
+    },
+    far: ['#5d72a8', '#8582b2', '#4a62a0'],
   },
   {
     alt: -2.5,
     expo: 1.12,
     sun: [0.7, 0.34, 0.3],
-    disc: '#e83c20',
-    shade: '#7d90ca',
-    cloud: ['#e6aca0', '#8a90ba'],
-    am: { sky: ['#f58e6a', '#e2a39b', '#8c9bc0', '#4469a8', '#19386d'] },
-    pm: { sky: ['#ec5a2a', '#e58f62', '#9084a4', '#3f5b9c', '#173163'], sun: [0.8, 0.28, 0.16], cloud: ['#e78a5c', '#877fa8'] },
-    far: ['#7e94c0', '#cba2b4', '#8b9cc4'],
+    disc: [2.6, 0.9, 0.34],
+    shade: '#7285c4',
+    cloud: ['#f0b2a6', '#7d86b6'],
+    roof: ['#535d88', '#f3ab92'],
+    am: { sky: ['#f7977a', '#e8a9a3', '#92a2c8', '#486eae', '#1a3b73'] },
+    pm: {
+      sky: ['#f8742a', '#ec8450', '#8c7ba6', '#36549b', '#153069'],
+      sun: [0.86, 0.3, 0.17],
+      disc: [3.2, 0.95, 0.24],
+      cloud: ['#ff8c50', '#595388'],
+      roof: ['#443f64', '#ff7c36'],
+    },
+    far: ['#7389bb', '#c39bb2', '#7d90c0'],
   },
   {
     alt: 0.5,
     expo: 1.05,
     sun: [3.5, 1.65, 0.9],
-    disc: '#ee4424',
-    shade: '#8ea2d4',
-    cloud: ['#e8c6b2', '#a5acca'],
-    am: { sky: ['#fba876', '#f5bfa0', '#aebace', '#5c88bf', '#214b86'] },
-    pm: { sky: ['#f56c2c', '#f6a862', '#b2a4ae', '#5174b0', '#1d4079'], sun: [4.3, 1.55, 0.45], cloud: ['#e9a673', '#a598b2'] },
-    far: ['#a2b3cf', '#dfbcbc', '#a9b9d1'],
+    disc: [5.2, 2.5, 1.15],
+    shade: '#8a9fd4',
+    cloud: ['#f6cfba', '#98a3c8'],
+    roof: ['#666e8e', '#f7c4a8'],
+    am: { sky: ['#fcae84', '#f4c1a9', '#a9bad4', '#5989c3', '#214f8d'] },
+    pm: {
+      sky: ['#fc8a34', '#f6a660', '#a99fb8', '#4a71b3', '#1a4081'],
+      sun: [4.4, 1.62, 0.5],
+      disc: [6.4, 2.55, 0.72],
+      cloud: ['#ffae6a', '#756d98'],
+      roof: ['#58526f', '#ff9c4e'],
+    },
+    far: ['#9badcd', '#dcb6ba', '#9fb1cf'],
   },
   {
     alt: 5,
     expo: 1.0,
     sun: [3.9, 2.65, 1.6],
-    disc: '#f5803a',
-    shade: '#8ea8dc',
-    cloud: ['#e8d9c4', '#b3bfd4'],
-    am: { sky: ['#fdcb8f', '#f5d8b4', '#b6cfdb', '#669fce', '#25619f'] },
-    pm: { sky: ['#fb9f4d', '#f9c883', '#c0c0be', '#5f8ec0', '#225692'], sun: [4.5, 2.6, 1.15], cloud: ['#e9c496', '#b5b2c4'] },
-    far: ['#ccd6d8', '#e2d0c6', '#b2c9d8'],
+    disc: [7.6, 5.2, 2.9],
+    shade: '#8ba6dc',
+    cloud: ['#f7e5d3', '#a9b7d2'],
+    roof: ['#69758e', '#f1d6bd'],
+    am: { sky: ['#fdd19e', '#f4dabe', '#b0cce0', '#609ace', '#2061a3'] },
+    pm: {
+      sky: ['#fdb364', '#f8ce92', '#b9c4cd', '#588ec7', '#1d579b'],
+      sun: [4.5, 2.6, 1.15],
+      disc: [7.6, 4.4, 1.75],
+      cloud: ['#fcdcb4', '#9b9cb8'],
+      roof: ['#61687f', '#f8c98e'],
+    },
+    far: ['#c6d2d8', '#e2cfc8', '#a9c3d8'],
   },
   {
     alt: 14,
     expo: 1.0,
     sun: [3.5, 2.92, 2.15],
-    disc: [3.4, 2.35, 1.05],
-    shade: '#85a8e0',
-    cloud: ['#ede8e0', '#bccde4'],
-    sky: ['#f7e3c8', '#e9e4de', '#a9cce6', '#4c96cb', '#1c62a4'],
-    far: ['#e8e6e8', '#d5e0ec', '#9fc6e2'],
+    disc: [8.6, 7.1, 4.9],
+    shade: '#82a5e0',
+    cloud: ['#f8f4ec', '#b4c4dc'],
+    roof: ['#63728a', '#e4eaec'],
+    sky: ['#f4e7d3', '#e2e7e8', '#9cc7e8', '#3e8ccb', '#13599f'],
+    far: ['#e2e4e8', '#cfdeec', '#93c0e2'],
   },
   {
     alt: 30,
     expo: 1.0,
     sun: [2.95, 2.66, 2.24],
-    disc: [3.7, 2.85, 1.55],
-    shade: '#7aa2dd',
-    cloud: ['#eeeeee', '#bed0ea'],
-    sky: ['#f3ebdc', '#dae5ef', '#8dbfe3', '#3885c3', '#125598'],
-    far: ['#e8ecf2', '#d0e0ef', '#84bae0'],
+    disc: [9, 8, 6.2],
+    shade: '#789fdb',
+    cloud: ['#fafaf8', '#bccde6'],
+    roof: ['#6a7b92', '#e8eff4'],
+    sky: ['#eff1ec', '#d6e5f0', '#84bbe4', '#2d7fc3', '#0c4e95'],
+    far: ['#e4eaf1', '#cbddee', '#7cb5df'],
   },
 ];
 
@@ -144,8 +177,8 @@ export function display(hex, exposure = 1) {
 }
 
 // ---- the table, solved once into flat rows ----------------------------------------------------
-// row: 0 sky (15) | 15 far (9) | 24 shade (3) | 27 cloud lit (3) | 30 cloud shade (3) | 33 sun (3) | 36 disc (3) | 39 exposure
-const W = 40;
+// row: 0 sky (15) | 15 far (9) | 24 shade (3) | 27 cloud lit (3) | 30 cloud shade (3) | 33 roof (3) | 36 light under the roof (3) | 39 sun (3) | 42 disc (3) | 45 exposure
+const W = 46;
 function row(key, half) {
   const o = { ...key, ...key[half] },
     out = new Float32Array(W);
@@ -153,9 +186,9 @@ function row(key, half) {
   const put = (rgb) => {
     for (const v of rgb) out[n++] = Math.sqrt(Math.max(0, v));
   };
-  for (const h of [...o.sky, ...o.far, o.shade, ...o.cloud]) put(display(h, o.expo));
+  for (const h of [...o.sky, ...o.far, o.shade, ...o.cloud, ...o.roof]) put(display(h, o.expo));
   put(o.sun);
-  put(typeof o.disc === 'string' ? display(o.disc, o.expo) : o.disc);
+  put(o.disc);
   out[n] = o.expo;
   return out;
 }
@@ -166,7 +199,7 @@ const solve = () => (table ??= HOURS.map((k) => ({ alt: k.alt, am: row(k, 'am'),
 export function makePalette() {
   return { v: new Float32Array(W), exposure: 1 };
 }
-export const AT = { sky: 0, far: 15, shade: 24, cloudLit: 27, cloudShade: 30, sun: 33, disc: 36 };
+export const AT = { sky: 0, far: 15, shade: 24, cloudLit: 27, cloudShade: 30, roofLow: 33, roofLit: 36, sun: 39, disc: 42 };
 /** Fill palette `p` for a sun altitude in degrees and an hour of day. */
 export function sample(p, alt, hour) {
   const T = solve(),

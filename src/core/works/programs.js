@@ -74,7 +74,7 @@ export class Programs {
       job.done = true;
       p.getUniforms = ask;
       this.waiting.delete(job);
-      return ask();
+      return ask.call(p); // it writes down on itself what the compiler had to say
     };
     this.waiting.add(job);
   }

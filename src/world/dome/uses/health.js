@@ -193,7 +193,7 @@ export default {
     let time = 0,
       rung = -99,
       squeezed = -99;
-    const duck = h.touch({
+    const tapped = h.touch({
       id: 'pool-duck',
       name: 'The duck',
       meaning: 'It has never missed a class.',
@@ -314,8 +314,8 @@ export default {
           1,
         );
         water.stir(4, dx, dz, 0.35 + 0.6 * pat);
-        duck.at[0] = pond[0] + dx - POOL.x;
-        duck.at[2] = pond[2] + dz - POOL.z;
+        tapped.at[0] = pond[0] + dx - POOL.x;
+        tapped.at[2] = pond[2] + dz - POOL.z;
         const g = (t - rung) / 2.4;
         things.put(1, ROCK.x, Y + ROCK.h + 0.135, ROCK.z, 0, 0.4, g < 1 ? 0.8 * (1 - g) ** 2 * sin((t - rung) * 9) : 0);
         things.update();

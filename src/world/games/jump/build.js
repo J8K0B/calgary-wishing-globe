@@ -1,15 +1,15 @@
 import { mixColor } from '../../../core/kit.js';
-import { TAU, clamp, lerp, noise3, rng } from '../../../core/random.js';
+import { clamp, lerp, noise3, rng } from '../../../core/random.js';
 import { READ, SHOW, fitText } from '../../../core/ink.js';
 import { css } from '../../../core/palette.js';
-import { bar, block, cap, cord, groundOf, heap, icicles, planks, post } from '../../stampede/lib/parts.js';
-import { bead, bulb, lights } from '../../stampede/lib/lights.js';
+import { bar, block, cap, cord, groundOf, heap, icicles, post } from '../../stampede/lib/parts.js';
+import { bead, bulb } from '../../stampede/lib/lights.js';
 import { pennant } from '../plaza/build.js';
-import { CABIN, HILL, RUN, START, fall, halfAt, run } from './shape.js';
+import { CABIN, DECK, HILL, RUN, START, halfAt, run } from './shape.js';
 
 // The ski jump: a tower of concrete with a glass cabin on it, the run on its trestles, the hill combed smooth, five little rooms on steps for five judges, a board
 // for the result, and flags wherever one can put a flag.
-const { sin, cos, PI, max, min, abs, atan2, hypot, floor } = Math;
+const { sin, PI, max, min, abs, floor } = Math;
 const FLAGS = ['amber', 'turquoise', 'riverBlue', 'wine', 'felt'];
 const STEEL = { kind: 'metal', color: 'steel', snow: 0.2 },
   BLUE = { kind: 'paint', color: 'riverBlue', rough: 0.5 };
@@ -60,6 +60,9 @@ function tower(k, ctx, ground) {
       }
       bar(k, [-X, 0.07, -Z], [X, 0.07, -Z], 0.003, STEEL);
     }
+    // a door on to the run, with a striped curtain that nobody has ever seen open
+    block(k, 0.17, high * 0.78, 0.012, { at: [0, high * 0.39, d / 2 + 0.002], kind: 'paint', color: 'felt', bevel: 0 });
+    k.sheet((u, v) => [(u - 0.5) * 0.148, v * high * 0.73, d / 2 + 0.011 + 0.0035 * sin(u * 38)], [2, 8, 26][k.d], 1, { exact: true, kind: 'cloth', color: 'amber', snow: 0, tint: k.d ? (x) => (floor(x / 0.0185 + 40) % 2 ? 'wine' : null) : undefined }); // prettier-ignore
     // on the roof a row of flags and a bulb that says: here it is
     for (const s of [-1, 0, 1]) {
       const top = s ? 0.3 : 0.38;
@@ -68,6 +71,16 @@ function tower(k, ctx, ground) {
     }
     bulb(k, [0, high * 0.88 + 0.39, 0], 0.011, 'neonRed');
   });
+  // beside the run a deck for whoever is next
+  block(k, 0.2, 0.02, 0.38, { at: [DECK.x, DECK.y - 0.012, DECK.z - 0.02], kind: 'wood', color: 'board', bevel: 0.003, grain: 'z' });
+  for (const [x, z] of [[DECK.x + 0.08, DECK.z + 0.14], [DECK.x - 0.06, DECK.z + 0.14]]) bar(k, [x, DECK.y - 0.02, z], [x * 0.5, DECK.y - 0.3, CABIN.z + 0.05], 0.006, STEEL); // prettier-ignore
+  if (k.d) {
+    const X = DECK.x + 0.095,
+      Z = [DECK.z - 0.2, DECK.z + 0.16];
+    bar(k, [X, DECK.y + 0.13, Z[0]], [X, DECK.y + 0.13, Z[1]], 0.0036, STEEL);
+    bar(k, [X, DECK.y + 0.07, Z[0]], [X, DECK.y + 0.07, Z[1]], 0.0026, STEEL);
+    for (let i = 0; i < 4; i++) bar(k, [X, DECK.y - 0.01, lerp(Z[0], Z[1], i / 3)], [X, DECK.y + 0.13, lerp(Z[0], Z[1], i / 3)], 0.003, STEEL);
+  }
   // stairs up the back, in flights
   if (!k.d) return;
   const n = 6,
@@ -136,12 +149,13 @@ function runway(k, ground) {
   if (k.d) {
     const N = k.d === 2 ? 34 : 14;
     for (let i = 0; i < N; i++) {
-      const z = lerp(z0 + 0.06, z1 - 0.12, (i + 0.5) / N);
+      const z = lerp(z0 + 0.3, z1 - 0.12, (i + 0.5) / N);
       block(k, 0.062, 0.007, 0.03, { at: [half + 0.05, run(z) - 0.012, z], kind: 'wood', color: 'board', bevel: 0, snow: 0.8 });
     }
-    const rail = Array.from({ length: n + 1 }, (_, i) => [half + 0.082, yAt(i / n) + 0.085, zAt(i / n)]);
+    const zr = (u) => lerp(z0 + 0.28, z1, u),
+      rail = Array.from({ length: n + 1 }, (_, i) => [half + 0.082, run(zr(i / n)) + 0.085, zr(i / n)]);
     k.tube(rail, 0.0034, { straight: true, seg: 6, ...STEEL });
-    for (let i = 0; i <= n; i += k.d === 2 ? 3 : 2) bar(k, [half + 0.082, yAt(i / n) - 0.012, zAt(i / n)], rail[i], 0.0026, STEEL);
+    for (let i = 0; i <= n; i += k.d === 2 ? 3 : 2) bar(k, [half + 0.082, run(zr(i / n)) - 0.012, zr(i / n)], rail[i], 0.0026, STEEL);
   }
   // the beam one sits on at the start
   bar(k, [-half, run(START.z) + 0.075, START.z - 0.03], [half, run(START.z) + 0.075, START.z - 0.03], 0.0065, { kind: 'wood', color: 'board' });
@@ -171,9 +185,9 @@ function slope(k, ground) {
     k.sheet((u, v) => [lerp(-half, half, u), ground(lerp(-half, half, u), z + (0.5 - v) * r) + 0.0235, z + (0.5 - v) * r], N, 1, { exact: true, kind: 'snow', color, aux: 0.8 }); // prettier-ignore
   };
   for (const [z, color] of [
-    [1.62, mixColor('riverBlue', 'snow', 0.35)],
-    [1.98, mixColor('riverBlue', 'snow', 0.35)],
-    [2.2, mixColor('wine', 'snow', 0.3)],
+    [1.86, mixColor('riverBlue', 'snow', 0.35)],
+    [2.1, mixColor('riverBlue', 'snow', 0.35)],
+    [2.34, mixColor('wine', 'snow', 0.3)],
   ])
     line(z, 0.021, color);
   if (k.d) {
@@ -221,9 +235,10 @@ function judges(k, ctx, ground) {
 }
 
 // ---- the board ------------------------------------------------------------------------------------
-export const BOARD = { x: -0.66, z: 2.42, h: 0.42, w: 0.46, high: 0.2, foot: 0.24 };
+export const BOARD = { x: 0.76, z: 2.3, h: -0.2, w: 0.5, high: 0.215, foot: 0.24 };
 /** What it says: the name of whoever goes, and one line under it. */
-export const result = { name: 'SKI JUMP', line: 'watch the table' };
+export const NEXT = { name: 'NEXT UP', line: 'the Eagle, any minute now' },
+  result = { ...NEXT };
 export const paintBoard = (c, { w, h }) => {
   c.fillStyle = css('ink');
   c.fillRect(0, 0, w, h);
@@ -262,6 +277,7 @@ function flags(k, ground) {
       const z = lerp(1.16, 2.94, i / (n - 1)),
         x = s * (halfAt(z) + 0.08 + 0.03 * noise3(i, s, 3));
       if (s > 0 && abs(z - 1.55) < 0.36) continue; // there the judges sit
+      if (s > 0 && abs(z - BOARD.z) < 0.4) continue;
       const y = ground(x, z);
       bar(k, [x, y - 0.03, z], [x, y + 0.42, z], 0.0046, { kind: 'metal', color: 'silver' });
       pennant(k, [x, y + 0.375, z], FLAGS[(i + (s > 0 ? 2 : 0)) % FLAGS.length], i * 2 + s, 0.16, 0.075);
@@ -269,7 +285,7 @@ function flags(k, ground) {
   // a line of small ones from the table to the board
   if (!k.d) return;
   const a = [-(RUN.half + 0.03), RUN.y1 + 0.03, RUN.z1 - 0.02],
-    b = [-halfAt(1.6) - 0.1, ground(-0.4, 1.6) + 0.42, 1.6],
+    b = [-halfAt(1.16) - 0.08, ground(-0.36, 1.16) + 0.4, 1.16],
     N = 11,
     at = (t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t) - 0.2 * t * (1 - t), lerp(a[2], b[2], t)];
   cord(k, Array.from({ length: 9 }, (_, i) => at(i / 8)), 0.0018, 'felt');
@@ -278,4 +294,3 @@ function flags(k, ground) {
     k.sheet((u, v) => [(u - 0.5) * 0.036 * v, -0.044 * (1 - v), 0], 1, 1, { at: p, rot: [0, -0.9, 0], two: true, exact: true, kind: 'cloth', color: FLAGS[i % 5], snow: 0, wind: (x, y) => clamp(-y * 9), phase: (i * 0.21) % 1 }); // prettier-ignore
   }
 }
-export { TAU, atan2, fall, hypot, lights, planks, PI, min };

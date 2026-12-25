@@ -60,8 +60,12 @@ export const cell = (i) => {
     r = Math.floor(i / COLS) % ROWS;
   return [c / COLS, 1 - (r + 1) / ROWS, (c + 1) / COLS, 1 - r / ROWS];
 };
+export const nameOf = (ctx) => (ctx.owner?.firstName || ctx.owner?.name || 'You').trim().split(/\s+/)[0];
+/** Who lies to the left and to the right of it. */
+export const BESIDE = ['Noor', 'Walt'],
+  beside = (side) => NAMES.indexOf(BESIDE[side]);
 export const yours = (ctx) =>
   ctx.ink.region('plaza:yours', 256, 128, (c, { w, h }) => {
-    const name = (ctx.owner?.name || 'You').trim().split(/\s+/)[0];
+    const name = nameOf(ctx);
     carved(c, name.length > 12 ? name : name.toUpperCase(), 0, 0, w, h, '#3a1608');
   });

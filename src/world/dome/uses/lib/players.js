@@ -161,7 +161,7 @@ export function keeper({ seed = 1, kit = null, color = 'signal', trim = 'amber',
         k.ball(0.0345, { at: [0, -0.012, 0], scale: [0.92, 1.05, 0.34], sub: 3, ...o });
         if (!k.d) return;
         k.tube(Array.from({ length: 9 }, (_, i) => [sin((i / 9) * PI * 2) * 0.0305, -0.012 + cos((i / 9) * PI * 2) * 0.0345, 0.006]), 0.0052, { closed: true, steps: 18, seg: 6, ...o, color: middle }); // prettier-ignore
-        k.ball(0.0225, { at: [0, -0.014, 0.0045], scale: [0.95, 1.05, 0.34], sub: 2, ...o, kind: 'leather', color: 'leatherDark' });
+        k.ball(0.0235, { at: [0, -0.014, 0.0072], scale: [0.95, 1.05, 0.34], sub: 2, ...o, kind: 'leather', color: 'leatherDark' });
       });
     },
     blocker = (k, b) => {

@@ -7,21 +7,21 @@ import { lantern, sign, written } from './lib/lights.js';
 // Three barns for three chuckwagons. Each has the colours of its wagon on the doors and its name over them.
 //
 //   TEAMS                   the wagons: name, colours, and what is said when one of them wins       barn(k, i, I)      number i, its front at z = +0.25
-//   yard(k, I, ground)      what stands about before the barns                                      horn(k)            the klaxon on its post, its bell toward +z
+//   yard(k, I, ground)      what stands about before the barns                                      horn(k, I)         the klaxon on its post, its bell toward +z; bulb(k): what one squeezes
 //   board(ctx)              the slate with the last race on it; paint it again with { order }
 const { sin, cos, PI, abs, sqrt, max, hypot } = Math;
 export const TEAMS = [
-  { id: 'chinook', name: 'CHINOOK', say: 'Chinook', color: 'turquoise', trim: 'canvas', wall: 'weathered', wins: 'Chinook by a nose. It came in warm.' },
-  { id: 'flapjack', name: 'FLAPJACK', say: 'Flapjack', color: 'amber', trim: 'riverBlue', wall: 'barn', wins: 'Flapjack by a nose. Breakfast is on the house.' },
-  { id: 'supper', name: 'LATE SUPPER', say: 'Late Supper', color: 'wine', trim: 'canvas', wall: 'cedarwood', wins: 'Late Supper by a nose. For once it is early.' },
+  { id: 'chinook', name: 'CHINOOK', say: 'Chinook', color: 'turquoise', trim: 'canvas', wall: 'weathered', about: 'Four greys, and a driver who can smell warm weather.', wins: 'Chinook by a nose. It came in warm.' },
+  { id: 'flapjack', name: 'FLAPJACK', say: 'Flapjack', color: 'amber', trim: 'riverBlue', wall: 'barn', about: 'Four bays, all of them named at breakfast.', wins: 'Flapjack by a nose. Breakfast is on the house.' },
+  { id: 'supper', name: 'LATE SUPPER', say: 'Late Supper', color: 'pineLight', trim: 'canvas', wall: 'cedarwood', about: 'Four blacks, and beans on the stove since noon.', wins: 'Late Supper by a nose. For once it is early.' },
 ];
 export const ROW = [
   { x: -0.63, z: 0.02, h: 0.05 },
   { x: 0, z: -0.03, h: -0.02 },
   { x: 0.62, z: 0.03, h: -0.07 },
 ];
-export const HORN = [0.5, 0.66], //     the post with the klaxon
-  SLATE = [0.17, 0.6]; //               the board with the results
+export const HORN = [-0.3, 0.8, 0.5], // the post with the klaxon: x, z, and how it is turned. It belongs to the wagons (wagons-show.js), for its bulb moves
+  SLATE = [-0.62, 0.68, 0.42]; //        the board with the results
 const W = 0.25, //                      half as wide
   D = 0.25, //                          half as deep
   EAVE = 0.29,
@@ -225,14 +225,14 @@ export function yard(k, I, ground) {
     wagonWheel(k, 0.105, { at: put(-0.93, 0.31, 0.1), rot: [-0.24, 0.08, 0.3], n: 12, color: TEAMS[0].color });
     sack(k, put(0.335, 0.235), [0, 0.3, 0], 0.075, {});
     sack(k, put(0.41, 0.262), [0, -0.4, 0.1], 0.072, { color: 'canvas' });
-    crate(k, put(0.93, 0.34), [0, -0.4, 0], 0.13, 0.09, 0.09, { seed: 5 });
+    crate(k, put(0.9, 0.24), [0, -0.3, 0], 0.13, 0.09, 0.09, { seed: 5 });
     // a fork in the snow, a horse collar on a peg
     const f = put(-0.16, 0.42);
     k.at([f[0], f[1] - 0.01, f[2]], [0.12, 0.3, -0.16], () => {
       k.cyl(0.0042, 0.0038, 0.21, { at: [0, 0.155, 0], seg: 7, kind: 'wood', color: 'board', grain: 'y', snow: 0 });
       for (const s of [-1, 0, 1]) k.tube([[0, 0.055, 0], [s * 0.016, 0.045, 0.002], [s * 0.017, 0, 0.006]], 0.0018, { steps: 5, seg: 5, kind: 'metal', color: 'iron', snow: 0 }); // prettier-ignore
     });
-    for (const [x, z, c] of [[-0.262, 0.275, 'turquoise'], [0.86, 0.29, 'wine']]) k.at(put(x, z, 0.19), [0.08, 0, 0], () => k.tube(Array.from({ length: 12 }, (_, i) => { const a = (i / 12) * TAU; return [sin(a) * 0.026, cos(a) * 0.036, 0]; }), 0.0085, { closed: true, steps: 18, seg: 8, kind: 'leather', color: c === 'wine' ? 'leatherDark' : 'leather', snow: 0.3 })); // prettier-ignore
+    for (const [x, z, c] of [[-0.262, 0.275, 'leather'], [0.86, 0.29, 'leatherDark']]) k.at(put(x, z, 0.19), [0.08, 0, 0], () => k.tube(Array.from({ length: 12 }, (_, i) => { const a = (i / 12) * TAU; return [sin(a) * 0.026, cos(a) * 0.036, 0]; }), 0.0085, { closed: true, steps: 18, seg: 8, kind: 'leather', color: c, snow: 0.3 })); // prettier-ignore
   }
   // straw on the way out
   if (k.d === 2) {
@@ -251,8 +251,6 @@ export function yard(k, I, ground) {
     if (k.d) bar(k, [-0.06, 0.062, 0], [0.066, 0.062, 0], 0.0022, {});
     if (k.d) k.cyl(0, 0.008, 0.02, { at: [0.072, 0.062, 0], rot: [0, 0, -PI / 2], seg: 8, kind: 'metal', color: 'iron', snow: 0 });
   });
-  // the klaxon and the slate by the road
-  k.at(put(...HORN), [0, 0.45, 0], () => horn(k, I));
   heap(k, HORN[0], HORN[1], 0.08, 0.07, 0.03, ground);
 }
 /** The outline of a horse in a hurry, in a square of 1, nose at the right. */
@@ -264,12 +262,15 @@ export function horn(k, I) {
   cap(k, [0, 0.265, -0.004], 0.013, 0.013, 0.011);
   k.at([0.0, 0.222, 0.022], [-0.12, 0, 0], () => {
     k.lathe([[0.006, -0.03], [0.0068, 0.02], [0.009, 0.045], [0.0155, 0.068], [0.031, 0.086], [0.0325, 0.088], [0.03, 0.088], [0.012, 0.066], [0.0001, 0.05]], { rot: [PI / 2, 0, 0], seg: 22, kind: 'metal', color: 'brass', rough: 0.25, snow: 0.2 }); // prettier-ignore
-    k.ball(0.0225, { at: [0, 0, -0.05], scale: [0.92, 0.92, 1.2], sub: 2, kind: 'leather', color: 'ink', snow: 0.3 });
     k.cyl(0.0115, 0.0115, 0.012, { at: [0, 0, -0.026], rot: [PI / 2, 0, 0], seg: 12, kind: 'metal', color: 'brass', snow: 0 });
     k.box(0.018, 0.02, 0.02, { at: [0, -0.008, 0.0], bevel: 0.002, kind: 'metal', color: 'iron', snow: 0 });
   });
   k.at([0, 0.128, 0.018], [-0.06, 0, 0.015], () => block(k, 0.118, 0.074, 0.008, { bevel: 0.002, kind: 'paint', color: 'canvas', ink: I.horn, snow: 0.2 }));
 }
+
+/** Black rubber, where it sits on the horn: a hand can close round it. */
+export const BULB = [0, 0.222, 0.022];
+export const bulb = (k) => k.at(null, [-0.12, 0, 0], () => k.ball(0.0225, { at: [0, 0, -0.05], scale: [0.92, 0.92, 1.2], sub: 2, kind: 'leather', color: 'ink', snow: 0.3 }));
 
 /** The easel under the slate; the slate itself is a picture that changes (barns.piece.js). */
 export function easel(k) {

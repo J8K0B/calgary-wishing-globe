@@ -3,13 +3,13 @@ import { skyState, bodyDome, starMatrix, DOME_R, FACING, HORIZON_Y } from '../..
 import { smoothstep, lerp, clamp, DEG } from '../../core/random.js';
 import { extend } from '../../core/services.js';
 import { makePalette, sample, AT } from './hours.js';
-import { makeSkyUniforms, makeDome, makeAmbient, bokashiAt } from './dome.js';
+import { makeSkyUniforms, makeDome, makeAmbient, washAt } from './dome.js';
 import { makeStars } from './stars.js';
 import { makeMoon } from './moon.js';
 import { moonDome, TURN } from './arc.js';
 
 // Sky and light. Everything is driven by the true altitude of the sun for the visitor's clock (core/astro.js) and by one
-// table of printed colours (hours.js). This file writes, every frame, so that later systems may add to them:
+// table of colours (hours.js). This file writes, every frame, so that later systems may add to them:
 //   ctx.u.{uSunDir, uSunColor, uSkyColor, uGroundColor, uNight, uLamp, uHaze, uMist}, the ambient cube, post.look.exposure and tint
 //
 // Beyond the services in core/services.js, ctx.sky offers:
@@ -19,6 +19,7 @@ import { moonDome, TURN } from './arc.js';
 //   dark, moonlight         0..1: how much of night there is, and how much of it the moon lights; sunAlt in degrees
 const SNOW = [0.8, 0.85, 0.92]; // mean albedo of settled snow: the ambient light is set so that this looks like `shade`
 const OPEN = new Vector3(-0.35, 0.9, 0.45).normalize(); // starlight has no direction; from here it models best
+const ROOFED = [1.02, 0.97, 1.08]; // the grey of the shade under a roof of cloud
 
 export default {
   id: 'sky',
@@ -51,12 +52,13 @@ export default {
       ground: [0, 0, 0],
       halo: [0, 0, 0],
     };
-    const still = { gloom: 0, haze: 0.005, mist: 0 }; // until the weather system says otherwise
+    const still = { gloom: 0, haze: 0.004, mist: 0, arch: 0 }; // until the weather system says otherwise
     const drift = { now: 0, from: 0, to: 0, t: 1, span: 1 }; // hours added to the clock while an omen performs
     let lastAt = -1e9,
       lastScrub = null,
       lastShift = 0,
       lastGloom = 0,
+      lastArch = 0,
       envKey = 1e9;
 
     /** The key light seldom comes straight from the painted sun: a lamp behind the set would leave the face of the Dome dark all afternoon.
@@ -85,7 +87,7 @@ export default {
       for (let i = 0; i < 24; i += 3) {
         const l = V[i] * 0.25 + V[i + 1] * 0.55 + V[i + 2] * 0.2;
         if (ov > 0.001) {
-          // snow clouds: the blue goes out of the sheet, paper grey over the land and one dark band at the crown
+          // snow clouds: the blue goes out of the sky, pearl grey over the land and darker at the crown
           const k = ov * (i === 12 ? 0.72 : 0.9),
             m = l * (i === 12 ? 0.62 : i === 9 ? 0.8 : 0.92);
           V[i] = lerp(V[i], m * lerp(0.97, 0.95, nk), k);
@@ -100,7 +102,7 @@ export default {
           V[i + 1] = lerp(V[i + 1], m * lerp(0.995, 1.15, nk), k);
           V[i + 2] = lerp(V[i + 2], m * lerp(1.03, 1.8, nk), k);
         }
-        // frost: the blue is laid on twice
+        // frost: the blue is twice as deep
         if (crisp > 0.001 && (i === 9 || i === 12 || i === 6)) {
           const k = crisp * (i === 6 ? 0.5 : 1);
           V[i] *= 1 - 0.3 * k;
@@ -121,11 +123,23 @@ export default {
       sky.sunDir.copy(st.sun.dir);
       sky.moonDir.copy(st.moon.dir);
 
+      // a chinook: under its roof of cloud the city lies in the shade, and all light comes in low from the clear band over the mountains
+      const arch = W.arch || 0,
+        A = S.uSunAt.value,
+        roofed = arch * smoothstep(-0.12, 0.2, (A.z * DOME_R) / Math.max(0.5, A.y * DOME_R - HORIZON_Y) + S.uRoof.value.x); // does the roof hide the sun?
+      if (arch > 0.001) {
+        const k = 1 + 0.12 * arch * smoothstep(-6, 2, alt);
+        for (let i = 0; i < 9; i++) V[i] *= k;
+        const r = V[AT.shade] * 0.25 + V[AT.shade + 1] * 0.55 + V[AT.shade + 2] * 0.2,
+          grey = 0.42 * arch;
+        for (let i = 0; i < 3; i++) V[AT.shade + i] = lerp(V[AT.shade + i], r * ROOFED[i], grey) * (1 - 0.2 * arch * (1 - 0.6 * smoothstep(-4, -9, alt)));
+      }
+
       // the key light: sun, then moon, then a breath of starlight; they hand over while it is weakest
       const dark = smoothstep(-5, -10.5, alt),
         moonK = smoothstep(1, 10, mAlt) * dark * (0.1 + 0.9 * st.moon.illuminated ** 1.5) * (1 - 0.6 * g);
       const starK = dark * (1 - 0.85 * moonK);
-      const sunK = 1 - 0.72 * g,
+      const sunK = (1 - 0.72 * g) * (1 - 0.7 * roofed) * (1 + 0.1 * arch),
         sr = V[AT.sun] * sunK,
         sg = V[AT.sun + 1] * sunK,
         sb = V[AT.sun + 2] * sunK;
@@ -145,8 +159,8 @@ export default {
         // cosine-weighted mean of the upper sky
         const y = Math.sqrt((i + 0.5) / 6),
           h = domeHeight(y);
-        bokashiAt(V, h, 0.85, 1 / 12, up);
-        bokashiAt(V, h, 0.15, 1 / 12, up);
+        washAt(V, h, 0.85, 1 / 12, up);
+        washAt(V, h, 0.15, 1 / 12, up);
       }
       const U = ambient.uniforms,
         moonlit = 1 + 0.38 * moonK,
@@ -170,13 +184,13 @@ export default {
       // a pale coin behind the snow clouds
       if (ov > 0.01) {
         sum[0] = sum[1] = sum[2] = 0;
-        bokashiAt(V, clamp((S.uSunAt.value.y * DOME_R - HORIZON_Y) / (DOME_R - HORIZON_Y)), 0.9, 1, sum);
+        washAt(V, clamp((S.uSunAt.value.y * DOME_R - HORIZON_Y) / (DOME_R - HORIZON_Y)), 0.9, 1, sum);
         const c = S.uDisc.value,
           k = 0.62 * ov;
         c.setRGB(lerp(c.r, sum[0], k), lerp(c.g, sum[1], k), lerp(c.b, sum[2], k));
       }
-      S.uGlow.value.setRGB(1, lerp(0.42, 0.88, smoothstep(-3, 16, alt)), lerp(0.13, 0.62, smoothstep(-2, 24, alt)));
-      S.uSunLook.value.x = lerp(0.068, 0.052, smoothstep(0, 12, alt));
+      S.uGlow.value.setRGB(1, lerp(0.44, 0.9, smoothstep(-3, 14, alt)), lerp(0.13, 0.72, smoothstep(-2, 20, alt)));
+      S.uSunLook.value.x = lerp(0.052, 0.037, smoothstep(1, 12, alt));
       S.uSunLook.value.y = sunShows * (0.55 + 0.45 * smoothstep(20, 0, alt)) * (1 - 0.65 * g);
       S.uDogs.value = crisp * smoothstep(6, 13, alt) * (1 - ov);
       const full = st.moon.illuminated ** 2,
@@ -188,8 +202,8 @@ export default {
       starMatrix(st.sidereal, S.uStarMat.value).premultiply(TURN);
 
       sum[0] = sum[1] = sum[2] = 0;
-      bokashiAt(V, 0.1, 0.5, 0.5, sum);
-      bokashiAt(V, 0.34, 0.5, 0.5, sum); // the colour of the distance: half the horizon, half the blue above it
+      washAt(V, 0.1, 0.5, 0.5, sum);
+      washAt(V, 0.34, 0.5, 0.5, sum); // the colour of the distance: half the horizon, half the blue above it
       const low = smoothstep(13, 3, alt) * smoothstep(-11, -3, alt),
         sl = (sum[0] * 0.25 + sum[1] * 0.55 + sum[2] * 0.2) * 1.04; // when the sun is low the air over the river lies in shade already: pale lilac, not the fire of the horizon
       sum[0] = lerp(sum[0], sl * 1.06, 0.72 * low);
@@ -201,7 +215,7 @@ export default {
       base.haze[3] = W.haze;
       base.mist = W.mist;
       base.night = 1 - smoothstep(-9, 1.5, alt);
-      base.lamp = Math.max(1 - smoothstep(-2.5, 5.5, alt), 0.8 * g); // under snow clouds the lanterns are lit by day
+      base.lamp = Math.max(1 - smoothstep(-2.5, 5.5, alt), 0.8 * g); // under snow clouds the lamps are lit by day
       base.exposure = P.exposure;
       sky.state = st;
       sky.night = base.night;
@@ -214,7 +228,7 @@ export default {
       moon.set(st, V, dark, g, ov);
 
       // the ambient cube follows when the light has moved enough to be seen
-      const k = alt + (dark > 0 ? mAlt * 0.12 * moonK : 0) + g * 9;
+      const k = alt + (dark > 0 ? mAlt * 0.12 * moonK : 0) + g * 9 + arch * 6;
       if (now) {
         ambient.now();
         envKey = k;
@@ -302,12 +316,14 @@ export default {
           clock.scrubHours !== lastScrub ||
           drift.now !== lastShift ||
           Math.abs(W.gloom - lastGloom) > 0.004 ||
+          Math.abs((W.arch || 0) - lastArch) > 0.004 ||
           Math.abs(now - lastAt) > 700
         ) {
           lastAt = now;
           lastScrub = clock.scrubHours;
           lastShift = drift.now;
           lastGloom = W.gloom;
+          lastArch = W.arch || 0;
           compute(false);
         } else write();
         stars.update(dt, t);

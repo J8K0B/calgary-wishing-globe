@@ -444,8 +444,8 @@ export default {
     );
 
     const follow = h.spot({ at: [0.35, Y + 1.3, 1.3], to: [0, Y + 0.2, -0.65], color: 'canvas', power: 3, angle: 0.1, soft: 0.35, reach: 5 }),
-      left = h.spot({ at: [-0.75, Y + 1.15, 0.05], to: [0.2, Y + UP, -0.95], color: 'signal', power: 1.6, angle: 0.55, soft: 0.8, reach: 3 }),
-      right = h.spot({ at: [0.75, Y + 1.15, 0.05], to: [-0.2, Y + UP, -0.95], color: 'amber', power: 1.6, angle: 0.55, soft: 0.8, reach: 3 }),
+      left = h.spot({ at: [-0.95, Y + 1.15, -0.1], to: [-0.42, Y + UP, -0.98], color: 'signal', power: 1.6, angle: 0.42, soft: 0.75, reach: 3 }),
+      right = h.spot({ at: [0.95, Y + 1.15, -0.1], to: [0.42, Y + UP, -0.98], color: 'amber', power: 1.6, angle: 0.42, soft: 0.75, reach: 3 }),
       rim = h.spot({ at: [-0.7, Y + 1.0, -1.05], to: [0.25, Y, 0.35], color: 'signal', power: 1.6, angle: 0.75, soft: 0.9, reach: 3.2 }),
       rim2 = h.spot({ at: [0.7, Y + 1.0, -1.05], to: [-0.25, Y, 0.35], color: 'amber', power: 1.6, angle: 0.75, soft: 0.9, reach: 3.2 }),
       above = h.spot({ at: [0, Y + 1.0, -1.0], to: [0, Y + RISER, -1.16], color: 'canvas', power: 0.8, angle: 0.5, soft: 0.8, reach: 1.8 });
@@ -507,13 +507,11 @@ export default {
         paper.burst({ at: [x, Y + 1.02, -0.2 + 0.3 * R()], n: floor(n / 3), go: [0, 0.12, 0.05], spread: 0.35, area: 0.5, color: ['signal', 'felt', 'goldLeaf', 'amber', 'felt'], size: 0.011, life: 5.5, fall: 0.62, drag: 2.4, spin: 7, late: 1.6 }); // prettier-ignore
     };
 
-    h.touch({
+    const singer = h.touch({
       id: 'dome-singer',
       name: 'The singer',
       meaning: 'Whenever she forgets a line she points the microphone at the crowd. She forgets a lot of lines.',
-      get at() {
-        return h.world([walk(out)[0], Y + UP + 0.16, walk(out)[1]]).toArray();
-      },
+      at: [0, Y + UP + 0.16, -0.655],
       r: 0.14,
       focus: { dist: 1.7, el: 0.35, az: 0.3 },
       act: () => {
@@ -655,6 +653,7 @@ export default {
         };
         me.bow = bows;
         put(SINGER, x, z, me.turn, bows > 0 && !go ? bowing : part === 'hush' && !go ? croonAt : roam, beats);
+        h.follow(singer, x, Y + UP + 0.16, z);
         seen(LEAD, -0.42 + 0.03 * sin(t * 0.19), -0.83 + (solo ? 0 : 0.03 * sin(t * 0.13)), 0.15 * sin(t * 0.21), strum);
         seen(BASS, 0.44 + 0.03 * sin(t * 0.17 + 2), -0.86, -0.25 + 0.2 * sin(t * 0.16 + 1), strum);
         seen(RHYTHM, -0.72, -0.85, 0.25 + 0.15 * sin(t * 0.15 + 3), strum);
@@ -684,11 +683,11 @@ export default {
 
         // ---- lamps ---------------------------------------------------------------------------------
         const slow = calm ? 0.4 : 1;
-        follow.set({ to: [x, Y + UP + 0.12, z], power: light * (0.4 + 0.25 * quiet), angle: 0.085 });
-        left.set({ color: s.a, power: light * (0.8 + 1.2 * hard) * (1 - 0.75 * quiet) });
-        right.set({ color: s.b, power: light * (0.8 + 1.0 * hard) * (1 - 0.75 * quiet) });
-        rim.set({ color: s.a, power: light * (0.5 + 1.6 * hard + 0.5 * kick) * (1 - 0.6 * quiet) });
-        rim2.set({ color: s.b, power: light * (0.5 + 1.4 * hard + 0.5 * kick) * (1 - 0.6 * quiet) });
+        follow.set({ to: [x, Y + UP + 0.12, z], power: light * (0.62 + 0.2 * quiet), angle: 0.085 });
+        left.set({ color: s.a, power: light * (0.8 + 1.0 * hard) * (1 - 0.75 * quiet) });
+        right.set({ color: s.b, power: light * (0.8 + 0.85 * hard) * (1 - 0.75 * quiet) });
+        rim.set({ color: s.a, power: light * (0.4 + 0.85 * hard + 0.4 * kick) * (1 - 0.6 * quiet) });
+        rim2.set({ color: s.b, power: light * (0.4 + 0.75 * hard + 0.4 * kick) * (1 - 0.6 * quiet) });
         above.set({ power: light * (0.2 + 0.18 * hard + (solo ? 0.22 : 0)) * (1 - 0.5 * quiet) });
         for (let i = 0; i < 8; i++) {
           const e = i - 3.5,

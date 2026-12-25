@@ -10,4 +10,9 @@ export default (at) => ({
     (m, k) => m.buildHare(k),
     { of: 'rabbits' },
   ),
+  magpie: at(
+    () => import('./beasts/magpie.js'),
+    (m, k) => m.buildMagpie(k),
+    { of: 'magpie' },
+  ),
 });

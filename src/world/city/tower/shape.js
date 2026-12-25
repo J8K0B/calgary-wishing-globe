@@ -87,13 +87,13 @@ const round = (k, r0, r1, y0, y1, n, o, gap = 0) =>
 /** One upright between two panes. It leans outward with the wall. */
 const mullion = (k, a, r, y0, y1) =>
   k.at([0, (y0 + y1) / 2, 0], [0, a, 0], () =>
-    k.box(0.0046, y1 - y0 + 0.002, 0.008, { at: [0, 0, r], rot: [0.151, 0, 0], kind: 'lacquer', color: SEAM, snow: 0 }),
+    k.box(0.0046, y1 - y0 + 0.002, 0.008, { at: [0, 0, r], rot: [0.151, 0, 0], bevel: 0, kind: 'lacquer', color: SEAM, snow: 0 }),
   );
 
-/** Somebody small behind a window: the middle detail is plenty. */
-export function small(k, o) {
+/** Somebody small behind a window: the middle detail is plenty, and on the far side from the Dome (a: where along the round) the coarsest. */
+export function small(k, o, a = 0) {
   const d = k.d;
-  k.d = Math.min(d, 1);
+  k.d = Math.min(d, cos(a) > 0.05 ? 1 : 0);
   person(k, o);
   k.d = d;
 }
@@ -189,17 +189,21 @@ function dining(k) {
       for (const s of [-1, 1]) {
         if (r() < 0.12) continue; // a table for one
         k.cyl(0.005, 0.005, 0.011, { at: [s * 0.0205, 0, 0], base: true, seg: 7, kind: 'leather', color: 'oxblood', snow: 0 });
-        small(k, {
-          at: [s * 0.0205, -0.0085, 0],
-          h: -s * (PI / 2) + r.range(-0.2, 0.2),
-          scale: UP,
-          seed: 700 + i * 2 + (s > 0 ? 1 : 0),
-          as: i % 4 === 1 ? 'western' : 'plain',
-          hat: i % 4 === 1 ? 'cowboy' : '',
-          move: 'sit',
-          t: r() * 9,
-          o: { h: 0.115 },
-        });
+        small(
+          k,
+          {
+            at: [s * 0.0205, -0.0085, 0],
+            h: -s * (PI / 2) + r.range(-0.2, 0.2),
+            scale: UP,
+            seed: 700 + i * 2 + (s > 0 ? 1 : 0),
+            as: i % 4 === 1 ? 'western' : 'plain',
+            hat: i % 4 === 1 ? 'cowboy' : '',
+            move: 'sit',
+            t: r() * 9,
+            o: { h: 0.115 },
+          },
+          a,
+        );
       }
     });
   }
@@ -252,7 +256,7 @@ function deck(k) {
       k.box(0.009, 0.007, 0.012, { at: [0, 0.0345, 0], rot: [0.12, 0, 0], bevel: 0.002, kind: 'lacquer', color: 'riverBlue', snow: 0 });
     });
   // who looks out
-  const out = (a, r, o) => small(k, { at: [sin(a) * r, y0, cos(a) * r], h: a, scale: UP, ...o });
+  const out = (a, r, o) => small(k, { at: [sin(a) * r, y0, cos(a) * r], h: a, scale: UP, ...o }, a);
   out(1.02, 0.4, { seed: 730, as: 'plain' });
   out(1.32, 0.402, { seed: 731, as: 'winter', move: 'lift' });
   out(1.62, 0.405, { seed: 732, as: 'western' });
@@ -327,7 +331,7 @@ function head(k) {
   // the string of bulbs along it
   if (d === 2) {
     k.tube(ring(BRIM + 0.002, y + 0.026, 48), 0.0016, { closed: true, steps: 64, seg: 4, kind: 'metal', color: 'steel', snow: 0 });
-    for (let i = 0; i < 72; i++) k.ball(0.0052, { at: [sin((i / 72) * TAU) * (BRIM + 0.005), y + 0.026, cos((i / 72) * TAU) * (BRIM + 0.005)], sub: 1, kind: 'neon', color: mixColor('moon', WHITE, 0.4) }); // prettier-ignore
+    for (let i = 0; i < 72; i++) k.ball(0.0052, { at: [sin((i / 72) * TAU) * (BRIM + 0.005), y + 0.026, cos((i / 72) * TAU) * (BRIM + 0.005)], sub: 0, kind: 'neon', color: mixColor('moon', WHITE, 0.4) }); // prettier-ignore
   } else k.tube(ring(BRIM + 0.002, y + 0.026, d ? 48 : 16), d ? 0.0058 : 0.0085, { closed: true, steps: d ? 54 : 60, seg: d ? 5 : 10, kind: 'neon', color: mixColor('moon', WHITE, 0.4) }); // prettier-ignore
   // the roof: white, low, with a ring of portholes
   const slope = [[BRIM - 0.014, Y.brim], [0.44, Y.brim + 0.02], [0.35, Y.brim + 0.062], [0.25, Y.brim + 0.1], [0.16, Y.roof]]; // prettier-ignore
@@ -353,7 +357,7 @@ function head(k) {
     [0.182, c + 0.1],
   ]) {
     if (d === 2)
-      for (let i = 0; i < 30; i++) k.ball(0.0042, { at: [sin((i / 30) * TAU) * r, h, cos((i / 30) * TAU) * r], sub: 1, kind: 'neon', color: mixColor('moon', WHITE, 0.4) }); // prettier-ignore
+      for (let i = 0; i < 30; i++) k.ball(0.0042, { at: [sin((i / 30) * TAU) * r, h, cos((i / 30) * TAU) * r], sub: 0, kind: 'neon', color: mixColor('moon', WHITE, 0.4) }); // prettier-ignore
     else if (d) k.tube(ring(r, h, 24), 0.0046, { closed: true, steps: 28, seg: 5, kind: 'neon', color: mixColor('moon', WHITE, 0.4) });
   }
   // a small saucer, and the mast with its red light

@@ -105,6 +105,7 @@ void stageLight(vec3 p, vec3 n, vec3 v, Surf s, float held, inout vec3 dif, inou
     dif += col*clamp(l*.80 + .20, 0., 1.);
     spec += col*f0*((hard + 8.)*.04*pow(clamp(dot(n, normalize(to + v)), 0., 1.), hard)*clamp(l*4., 0., 1.) + s.metal*.45*clamp(l*.6 + .4, 0., 1.));
   }
+  float most = max(dif.r, max(dif.g, dif.b)) - 1.; if (most > 0.) dif *= (1. + most/(1. + .9*most))/(1. + most); // where many lamps meet nothing burns out
 }
 `;
 

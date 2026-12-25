@@ -119,18 +119,7 @@ export default {
   ],
   lod: [3.6, 14],
   write(ctx) {
-    const say = (id, w, h, text, color, font) =>
-      ctx.ink.region(id, w, h, (c) => {
-        c.fillStyle = css(color);
-        c.textAlign = 'center';
-        c.textBaseline = 'middle';
-        fitText(c, text, w * 0.9, h * 0.8, font);
-        c.fillText(text, w / 2, h * 0.53);
-      });
-    say('wagon', 512, 128, 'COME HUNGRY', 'barn', SHOW);
-    say('syrup', 256, 128, 'syrup', 'felt', HAND);
-    say('rule', 512, 72, 'NO SKATING', 'crimson', SHOW);
-    ADS.forEach(([text, , ink]) => say(`ad:${text}`, 336, 64, text, ink, SHOW));
+    // the large ones first: there are only a few of them painted in every frame
     print(ctx, 'checks', TABLES, 0.17);
     // From a few steps away the griddle is a picture of itself, in which every pancake is round. It lies on its side, the goal is on the left
     const long = 960,
@@ -156,6 +145,18 @@ export default {
         c.fill();
       }
     });
+    const say = (id, w, h, text, color, font) =>
+      ctx.ink.region(id, w, h, (c) => {
+        c.fillStyle = css(color);
+        c.textAlign = 'center';
+        c.textBaseline = 'middle';
+        fitText(c, text, w * 0.9, h * 0.8, font);
+        c.fillText(text, w / 2, h * 0.53);
+      });
+    say('wagon', 512, 128, 'COME HUNGRY', 'barn', SHOW);
+    say('syrup', 256, 128, 'syrup', 'felt', HAND);
+    say('rule', 512, 72, 'NO SKATING', 'crimson', SHOW);
+    ADS.forEach(([text, , ink]) => say(`ad:${text}`, 336, 64, text, ink, SHOW));
   },
 
   static(k, ctx) {

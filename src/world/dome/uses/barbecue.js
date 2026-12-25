@@ -7,7 +7,7 @@ import { css } from '../../../core/palette.js';
 import { HAND, SHOW, fitText } from '../../../core/ink.js';
 import { FLOOR, toWorld } from '../shape.js';
 import { S, Y, bake, mix, rounds, slab, spot } from './kitchen/craft.js';
-import { barrel, bead, bottle, crate, disc, feast, festoon, logs, mug, prism, strew } from './kitchen/pantry.js';
+import { barrel, bead, bottle, crate, disc, feast, festoon, logs, mug, strew } from './kitchen/pantry.js';
 import { faced, guest, owned, put } from './kitchen/people.js';
 import { Things } from './kitchen/things.js';
 import { Way } from './kitchen/ways.js';

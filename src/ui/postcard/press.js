@@ -9,6 +9,7 @@ import { stockTile, wornTile } from '../paper.js';
 //   const press = new Press(1000, 'two-rivers');                     so many pixels wide, and a name for its small accidents
 //   press.print('gold', (p) => { p.ground([...]); p.away(() => p.furrow(...)); });
 //   press.el                                                         the canvas
+//   press.jobs = []; ...; await press.proof(pause)                   the same, one block at a time, so that nothing stutters meanwhile
 // Everything is drawn in units of a card that is 900 wide and 600 high, with a margin of M round the picture.
 export const W = 900,
   H = 600,
@@ -154,6 +155,17 @@ export class Pen {
   bar(x1, y1, x2, y2, w1 = 4, w2 = w1) {
     return this.path(bar(x1, y1, x2, y2, w1, w2));
   }
+  /** An arm, a leg, a branch: round at both ends, r1 and r2 thick there. */
+  limb(x1, y1, x2, y2, r1, r2 = r1) {
+    const { c } = this,
+      a = Math.atan2(y2 - y1, x2 - x1) + PI / 2;
+    c.beginPath();
+    c.arc(x1, y1, r1, a, a + PI);
+    c.arc(x2, y2, r2, a + PI, a + PI * 2);
+    c.closePath();
+    c.fill();
+    return this;
+  }
   /** A stroke of even width through these points. */
   line(points, w = 3, { smooth = true, closed = false, round: ends = true } = {}) {
     const { c } = this;
@@ -167,15 +179,15 @@ export class Pen {
     c.stroke();
     return this;
   }
-  /** Wedges of light round a point, from r1 out to r2. share: how much of the circle they take. */
+  /** Wedges of light round a point, from r1 out to r2. share: how much of the circle they take. uneven: every other one is that much shorter. */
   rays(x, y, r1, r2, n, { share = 0.5, from = 0, to = PI * 2, uneven = 0 } = {}) {
-    const { c, r } = this,
+    const { c } = this,
       step = (to - from) / n;
     c.beginPath();
     for (let i = 0; i < n; i++) {
       const a = from + (i + 0.5) * step,
         w = (step * share) / 2,
-        far = r2 * (1 - uneven * r()),
+        far = r2 * (1 - uneven * ((i & 1) + 0.35 * (((i * 7) % 5) / 5))),
         w1 = w * 0.55;
       c.moveTo(x + cos(a - w1) * r1, y + sin(a - w1) * r1);
       c.lineTo(x + cos(a - w) * far, y + sin(a - w) * far);
@@ -254,6 +266,7 @@ export class Press {
     this.r = makeRng(`postcard ${name}`);
     this.name = name;
     this.prints = 0;
+    this.jobs = null;
     const c = this.card;
     c.fillStyle = CARD;
     c.fillRect(0, 0, ...px);
@@ -269,6 +282,10 @@ export class Press {
   }
   /** bleed: over the margin as well. wear: 0 a new block .. 1 an old one. thin: how much of the card shows through. */
   print(ink, draw, { bleed = false, wear = 1, thin = 0.06 } = {}) {
+    if (this.jobs) {
+      this.jobs.push([ink, draw, { bleed, wear, thin }]);
+      return this;
+    }
     const { block: c, card, k, margin: m } = this,
       [w, h] = this.size,
       r = makeRng(`${this.name} ${++this.prints}`);
@@ -307,5 +324,14 @@ export class Press {
     card.drawImage(c.canvas, r.range(-1.1, 1.1) * k, r.range(-0.9, 0.9) * k);
     card.restore();
     return this;
+  }
+  async proof(pause) {
+    const jobs = this.jobs ?? [];
+    this.jobs = null;
+    for (const job of jobs) {
+      await pause();
+      this.print(...job);
+    }
+    return this.el;
   }
 }

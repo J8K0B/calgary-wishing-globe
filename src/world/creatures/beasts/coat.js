@@ -164,7 +164,7 @@ if (gGloss > 0.) { // light runs along the hairs, and stands in the loose ones a
   outgoingLight += (lit * (sp*.075*gGloss) * mix(vec3(1.), s.albedo*3., .5) + s.albedo * f * (uSkyColor*.55 + lit*.30) * (.35 + .65*occ)) * (1. - s.snow);
 }
 if (gSheen > 0.) { // black feathers that turn blue, green and violet: a thin film mirrors the sky and the snow, and its colour depends on where one stands
-  float nv = clamp(dot(n, v), 0., 1.), k = pow(1. - nv, 1.5), up = reflect(-v, n).y; vec3 c = vCol.rgb; c = mix(c, vec3(c.r*.5 + c.b*.50, c.g*.30, c.b*1.05 + c.g*.35), k);
+  float nv = clamp(dot(n, v), 0., 1.), k = pow(1. - nv, 1.5), up = reflect(-v, n).y; vec3 c = vCol.rgb; c = mix(c, vec3(c.r*.6 + c.b*.34, c.g*.42, c.b*.95 + c.g*.35), k);
   vec3 lit = reflectedLight.directDiffuse / max(s.albedo, vec3(.004)); float sp = pow(clamp(dot(n, normalize(uSunDir + v)), 0., 1.), 10.);
   outgoingLight += c * gSheen * (mix(uGroundColor*.55, uSkyColor*1.1, smoothstep(-.25, .45, up))*(.55 + 1.1*k) + lit*(.05 + .30*sp)) * (.35 + .65*occ) * (1. - s.snow);
 }

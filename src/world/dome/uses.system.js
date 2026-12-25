@@ -24,6 +24,7 @@
 //   h.play('drums', { at: [x, y, z], gain })         a sound from a point of the building
 //   h.dim(level, seconds)                            the light over the seats for a moment, 0..1; null: as it was
 //   h.look([x, y, z], { dist, az, el, seconds })     takes the visitor there. This and `focus` of a touchable know that the floor lies lower than the land
+//   h.follow(touchable, x, y, z)                     what walks about is touched where it is: once a frame, with what h.touch gave back
 //   h.mesh, h.touch, h.lamp, h.solid, h.world, h.dir, h.group       as for any piece
 //
 // `ctx` is not quite the one everybody else has. What a set makes with it (materials, touchables, lamps, loops, steam, listeners) comes and goes with the set and is

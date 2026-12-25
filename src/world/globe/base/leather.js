@@ -17,7 +17,7 @@ const HIDES = {
   saddle: [new Color(0.385, 0.158, 0.05), new Color(0.05, 0.0165, 0.0065), new Color(0.115, 0.036, 0.013), new Color(0.66, 0.54, 0.35)],
   black: [new Color(0.0205, 0.0175, 0.0165), new Color(0.0035, 0.003, 0.003), new Color(0.009, 0.0075, 0.007), new Color(0.6, 0.55, 0.44)],
   oxblood: [new Color(0.175, 0.0215, 0.0165), new Color(0.026, 0.0045, 0.004), new Color(0.05, 0.008, 0.006), new Color(0.66, 0.54, 0.35)],
-  turquoise: [new Color(0.026, 0.178, 0.235), new Color(0.006, 0.034, 0.046), new Color(0.028, 0.026, 0.02), new Color(0.72, 0.63, 0.45)],
+  turquoise: [new Color(0.022, 0.162, 0.262), new Color(0.006, 0.034, 0.046), new Color(0.028, 0.026, 0.02), new Color(0.72, 0.63, 0.45)],
 };
 export const LEATHERS = Object.keys(HIDES);
 

@@ -1,6 +1,11 @@
+import { glyphs } from '../../core/fonts.js';
 import { hash, toCanvas } from './burn.js';
 import { Block } from './cuts.js';
 import { work } from './work.js';
+import { calgary } from './prints/calgary.js';
+import { domeGroup } from './prints/dome.js';
+import { games } from './prints/games.js';
+import { globes } from './prints/globe.js';
 import { stampede } from './prints/stampede.js';
 
 // The forty-two prints. Each is a small picture cut in linoleum, in dark ink and one or two colours: cuts.js has the knives and what everybody needs (the Dome,
@@ -17,8 +22,9 @@ export const INKS = {
   sage: [104, 132, 88],
   teal: [44, 128, 128],
   rust: [176, 88, 40],
+  green: [96, 164, 112],
 };
-const PRINTS = { ...stampede };
+const PRINTS = { ...stampede, ...domeGroup, ...games, ...calgary, ...globes };
 const kept = new Map();
 
 export function picture(id, px, { name = '' } = {}) {
@@ -40,6 +46,7 @@ export function picture(id, px, { name = '' } = {}) {
   });
 }
 async function pull(id, { inks = [], draw }, px, name) {
+  await glyphs(`YAHOO! SOLD 1289: ${name}`, ['Sancreek']); // the wood type has to be on the table before anything is inked
   const b = new Block(px, inks.length, hash(id));
   draw(b, { name });
   b.trim();

@@ -45,6 +45,19 @@ export const COATS = {
   dun: { coat: 'strawDark', legs: 'leatherDark', hair: 'leatherDark', nose: 'leatherDark', dark: 0.25 },
 };
 
+/** The designs that run with the wagons: four in harness and one under a saddle for each team. */
+export const STABLE = {
+  'wagons:chinook': { coat: 'grey', gear: 'harness', color: 'turquoise', trim: 'canvas', seed: 1 },
+  'wagons:flapjack': { coat: 'bay', gear: 'harness', color: 'amber', trim: 'riverBlue', seed: 2 },
+  'wagons:supper': { coat: 'black', gear: 'harness', color: 'pineLight', trim: 'canvas', seed: 3 },
+  'wagons:chinook-rider': { coat: 'dun', gear: 'saddle', color: 'turquoise', trim: 'canvas', seed: 4 },
+  'wagons:flapjack-rider': { coat: 'gold', gear: 'saddle', color: 'riverBlue', trim: 'amber', seed: 5 },
+  'wagons:supper-rider': { coat: 'bay', gear: 'saddle', color: 'pineLight', trim: 'canvas', seed: 6 },
+};
+const NUMBER = Object.fromEntries(Object.keys(BONES).map((n, i) => [n, i]));
+/** One of the stable, its bones numbered in the order of BONES. */
+export const stabled = (k, id) => horse(k, NUMBER, STABLE[id]);
+
 /** A smooth line through rows of numbers, v from 0 to 1. */
 function through(rows, v, out) {
   const n = rows.length - 1,

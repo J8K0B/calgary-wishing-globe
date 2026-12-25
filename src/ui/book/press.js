@@ -410,7 +410,7 @@ export function patch({ w, h, bars, width, seed = 1, state = 'found', tone = 'ta
         } else {
           // chalk: it takes on the cushions of the grain and misses the creases
           const lies = fine[(((y * 1.3 + oy) | 0) & M) * G + (((x * 1.3 + ox) | 0) & M)] * 0.55 + skin[q] * 0.5,
-            a = step(-0.08, -0.34, f.d[i]) * (0.22 + 0.78 * step(0.46, 0.78, lies)) * 0.66;
+            a = step(0.02, -0.26, f.d[i]) * (0.34 + 0.66 * step(0.42, 0.74, lies)) * 0.84;
           c0 = mix(c0, 250, a);
           c1 = mix(c1, 240, a);
           c2 = mix(c2, 220, a);

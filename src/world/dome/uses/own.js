@@ -99,6 +99,10 @@ const POLE = { y: 0.8, z: -1.2, half: 0.97 },
 /** From the frame of a spot to the building. */
 const from = (s, x, z) => [s.x + (x * cos(s.h) + z * sin(s.h)) * S, s.z + (-x * sin(s.h) + z * cos(s.h)) * S];
 const GLUE = from(DESK, 0.03, 0.02), // the cardboard Dome
+  GLUER = from(DESK, 0.03, -0.155), // whoever builds it, saws, and folds planes
+  SAWYER = from(SAW, 0.045, 0),
+  CUT = from(SAW, 0.045, 0.16),
+  PERCH = from(LUMBER, 0.02, 0),
   Q = 0.088 / 4.15;
 const model = (r, a) => [sin(a) * r * Q, roofAt(sin(a) * r, cos(a) * r) * Q, cos(a) * r * Q];
 
@@ -121,18 +125,19 @@ export default {
       c.lineCap = 'round';
       // as large as the cloth allows, on as many lines as that takes
       const write = (text, x, y, W, room, most, tone) => {
+        const lead = /[^\u0000-\u024f\u2000-\u206f]/.test(text) ? 1.12 : 0.8; // other scripts stand taller than our brush
         let size = most,
           lines = [text];
         for (; size > 20; size *= 0.95) {
           c.font = `700 ${size}px ${HAND}`;
           lines = wrapText(c, text, W).filter(Boolean);
-          if (lines.length * size * 0.8 <= room && lines.every((l) => c.measureText(l).width <= W)) break;
+          if (lines.length * size * lead <= room * (lead > 1 ? 1.1 : 1) && lines.every((l) => c.measureText(l).width <= W)) break;
         }
         c.fillStyle = tone;
         const R = rng(`own:${text}`);
         lines.forEach((l, i) => {
           c.save();
-          c.translate(x, y + (i - (lines.length - 1) / 2) * size * 0.8);
+          c.translate(x, y + (i - (lines.length - 1) / 2) * size * lead);
           c.rotate(-0.012 + (R() - 0.5) * 0.018);
           c.fillText(l, 0, 0);
           c.restore();
@@ -432,14 +437,11 @@ export default {
     };
 
     // ---- light
-    const lamps = [
-      h.spot({ at: [0, 1.1, -0.15], to: [0, 0.5, POLE.z], color: 0xffe9c6, power: 0.62, angle: 0.72, soft: 0.7 }),
-      h.spot({ at: [0, 1.18, 0.25], to: [0, Y, 0.12], color: 0xffdcae, power: 0.95, angle: 0.98, soft: 0.85 }),
-      h.spot({ at: [DESK.x * 0.7, 0.75, DESK.z * 0.9], to: [DESK.x, Y + 0.05, DESK.z], color: 'lantern', power: 0.85, angle: 0.62, soft: 0.8 }),
-      h.spot({ at: [SAW.x * 0.66, 0.75, SAW.z + 0.2], to: [SAW.x, Y, SAW.z], color: 0xffdcae, power: 0.75, angle: 0.62, soft: 0.8 }),
-      h.spot({ at: [BULB[0], Y + 0.462 * S, BULB[1] + 0.02], color: 'lantern', power: 0.32, reach: 0.9 }),
-    ];
-    void lamps;
+    h.spot({ at: [0, 1.1, -0.15], to: [0, 0.5, POLE.z], color: 0xffe9c6, power: 0.62, angle: 0.72, soft: 0.7 });
+    h.spot({ at: [0, 1.18, 0.25], to: [0, Y, 0.12], color: 0xffdcae, power: 0.95, angle: 0.98, soft: 0.85 });
+    h.spot({ at: [DESK.x * 0.7, 0.75, DESK.z * 0.9], to: [DESK.x, Y + 0.05, DESK.z], color: 'lantern', power: 0.85, angle: 0.62, soft: 0.8 });
+    h.spot({ at: [SAW.x * 0.66, 0.75, SAW.z + 0.2], to: [SAW.x, Y, SAW.z], color: 0xffdcae, power: 0.75, angle: 0.62, soft: 0.8 });
+    h.spot({ at: [BULB[0], Y + 0.462 * S, BULB[1] + 0.02], color: 'lantern', power: 0.32, reach: 0.9 });
 
     // ---- to touch
     h.touch({
@@ -608,23 +610,16 @@ export default {
         cut = max(0, cut - dt);
         if (work > 0.6 && cut === 0) {
           cut = 0.4;
-          const [x, z] = from(SAW, 0.045, 0.16);
-          dust.burst({ at: [x, Y + BENCH * S, z], n: 4, go: [0, 0.05, 0], spread: 0.09, area: 0.012, color: 'sand', size: 0.0036, life: 0.55, fall: 2.2 });
+          dust.burst({ at: [CUT[0], Y + BENCH * S, CUT[1]], n: 4, go: [0, 0.05, 0], spread: 0.09, area: 0.012, color: 'sand', size: 0.0036, life: 0.55, fall: 2.2 });
         }
-        {
-          const [x, z] = from(SAW, 0.045, 0.0);
-          put(cast, SAWS, x, z, SAW.h, saws, t, O[SAWS]);
-        }
+        put(cast, SAWS, SAWYER[0], SAWYER[1], SAW.h, saws, t, O[SAWS]);
 
         // ---- the cardboard Dome
         open = max(0, open - dt);
         lid += ((open > 0 ? 1 : 0) - lid) * (1 - exp(-dt * (open > 0 ? 5 : 3.5)));
         O[MAKER].k = lid;
-        {
-          const [x, z] = from(DESK, 0.03, -0.155);
-          put(cast, MAKER, x, z, DESK.h, glues, t, O[MAKER]);
-          put(cast, ROOF, GLUE[0], GLUE[1], 0, still, t, O[ROOF], Y + (0.187 + 0.085 * lid) * S, 1, 0.2 * lid, 0.34 * lid);
-        }
+        put(cast, MAKER, GLUER[0], GLUER[1], DESK.h, glues, t, O[MAKER]);
+        put(cast, ROOF, GLUE[0], GLUE[1], 0, still, t, O[ROOF], Y + (0.187 + 0.085 * lid) * S, 1, 0.2 * lid, 0.34 * lid);
 
         // ---- and ideas that fly
         {
@@ -633,8 +628,7 @@ export default {
           if (fly > 27) fly = -2.2;
           o.k = fly < 0 && fly > -0.7 ? (fly + 0.7) / 0.7 : fly >= 0 && fly < 0.5 ? 1 - fly * 2 : 0;
           o.x = fly >= 0 && fly < 0.35 ? 1 : 0;
-          const [x, z] = from(LUMBER, 0.02, 0.0);
-          put(cast, SITS, x, z, LUMBER.h, perched, t, o);
+          put(cast, SITS, PERCH[0], PERCH[1], LUMBER.h, perched, t, o);
           if (fly < 0) {
             // still in the hand
             cast.where(SITS, 'foreR', DARTS, here);

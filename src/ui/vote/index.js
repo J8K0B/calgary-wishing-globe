@@ -536,7 +536,7 @@ export function installVote(ctx) {
   for (const e of ['changeover', 'changeover:done', 'outcome']) bus.on(e, offer);
   bus.on('panel', ({ id }) => id === 'letter' && offer());
   bus.on('panel:defined', ({ id }) => {
-    if (id === 'results') offer();
+    if (id === 'results' || id === 'letter') offer();
   });
   bus.on('hat', () => {
     if (!vote.phase && !ctx.ceremony.busy && ctx.ui.panel !== 'vote') ctx.ui.open('vote');

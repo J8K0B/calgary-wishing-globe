@@ -7,15 +7,16 @@ const range = (n, f) => Array.from({ length: n }, (_, i) => f(i, n > 1 ? i / (n 
 const mirror = (points) => [...points, ...points.map(([x, y]) => [-x, y]).reverse()];
 
 // ---- the Dome, from the front: a roof that hangs like a saddle between two high ends. (x, y) is the middle of its foot, w how wide it is.
-const near = (t) => [t * 120, -31 - 57 * abs(t) ** 1.9 - 3 * t], // t from -1 to 1
-  far = (t) => [t * 120, -50 - 38 * abs(t) ** 1.9 - 3 * t],
-  arc = (f, a = -1, b = 1, n = 40) => range(n + 1, (_, u) => f(a + (b - a) * u)),
+const bend = (t) => 40.5 + 47.5 * abs(t) ** 1.9 + 3 * t,
+  over = (t) => 9.5 * Math.sqrt(max(0, 1 - t * t)), // the rim is a circle, and we look at it a little from above
+  near = (t) => [t * 120, over(t) - bend(t)], // t from -1 to 1
+  far = (t) => [t * 120, -over(t) - bend(t)],
+  arc = (f, a = -1, b = 1, n = 40) => range(n + 1, (_, u) => f(sin((Math.asin(a) + (Math.asin(b) - Math.asin(a)) * u)))),
   down = (by, k = 0.012) => (t) => {
     const [x, y] = near(t);
     return [x * (1 - k), y + by];
   };
-const outline = () => [...arc(far), ...arc(down(6)).reverse()],
-  foot = () => [[104, 0], [-104, 1]]; // prettier-ignore
+const foot = () => [[103, 0], [-103, 1]]; // prettier-ignore
 export function dome(p, x, y, w, part, o = {}) {
   p.at(x, y, () => DOME[part](p, o), { k: w / 240 });
 }
@@ -164,38 +165,53 @@ const CITY = {
 };
 
 // ---- mountains. Snow on the side of the morning, the other side in the shade, with a few strokes of the knife in it. The back ones first.
-/** peaks: [x, y of the top, left foot, right foot]. In one ink: clears its place, then cuts the shade. */
-export function mountains(p, peaks, foot, { seed = 'rockies', line = 2, light = 1, edges = true } = {}) {
+/** peaks: [x, y of the top, left foot, right foot]. .all(p) is the place of all of them, .shade(p, { line, clear }) what is dark on them. */
+export function massif(peaks, foot, { seed = 'rockies', light = 1, rugged = 1 } = {}) {
   const r = makeRng(seed);
-  for (const [x, y, left, right] of peaks) {
+  const list = peaks.map(([x, y, left, right]) => {
     const at = (t, k) => [x + (k < 0 ? (x - left) * k : (right - x) * k) * t, y + (foot - y) * t],
-      size = (right - left) / 100,
+      size = max(0.7, (right - left) / 125),
       slope = (k) =>
-        range(8, (i) => {
-          const [a, b] = at((i + 1) / 8, k);
-          return [a + r.range(-1.6, 1.6) * size * 1.6, b + r.range(-1.2, 1.2) * size * 1.6];
+        range(9, (i) => {
+          const [a, b] = at((i + 1) / 9, k);
+          return i === 8 ? [a, b] : [a + r.range(-2.4, 2.4) * size * rugged, b + r.range(-2, 2) * size * rugged];
         }),
       west = slope(-1),
       east = slope(1),
-      ridge = [0.1, 0.2, 0.31, 0.44, 0.58, 0.74, 0.9, 1].map((t, i) => at(t, (i & 1 ? r.range(0.08, 0.24) : r.range(-0.2, -0.02)) * light));
-    p.away(() => p.poly([[x, y], ...east, ...[...west].reverse()], 0));
-    p.poly([[x, y], ...east, ...[...ridge].reverse()], 0);
-    if (edges) p.line([[x, y], ...west], line, { smooth: false });
-    p.away(() => {
-      for (const t of [0.16, 0.3, 0.45, 0.58]) {
-        const k = r.range(0.34, 0.6),
-          [a, b] = at(t, k),
-          [c, d] = at(min(0.97, t + r.range(0.22, 0.34)), k + r.range(0.14, 0.3));
-        p.furrow(a, b, c, d, r.range(1.2, 2.4) * max(0.7, size * 0.8));
+      ridge = [0.09, 0.2, 0.31, 0.44, 0.58, 0.74, 0.9, 1].map((t, i) => at(t, (i & 1 ? r.range(0.1, 0.27) : r.range(-0.22, -0.04)) * light)),
+      cuts = [0.16, 0.27, 0.4, 0.52, 0.64].map((t, i) => {
+        const k = r.range(0.32, 0.5) + 0.12 * (i & 1);
+        return [...at(t, k), ...at(min(0.98, t + r.range(0.2, 0.32)), k + r.range(0.12, 0.28)), r.range(1.3, 2.6) * size];
+      }),
+      cracks = [0.34, 0.5, 0.68].map((t) => {
+        const k = r.range(-0.72, -0.38);
+        return [...at(t, k), ...at(min(0.97, t + r.range(0.16, 0.28)), k - r.range(0.05, 0.16)), r.range(0.9, 1.7) * size];
+      });
+    return { all: [[x, y], ...east, ...[...west].reverse()], shade: [[x, y], ...east, ...[...ridge].reverse()], edge: [[x, y], ...west], cuts, cracks };
+  });
+  return {
+    all(p) {
+      for (const m of list) p.poly(m.all, 0);
+    },
+    shade(p, { line = 2, cracks = true } = {}) {
+      for (const m of list) {
+        p.away(() => p.poly(m.all, 0));
+        p.poly(m.shade, 0);
+        if (line) p.line(m.edge, line, { smooth: false });
+        p.away(() => m.cuts.forEach((c) => p.furrow(...c)));
+        if (cracks) m.cracks.forEach((c) => p.furrow(...c));
       }
-    });
-    // and a crack or two on the side of the snow
-    for (const t of [0.36, 0.6]) {
-      const k = r.range(-0.7, -0.4),
-        [a, b] = at(t, k),
-        [c, d] = at(min(0.95, t + 0.24), k - r.range(0.06, 0.16));
-      p.furrow(a, b, c, d, r.range(0.9, 1.6) * max(0.7, size * 0.8));
-    }
+    },
+  };
+}
+/** The edge of a wood against the light: spruces side by side along a line [x, y] ..., h high or so. */
+export function wood(p, points, h, { seed = 'wood', gap = 0.3 } = {}) {
+  const r = makeRng(seed);
+  for (let i = 0; i < points.length - 1; i++) {
+    const [x, y] = points[i],
+      [a, b] = points[i + 1],
+      n = max(1, round(abs(a - x) / (h * gap)));
+    for (let j = 0; j < n; j++) spruce(p, x + ((a - x) * (j + r.range(0, 0.7))) / n, y + ((b - y) * j) / n + 3, h * r.range(0.62, 1.16), r);
   }
 }
 
@@ -230,21 +246,62 @@ export function poplar(p, x, y, h, r = p.r) {
   };
   limb(x, y, h * 0.42, r.range(-0.05, 0.05), h * 0.055, 4);
 }
-/** Somebody, h high, on the way. step 0..1, dir 1 to the right. hat, scarf: what they wear. */
-export function walker(p, x, y, h, { dir = 1, hat = false, stride = 1, arm = 0 } = {}) {
+/** Somebody, h high, whose feet stand at (x, y). pose: where the joints are, in shares of h, x to the right and y up: { head, chest, hip, hand, hand2, foot, foot2 } and,
+ *  if they are bent, elbow, elbow2, knee, knee2. wear: 'hat' 'skirt' 'coat' 'toque' 'pack'; stout: how strongly built. */
+export function figure(p, x, y, h, pose, { flip = false, wear = '', stout = 1 } = {}) {
+  const j = { head: [0, 0.93], chest: [0, 0.76], hip: [0, 0.5], hand: [0.13, 0.46], hand2: [-0.13, 0.46], foot: [0.06, 0], foot2: [-0.06, 0], ...pose }, // prettier-ignore
+    half = (a, b, out) => [(a[0] + b[0]) / 2 + out, (a[1] + b[1]) / 2],
+    at = ([a, b]) => [a, -b],
+    k = stout;
   p.at(
     x,
     y,
     () => {
-      const s = 0.13 * stride;
-      p.disc(0.02, -0.9, 0.085, 0.095);
-      p.poly([[-0.1, -0.78], [0.1, -0.79], [0.15, -0.36], [-0.15, -0.36]], 0); // prettier-ignore
-      p.bar(-0.03, -0.42, -s, 0, 0.12, 0.075).bar(0.03, -0.42, s, 0, 0.12, 0.075);
-      p.bar(0.05, -0.74, 0.14 + arm * 0.2, -0.44 - arm * 0.6, 0.075, 0.06);
-      if (hat) p.blob([[-0.2, -0.95], [-0.08, -0.965], [-0.075, -1.08], [0.02, -1.05], [0.11, -1.08], [0.115, -0.965], [0.24, -0.96], [0.03, -0.92]]); // prettier-ignore
+      const limb = (a, b, r1, r2) => p.limb(...at(a), ...at(b), r1 * k, r2 * k);
+      for (const [knee, foot, side] of [
+        [j.knee ?? half(j.hip, j.foot, 0.012), j.foot, 1],
+        [j.knee2 ?? half(j.hip, j.foot2, 0.012), j.foot2, -1],
+      ]) {
+        limb([j.hip[0] + side * 0.018, j.hip[1]], knee, 0.05, 0.036);
+        limb(knee, foot, 0.036, 0.022);
+      }
+      const shoulder = (side) => [j.chest[0] + side * 0.055, j.chest[1] + 0.02];
+      limb(shoulder(1), j.elbow ?? half(shoulder(1), j.hand, 0), 0.03, 0.025);
+      limb(j.elbow ?? half(shoulder(1), j.hand, 0), j.hand, 0.025, 0.017);
+      limb(shoulder(-1), j.elbow2 ?? half(shoulder(-1), j.hand2, 0), 0.03, 0.025);
+      limb(j.elbow2 ?? half(shoulder(-1), j.hand2, 0), j.hand2, 0.025, 0.017);
+      limb(j.chest, j.hip, 0.078, 0.056);
+      limb(j.chest, [(j.chest[0] + j.head[0]) / 2, (j.chest[1] + j.head[1]) / 2 + 0.01], 0.05, 0.026);
+      p.disc(...at(j.head), 0.052 * Math.sqrt(k), 0.064 * Math.sqrt(k));
+      const [hx, hy] = j.head,
+        [a, b] = j.hip;
+      if (wear.includes('skirt')) p.poly([[a - 0.055, -b - 0.06], [a + 0.055, -b - 0.06], [a + 0.17, -b + 0.13], [a + 0.02, -b + 0.155], [a - 0.15, -b + 0.12]], 0); // prettier-ignore
+      if (wear.includes('coat')) p.poly([[a - 0.07, -b - 0.12], [a + 0.07, -b - 0.12], [a + 0.115, -b + 0.17], [a - 0.115, -b + 0.17]], 0); // prettier-ignore
+      if (wear.includes('hat')) p.at(hx, -hy - 0.045, () => p.blob([[-0.145, -0.012], [-0.07, 0.004], [-0.062, -0.075], [-0.03, -0.095], [0, -0.08], [0.035, -0.096], [0.062, -0.075], [0.07, 0.004], [0.15, -0.016], [0.08, 0.03], [-0.08, 0.03]])); // prettier-ignore
+      if (wear.includes('toque')) p.limb(hx, -hy - 0.03, hx, -hy - 0.055, 0.056, 0.045).disc(hx, -hy - 0.118, 0.024);
     },
-    { k: h, flip: dir < 0 },
+    { k: h, flip },
   );
+}
+export const WALK = { hand: [0.15, 0.5], hand2: [-0.16, 0.5], foot: [0.15, 0], foot2: [-0.17, 0.02], knee: [0.09, 0.27], knee2: [-0.04, 0.26] }, // prettier-ignore
+  STROLL = { hand: [0.1, 0.46], hand2: [-0.11, 0.47], foot: [0.08, 0], foot2: [-0.09, 0.01] },
+  GREET = { ...STROLL, hand: [0.2, 1.02], elbow: [0.2, 0.82] },
+  SIT = { head: [0.01, 0.93], chest: [0, 0.76], hip: [-0.02, 0.5], knee: [0.2, 0.48], foot: [0.2, 0.24], knee2: [0.17, 0.48], foot2: [0.17, 0.24], hand: [0.13, 0.5], hand2: [0.1, 0.5] }; // prettier-ignore
+/** On a bicycle, h high from the road to the head. */
+export function cyclist(p, x, y, h, { flip = false, wear = '' } = {}) {
+  p.at(
+    x,
+    y,
+    () => {
+      const ring = (a, b, r) => p.line(range(24, (i) => [a + cos((i / 24) * PI * 2) * r, b + sin((i / 24) * PI * 2) * r]), 0.028, { closed: true }); // prettier-ignore
+      ring(-0.3, -0.19, 0.18);
+      ring(0.32, -0.19, 0.18);
+      p.line([[-0.3, -0.19], [-0.1, -0.46], [0.24, -0.47], [0.02, -0.17], [-0.3, -0.19]], 0.026, { smooth: false }).line([[0.32, -0.19], [0.22, -0.56], [0.3, -0.6]], 0.026, { smooth: false }).line([[0.02, -0.17], [-0.12, -0.52]], 0.026, { smooth: false }); // prettier-ignore
+      p.bar(-0.19, -0.53, -0.05, -0.53, 0.035);
+    },
+    { k: h, flip },
+  );
+  figure(p, x, y, h, { head: [0.13, 1], chest: [0.06, 0.83], hip: [-0.11, 0.57], hand: [0.27, 0.6], elbow: [0.17, 0.66], hand2: [0.25, 0.6], elbow2: [0.13, 0.68], knee: [0.08, 0.42], foot: [0.04, 0.1], knee2: [0.05, 0.47], foot2: [-0.03, 0.24] }, { flip, wear }); // prettier-ignore
 }
 /** The coyote sits and looks away from us (or to the side), h high to the tips of the ears. */
 export function coyote(p, x, y, h, { side = 0 } = {}) {
@@ -266,6 +323,20 @@ export function coyote(p, x, y, h, { side = 0 } = {}) {
       p.blob([[0.14, -0.05], [0.34, -0.09], [0.52, -0.02], [0.56, 0.03], [0.36, 0.045], [0.14, 0.03]]); // prettier-ignore
     },
     { k: h, flip: side < 0 },
+  );
+}
+/** The same one with their nose to the moon. */
+export function howler(p, x, y, h, { flip = false } = {}) {
+  p.at(
+    x,
+    y,
+    () => {
+      p.blob([[-0.3, 0], [-0.34, -0.2], [-0.24, -0.42], [-0.1, -0.6], [0.0, -0.7], [0.11, -0.66], [0.14, -0.48], [0.13, -0.26], [0.17, -0.02], [0.06, 0]]); // prettier-ignore
+      p.poly([[-0.05, -0.56], [-0.075, -0.74], [-0.02, -0.85], [0.06, -0.92], [0.15, -1.1], [0.2, -1.095], [0.19, -0.95], [0.235, -0.99], [0.255, -0.965], [0.18, -0.83], [0.12, -0.72], [0.12, -0.56]], 0); // prettier-ignore
+      p.poly([[-0.045, -0.79], [-0.21, -0.92], [0.005, -0.875]], 0).poly([[-0.05, -0.74], [-0.225, -0.8], [-0.03, -0.83]], 0); // prettier-ignore
+      p.blob([[-0.2, -0.02], [-0.4, -0.06], [-0.6, -0.03], [-0.72, 0], [-0.55, 0.035], [-0.2, 0.03]]); // prettier-ignore
+    },
+    { k: h, flip },
   );
 }
 /** A white hat has no ink of its own: this is its place, and hatShade what is dark on it. (x, y) the middle of the brim, w its width. */
@@ -305,4 +376,4 @@ export function ripples(p, mid, { rows = 3, w = 2.4, share = 0.6 } = {}) {
     }
   }
 }
-export { range, PI };
+export { range };
