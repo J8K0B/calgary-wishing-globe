@@ -26,7 +26,7 @@ const WAY = [
   SITS = 0.105, //  the middle of one who sits is so far behind where he stood
   HEARD = 0.92; //  how loud they are for somebody who stands before them
 const LINES = {
-  tapped: 'We have asked him to hum.',
+  tapped: 'That one has been asked to hum.',
   cousin: 'The flat one is a cousin. By marriage.',
 };
 

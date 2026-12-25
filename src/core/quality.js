@@ -135,7 +135,7 @@ export class Quality {
     this.step = 0;
     this.ms = 16.7;
     this.limit = STEPS; //   the last step the governor may take
-    this.paused = false; //  set while the picture is deliberately slow (the woodblock print)
+    this.paused = false; //  set while the picture is deliberately slow (the poster)
     this.resting = 0; //     > 0: the engine skips drawing for this many frames so we can hear the screen's own rhythm
     this.log = []; //        the last few decisions, for the debug overlay
     this.win = new Float32Array(WINDOW);

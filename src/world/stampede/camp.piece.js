@@ -261,7 +261,7 @@ export default {
       guest.t += dt;
       guest.shift = smoothstep(0.7, 2.5, guest.t);
       guest.set = smoothstep(4.1, 5, guest.t);
-      if (at(0.8)) snd('snow.step', folk[NEIGHBOUR].at, { gain: 0.4, caption: 'Somebody moves over. There is room by the fire' });
+      if (at(0.8)) snd('step.snow', folk[NEIGHBOUR].at, { gain: 0.4, caption: 'Somebody moves over. There is room by the fire' });
       if (at(3.1)) {
         const [u, y, q] = free(0.02);
         ctx.vapour.puff({

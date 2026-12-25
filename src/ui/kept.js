@@ -40,7 +40,7 @@ export function privacy(ctx) {
     ];
   return [
     'Kept are your first name, your time zone, the day you first came, your ballot, the secrets you found, and whose globe you have opened. No email, no password, and nothing is tracked.',
-    'Your ballot is sealed until New Year. Then everybody sees the count, without names, and the first name of the person who was drawn. What you wrote on your ballot can be read by you and by the people who run this globe.',
+    'The count opens at New Year. Then everybody sees it, without names, and the first name of the person who was drawn. Your ballot can be read by you and by the people who run this globe.',
     'Only the person who was drawn is asked for a full name and a way to reach them, and only to send them their globe.',
   ];
 }

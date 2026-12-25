@@ -163,7 +163,7 @@ export const SPRUCES = [
   { x: 5.5, z: -0.75, s: 1.15 },
   { x: 5.8, z: 0.2, s: 0.95 },
   { x: 5.35, z: 1.1, s: 0.75 },
-  { x: 8.3, z: 2.75, s: 0.85 },
+  { x: -5.5, z: -4.08, s: 0.85 }, // behind the barns: by the sled run it would hide the finish
   { x: 5.0, z: 7.35, s: 0.8 },
   { x: -5.95, z: -0.15, s: 0.8 },
   { x: -8.5, z: -0.35, s: 1.05 },

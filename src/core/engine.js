@@ -391,8 +391,8 @@ export class Engine {
     this.ticks = (this.ticks ?? 0) + 1;
     if (this.curtain) return;
     if (!out) this.stretch();
-    // The woodblock print is pulled ten times a second. In between the last sheet stays on the screen.
-    if (this.post.look.woodblock >= 1 && !flags.still) {
+    // The poster is printed ten times a second. In between the last sheet stays on the screen.
+    if (this.post.look.poster >= 1 && !flags.still) {
       this.held += part * n;
       if (this.held < 0.1) return;
       this.held = this.held > 0.2 ? 0 : this.held - 0.1;

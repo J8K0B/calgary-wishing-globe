@@ -90,7 +90,7 @@ export async function noWebGL(root) {
   };
   if (store.session) me = await store.me().catch(() => null);
   const s = await stats();
-  if (clock.turned) below.replaceChildren(...drawn(ctx, me), results(s, me));
+  if (clock.turned) below.replaceChildren(...drawn(ctx, me), results(s, me), ...(me ? [eraser()] : []));
   else {
     if (me?.ballot) thanks();
     else ballot();
@@ -100,7 +100,7 @@ export async function noWebGL(root) {
   async function open() {
     if (store.session) me = await store.me().catch(() => me);
     const s = await stats();
-    below.replaceChildren(...drawn(ctx, me), results(s, me));
+    below.replaceChildren(...drawn(ctx, me), results(s, me), ...(me ? [eraser()] : []));
   }
 
   /** What was marked, and how to change it. There is no other place on this page where the hat check could be found again. */
@@ -121,9 +121,53 @@ export async function noWebGL(root) {
         ? []
         : [h('p', { class: 'small faint', text: 'This ballot stays in this browser. It does not take part in the draw.' })]),
       checkBlock(ctx, store.session?.hatCheck),
-      h('button', { class: 'btn', type: 'button', onclick: ballot, text: 'Change my vote' }),
+      h('p', {}, h('button', { class: 'btn', type: 'button', onclick: ballot, text: 'Change my vote' })),
+      eraser(),
     );
     below.querySelector('[role=status]').focus({ preventScroll: true });
+  }
+
+  /** Everything about the visitor goes, after one more question. */
+  function eraser() {
+    const box = h('p', { class: 'small' }),
+      ask = () => {
+        const sure = h('span', {
+          tabindex: '-1',
+          text: `This cannot be undone. ${clock.turned ? 'Your' : 'Your ballot leaves the hat, and your'} three words will open nothing. Delete everything? `,
+        });
+        box.replaceChildren(
+          sure,
+          h('button', { class: 'link', type: 'button', text: 'Yes, delete everything', onclick: erase }),
+          ' ',
+          h('button', { class: 'link', type: 'button', text: 'Keep it', onclick: rest }),
+        );
+        sure.focus({ preventScroll: true });
+      },
+      rest = () => box.replaceChildren(h('button', { class: 'link', type: 'button', text: 'Delete everything about me', onclick: ask }));
+    async function erase(e) {
+      e.target.disabled = true;
+      try {
+        await store.erase();
+      } catch (err) {
+        box.replaceChildren(
+          h('span', { role: 'alert', text: `${err.message} ` }),
+          h('button', { class: 'link', type: 'button', text: 'Try again', onclick: erase }),
+        );
+        return;
+      }
+      me = null;
+      const s = await stats(),
+        gone = h('p', { role: 'status', tabindex: '-1', text: 'Everything about you has been deleted.' });
+      below.replaceChildren(
+        gone,
+        ...(clock.turned
+          ? [results(s, me)]
+          : [h('p', {}, h('button', { class: 'btn', type: 'button', onclick: ballot, text: 'Vote again' }))]),
+      );
+      gone.focus({ preventScroll: true });
+    }
+    rest();
+    return box;
   }
 
   function ballot() {
@@ -186,7 +230,10 @@ export async function noWebGL(root) {
       ),
       own,
       h('div', { class: 'field' }, h('label', { for: 'plain-why', text: 'Why this one? If you like' }), why),
-      h('p', { class: 'small faint', text: 'One person, one ballot. It stays sealed until New Year, and you can change it until then.' }),
+      h('p', {
+        class: 'small faint',
+        text: 'One person, one ballot. It stays in the hat until New Year, and you can change it until then.',
+      }),
       said,
       send,
     );

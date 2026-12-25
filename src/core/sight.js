@@ -11,7 +11,7 @@ import { Frustum, Matrix4, Sphere, Vector3 } from 'three';
 //   front(mesh, ctx)          for a swarm whose list begins with those in the picture: gives a function (some, all) that says how many these are
 //
 // Nobody can see a detail that is smaller than this disc. So what is near but out of focus may be as plain as what is far away: SOFT says from
-// which disc on the finest detail is wasted, and from which one the middle detail. A woodblock print has no lens: there all is sharp.
+// which disc on the finest detail is wasted, and from which one the middle detail. A poster has no lens: there all is sharp.
 export const SOFT = { fine: 0.01, middle: 0.06 };
 const WIDEST = 0.024; // radius of the widest disc, as a share of the picture (post.js)
 const LOW = -3.9; //     no land lies lower
@@ -37,7 +37,7 @@ export class Sight {
     this.frustum.setFromProjectionMatrix(this.view.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     this.eye.copy(camera.position);
     this.focus = Math.max(0.1, focus);
-    this.lens = l && !(l.woodblock > 0) ? l.aperture * (camera.userData.aperture ?? 1) : 0;
+    this.lens = l && !(l.poster > 0) ? l.aperture * (camera.userData.aperture ?? 1) : 0;
     this.wide = WIDEST * Math.min(1, (1.25 * e[5]) / e[0]) * (2 / e[5]); // the widest disc, one step away
     return this;
   }

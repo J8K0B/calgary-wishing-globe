@@ -30,21 +30,6 @@ export const slot = (text, ...nodes) =>
 /** What a thing means, as a whole sentence: with a full stop, also when its author left it out. */
 export const ended = (t = '') => (!t || /[.!?”]$/.test(t) ? t : `${t}.`);
 
-/** The brush face follows an apostrophe with a hole wide enough for another letter. Close it, in brushed text only. */
-export function kern(node) {
-  const walk = document.createTreeWalker(node, 4),
-    hits = [];
-  while (walk.nextNode()) if (walk.currentNode.data.includes('’')) hits.push(walk.currentNode);
-  for (const t of hits)
-    t.replaceWith(
-      ...t.data
-        .split(/(’)/)
-        .filter(Boolean)
-        .map((p) => (p === '’' ? h('span', { class: 'ap', text: p }) : p)),
-    );
-  return node;
-}
-
 export const FOCUSABLE =
   'a[href],button:not([disabled]),input:not([disabled]),textarea:not([disabled]),select:not([disabled]),summary,[tabindex="0"]';
 export const wait = (ms) => new Promise((r) => setTimeout(r, ms));

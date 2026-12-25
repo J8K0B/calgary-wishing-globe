@@ -218,7 +218,7 @@ export default {
       if (!hand.found && length > 5.5) {
         hand.found = true;
         ctx.discover('aurora');
-        ctx.audio.play('dream', { at: at.toArray(), gain: 0.5 });
+        ctx.audio.play('aurora', { at: at.toArray(), gain: 0.5 });
       }
     };
     const up = (e) => {

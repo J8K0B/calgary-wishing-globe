@@ -11,7 +11,6 @@ import { cut } from './cuts.js';
 import { createSeat } from './seat.js';
 import { loosen } from './stub.js';
 import { kept, ticket } from './ticket.js';
-import './vote.css';
 
 // The ballot. Twelve doors, as on an advent calendar: whoever opens one sees the Dome become what stands behind it, down in the globe, at once. The slip
 // lies beside the picture or under it and only holds the words. What is chosen and written lives in ctx.systems.vote.draft from the first letter, so
@@ -345,7 +344,7 @@ export function installVote(ctx) {
       h('hr', { class: 'rule' }),
       h('p', {
         text: counted
-          ? `One person, one ballot. You can change it until New Year, and until then nobody sees how the vote stands. ${whenText(ctx.clock)} one name is drawn from all the ballots, each with the same chance. That person gets a snow globe made only for them.`
+          ? `One person, one ballot. You can change it until New Year, and until then the globe tells nobody how the vote stands. ${whenText(ctx.clock)} one name is drawn from all the ballots, each with the same chance. That person gets a snow globe made only for them.`
           : 'You are trying the globe out, so this ballot stays in your browser. It is not counted, and it does not take part in the draw. The twelve doors are open to you all the same.',
       }),
       h(

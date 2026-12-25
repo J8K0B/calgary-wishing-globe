@@ -627,6 +627,13 @@ const CHAPTERS = {
       await v.until(() => document.querySelector('.plain-count'), 'midnight finds the page open, and the count appears');
       ok('whoever was drawn hears it here too', /It is yours\./.test(await v.text()), await v.text());
       await v.shot('count');
+      await v.page.click('text=Delete everything about me');
+      await v.page.click('text=Yes, delete everything');
+      await v.until(
+        () => /has been deleted/.test(document.querySelector('.plain-vote [role=status]')?.textContent),
+        'everything can be deleted here too',
+      );
+      ok('and then nobody of that name is in visitors.csv', !/Riley/.test(s.read('visitors.csv')), s.read('visitors.csv'));
       const logs = v.logs.filter((l) => !/status of 4\d\d|Error creating WebGL context/.test(l));
       ok('no other error in the console', logs.length === 0, logs.slice(0, 4).join(' | '));
     } finally {

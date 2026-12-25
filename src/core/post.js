@@ -62,7 +62,7 @@ export class Post {
       grain: 0.022,
       bloom: 0.42,
       threshold: 1.05,
-      woodblock: 0,
+      poster: 0,
       flash: 0,
       aperture: 1,
       tiltShift: 0,
@@ -173,7 +173,7 @@ export class Post {
     this.level = -1;
     this.focused = 5;
     this.unit = 1; //    canvas pixels per CSS pixel
-    this.press = null; // post/print.js, only while the woodblock mode is in use
+    this.press = null; // eggs/poster/press.js, only while the poster is printed or stands
   }
 
   rt(w, h, o = {}) {
@@ -314,12 +314,12 @@ export class Post {
   /** Everything after the scene passes. room is null while the camera is inside. target null is the screen. */
   run({ color, inner, room = null, camera, focus, bloom = true, time = 0 }, target = null) {
     const L = this.look,
-      flat = L.woodblock > 0 && this.press?.still ? 1 - smooth(0, 0.25, L.woodblock) : 1; // a print has neither blur nor glow
+      flat = L.poster > 0 && this.press?.still ? 1 - smooth(0, 0.25, L.poster) : 1; // a print has neither blur nor glow
     this.aim(camera, inner, room);
     this.focused = focus;
     this.lens(color, camera, focus, L.aperture * (camera.userData.aperture ?? 1) * flat);
     const glow = bloom && flat > 0 ? this.glow() : null;
-    if (L.woodblock > 0 && this.press?.still) {
+    if (L.poster > 0 && this.press?.still) {
       this.compose(color, glow, time, flat, this.press.still);
       this.press.pull(this, time, target);
     } else this.compose(color, glow, time, flat, target);

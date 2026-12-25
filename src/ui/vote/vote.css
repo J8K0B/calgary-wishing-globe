@@ -445,6 +445,48 @@
     padding-bottom: 1.05rem;
   }
 }
+/* a short one: everything a little closer together, so that the question under the ticket is seen without scrolling and the picture keeps its room */
+@media (orientation: portrait) and (max-height: 760px) {
+  .vote-slip .slip-name {
+    padding-top: 1.2rem;
+  }
+  .vote-slip .slip-close {
+    margin-top: 0.65rem;
+  }
+  .vote-slip .slip-head {
+    padding-bottom: 0.4rem;
+  }
+  .vote-slip .slip-body {
+    padding-top: 0.5rem;
+  }
+  .vote-form > * + * {
+    margin-top: 0.5rem;
+  }
+  .ballot {
+    --stub: 4.7rem;
+    min-height: 8rem;
+  }
+  .ballot-main {
+    padding-block: 0.4rem;
+  }
+  .ballot-band {
+    line-height: 1.3rem;
+  }
+  .ballot-words {
+    padding-top: 0.3rem;
+  }
+  .ballot-line,
+  .ballot-becomes {
+    font-size: 0.875rem;
+    line-height: 1.28;
+  }
+  .ballot-becomes {
+    margin-top: 0.2rem;
+  }
+  .vote-foot {
+    padding-block: 0 0.9rem;
+  }
+}
 @media (forced-colors: active) {
   .door-in,
   .door-flap {

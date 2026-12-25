@@ -334,7 +334,7 @@ export function createUI(ctx) {
     const late = gate.late;
     if (late) ctx.say(late, { kind: 'note' });
     ctx.walk.offer({ gift });
-    const quietly = (f, ms) => setTimeout(() => (ctx.ceremony.busy || ctx.walk.busy ? quietly(f, 4000) : f()), ms); // whoever comes just before midnight is not told how to turn the globe during the fireworks, nor during a guided walk
+    const quietly = (f, ms) => setTimeout(() => (ctx.ceremony.busy || ctx.walk.busy || slips.panel ? quietly(f, 4000) : f()), ms); // whoever comes just before midnight is not told how to turn the globe during the fireworks, nor during a guided walk, nor over a slip
     if (!flags.tour && memory.once('hint-move'))
       quietly(
         () =>
@@ -342,7 +342,7 @@ export function createUI(ctx) {
             touch
               ? 'Drag to turn the globe. Pinch to step inside. Tap a thing twice to fly to it.'
               : 'Drag to turn the globe. Scroll to step inside. Double-click a thing to fly to it.',
-            { kind: 'note', seconds: 9 },
+            { kind: 'note', seconds: 9, alone: true },
           ),
         gift ? 4000 : 1200,
       );

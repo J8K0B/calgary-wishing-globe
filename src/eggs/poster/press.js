@@ -14,7 +14,7 @@ import { WORDS, set } from './type.js';
 // a sheet is about nine hundred of them high, lying down. What stands on the sheet besides the picture is set in type.js.
 //
 //   const p = new Press(post); await engine.compile(post.programs(p.mats));
-//   p.job({ name, below }); p.open(); look.woodblock = 0 .. 1 while it is printed, 1 as long as it stands; p.leaving = true, 1 .. 0; p.close()
+//   p.job({ name, below }); p.open(); look.poster = 0 .. 1 while it is printed, 1 as long as it stands; p.leaving = true, 1 .. 0; p.close()
 const INKS = { stock: '#efe2c6', gold: '#e9b04a', red: '#c4301f', blue: '#24557f', black: '#1f1714' };
 const RIM = 10, //  radius of the glass
   FOOT = 11.24, //  and of the foot it stands on, the bottom of which is at
@@ -415,7 +415,7 @@ export class Press {
   /** Print what lies in `still`. */
   pull(post, time, target) {
     const { w, h, lab, flat, geo, key, print, labRT, flatRT, geoRT, keyRT } = this,
-      W = post.look.woodblock,
+      W = post.look.poster,
       p = print.uniforms,
       sheet = this.#set(),
       { unit } = sheet,

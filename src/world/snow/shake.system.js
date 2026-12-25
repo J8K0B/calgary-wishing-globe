@@ -113,10 +113,10 @@ export default {
       const { audio } = ctx;
       audio.play('whoosh', { gain: 0.35 + 0.45 * s, rate: r(0.88, 1.06) });
       // the harness jingles first, the wheel answers a moment later and softer, then stragglers as the globe rocks back; last the snow comes off the roof
-      audio.play('bell.bead', { at: rail, gain: 0.5 * s, rate: r(0.95, 1.05), delay: 0.08 });
+      audio.play('bell.sleigh', { at: rail, gain: 0.5 * s, rate: r(0.95, 1.05), delay: 0.08 });
       audio.play('chime', { at: wheel, gain: 0.28 * s, rate: r(0.9, 1.0), delay: 0.24 });
       if (s > 0.5) {
-        audio.play('bell.bead', { at: rail, gain: 0.26 * s, rate: r(1.0, 1.1), delay: r(1.0, 1.25) });
+        audio.play('bell.sleigh', { at: rail, gain: 0.26 * s, rate: r(1.0, 1.1), delay: r(1.0, 1.25) });
         audio.play('snow.slide', { at: roof, gain: 0.5 * s, rate: r(0.92, 1.05), delay: r(1.3, 1.6) });
       }
     }

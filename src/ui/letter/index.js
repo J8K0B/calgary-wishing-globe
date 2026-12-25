@@ -46,8 +46,9 @@ export function installLetter(ctx) {
   /** The most beautiful one. */
   function won(el, api, o) {
     const b = ctx.me.ballot,
-      until = Date.parse(o.at) + CLAIM_DAYS * 864e5,
-      passedOn = Date.parse(o.at) > clock.changeover + 2 * 864e5, // somebody else was drawn first, and has not answered
+      at = store.counted === false ? clock.changeover : Date.parse(o.at), // the play without a server draws when somebody looks, and means midnight
+      until = at + CLAIM_DAYS * 864e5,
+      late = at > clock.changeover + 864e5, // the server was asleep at midnight, or somebody else was drawn first and has not answered
       globe = ownGlobe({ use: b?.use ?? 'own', plaque: o.claim.plaque || name(), lamps: o.voters });
     api.title('It is yours.');
     el.append(
@@ -56,9 +57,11 @@ export function installLetter(ctx) {
         { class: 'letter-lead' },
         slot(
           `{0}, ${
-            passedOn
+            ctx.memory.get('letter:other')
               ? 'the hat has gone round once more, and this time the one that turned to gold'
-              : `the hat went round at midnight with ${count(o)} in it. The one that turned to gold`
+              : late
+                ? 'the hat has gone round, and the one that turned to gold'
+                : `the hat went round at midnight with ${count(o)} in it. The one that turned to gold`
           } was number ${b?.number ?? ''}.`,
           bdi(name()),
         ),
@@ -159,6 +162,7 @@ export function installLetter(ctx) {
           : b.use === 'own'
             ? `${many(others, 'other person', 'others')} dropped in an idea of their own, too.`
             : `${many(others, 'other person', 'others')} chose the same door.`;
+    ctx.memory.set('letter:other', true); // should their own name come out after all, the letter says that this is news
     api.title('Thank you for your vote');
     el.append(
       h('p', { class: 'letter-lead' }, hello()),

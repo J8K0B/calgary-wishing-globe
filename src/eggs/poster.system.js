@@ -96,7 +96,7 @@ export default {
         w = 1;
         arrive();
       } else ctx.audio.play('paper', { gain: 0.8, caption: 'a sheet of paper goes into the press' });
-      look.woodblock = w;
+      look.poster = w;
     }
     function arrive() {
       state = 'on';
@@ -126,7 +126,7 @@ export default {
     }
     function end() {
       state = 'off';
-      w = look.woodblock = 0;
+      w = look.poster = 0;
       press?.close();
       quality.paused = false;
       quality.settle();
@@ -345,7 +345,7 @@ export default {
           w -= dt / OUT;
           if (w <= 0) return end();
         } else return;
-        look.woodblock = w;
+        look.poster = w;
       },
     };
   },

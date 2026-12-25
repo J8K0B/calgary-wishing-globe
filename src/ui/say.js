@@ -2,11 +2,12 @@ import { h } from './dom.js';
 import { icon, hasIcon } from './icons.js';
 import './say.css';
 
-// Everything that is said in the globe: ctx.say(text, { who, kind, seconds, fresh }). One line at a time, in order, long enough to read, on a strip
+// Everything that is said in the globe: ctx.say(text, { who, kind, seconds, fresh, alone }). One line at a time, in order, long enough to read, on a strip
 // that comes out of the printer like a ticket.
 //   who   'narrator' (default) or a character: 'coyote', 'horse', 'hidy' ... gets a name and, if icons.js knows it, a small cut
 //   fresh seconds after which a line that is still waiting its turn is no longer worth saying: for what belongs to a moment
 //   kind  'say'; 'note' a practical hint, a little smaller; 'sound' a caption for a sound cue, only while sound is off or captions are on
+//   alone true for a hint about the globe itself: nobody can follow it with a slip open. It waits until that is closed, and holds nothing else up
 const NAMES = {
   coyote: 'The coyote',
   coyotes: 'The coyotes',
@@ -40,12 +41,12 @@ export function createSay(ctx, shell, live) {
   /** Seconds a line needs: a slow reader's pace, by words or, for scripts without spaces, by characters. */
   const readingTime = (t) => Math.min(13, Math.max(3.2, 1.7 + Math.max(t.split(/\s+/).length * 0.36, [...t].length * 0.066)));
 
-  function say({ text, who = 'narrator', kind = 'say', seconds, fresh = kind === 'sound' ? STALE : Infinity } = {}) {
+  function say({ text, who = 'narrator', kind = 'say', seconds, fresh = kind === 'sound' ? STALE : Infinity, alone = false } = {}) {
     text = String(text ?? '').trim();
     if (!text) return;
     if (kind === 'sound' && !captions()) return;
     if (now?.text === text || queue.some((q) => q.text === text)) return;
-    const item = { text, who, kind, seconds: seconds || readingTime(text), until: performance.now() + fresh * 1000 };
+    const item = { text, who, kind, alone, seconds: seconds || readingTime(text), until: performance.now() + fresh * 1000 };
     if (kind === 'sound') {
       if (queue.some((q) => q.kind === 'sound')) return;
     } else {
@@ -69,7 +70,7 @@ export function createSay(ctx, shell, live) {
         queue.splice(i--, 1);
         continue;
       }
-      if (waits && item.kind !== 'sound') continue; // words keep their order
+      if (later(item) || (waits && item.kind !== 'sound')) continue; // words keep their order
       const el = strip(item);
       box.append(el);
       hug(el);
@@ -84,6 +85,7 @@ export function createSay(ctx, shell, live) {
     }
     if (waits) timer = setTimeout(next, 1500);
   }
+  const later = (item) => item.alone && !!ctx.ui?.panel;
   /** On a short upright page an open slip leaves so little of the glass that a long line on top of it would lie across the middle. Then it waits. */
   function across(el) {
     const { inset, panel } = ctx.ui ?? {};
@@ -140,7 +142,7 @@ export function createSay(ctx, shell, live) {
     fit() {
       if (now) {
         hug(now.el);
-        if (!across(now.el)) return;
+        if (!later(now) && !across(now.el)) return;
         if (performance.now() - now.since < now.seconds * 500) {
           const { el, since, ...item } = now;
           queue.unshift(item);

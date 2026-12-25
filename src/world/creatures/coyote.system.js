@@ -69,8 +69,8 @@ class Coyote {
       name: 'The coyote',
       get meaning() {
         return ctx.post.waiting
-          ? 'He has something for you. Touch him to take it.'
-          : 'He brings the letters. He would like you to know it is a favour.';
+          ? 'There is something for you. Touch the coyote to take it.'
+          : 'The coyote brings the letters, and would like you to know it is a favour.';
       },
       at: [0, -9, 0],
       r: 0.25,

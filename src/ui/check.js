@@ -113,7 +113,7 @@ export function hangCheck(ctx, shell, slips, code) {
   };
   shell.append(el);
   ctx.audio.play('ticket.drop', { gain: 0.35 });
-  ctx.say(`Here is your hat check. Its three words open this globe ${where(ctx)}. Touch it to keep them.`, { kind: 'note' });
+  ctx.say(`Here is your hat check. Its three words open this globe ${where(ctx)}. Touch it to keep them.`, { kind: 'note', alone: true }); // the tag makes way for a slip, and so do its words
   setTimeout(up, 75000);
   return up;
 }

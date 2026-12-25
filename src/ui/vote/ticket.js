@@ -2,6 +2,7 @@ import { h, uid } from '../dom.js';
 import { USES, useById } from '../../../shared/uses.js';
 import { cut } from './cuts.js';
 import { face } from './stub.js';
+import './vote.css';
 
 // An arena ticket: the stub on the left, a row of holes, and what the ballot says on the right.
 const day = (t) => new Intl.DateTimeFormat('en-CA', { day: 'numeric', month: 'long', timeZone: 'Etc/GMT+6' }).format(new Date(t));
