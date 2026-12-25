@@ -332,7 +332,7 @@ export const KINDS = {
   blossom: [24, 0.7, 0, 0.2], //petals
   ice: [25, 0.12, 0, 0.5],
   concrete: [26, 0.9, 0, 1], //precast panels: flutes along g.x (0.05 apart), rain streaks, panel joints every 0.9; `aux` 1 = smooth, without flutes
-  tower: [27, 0.12, 0, 0.6], //curtain wall: panes 0.05 wide (g.x) and 0.075 high (g.y), windows lit one by one by uLamp; `aux` 0 many lit .. 1 none; colour = the glass
+  tower: [27, 0.12, 0, 0.6], // curtain wall: panes 0.05 wide (g.x) and 0.075 high (g.y), windows lit one by one by uLamp; `aux` 0 many lit .. 1 none; colour = the glass
   neon: [28, 0.5, 0, 0], //   tubes, bulbs and sign faces: milky by day, burning in its own colour by uLamp; `aux` 0 steady .. 1 flickers
   leather: [29, 0.55, 0, 0.3], //pebbled hide, worn smooth where it bulges
 };
@@ -547,6 +547,7 @@ void kitSurface(inout Surf s, int kind, vec2 g, vec3 q, vec3 n, vec3 v, float sd
     s.height = .010*rib*a + .0006*f*b - .003*joint;
   } break;
   case 27: { // a tower of glass: every pane its own, some of them with somebody still at work
+    sd = floor(sd*255. + .5)/255.; // between its corners a seed comes back a hair different, and that is enough to make other windows of it
     vec2 c = vec2(g.x/.05, g.y/.075), id = floor(c), f = fract(c); float a = lodf(.05), b = lodf(.018), h = hash12(id + sd*61.), floorId = hash12(vec2(id.y, sd*37.));
     float frame = 1. - smoothstep(.0,.10,f.x)*smoothstep(1.,.90,f.x)*smoothstep(.0,.20,f.y);
     float pane = mix(.93, 1. - frame, a), wave = vnoise(vec3(id*.21, sd*9.));

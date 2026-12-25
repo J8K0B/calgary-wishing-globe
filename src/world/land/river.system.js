@@ -336,7 +336,7 @@ export default {
       const k = clamp(
         0.16 + 0.84 * Math.max(0.8 * u0.uNight.value, smoothstep(0.34, 0.04, u0.uSunDir.value.y)) - 1.4 * (ctx.weather?.warm ?? 0),
       );
-      if (Math.abs(k - cold) > 0.02) steam.set((cold = k) * 0.62);
+      if (Math.abs(k - cold) > 0.02) steam.set((cold = k));
     };
 
     return {

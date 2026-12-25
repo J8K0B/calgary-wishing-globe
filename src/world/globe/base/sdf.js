@@ -1,4 +1,4 @@
-import { DataTexture, DataUtils, RGFormat, RGBAFormat, HalfFloatType, LinearFilter, LinearMipmapLinearFilter } from 'three';
+import { DataTexture, DataUtils, RedFormat, RGFormat, RGBAFormat, HalfFloatType, LinearFilter, LinearMipmapLinearFilter } from 'three';
 
 // Distance fields from painted alpha. A letter stored as "how far is the nearest edge" can be cut into brass as a true
 // V-groove and stays sharp under a loupe. Exact Euclidean transform (Felzenszwalb and Huttenlocher), edges read from the
@@ -62,7 +62,7 @@ export function distanceField(alpha, w, h) {
   for (let i = 0; i < n; i++) r[i] = Math.sqrt(Math.min(inn[i], 1e6)) - Math.sqrt(Math.min(out[i], 1e6));
   return r;
 }
-/** Half-float texture with its own mip chain. data: Float32Array with `ch` (2 or 4) values per pixel, first row at the top. */
+/** Half-float texture with its own mip chain. data: Float32Array with `ch` (1, 2 or 4) values per pixel, first row at the top. */
 export function fieldTexture(data, w, h, ch) {
   const mips = [];
   let src = data,
@@ -90,7 +90,7 @@ export function fieldTexture(data, w, h, ch) {
     W = w2;
     H = h2;
   }
-  const t = new DataTexture(mips[0].data, w, h, ch === 2 ? RGFormat : RGBAFormat, HalfFloatType);
+  const t = new DataTexture(mips[0].data, w, h, ch === 1 ? RedFormat : ch === 2 ? RGFormat : RGBAFormat, HalfFloatType);
   t.mipmaps = mips;
   t.generateMipmaps = false;
   t.minFilter = LinearMipmapLinearFilter;

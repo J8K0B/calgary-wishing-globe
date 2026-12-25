@@ -1,12 +1,13 @@
 // Chalk on a wooden floor, and how it gets there. A drawing is a list of lines, each belongs to somebody, and everybody draws theirs one after another: so the floor
 // draws itself, and whoever holds the chalk is always where the line has got to.
 //
-//   const plan = new Drawing([{ speed: .55, wide: .013, lines: [[[x, z], ...], ...] }, ...])          one entry for each hand; points of the building
-//   plan.build(k)                 all of it, in the frame of the building       plan.long     seconds until the last hand is done
-//   plan.pose(0, seconds, out)    { x, z, h, down }: where the first hand is, which way it goes, and whether it draws or walks to the next line
-//   h.mesh('chalk', (k) => { plan.build(k); marks(k); }, { material: chalk(ctx, uDraw, uMark), detail: 2 })
+//   const plan = new Drawing([{ speed: .55, wide: .013, late: 0, lines: [[[x, z], ...], { p: [...], tone: 1 }, ...] }, ...])       one entry for each hand; points of the building
+//   plan.build(k)                 all of it, in the frame of the building       plan.long     seconds until the last hand is done, no more than a minute
+//   plan.pose(0, seconds, out)    { x, z, h, down, done }: where the first hand is, which way it goes, and whether it draws or walks to the next line
+//   h.mesh('chalk', (k) => { plan.build(k); marks(k); }, { material: chalk(ctx, { uDraw, uWipe, uMark }), detail: 2 })
 //
-// uDraw: { value: seconds }. uMark: up to MARKS small signs that visitors leave: Vector4(x, z, when, turn), x and z in the world and measured from the middle.
+// uDraw: { value: seconds }. uWipe: { value: how far from the middle the floor has been wiped }, below 0 not at all. uMark: { value: places() }, small signs that visitors
+// leave: Vector4(x, z, when, turn), x and z in the world and measured from the middle. tone: 0 white, 1 pink, 2 yellow, 3 blue.
 import { Vector4 } from 'three';
 import { DOME } from '../../../../core/layout.js';
 import { FLOOR } from '../../shape.js';
@@ -43,8 +44,9 @@ export class Drawing {
       let t = late,
         last = null;
       const ways = [];
-      for (const pts of lines) {
-        const p = walked(pts, 0.022, wob, i * 7 + ways.length * 1.7);
+      for (const line of lines) {
+        const p = walked(line.p ?? line, 0.022, wob, i * 7 + ways.length * 1.7),
+          tone = line.tone ?? 0;
         if (last) {
           const l = hypot(p[0][0] - last[0], p[0][1] - last[1]);
           if (l > 1e-3) {
@@ -53,7 +55,7 @@ export class Drawing {
           }
         }
         const long = p[p.length - 1][2] / speed;
-        ways.push({ t0: t, t1: t + long, p, wide });
+        ways.push({ t0: t, t1: t + long, p, wide: line.wide ?? wide, tone });
         t += long;
         last = p[p.length - 1];
       }
@@ -84,11 +86,11 @@ export class Drawing {
     return out;
   }
   build(k) {
-    for (const { ways } of this.hands) for (const w of ways) if (w.p) ribbon(k, w.p, w.wide, (j) => (w.t0 + ((w.t1 - w.t0) * j) / (w.p.length - 1)) / 64, 0);
+    for (const { ways } of this.hands) for (const w of ways) if (w.p) ribbon(k, w.p, w.wide, (j) => (w.t0 + ((w.t1 - w.t0) * j) / (w.p.length - 1)) / 64, 0, w.tone);
   }
 }
-/** when(j): the moment point j is drawn, as aUv.x. */
-function ribbon(k, p, wide, when, aux) {
+/** when(j): the moment point j is drawn, as aUv.x. The colour goes into aUv.y, with the way across. */
+function ribbon(k, p, wide, when, aux, tone = 0) {
   const raw = { p: [], n: [], g: [], i: [] };
   for (let j = 0; j < p.length; j++) {
     const a = p[max(0, j - 1)],
@@ -99,7 +101,7 @@ function ribbon(k, p, wide, when, aux) {
     for (const s of [-1, 1]) {
       raw.p.push(p[j][0] + nx * s, Y, p[j][1] + nz * s);
       raw.n.push(0, 1, 0);
-      raw.g.push(when(j), 0.5 + 0.5 * s);
+      raw.g.push(when(j), tone * 2 + 0.5 + 0.5 * s);
     }
     if (j) raw.i.push(j * 2 - 2, j * 2 + 1, j * 2 - 1, j * 2 - 2, j * 2, j * 2 + 1);
   }
@@ -147,26 +149,28 @@ const SIGNS = [heart, star, shoe, saddle];
 export function marks(k, size = 0.085) {
   for (let i = 0; i < MARKS; i++) {
     const p = walked(SIGNS[i % SIGNS.length]().map(([x, z]) => [x * size, z * size]), 0.014, 0.0012, i); // prettier-ignore
-    ribbon(k, p, 0.0115, (j) => j / (p.length - 1), (i + 1) / 32);
+    ribbon(k, p, 0.0125, (j) => j / (p.length - 1), (i + 1) / 32, [1, 2, 0, 3][i % 4]);
   }
 }
 export const places = () => Array.from({ length: MARKS }, () => new Vector4(0, 0, -1, 0));
 
-export function chalk(ctx, uDraw, uMark) {
+export function chalk(ctx, { uDraw, uWipe, uMark }) {
+  const middle = `vec2(${DOME.x.toFixed(3)}, ${DOME.z.toFixed(3)})`;
   return ctx.mat.make({
     name: 'chalk',
     depth: false,
-    uniforms: { uDraw, uMark },
+    uniforms: { uDraw, uWipe, uMark },
     vertexPars: `in vec2 aUv; in vec4 aMove; out vec3 vLine; uniform float uDraw; uniform vec4 uMark[${MARKS}];`,
     vertexWorld: /* glsl */ `
-      int mark = int(aMove.w*32. + .5) - 1; vLine = vec3(aUv.x*64. - uDraw, aUv.y, 0.);
-      if (mark >= 0) { vec4 m = uMark[mark]; vec2 c = vec2(${DOME.x.toFixed(3)}, ${DOME.z.toFixed(3)}), d = wp.xz - c; float a = m.w; wp.xz = c + m.xy + vec2(d.x*cos(a) + d.y*sin(a), -d.x*sin(a) + d.y*cos(a));
+      int mark = int(aMove.w*32. + .5) - 1; float tone = floor(aUv.y*.5 + .001); vLine = vec3(aUv.x*64. - uDraw, aUv.y - tone*2., tone);
+      if (mark >= 0) { vec4 m = uMark[mark]; vec2 c = ${middle}, d = wp.xz - c; float a = m.w; wp.xz = c + m.xy + vec2(d.x*cos(a) + d.y*sin(a), -d.x*sin(a) + d.y*cos(a));
         vLine.x = aUv.x - (uTime - m.z)/.8; if (m.z < 0.) wp.y = -99.; }`,
-    fragPars: 'in vec3 vLine;',
+    fragPars: 'in vec3 vLine; uniform float uWipe;',
     surface: /* glsl */ `
-      if (vLine.x > 0.) discard;
+      if (vLine.x > 0. || length(p.xz - ${middle}) < uWipe) discard;
       float e = abs(vLine.y - .5)*2., far = smoothstep(.0012, .0045, gPx), grain = .55*vnoise(vec3(p.xz*310., 1.)) + .45*vnoise(vec3(p.xz*vec2(90., 620.), 7.));
       if (grain < mix(.24 + .55*smoothstep(.45, 1.05, e), .0, far)) discard;
-      s.albedo = vec3(.80,.81,.79)*(.86 + .2*grain); s.rough = .96; s.snowable = 0.; s.emissive = s.albedo*.03;`,
+      vec3 tone = vLine.z < .5 ? vec3(.80,.81,.79) : vLine.z < 1.5 ? vec3(.88,.24,.30) : vLine.z < 2.5 ? vec3(.88,.66,.16) : vec3(.30,.62,.84);
+      s.albedo = tone*(.86 + .2*grain); s.rough = .96; s.snowable = 0.; s.emissive = s.albedo*.05;`,
   });
 }

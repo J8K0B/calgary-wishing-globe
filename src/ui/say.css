@@ -101,3 +101,6 @@
     left: 1rem;
   }
 }
+.calm .say {
+  transition: none;
+}

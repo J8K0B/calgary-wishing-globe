@@ -202,9 +202,9 @@ export default {
       time = 0;
     for (const z of [-0.7, 0.45]) ctx.vapour.plume({ at: toWorld([0, G.top + 0.03, z]), rise: 0.6, size: 0.05, rate: 1.1, color: 'canvas', opacity: 0.22, spread: 0.2, area: 0.22 }); // prettier-ignore
     h.touch({
-      id: 'griddle',
-      name: 'The griddle',
-      meaning: 'The first pancake breakfast was in 1923, when a chuckwagon driver named Jack Morton shared his with everybody downtown.',
+      id: 'long-griddle',
+      name: 'The long griddle',
+      meaning: 'Two blue lines, a red one and a goalie. The rest is butter.',
       at: [0, Y + 0.14, MID],
       r: 0.3,
       order: 60,

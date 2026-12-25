@@ -26,7 +26,8 @@ export default {
   id: 'base',
   order: 6,
   room: true,
-  init(ctx) {
+  async init(ctx) {
+    if (import.meta.env?.DEV && ctx.flags?.params?.get('next')) return (await import('./base.next.js')).default.init(ctx);
     const { bus, rig, room } = ctx;
     room.background = null;
     const lacquer = lacquerMaterial(ctx),

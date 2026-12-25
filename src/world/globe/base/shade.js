@@ -186,12 +186,13 @@ vec3 roomIrradiance(vec3 p, vec3 n){
 }
 /** What lies at a point of a painted, gilded or polished thing. gloss: strength of the clear polished layer above it. */
 struct Coat { vec3 base; float metal, rough; vec3 n; float gloss, ao; };
+float polish = .035; // how dull the clear layer is: 0 like glass, .2 like waxed leather. Whoever has another one says so before asking for light
 const vec3 GOLD = vec3(1.0, .610, .205), PALEGOLD = vec3(.97, .735, .38), BRASS = vec3(.92, .70, .345);
 /** Two layers: what is painted, seen through a clear, deep, polished one with its own smoother normal n. And as far as cut says (0..1), the wall w of a stroke
  *  engraved in it: bare metal. All three mirror the room, each in its own direction. The room is by far the longest part of the program: in a loop it stands there once. */
 vec3 shadeCoats(Coat m, Coat w, float cut, vec3 p, vec3 n, vec3 v){
   vec3 r = reflect(-v, m.n), q = reflect(-v, n), c = m.metal < .99 ? m.base*(1.-m.metal)*roomIrradiance(p, m.n) : vec3(0.);
-  float f = (.070 + .93*pow5(1.-sat(dot(n, v))))*m.gloss, rb = m.rough + .35*fwidth(r.x+r.y+r.z), qb = .035 + 1.5*length(fwidth(q)); // where the surface curves away fast a pixel sees much of the room: blur it, or the window turns to dashes
+  float f = (.070 + .93*pow5(1.-sat(dot(n, v))))*m.gloss, rb = m.rough + .35*fwidth(r.x+r.y+r.z), qb = polish + 1.5*length(fwidth(q)); // where the surface curves away fast a pixel sees much of the room: blur it, or the window turns to dashes
   for (int i = 0; i < 3; i++) { // the metal, the polish above it, the wall of the cut
     if ((i == 0 ? m.metal : i == 1 ? m.gloss : cut) < .006) continue;
     Coat a = m; if (i == 2) { a = w; r = reflect(-v, w.n); rb = w.rough; }

@@ -39,7 +39,7 @@ function lamp(k, i) {
       [0.205, 0.024],
       [0.665, 0.0215],
     ])
-      k.lathe([[0.016, y - 0.011], [r, y - 0.007], [r + 0.0015, y], [r, y + 0.007], [0.016, y + 0.011]].filter((_, j) => d === 2 || j !== 2), { seg: d === 2 ? 18 : 14, crease: 0.9, ...brass }); // prettier-ignore
+      k.lathe([[0.016, y - 0.011], [r, y - 0.007], [r + 0.0015, y], [r, y + 0.007], [0.016, y + 0.011]].filter((_, j) => d === 2 || j !== 2), { seg: d === 2 ? 18 : 12, crease: 0.9, ...brass }); // prettier-ignore
     // the bar for whoever changes the bulb
     k.tube([[-0.062, 0.633, 0], [0.062, 0.633, 0]], 0.0052, { straight: true, seg: 8, ...iron }); // prettier-ignore
     for (const s of [-1, 1]) k.ball(0.0085, { at: [s * 0.064, 0.633, 0], sub: d === 2 ? 2 : 1, ...brass });

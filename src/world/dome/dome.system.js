@@ -74,9 +74,11 @@ export default {
     let warm = null; // the light that rises out of the open roof
 
     // What is lit from within, the concourse and the ways in, keeps its own hours: a little light by day, all of it at dusk, and whatever a show asks for.
-    // The bowl follows the house light.
+    // The bowl follows the house light, which must not shine through the ceiling of the concourse and the ways in: those have one of their own.
     const uInner = { value: 0.4 },
-      inner = kitMaterial({ ...u, uLamp: uInner }),
+      uOwn = { value: u.uHouse.value.clone() },
+      inner = kitMaterial({ ...u, uLamp: uInner, uHouse: uOwn }),
+      gates = kitMaterial({ ...u, uHouse: uOwn }),
       uHall = { value: 0.9 },
       hall = kitMaterial({ ...u, uLamp: uHall }),
       WARM = u.uHouse.value.clone();
@@ -198,6 +200,12 @@ export default {
       ctx.audio.play('snow.slide', { at: [hit.x, hit.y, hit.z], gain: 0.6 });
     });
     let away = 1;
+    /** Every detail of a piece in this material, those that the workshop brings later too. */
+    const wear = (id, material) => {
+      const h = ctx.stage.get(id);
+      if (h) for (const d in h.meshes) if (h.meshes[d].material !== material) h.meshes[d].material = material;
+      return h;
+    };
     return {
       crowd,
       roof,
@@ -211,6 +219,7 @@ export default {
         if (!light.step(dt) && house == null) light.value += (byItself() - light.value) * Math.min(1, dt * 2);
         if (!shine.step(dt) && glow == null) shine.value = ownGlow();
         uInner.value = shine.value;
+        uOwn.value.w = 0.95 * Math.min(1.3, shine.value / ownGlow());
 
         whole.r = clear.value > 0.5 ? 0.001 : 2.2; // while one can look in, a finger means what is under the roof
 
@@ -223,11 +232,8 @@ export default {
         roof.update(clear.value, away < 0.01 ? 0 : away, !inside);
 
         const seen = clear.value > 0.001 || inside,
-          bowl = ctx.stage.get('bowl');
-        if (bowl) {
-          bowl.hidden = !seen;
-          for (const d in bowl.meshes) if (bowl.meshes[d].material !== hall) bowl.meshes[d].material = hall;
-        }
+          bowl = wear('bowl', hall);
+        if (bowl) bowl.hidden = !seen;
         const red = sound(dt, seen),
           w = u.uHouse.value;
         w.x = WARM.x;
@@ -244,8 +250,8 @@ export default {
           warm.off();
           warm = null;
         }
-        const halls = ctx.stage.get('concourse');
-        if (halls) for (const d in halls.meshes) if (halls.meshes[d].material !== inner) halls.meshes[d].material = inner;
+        wear('concourse', inner);
+        wear('doors', gates);
 
         lamps.update(dt, t);
         hoist.step(dt);
@@ -265,6 +271,7 @@ export default {
         for (const s of [warm, ...horn.slots]) s?.off();
         room.bar(false);
         inner.dispose();
+        gates.dispose();
         hall.dispose();
         frame.removeFromParent();
       },

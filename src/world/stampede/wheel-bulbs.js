@@ -62,11 +62,12 @@ const WORLD = /* glsl */ `
   wp = c + (vRt*aCorner.x + vUp*aCorner.y)*size; wn = to;
   vec4 A = shine(int(uKinds.x), position.y, rr, aBulb.x, uTime), B = shine(int(uKinds.y), position.y, rr, aBulb.x, uTime), P = mix(A, B, uMix);
   if (rim > .5) P = vec4(PALE, .55 + .45*smoothstep(.3, .7, .5 + .5*sin(position.y*12. - uTime*.7))); // the rim always burns: it is the ring one sees from the desk
-  vec3 hue = mix(P.rgb, mix(vec3(1., .06, .025), vec3(1., .80, .44), uLamp), l); // red reads best against snow by day, gold against the night
-  float on = mix(P.a*uLamp, max(l*1.4, rim*P.a*uLamp*.4), uWrite);
+  float dark = smoothstep(.6, .95, uLamp); // red reads best against snow by day, gold against the night, and what lies between the two reads against nothing
+  vec3 hue = mix(P.rgb, mix(vec3(1., .035, .02), vec3(1., .80, .44), dark), l);
+  float on = mix(P.a*uLamp, max(l*mix(.4, 1.4, dark), rim*P.a*uLamp*.4), uWrite);
   on *= mix(1., .45, uBeat);
   vLit = vec4(hue, on*mix(1., .62, smoothstep(own, own*3., size)));
-  vGlass = mix(mix(vec3(.82,.78,.70), hue, .22), vec3(.10,.13,.20), .8*uWrite*(1. - l)); // what is not part of the word steps back, by day as well
+  vGlass = mix(mix(vec3(.82,.78,.70), hue, mix(.22, .97, l*(1. - dark))), vec3(.10,.13,.20), .8*uWrite*(1. - l)); // by day the sun outshines them, so there the glass itself turns red. What is not part of the word steps back
 }
 `;
 const FRAG = /* glsl */ `

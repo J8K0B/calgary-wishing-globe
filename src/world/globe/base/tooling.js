@@ -11,7 +11,7 @@ import { rng, TAU, clamp, smoothstep, lerp } from '../../../core/random.js';
 //
 //   height   how high the leather stands, 0 is the untouched skin
 //   marks    r white paint   g red paint (both: gold)   b how much dye has stayed in the hollows   a basket weave
-const { sin, cos, PI, abs, hypot, atan2, sqrt, max, min } = Math;
+const { sin, cos, PI, abs, hypot, atan2, max, min } = Math;
 
 export const RREF = 10.4, //                 the radius on which the band is measured
   LONG = TAU * RREF,
@@ -452,10 +452,10 @@ function horses(b) {
   // foothills, and dust
   b.form((c) => through(c, [[-2.6, FLOOR, 1], [-2.6, -0.12, 1], [-2.1, 0.1], [-1.5, -0.08], [-0.8, 0.16], [0.2, -0.1], [1.0, 0.12], [1.8, -0.06], [2.6, 0.08, 1], [2.6, FLOOR, 1]])); // prettier-ignore
   ground(b, [[-2.6, FLOOR - 0.06, 1], [-2.6, -0.5, 1], [-1.6, -0.42], [-0.6, -0.5], [0.6, -0.44], [1.8, -0.52], [2.6, -0.46, 1], [2.6, FLOOR - 0.06, 1]]); // prettier-ignore
-  b.at(-0.98, -0.63, 0.02, 0.86, () => horse(b, { near: 1, paint: 'white' }));
-  b.at(0.98, -0.72, -0.01, 0.94, () => horse(b, { near: 2 }));
+  b.at(1.12, -0.72, -0.01, 0.86, () => horse(b, { near: 2 }));
+  b.at(-1.17, -0.66, 0.03, 0.8, () => horse(b, { near: 1, paint: 'white' }));
   // grass and flying clods
-  for (const [x, s] of [[-2.3, 1], [-1.9, 0.8], [-0.2, 0.9], [0.1, 0.7], [2.25, 1]]) // prettier-ignore
+  for (const [x, s] of [[-2.3, 1], [-1.95, 0.8], [-0.15, 0.9], [0.12, 0.7], [2.28, 1], [2.05, 0.7]]) // prettier-ignore
     for (let i = -1; i <= 1; i++)
       b.form((c) => through(c, [[x + i * 0.05 - 0.02, FLOOR, 1], [x + i * 0.09 * s, FLOOR + 0.16 * s], [x + i * 0.17 * s, FLOOR + 0.27 * s, 1], [x + i * 0.12 * s + 0.02, FLOOR + 0.13 * s], [x + i * 0.05 + 0.03, FLOOR, 1]]), { gap: 0.01 }); // prettier-ignore
 }
@@ -487,11 +487,11 @@ function bear(b, { bow = false } = {}) {
   b.form((c) => c.ellipse(0, 1.02, 0.29, 0.25, 0, 0, TAU), { paint });
   b.form((c) => c.ellipse(0, 0.94, 0.14, 0.105, 0, 0, TAU), { paint, gap: 0.012 });
   b.hole((c) => {
-    c.ellipse(0, 0.99, 0.05, 0.034, 0, 0, TAU);
-    disc(c, -0.115, 1.075, 0.026);
-    disc(c, 0.115, 1.075, 0.026);
+    c.ellipse(0, 0.985, 0.058, 0.042, 0, 0, TAU);
+    disc(c, -0.12, 1.08, 0.036);
+    disc(c, 0.12, 1.08, 0.036);
   });
-  b.cut((c) => through(c, [[-0.06, 0.915], [-0.028, 0.892], [0, 0.915], [0.028, 0.892], [0.06, 0.915]], false), 0.013); // prettier-ignore
+  b.cut((c) => through(c, [[-0.075, 0.905], [-0.035, 0.878], [0.035, 0.878], [0.075, 0.905]], false), 0.018); // prettier-ignore
   // the cloth
   b.form((c) => through(c, [[-0.2, 0.83, 1], [0, 0.785], [0.2, 0.83, 1], [0.17, 0.76], [0.02, 0.6, 1], [-0.15, 0.755]]), { paint: 'red' }); // prettier-ignore
   // the hat
@@ -629,7 +629,7 @@ function mountains(b) {
     spruce(b, x, -0.72 + 0.05 * sin(i * 2.4), r.range(0.36, 0.66) * (abs(x) > 1.7 ? 1.18 : 0.86));
   }
   // geese
-  for (const [x, y, s] of [[0.42, 0.62, 1], [0.6, 0.68, 0.8], [0.24, 0.7, 0.8], [0.78, 0.735, 0.65]]) // prettier-ignore
+  for (const [x, y, s] of [[-0.86, 0.5, 1.1], [-1.06, 0.6, 0.9], [-0.64, 0.6, 0.9], [-1.24, 0.69, 0.75]]) // prettier-ignore
     b.form((c) => through(c, [[x - 0.09 * s, y + 0.035 * s, 1], [x - 0.04 * s, y + 0.03 * s], [x, y, 1], [x + 0.04 * s, y + 0.03 * s], [x + 0.09 * s, y + 0.035 * s, 1], [x + 0.035 * s, y - 0.004], [x, y - 0.03 * s], [x - 0.035 * s, y - 0.004]]), { gap: 0.009 }); // prettier-ignore
 }
 
@@ -673,8 +673,6 @@ function hat(b) {
   // a horseshoe on either side, open side up, so that the luck stays in
   for (const s of [-1, 1])
     b.at(s * 2.02, 0.12, s * 0.12, 1, () => {
-      const arc = (r, k) => [...Array(13)].map((_, i) => { const a = PI * (0.72 - 2 * 0.72 * 0.5 + 0) - 0.32 * PI + (i / 12) * -PI * 1.36 + PI * 1.36; return [cos(a - PI * 0.18) * r * 0.86 * k, sin(a - PI * 0.18) * r]; }); // prettier-ignore
-      void arc;
       const pts = (r) => Array.from({ length: 15 }, (_, i) => { const a = PI * 0.74 + (i / 14) * PI * 1.52; return [cos(a) * r * 0.88, sin(a) * r + 0.02]; }); // prettier-ignore
       b.form((c) => {
         const o = pts(0.38),
@@ -708,27 +706,27 @@ function river(b) {
     }
   }
   // the red bridge: a tube of crossing hoops
-  b.at(2.15, 0.12, 0, 1, () => {
-    const L = 1.5,
-      H = 0.24,
-      N = 11;
+  b.at(2.18, 0.16, 0, 1, () => {
+    const L = 1.45,
+      H = 0.3,
+      N = 7;
     b.form((c) => c.roundRect ? c.roundRect(-L, -0.17, 2 * L, H + 0.17, 0.12) : box(c, -L, -0.17, L, H), { paint: 'red' }); // prettier-ignore
     for (let i = -N; i <= N; i++)
       for (const s of [-1, 1])
         b.cut((c) => {
           const x = (i / N) * L;
-          c.moveTo(clamp(x - s * 0.12, -L + 0.03, L - 0.03), -0.12);
-          c.quadraticCurveTo(x, 0.03, clamp(x + s * 0.12, -L + 0.03, L - 0.03), H - 0.04);
-        }, 0.02);
+          c.moveTo(clamp(x - s * 0.2, -L + 0.03, L - 0.03), -0.13);
+          c.quadraticCurveTo(x, 0.06, clamp(x + s * 0.2, -L + 0.03, L - 0.03), H - 0.03);
+        }, 0.034);
     b.form((c) => box(c, -L - 0.06, -0.21, L + 0.06, -0.15), { paint: 'white', gap: 0.012 });
   });
   // a trout has seen a fly
-  b.at(-2.2, 0.08, 0.42, 1, () => trout(b));
-  for (const [x, a, l] of [[-2.86, 2.5, 0.2], [-2.7, 2.0, 0.24], [-2.52, 1.7, 0.16], [-1.62, 0.9, 0.16]]) // prettier-ignore
+  b.at(-2.12, 0.18, 0.42, 1.32, () => trout(b));
+  for (const [x, a, l] of [[-3.06, 2.5, 0.24], [-2.86, 2.0, 0.28], [-2.62, 1.6, 0.18], [-1.7, 0.9, 0.2], [-1.5, 0.6, 0.16]]) // prettier-ignore
     b.form((c) => limb(c, [[x, -0.1, 0.03], [x + cos(a) * l * 0.6, -0.1 + sin(a) * l * 0.8, 0.02], [x + cos(a) * l, -0.1 + sin(a) * l, 0.012]], 3), { gap: 0.01, paint: 'white' }); // prettier-ignore
-  b.form((c) => { for (const [x, y] of [[-2.95, 0.28], [-2.62, 0.36], [-1.5, 0.22]]) disc(c, x, y, 0.024); }, { gap: 0.01, paint: 'white' }); // prettier-ignore
+  b.form((c) => { for (const [x, y] of [[-3.2, 0.24], [-2.8, 0.44], [-1.36, 0.2]]) disc(c, x, y, 0.024); }, { gap: 0.01, paint: 'white' }); // prettier-ignore
   // reeds
-  for (const [x, h, k] of [[-3.72, 0.95, 0.1], [-3.56, 0.75, -0.06], [-3.44, 1.02, 0.12], [3.74, 0.8, -0.08], [-0.98, 0.7, 0.08], [-1.12, 0.5, -0.05]]) { // prettier-ignore
+  for (const [x, h, k] of [[-3.72, 0.95, 0.06], [-3.6, 0.72, -0.05], [-3.5, 1.05, 0.08], [3.76, 0.8, -0.05], [-1.0, 0.72, 0.08], [-1.12, 0.5, -0.05]]) { // prettier-ignore
     b.form((c) => limb(c, [[x, FLOOR + 0.12, 0.017], [x + k * 0.3, FLOOR + 0.12 + h * 0.6, 0.014], [x + k, FLOOR + 0.12 + h, 0.009]]), { gap: 0.01 }); // prettier-ignore
     b.form((c) => limb(c, [[x + k * 0.8, FLOOR + h * 0.92, 0.03], [x + k * 0.96, FLOOR + 0.1 + h, 0.03]], 2), { gap: 0.01 }); // prettier-ignore
   }
@@ -786,6 +784,7 @@ function drawItem(b, it) {
   ticket(m, w + 0.05, PH + 0.05, NOTCH);
   m.fillStyle = '#000';
   m.fill();
+  b.hole((q) => ticket(q, w + 0.02, PH + 0.02, NOTCH));
   for (const q of [c, m]) {
     q.save();
     q.beginPath();
@@ -860,8 +859,10 @@ function drawRow(x0) {
       }, { gap: 0.013 }); // prettier-ignore
       b.hole((q) => disc(q, x, y - s * 0.022, 0.02));
     }
-  for (const y of [0.215, HIGH - 0.215, 0.37, HIGH - 0.37])
-    b.form((q) => box(q, from - 1, y - 0.016, to + 1, y + 0.016), { gap: 0.012 });
+  for (const y of [0.37, HIGH - 0.37]) b.form((q) => box(q, from - 1, y - 0.016, to + 1, y + 0.016), { gap: 0.012 });
+  // outside of it the skin is left as it is, for the seam
+  for (const [y0, y1] of [[-0.3, 0.215], [HIGH - 0.215, HIGH + 0.3]]) // prettier-ignore
+    b.form((q) => box(q, from - 1, y0, to + 1, y1), { gap: 0.014 });
   for (const it of ITEMS)
     for (const turn of [-LONG, 0, LONG]) if (it.x + turn + it.w > from && it.x + turn - it.w < to) b.at(it.x + turn, MID, 0, 1, () => drawItem(b, it));
   const A = c.getImageData(0, 0, PXW, PXH).data,
@@ -886,6 +887,11 @@ export function relief(A, M, x0) {
         h[i] = lerp(press, woven, w);
       }
     }
+  // leather gives: no edge stays as sharp as the tool that pressed it
+  for (const s of [1, PXW]) {
+    const was = h.slice();
+    for (let i = s; i < n - s; i++) h[i] = was[i] * 0.5 + (was[i - s] + was[i + s]) * 0.25;
+  }
   return h;
 }
 /** Where the dye has stayed: how much lower a place lies than what is round it. */
@@ -906,7 +912,7 @@ export function hollows(h, w, hh) {
     let s = 0;
     for (let y = -R; y <= R; y++) s += a[clamp(y, 0, hh - 1) * w + x];
     for (let y = 0; y < hh; y++) {
-      b[y * w + x] = clamp((s / (2 * R + 1) - h[y * w + x]) * 14 + smoothstep(0.0, -0.034, h[y * w + x]) * 0.62);
+      b[y * w + x] = clamp((s / (2 * R + 1) - h[y * w + x]) * 14 + smoothstep(-0.004, -0.032, h[y * w + x]) * 0.86);
       s += a[min(hh - 1, y + R + 1) * w + x] - a[max(0, y - R) * w + x];
     }
   }
@@ -962,6 +968,5 @@ export async function toolingTextures(pause) {
   m.generateMipmaps = true;
   m.anisotropy = 8;
   m.needsUpdate = true;
-  void sqrt;
   return { height: t, marks: m };
 }

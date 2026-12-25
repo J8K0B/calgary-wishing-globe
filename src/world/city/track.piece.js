@@ -99,7 +99,7 @@ function portal(k, s0, dir) {
       beside(s0 - dir * back, w, q);
       return [q.x, GROUND + y, q.z];
     },
-    d === 2 ? 44 : d ? 24 : 12,
+    d === 2 ? 44 : d ? 24 : 10,
     d === 2 ? 22 : d ? 10 : 4,
     { kind: 'snow', color: 'snow', snow: 0 },
   );

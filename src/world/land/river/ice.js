@@ -484,6 +484,36 @@ export async function riverGeometry(ice, breathe, bed) {
   return g;
 }
 
+/** A crack that comes alongside an older one ends in it, as cracks do. (Two of them closer together than `gap` would be more than the texture can hold.) */
+function meet(segs, gap) {
+  const kept = [];
+  for (const q of segs) {
+    const [ax, az, bx, bz] = q,
+      mx = (ax + bx) / 2,
+      mz = (az + bz) / 2,
+      l = hypot(bx - ax, bz - az);
+    let at = null;
+    for (const [cx, cz, dx, dz] of kept) {
+      const vx = dx - cx,
+        vz = dz - cz,
+        k = hypot(vx, vz);
+      if (abs(mx - cx) + abs(mz - cz) > k + l + gap) continue;
+      if ((dx === ax && dz === az) || (cx === ax && cz === az)) continue; // the piece before it, or the crack it branches from
+      if (abs((bx - ax) * vz - (bz - az) * vx) > 0.4 * l * k) continue; // they cross: that is well to see
+      const t = clamp(((mx - cx) * vx + (mz - cz) * vz) / (k * k)),
+        px = cx + vx * t,
+        pz = cz + vz * t;
+      if (hypot(px - mx, pz - mz) < gap) {
+        at = [px, pz];
+        break;
+      }
+    }
+    if (!at) kept.push(q);
+    else if (kept.length && kept[kept.length - 1][2] === ax && kept[kept.length - 1][3] === az) kept.push([ax, az, at[0], at[1]]);
+  }
+  return kept;
+}
+
 /**
  * Two textures over BOX.
  *   crack: rg the way to the nearest crack (so a line stays sharp at any zoom), b distance to it, a 1 where the river stayed open longest and froze last
@@ -539,8 +569,11 @@ export async function iceTextures(ice, breathe) {
     const a = (i / 9) * TAU + r.range(-0.2, 0.2);
     crack(bt.x + sin(a) * 0.16, bt.z + cos(a) * 0.16, a, r.range(0.35, 0.95), 0.12, 1);
   }
-  for (let s = 0; s < segs.length; s++) {
-    const [ax, az, bx, bz] = segs[s],
+  await breathe();
+  const lines = meet(segs, 3 * px);
+  await breathe();
+  for (let s = 0; s < lines.length; s++) {
+    const [ax, az, bx, bz] = lines[s],
       R = CRACK_RANGE + 0.02,
       vx = bx - ax,
       vz = bz - az,
