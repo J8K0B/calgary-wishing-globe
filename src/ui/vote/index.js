@@ -22,6 +22,8 @@ import './vote.css';
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const button = (text, act, cls = '', more = {}) => h('button', { class: `btn ${cls}`, type: 'button', onclick: act, ...more }, text);
 const coarse = () => matchMedia('(pointer: coarse)').matches;
+/** A sentence as nodes, with every 9-8-8 in it kept on one line. */
+const inOnePiece = (text) => text.split(/(\d-\d-\d)/).map((t, i) => (i & 1 ? h('span', { class: 'whole', text: t }) : t));
 
 export function installVote(ctx) {
   const { bus } = ctx,
@@ -419,14 +421,14 @@ export function installVote(ctx) {
     const r = careReply(flag, { firstName: vote.name, helplineUrl: helpline() });
     api.title('Your ballot is in the hat');
     el.append(
-      h('p', { text: r.text }),
+      h('p', {}, inOnePiece(r.text)),
       h(
         'p',
         {},
         h(
           'a',
           { class: 'btn', href: r.link.href, target: '_blank', rel: 'noopener noreferrer' },
-          r.link.text,
+          h('span', { class: 'whole', text: r.link.text }),
           h('span', { class: 'vh', text: ' (opens a new page)' }),
         ),
       ),

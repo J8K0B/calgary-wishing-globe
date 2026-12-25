@@ -4,25 +4,9 @@ import { P } from '../../../core/palette.js';
 import { clamp } from '../../../core/random.js';
 
 // Kit's primitives with a vertex format for the room: float normals (polished brass shows every rounding error of a byte),
-// a substance number and two spare coordinates `t` for engraving and print.
-//   k.lathe(profile, { kind: SUB.brass, color: 'brass', rough: .3, ao: (x, y, z) => .., t: (x, y, z) => [u, v] })
-export const SUB = {
-  brass: 0,
-  wood: 1,
-  felt: 2,
-  paper: 3,
-  glaze: 4,
-  slate: 5,
-  bamboo: 6,
-  hair: 7,
-  seal: 8,
-  lacquer: 9,
-  gold: 10,
-  ink: 11,
-  porcelain: 12,
-  label: 13,
-};
-
+// a substance, two lengths `g` along the surface and two spare coordinates `t` for engraving and print. stuff.js says what they mean.
+//   k.lathe(profile, { kind: OF.metal, color: BRASS, rough: .3, phase: 0, ao: (x, y, z) => .., t: (x, y, z) => [u, v] })
+// phase: which part of a moving mesh, or which place on the desk. Without one it is a random number.
 const bytes = (c) => {
   const h = c?.isColor ? c.getHex() : typeof c === 'string' ? P[c] : c;
   return [(h >> 16) & 255, (h >> 8) & 255, h & 255];
@@ -44,7 +28,7 @@ export class RoomKit extends Kit {
       v = this.v,
       base = v.p.length / 3,
       n = raw.p.length / 3,
-      rgb = bytes(o.color ?? 'brass'),
+      rgb = bytes(o.color ?? 0xffffff),
       kind = o.kind ?? 0,
       seed = o.phase ?? this.rng();
     for (let i = 0; i < n; i++) {

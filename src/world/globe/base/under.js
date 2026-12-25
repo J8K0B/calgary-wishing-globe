@@ -12,7 +12,7 @@ export const LABEL = [0, 0.3], //  middle, x and z. Seen from below, +z is up
 const W = 3.5,
   H = (W * 640) / 1024;
 const WOOD = 0x8a5a34,
-  FELT = 0x1c5136;
+  FELT = 0x2b7a50;
 
 function board(k) {
   const o = { seg: 96, crease: 0.5, phase: 0, rough: 0.6 },
@@ -95,12 +95,15 @@ function token(k) {
   // the tape
   const w = 1.32,
     h = (w * 80) / 200;
-  k.at([x0 + 0.05, BOARD - 0.004, z0 - 0.33], [0, -0.09, 0], () =>
+  k.at(
+    [x0 + 0.05, BOARD - 0.004, z0 - 0.33],
+    [0, -0.09, 0],
+    () =>
     k.sheet((u, v) => {
         const x = (u - 0.5) * w * (1 + 0.012 * Math.sin(v * 37)),
           z = (v - 0.5) * h,
-          over = smoothstep(R + 0.09, R - 0.04, Math.hypot(x + 0.05, z + 0.33 - 0.66));
-        return [x, -0.006 - 0.058 * over, z];
+          over = smoothstep(R + 0.17, R + 0.03, Math.hypot(x + 0.05, z - 0.33));
+        return [x, -0.006 - 0.062 * over, z];
       }, 26, 8, { ...o, kind: OF.paper, color: 0xdac793, rough: 0.8, t: (x, y, z) => onSheet('tape', 0.5 + x / w, 0.5 + z / h), ao: () => 1 }), // prettier-ignore
   );
 }

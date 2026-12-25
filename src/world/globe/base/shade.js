@@ -4,8 +4,8 @@ import { GLSL_ROOM, roomUniforms } from '../roomlight.js';
 import { clamp, lerp, smoothstep, noise3, DEG } from '../../../core/random.js';
 import { R } from '../../../core/layout.js';
 
-// Light in the room, shared by the lacquer, the brass, the desk and the wall, so that each shows the others:
-// the desk mirrors the base, the lacquer mirrors the desk, the gilt collar mirrors the snow above it.
+// Light in the room, shared by the leather, the metal, the desk and the wall, so that each shows the others:
+// the desk mirrors the base, the waxed leather mirrors the desk, the brass collar mirrors the snow above it.
 //
 // Two frames: WORLD (the globe stands still in it) and ROOM (x right, y up, z toward the viewer; it turns with the camera).
 // The desk top is y = DESK in both while the globe stands on it.
@@ -23,7 +23,7 @@ export const look = {
   uToRoom: { value: new Matrix4() }, //            world -> room frame, for positions
   uGlobeAt: { value: new Vector3() }, //           the centre of the glass in the room frame (moves only when the globe is lifted and tipped)
   uGlowSky: { value: new Color() }, //             what leaves the glass: snow and sky
-  uGlowLamp: { value: new Color() }, //            and lanterns
+  uGlowLamp: { value: new Color() }, //            and lamps
   uBeam: { value: new Vector3(-0.78, 0.42, 0.3).normalize() }, // room frame: toward the sun or the moon in the window
   uBeamCol: { value: new Color(0, 0, 0) },
   uBeamTurn: { value: new Vector4(1, 0, 0, 0) }, // cos, sin of the beam's heading, tangent of its height, window softness
@@ -31,7 +31,8 @@ export const look = {
   uLampK: { value: 1 }, //                         how much of its light reaches the desk
   uWall: { value: new Color() }, //                the wall far behind
   uWinDisc: { value: new Vector4(-40, 5, 1, 1) }, // the window far behind: x, y on the wall, level of the panes, of the light around them
-  uLampDisc: { value: new Vector4(41, -1, 1, 0) }, // the paper lamp far behind: x, y, level, spread of the small lights
+  uLampDisc: { value: new Vector4(41, -1, 1, 0) }, // the lamp far behind: x, y, level, spread of the small lights
+  uHide: { value: new Color(0.385, 0.158, 0.05) }, // the leather of the base, as the desk mirrors it
   uBreath: { value: 1 },
   uFine: { value: 1 }, //                          0 on weak devices: leave out the smallest detail
   tCaustic: { value: blank() },
@@ -45,7 +46,7 @@ ${GLSL_ROOM}
 #define DESK ${DESK.toFixed(2)}
 #define WALL_Z -64.
 uniform float uTime, uNight, uLamp, uHoverAmt; uniform vec4 uHover;
-uniform mat4 uToRoom; uniform vec3 uGlobeAt, uGlowSky, uGlowLamp, uBeam, uBeamCol, uLampPos, uWall;
+uniform mat4 uToRoom; uniform vec3 uGlobeAt, uGlowSky, uGlowLamp, uBeam, uBeamCol, uLampPos, uWall, uHide;
 uniform vec4 uWinDisc, uLampDisc, uBeamTurn; uniform float uBreath, uFine, uLampK; uniform sampler2D tCaustic;
 float sat(float x){ return clamp(x, 0., 1.); }
 float pow5(float x){ float y = x*x; return y*y*x; }
@@ -61,16 +62,11 @@ vec3 farWall(vec2 w, float b){
   vec3 c = uWall * (.55 + .45*smoothstep(-26., 18., w.y));
   c += uWindowCol * (.055*exp(-dW/760.) + .020*exp(-dW/2600.)) * uWinDisc.w;
   c += uLampCol * (.115*exp(-dL/420.) + .040*exp(-dL/2100.)) * uLampDisc.z * uBreath;
-  // a tall paper window, six panes
+  // a tall window, six panes
   if (dW < 620. + 60.*b) {
     float pane = 0.;
     if (b > 3.) pane = .85*smoothstep(8.6+b, 8.6-b, abs(w.x-W.x))*smoothstep(13.+b, 13.-b, abs(w.y-W.y)); // in something dull it is one soft patch
     else { vec2 q = w - W; float o = 1.9 + b; pane = smoothstep(7.4+o, 7.4-o, abs(q.x))*smoothstep(12.2+o, 12.2-o, abs(q.y)) * (1. - .42*exp(-q.x*q.x/1.5) - .30*exp(-(q.y-4.1)*(q.y-4.1)/1.1) - .30*exp(-(q.y+4.1)*(q.y+4.1)/1.1)) * (.80 + .012*q.y); } // out of focus, but its bars still divide it
-    if (uGiantEye.w > .002 && b < 3.) { // he stands before it: no light gets past him, and one amber eye, as wide as the window, looks in and blinks
-      vec2 q = (w - W)/9.2; float g = uGiantEye.w, lid = uGiantEye.z, r = length(q - uGiantEye.xy*vec2(.25,.2)), arc = 1. - 1.05*q.x*q.x; pane *= 1. - .92*g;
-      float slit = smoothstep(-.07, .07, min(lid*.62*arc - q.y, q.y + lid*.44*arc))*smoothstep(.02, .15, lid), iris = smoothstep(.50, .40, r), pupil = smoothstep(.20, .13, r);
-      c += (vec3(.62,.57,.50)*.045*(1. - iris) + vec3(.80,.47,.13)*.12*iris*(1. - .93*pupil))*slit*g;
-    }
     c += uWindowCol * pane * .115 * k * uWinDisc.z;
     if (uFine > .5 && b < 2.) { // it is snowing out there too
       float snow = 0.;
@@ -82,7 +78,7 @@ vec3 farWall(vec2 w, float b){
       c += uWindowCol * snow * .042 * uWinDisc.z;
     }
   }
-  // a paper lamp, and what it catches: a drawer pull, the spine of a book, a cup
+  // a lamp, and what it catches: a drawer pull, the spine of a book, a belt buckle on a nail
   c += uLampCol * bokeh(w, L, 6.6 + b*.4, s*1.3) * (.62 + .25*smoothstep(7., -5., w.y - L.y)) * k * uLampDisc.z * uBreath;
   float q = uLampDisc.w;
   if (b < 3.) c += uLampCol * k * uLampDisc.z * ( .085*bokeh(w, L + vec2(-13., 6.5)*q, 2.6 + b*.5, s*.8) + .055*bokeh(w, L + vec2(-9.4, 9.2)*q, 2.6 + b*.5, s*.8)
@@ -96,13 +92,13 @@ vec3 farRoom(vec3 p, vec3 r, float b){
 }
 
 // ---- the globe as a light -----------------------------------------------------------------
-/** How warm the glass is toward a world heading: the shrine and the farmhouses have the lanterns. */
-float lanternSide(vec2 d){ return .30 + .75*smoothstep(-.35, 1., dot(d, vec2(.66,.75))) + .35*smoothstep(.45, 1., dot(d, vec2(-.92,.39))); }
+/** How warm the glass is toward a world heading: the midway and the lamps before the Dome shine brightest. */
+float lampSide(vec2 d){ return .34 + .78*smoothstep(-.35, 1., dot(d, vec2(-.97,.24))) + .32*smoothstep(.40, 1., dot(d, vec2(.54,-.84))) + .24*smoothstep(.45, 1., d.y); }
 /** What a point of the glass sends out (world, on the sphere). */
 vec3 globeLook(vec3 q){
   float h = q.y + 3.2;
   vec3 c = uGlowSky * mix(1.25, .55, smoothstep(-.6, 7., h));
-  return c + uGlowLamp * lanternSide(normalize(q.xz + 1e-4)) * exp(-abs(h - .5)*.95) * uBreath;
+  return c + uGlowLamp * lampSide(normalize(q.xz + 1e-4)) * exp(-abs(h - .5)*.95) * uBreath;
 }
 
 // ---- light on the desk (room frame) ---------------------------------------------------------
@@ -141,22 +137,22 @@ vec3 deskLight(vec3 p, out float contact){
   float g = smoothstep(11.05, 17.5, r) / (1. + pow(r*.0595, 3.4));
   vec2 wd = (transpose(uRoom) * vec3(d.x, 0., d.y)).xz / max(r, 1.);
   float ripple = 1. + .16*uBreath*(vnoise(vec3(wd*3.1, uTime*.045 + r*.06)) - .5)*2.;
-  e += (uGlowSky*2.1 + uGlowLamp*lanternSide(wd)*2.6*uBreath) * g * ripple;
+  e += (uGlowSky*2.1 + uGlowLamp*lampSide(wd)*2.6*uBreath) * g * ripple;
   e += beamOnDesk(p);
   return e * contact + uWall*.35*contact;
 }
-const vec3 WOOD = vec3(.150,.070,.030);
+const vec3 WOOD = vec3(.112,.058,.030);
 
 // ---- everything a polished surface can see ----------------------------------------------------
 /** Radiance arriving from world direction r at world point p; rough 0 mirror .. 1 matte. */
 vec3 roomEnv(vec3 p, vec3 r, float rough){
   rough = min(rough, 1.); vec3 q = uRoom*r, o = toRoom(p);
   vec3 c = roomLight(r, rough);
-  // the window and the lamp also light the walls around them: this is what draws long soft lines in the lacquer
+  // the window and the lamp also light the walls around them: this is what draws long soft lines in everything polished
   c += uWindowCol * .20*exp(-((q.x+.62)*(q.x+.62)*3.2 + (q.y-.50)*(q.y-.50)*5.5)) * smoothstep(-.5,.4,q.z);
   c += uLampCol * uLampK * .17*exp(-((q.x-.72)*(q.x-.72)*3.6 + (q.y-.10)*(q.y-.10)*8.)) * smoothstep(-.6,.3,q.z);
   c += uWall * (.8 + 1.4*smoothstep(.2, 1., q.y));
-  // behind the visitor: a paper door with the snow light on it, and the glow of the lamp on the other wall. They stand as long soft lines in every upright curve
+  // behind the visitor: a door with the snow light on it, and the glow of the lamp on the other wall. They stand as long soft lines in every upright curve
   if (q.z > 0.) { float a = atan(q.x, q.z), up = smoothstep(-.34, -.10, q.y)*smoothstep(.95, .25, q.y); c += uWindowCol * up * (1.5*exp(-((a+.98)/.17)*((a+.98)/.17)) + .36*exp(-((a+.62)/.10)*((a+.62)/.10))); c += uLampCol*uLampK * up * 1.1*exp(-((a-1.08)/.15)*((a-1.08)/.15)); }
   if (q.z < .02) c += farRoom(o, q, rough*22.) * 1.15;
   float down = smoothstep(.03 + rough*.35, -.05 - rough*.35, q.y);
@@ -184,10 +180,10 @@ vec3 roomIrradiance(vec3 p, vec3 n){
   e += WOOD * (uLampCol*uLampK*1.2 + uWindowCol*.8 + uBeamCol*.6) * sat(.35 - q.y*.65); // what the desk sends back up
   return e;
 }
-/** What lies at a point of a painted, gilded or polished thing. gloss: strength of the clear polished layer above it. */
+/** What lies at a point of a waxed, painted or polished thing. gloss: strength of the clear layer above it. */
 struct Coat { vec3 base; float metal, rough; vec3 n; float gloss, ao; };
 float polish = .035; // how dull the clear layer is: 0 like glass, .2 like waxed leather. Whoever has another one says so before asking for light
-const vec3 GOLD = vec3(1.0, .610, .205), PALEGOLD = vec3(.97, .735, .38), BRASS = vec3(.92, .70, .345);
+const vec3 GOLD = vec3(1.0, .610, .205), BRASS = vec3(.92, .70, .345);
 /** Two layers: what is painted, seen through a clear, deep, polished one with its own smoother normal n. And as far as cut says (0..1), the wall w of a stroke
  *  engraved in it: bare metal. All three mirror the room, each in its own direction. The room is by far the longest part of the program: in a loop it stands there once. */
 vec3 shadeCoats(Coat m, Coat w, float cut, vec3 p, vec3 n, vec3 v){

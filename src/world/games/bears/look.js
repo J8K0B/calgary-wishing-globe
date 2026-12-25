@@ -15,7 +15,7 @@ if (kind == 13) {
     s.albedo *= mix(1., 1.12 - .42*curl, b)*(.95 + .1*c); s.height = -.0011*curl*b; s.rough = .95; s.sss = .3;
   } else {
     vec2 t = g*3450.; float w = sin(t.x)*sin(t.y);
-    s.albedo *= (.88 + .24*c)*(1. + .16*w*a); s.dg = .00006*a*vec2(cos(t.x)*sin(t.y), sin(t.x)*cos(t.y))*3450.*.5; s.rough = .92; s.sss = .25;
+    a = lodf(.0008); s.albedo *= (.88 + .24*c)*(1. + .16*w*a); s.dg = .00006*a*vec2(cos(t.x)*sin(t.y), sin(t.x)*cos(t.y))*3450.*.5; s.rough = .92; s.sss = .25;
   }
   if ((vKind & 64) != 0) { vec4 ink = texture(uInk, vI); s.albedo = s.albedo*(1. - ink.a) + ink.rgb; }
 }

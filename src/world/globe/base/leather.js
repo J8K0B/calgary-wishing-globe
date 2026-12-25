@@ -172,7 +172,7 @@ export function leatherMaterial(ctx) {
       uLamp: ctx.u.uLamp,
       uHover: ctx.u.uHover,
       uHoverAmt: ctx.u.uHoverAmt,
-      uSkin: { value: skin.clone() },
+      uSkin: look.uHide, //                   the desk mirrors it too
       uDye: { value: dye.clone() },
       uCutEdge: { value: edge.clone() },
       uThread: { value: thread.clone() },
@@ -185,6 +185,7 @@ export function leatherMaterial(ctx) {
     },
     mat = new ShaderMaterial({ name: 'leather', uniforms, vertexShader: VS, fragmentShader: FS }),
     slots = [uniforms.uSkin, uniforms.uDye, uniforms.uCutEdge, uniforms.uThread];
+  look.uHide.value.copy(skin);
   let from = null,
     to = HIDES.saddle,
     k = 1,

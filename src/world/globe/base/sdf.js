@@ -1,68 +1,8 @@
 import { DataTexture, DataUtils, RedFormat, RGFormat, RGBAFormat, HalfFloatType, LinearFilter, LinearMipmapLinearFilter } from 'three';
 import { clamp } from '../../../core/random.js';
 
-// Distance fields from painted alpha. A letter stored as "how far is the nearest edge" can be cut into brass as a true
-// V-groove and stays sharp under a loupe. Exact Euclidean transform (Felzenszwalb and Huttenlocher), edges read from the
-// anti-aliased coverage so they land between pixels.
-const INF = 1e20;
-function pass(f, n, off, step, v, z, d) {
-  for (let q = 0; q < n; q++) d[q] = f[off + q * step];
-  let k = 0;
-  v[0] = 0;
-  z[0] = -INF;
-  z[1] = INF;
-  for (let q = 1; q < n; q++) {
-    let s;
-    do {
-      const r = v[k];
-      s = (d[q] - d[r] + q * q - r * r) / (q - r) / 2;
-    } while (s <= z[k] && --k > -1);
-    k++;
-    v[k] = q;
-    z[k] = s;
-    z[k + 1] = INF;
-  }
-  k = 0;
-  for (let q = 0; q < n; q++) {
-    while (z[k + 1] < q) k++;
-    const r = v[k],
-      e = q - r;
-    f[off + q * step] = d[r] + e * e;
-  }
-}
-function transform(f, w, h) {
-  const m = Math.max(w, h),
-    v = new Uint16Array(m),
-    z = new Float64Array(m + 1),
-    d = new Float64Array(m);
-  for (let x = 0; x < w; x++) pass(f, h, x, w, v, z, d);
-  for (let y = 0; y < h; y++) pass(f, w, y * w, 1, v, z, d);
-}
-/** Signed distance in pixels, positive inside. `alpha(i)` gives coverage 0..1 of pixel i. */
-export function distanceField(alpha, w, h) {
-  const n = w * h,
-    out = new Float64Array(n),
-    inn = new Float64Array(n),
-    r = new Float32Array(n);
-  for (let i = 0; i < n; i++) {
-    const a = alpha(i);
-    if (a <= 0) {
-      out[i] = INF;
-      inn[i] = 0;
-    } else if (a >= 1) {
-      out[i] = 0;
-      inn[i] = INF;
-    } else {
-      const d = 0.5 - a;
-      out[i] = d > 0 ? d * d : 0;
-      inn[i] = d < 0 ? d * d : 0;
-    }
-  }
-  transform(out, w, h);
-  transform(inn, w, h);
-  for (let i = 0; i < n; i++) r[i] = Math.sqrt(Math.min(inn[i], 1e6)) - Math.sqrt(Math.min(out[i], 1e6));
-  return r;
-}
+// Distance fields from painted ink. A letter stored as "how far is the nearest edge" can be cut into brass as a true
+// V-groove and stays sharp under a loupe; a leaf of leather gets its slopes the same way.
 /** Long work in short pieces. The work is a generator that yields wherever it could stop for a moment; when it has kept the page waiting for a few milliseconds, it does. */
 export async function inSlices(work, pause, ms = 6) {
   let t0 = performance.now();

@@ -159,8 +159,8 @@ void main(){
   #ifdef S6
   if (sub == 6) { // vulcanised rubber with a knurled edge, scuffed by a winter of boards
     float side = 1. - smoothstep(.35, .6, abs(N.y)), n1 = fbm2(q*1.1); vec2 k = vec2(vG.x + vG.y, vG.x - vG.y)*3.1, kf = abs(fract(k) - .5); float ridge = smoothstep(.36, .5, max(kf.x, kf.y))*side*smoothstep(.16,.05,px);
-    vec4 sc = vnoised(vec3(q.x*2.1 + q.z*7., q.z*2. - q.x*3., 4.)); float scuff = smoothstep(.58, .85, sc.x*.6 + n1*.55)*(1. - side*.4);
-    m.base = mix(vec3(.0125,.0122,.0128), vec3(.055,.054,.056), scuff*.8 + .22*ridge); if (vT.x > -1.) { vec4 l = texture2D(tPrint, vT); m.base = mix(m.base, l.rgb*.85, l.a*(.88 - .5*scuff)); }
+    float sc = vnoise(vec3(q.x*2.3 + q.z*13., q.z*2.6 - q.x*3.4, 4.))*.5 + vnoise(vec3(q.z*3.1 - q.x*17., q.x*2.2 + q.z*2., 9.))*.5, scuff = smoothstep(.52, .95, sc*.62 + n1*.5)*(1. - side*.4);
+    m.base = mix(vec3(.0125,.0122,.0128), vec3(.055,.054,.056), scuff*.55 + .22*ridge); if (vT.x > -1.) { vec4 l = texture2D(tPrint, vT); m.base = mix(m.base, l.rgb*.85, l.a*(.88 - .5*scuff)); }
     m.rough = .7; m.gloss = .22 + .10*ridge; polish = .30; m.n = normalize(N + vnoised(q*31.).yzw*.02*smoothstep(.04,.012,px)); Ng = m.n; m.ao *= 1. - .35*side*(1. - ridge)*smoothstep(.16,.05,px);
   }
   #endif
@@ -198,7 +198,7 @@ void main(){
   #endif
   vec3 c = shadeCoats(m, cutIn, cutBy, vP, Ng, V) + extra + hoverLight(vP, Ng, V);
   #ifdef PLACES // half out of the light
-    vec3 o = toRoom(vP); c *= mix(.88, .30, smoothstep(10., -20., o.z))*mix(1., .40, smoothstep(17., 34., abs(o.x)));
+    vec3 o = toRoom(vP); c *= mix(.88, .42, smoothstep(10., -22., o.z))*mix(1., .48, smoothstep(17., 36., abs(o.x)));
   #endif
   gl_FragColor = vec4(c, 1.);
 }`;

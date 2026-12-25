@@ -332,10 +332,56 @@
 
 @media (orientation: landscape) {
   .vote-slip.slip {
-    width: calc(max(min(30rem, 46vw), min(19rem, 100vw - 1.2rem)) + var(--sr));
+    width: calc(max(min(30rem, 46vw), min(22rem, 100vw - 1.2rem)) + var(--sr));
   }
   .vote-slip:has(.vote-foot) .slip-body {
     padding-bottom: 0.7rem;
+  }
+}
+/* a phone on its side: a smaller question and lower doors, so that there is room for the ticket itself */
+@media (orientation: landscape) and (max-height: 480px) {
+  .vote-slip .slip-head .title {
+    font-size: 1.15rem;
+  }
+  .vote-slip .slip-body {
+    padding-top: 0.55rem;
+  }
+  .doors {
+    gap: 4px;
+  }
+  .door {
+    height: 32px;
+  }
+  .door-flap {
+    font-size: 1rem;
+  }
+  .door-in .cut {
+    width: 22px;
+    height: 22px;
+  }
+  .ballot {
+    --stub: 4.9rem;
+    min-height: 8.4rem;
+  }
+  .stub {
+    padding-left: 1.25rem;
+  }
+  .ballot-main {
+    padding-inline: 0.55rem 0.6rem;
+  }
+  .ballot-band {
+    padding-inline: 0.4rem;
+    letter-spacing: 0.03em;
+  }
+  .vote-foot {
+    padding-bottom: 0.4rem;
+  }
+  .vote-act {
+    gap: 0;
+  }
+  .vote-act .btn.red {
+    padding-inline: 0.5rem;
+    font-size: 1rem;
   }
 }
 /* On a phone the ticket lies right under the picture, the twelve doors in one row above it, and the red ticket stays in sight while the rest goes by. */

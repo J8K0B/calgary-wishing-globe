@@ -99,6 +99,7 @@ export function createServices(ctx) {
       wake: soon, //        the brass bull on the buckle opens his eyes, snorts, sleeps again
       wind: soon, //        turn the key: the music box plays
       leather(/* 'saddle' | 'black' | 'oxblood' | 'turquoise' */) {}, // cosmetic reward
+      gifts(/* { pin, buckle, ticket } */) {}, // what days in a row bring: a pin and a small buckle on the leather, a golden stub on the desk
       seal: { at: [0, -8.1, 0], normal: [0, -1, 0] }, // the maker's mark underneath
       plaque: { at: [0, -5.6, 10], normal: [0, 0, 1] },
       key: { at: [0, -5.8, -10.4], normal: [0, 0, -1] },

@@ -79,27 +79,32 @@ const FINGERS = [
   ];
 export { FINGERS, TOES };
 
-/** Everything in clay, in pieces of their own fineness: { body, head, hands: [L, R], feet: [L, R] }. */
+/** Everything in clay, in pieces of their own fineness: { body, head, arms: [L, R], hands, feet }. */
 export function sculpt(B, she) {
   const body = trunk(B, she),
     head = new Flesh({ blend: 0.022, bone: B.head }),
+    arms = [],
     hands = [],
     feet = [],
     L = (s, n) => B[n + (s > 0 ? 'L' : 'R')];
   body.ball([0, 0.315, -0.002], 0.05, { bone: B.head, blend: 0.03 }); // the neck reaches into the head
   body.ball([0, 0.118, -0.092], 0.024, { bone: B.tail, blend: 0.012, skinBlend: 0.012 });
   body.both((s) => {
-    const { shoulder: a, elbow: e, wrist: w } = ARM;
-    body.chain(
+    // arms of their own, as a teddy bear has them: they can go anywhere without pulling at the rest
+    const { shoulder: a, elbow: e, wrist: w } = ARM,
+      m = new Flesh({ blend: 0.018, bone: L(s, 'arm') });
+    body.ball([s * a[0] * 0.8, a[1] - 0.001, a[2]], 0.0325, { bone: B.chest, blend: 0.022 });
+    m.chain(
       [
-        [s * a[0] * 0.86, a[1] + 0.002, a[2], 0.031, 0.034],
-        [s * 0.106, 0.2405, -0.003, 0.032, 0.034],
+        [s * (a[0] - 0.004), a[1] + 0.001, a[2], 0.032, 0.0345],
+        [s * 0.106, 0.2405, -0.003, 0.0325, 0.0345],
         [s * e[0], e[1], e[2], 0.031, 0.0325],
         [s * 0.139, 0.185, 0.009, 0.0292, 0.0305],
         [s * w[0], w[1], w[2], 0.026, 0.0275],
       ],
-      { bone: B.chest, blend: 0.018 },
+      { blend: 0.018 },
     );
+    arms.push(m);
     body.chain(
       [
         [s * 0.05, 0.1, 0, 0.05, 0.056],
@@ -175,7 +180,7 @@ export function sculpt(B, she) {
   head.ball([0, 0.334, 0.03], 0.033, { scale: [1.2, 0.7, 1.05], blend: 0.02 });
   head.both((s) => head.ball([s * (EYE[0] + 0.001), EYE[1], EYE[2] + 0.0045], 0.0178, { cut: true, blend: 0.0055 }));
   head.ball([0, 0.3345, 0.058], 0.0245, { scale: [1.2, 0.66, 1], blend: 0.014 }); // the chin
-  return { body, head, hands, feet };
+  return { body, head, arms, hands, feet };
 }
 
 // ---- how the coat lies, and its colours -----------------------------------------------------------
@@ -239,13 +244,17 @@ export function coatAt(x, y, z, open = 1) {
   return mix3(C.deep, c, lerp(0.42, 1, open)).map((v) => v * lerp(0.8, 1, open));
 }
 
-/** Weights of the skin: arms along their bones, everything else as the volumes say. */
-export function weights(B, body) {
-  const share = armShare(ARM, 0.056, 0.034);
+/** Weights along an arm, from the shoulder to the paw. */
+export function armWeights(B) {
+  const share = armShare(ARM, 9, 8);
   return (x, y, z) => {
-    const { S, all, arm, bend, fore, hand } = share(x, y, z),
-      rest = body.bonesAt(x, y, z).map(([b, w]) => [b, w * (1 - all)]);
-    return four([...rest, [B[`arm${S}`], arm], [B[`bend${S}`], bend], [B[`fore${S}`], fore], [B[`hand${S}`], hand]]);
+    const { S, arm, bend, fore, hand } = share(x, y, z);
+    return four([
+      [B[`arm${S}`], arm + 1e-3],
+      [B[`bend${S}`], bend],
+      [B[`fore${S}`], fore],
+      [B[`hand${S}`], hand],
+    ]);
   };
 }
 /** Under the smile the skin belongs to the jaw, less and less toward the corners. */

@@ -78,7 +78,7 @@
 }
 @media (orientation: landscape) {
   .results-slip.slip {
-    width: calc(max(min(30rem, 46vw), min(19rem, 100vw - 1.2rem)) + var(--sr));
+    width: calc(max(min(30rem, 46vw), min(22rem, 100vw - 1.2rem)) + var(--sr));
   }
 }
 @media (orientation: portrait) {

@@ -309,11 +309,11 @@ export default {
       at: [POOL.x, WATER, POOL.z],
       r: 0.62,
       order: 40,
-      // between two lamps, with the Dome upside down in the middle; on a narrow screen flat over the water, or there would be nothing but dark river in the picture
+      // from over the water, so that nothing on the front bank gets into the picture: the Dome, and below it the Dome upside down. A narrow screen shows more height and needs it flatter
       focus: () =>
         ctx.camera.aspect < 0.85
           ? { aim: [0.9, WATER + 0.37, 5.8], dist: 2.2, az: 0.2, el: 0.12 }
-          : { aim: [0.9, WATER + 0.1, 6.4], dist: 3.4, az: 0.28, el: 0.27 },
+          : { aim: [0.9, WATER + 0.27, 6], dist: 2.3, az: 0.24, el: 0.2 },
       act(_, how) {
         const near = how === 'tap' && ctx.engine.time - last.t < 0.5;
         answer(near ? last.x : POOL.x + 0.5 * (Math.random() - 0.5), near ? last.z : POOL.z, 0.7);

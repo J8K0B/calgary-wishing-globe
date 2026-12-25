@@ -137,13 +137,6 @@ function hat(k, B, o) {
   const band = [[0.02, 0.004], [0.3, 0.004]], // prettier-ignore
     fine = [[0.01, 0.0006], [0.035, 0.0036], [0.27, 0.0034], [0.3, 0.0006]]; // prettier-ignore
   rows((d === 2 ? fine : band).map(([t, out]) => (a) => H.side(a, t, out)), { ...(o.color === 'felt' ? cloth(o.band) : suede(o.band)), snow: 0.2, inside: () => mid }); // prettier-ignore
-  if (d === 2 && o.color !== 'felt') {
-    // a buckle of silver on the side of his
-    const q = to(H.side(-1.35, 0.15, 0.0045)),
-      Z = norm(add(q, to([0, o.high * 0.16, 0]), -1)),
-      X = norm(cross([0, 1, 0], Z));
-    lay(k, pose(turned([[0.0001, 0.0024], [0.0052, 0.002], [0.0068, 0.0008], [0.0072, -0.001]].reverse(), 16), q, X, Z, cross(Z, X).map((e) => -e)), { ...brass, color: 'silver', bones: B.hat }); // prettier-ignore
-  }
   return { H, to };
 }
 
@@ -404,7 +397,7 @@ function vest(k, B, on, bodyAt, { open, low, color, hem, she }) {
 /** A belt under the belly, and a buckle one could serve an egg on. */
 function belt(k, B, on, bodyAt) {
   const { d } = k,
-    y = (a) => 0.1295 + 0.012 * (1 - cos(a)) * 0.5,
+    y = (a) => 0.1295 + 0.021 * (1 - cos(a)) * 0.5,
     n = [10, 20, 36][d];
   lay(
     k,
@@ -549,7 +542,7 @@ function roll(k, B, form, color, r0, o = {}) {
   const { d } = k,
     n = [9, 18, 30][d],
     ring = collar(form, r0 * 0.55),
-    pts = Array.from({ length: n + 1 }, (_, i) => ring((i / n) * TAU));
+    pts = Array.from({ length: n + 1 }, (_, i) => ring(PI + (i / n) * TAU)); // it is closed at the nape, where the hair hides it
   lay(k, strand(pts, (t) => r0 * (0.92 + 0.12 * sin(t * 31)), [3, 5, 7][d], { tip: false }), { ...cloth(color, 0.35), snow: 0.3, bones: B.chest, ...o }); // prettier-ignore
   return ring;
 }

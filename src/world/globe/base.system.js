@@ -1,48 +1,80 @@
-import { Mesh, DataTexture, RGBAFormat, HalfFloatType, DataUtils, LinearFilter } from 'three';
+import { DataTexture, DataUtils, HalfFloatType, LinearFilter, Mesh, RGBAFormat } from 'three';
 import { extend } from '../../core/services.js';
 import { nextFrame } from '../../core/context.js';
 import { angleDelta } from '../../core/random.js';
-import { roomUniforms } from './roomlight.js';
-import { look, updateLook, fitLook, traceCaustic } from './base/shade.js';
-import { buildBase } from './base/profile.js';
-import { lacquerMaterial } from './base/lacquer.js';
-import { paintMakie, SHEEP } from './base/makie.js';
-import { thingsMaterial } from './base/things.js';
-import { buildBrass, PLATE, KEY_AT } from './base/brass.js';
-import { buildUnder, BOARD } from './base/under.js';
+import { BUCKLE, buildBuckle, buildEngraving } from './base/buckle.js';
+import { buildBull, wakingBull } from './base/bull.js';
 import { buildDesk } from './base/desk.js';
+import { buildGifts, gifts } from './base/gifts.js';
+import { KEY_AT, TUNE, buildKey, concho } from './base/key.js';
+import { leatherMaterial } from './base/leather.js';
 import { buildObjects } from './base/objects.js';
-import { buildEyes } from './base/eyes.js';
+import { buildPrint } from './base/print.js';
+import { RoomKit } from './base/roomkit.js';
+import { fitLook, look, traceCaustic, updateLook } from './base/shade.js';
+import { buildBase } from './base/shape.js';
+import { madeOf, stuffMaterial } from './base/stuff.js';
+import { SCENES, toolingTextures } from './base/tooling.js';
+import { BOARD, COIN, LABEL, buildUnder } from './base/under.js';
 
-// The precious object itself: lacquer base, plaque, key and maker's mark hang in ctx.room and never move;
-// desk, objects and the wall behind hang in ctx.roomFrame, which the camera rig turns.
+// The object itself: base, buckle, key and what is written underneath hang in ctx.room and never move;
+// desk, the things on it and the wall behind hang in ctx.roomFrame, which the camera rig turns.
 //
 //   base/shade.js     light in the room, shared by every material here; the caustic of the globe
-//   base/profile.js   the turned shape             base/lacquer.js  urushi, waves, gold, the walking sheep
-//   base/makie.js     pictures for the lacquer     base/things.js   brass, wood, felt, paper, glaze
-//   base/brass.js     plaque and key               base/under.js    what is underneath
-//   base/eyes.js      the globe wakes              base/desk.js, objects.js  the table and what lies on it
+//   base/shape.js     the turned outline             base/leather.js  walnut, brass collar, rope, and the belt of saddle leather
+//   base/tooling.js   what is carved into the belt   base/stuff.js    silver, brass, enamel, rope, rubber, paper, felt, for everything small
+//   base/buckle.js    the trophy buckle              base/bull.js     its bull, and how he wakes
+//   base/key.js       the music box                  base/gifts.js    what days in a row bring
+//   base/under.js     what is underneath             base/print.js    everything printed or written
+//   base/desk.js, objects.js  the desk and what lies on it
+const CARVED = {
+  dome: ['The Dome in the leather', 'The roof, the ramps and the stands, carved with a swivel knife.'],
+  horses: ['Horses in the leather', 'Three of them, running the way the belt goes.'],
+  bears: ['Bears in the leather', 'Hidy and Howdy. She has the bow.'],
+  wheel: ['The wheel in the leather', 'The Ferris wheel on the Stampede grounds.'],
+  mountains: ['Mountains in the leather', 'The Rockies, an hour to the west.'],
+  hat: ['A hat in the leather', 'White felt. Visitors get one, and a short speech to repeat.'],
+  river: ['The river in the leather', 'The Bow, going round the back where the key is.'],
+};
+/** Lists of gifts come as ids, as { id }, or as keys. */
+const ids = (x) => (x == null || x === true ? [] : Array.isArray(x) ? x : typeof x === 'object' ? ('id' in x ? [x] : Object.keys(x).filter((k) => x[k])) : [x]).map((g) => String(g?.id ?? g)); // prettier-ignore
+const GIFTS = { pin: /pin/i, buckle: /buckle/i, ticket: /ticket|stub/i };
+
 export default {
   id: 'base',
   order: 6,
   room: true,
   async init(ctx) {
-    if (import.meta.env?.DEV && ctx.flags?.params?.get('next')) return (await import('./base.next.js')).default.init(ctx);
     const { bus, rig, room } = ctx;
     room.background = null;
-    const lacquer = lacquerMaterial(ctx),
-      metal = thingsMaterial(ctx, { name: 'brass' }),
-      below = thingsMaterial(ctx, { name: 'under' }),
-      placed = thingsMaterial(ctx, { name: 'desk-things', placed: true });
-    const base = new Mesh(buildBase(), lacquer.mat);
+    const print = buildPrint(),
+      leather = leatherMaterial(ctx),
+      metal = stuffMaterial(ctx, { name: 'buckle', moving: true }),
+      below = stuffMaterial(ctx, { name: 'under' }),
+      placed = stuffMaterial(ctx, { name: 'desk-things', placed: true });
+    const base = new Mesh(buildBase(), leather.mat);
     base.name = 'base';
     base.frustumCulled = false;
     room.add(base);
-    const brass = buildBrass(ctx, metal),
-      under = buildUnder(ctx, below),
+    const text = buildEngraving(ctx),
       desk = buildDesk(ctx),
       objects = buildObjects(ctx, placed),
-      eyes = buildEyes(ctx, lacquer, () => ctx.discover('tsukumogami'));
+      under = buildUnder(ctx, below);
+    await nextFrame();
+    const k = new RoomKit({ detail: 2, name: 'buckle' });
+    buildBuckle(k);
+    concho(k);
+    buildGifts(k);
+    await nextFrame();
+    buildBull(k);
+    const buckle = new Mesh(k.build(), metal);
+    buckle.name = 'buckle';
+    buckle.frustumCulled = false;
+    madeOf(metal, buckle);
+    room.add(buckle);
+    const key = buildKey(ctx, metal),
+      bull = wakingBull(ctx, () => ctx.discover('bull-on-the-buckle')),
+      given = gifts(ctx);
 
     const fit = () => {
       fitLook(ctx.engine.cssW, ctx.engine.cssH);
@@ -54,139 +86,236 @@ export default {
     };
     tier();
     // A name may need letters the page has not loaded yet: write at once, then again when the right ones are here.
-    const FACES = ['600 48px "Zilla Slab"', '400 48px "Zilla Slab"', '400 48px "Sancreek"'],
+    const FACES = [
+        '400 48px "Sancreek"',
+        ...[400, 500, 600, 700].map((w) => `${w} 48px "Zilla Slab"`),
+        '500 48px "Caveat"',
+        '700 48px "Caveat"',
+      ],
       fonts = document.fonts;
-    let wrote = null;
     const sign = () => {
-      const n = ctx.owner?.firstName;
+      const o = ctx.owner,
+        n = o?.firstName;
       if (!n) return;
-      brass.name(n);
-      if (wrote !== n) under.paint((wrote = n));
-      Promise.all(FACES.map((f) => fonts.load(f, `${n}’s Fuji Wishing Globe 2027 ¥·Made for by hand 富士の願い玉令和九年未山様`))).then(
+      text.name(n);
+      print.sign(n, o.since ?? null);
+      Promise.all(FACES.map((f) => fonts.load(f, `${n}’s Saddledome · 2027 Made for Chinook & Daughters`))).then(
         (got) => {
-          if (ctx.owner?.firstName === n && got.some((l) => l.length)) {
-            brass.repaint();
-            under.paint(n);
-          }
+          if (ctx.owner?.firstName !== n || !got.some((l) => l.length)) return;
+          text.repaint();
+          print.paint();
         },
         () => {},
       );
     };
-    const off = [bus.on('resize', fit), bus.on('quality', tier), bus.on('owner', sign), bus.on('ready', sign)];
+    // What days in a row have brought (rites/rewards.system.js)
+    const give = (list, fresh) => {
+      const all = ids(list),
+        now = ids(fresh);
+      for (const [id, name] of Object.entries(GIFTS)) {
+        const on = all.some((g) => name.test(g)) || now.some((g) => name.test(g));
+        if (id === 'ticket') objects.ticket(on);
+        else
+          given.give(
+            id === 'pin' ? 'pin' : 'small',
+            on,
+            now.some((g) => name.test(g)),
+          );
+      }
+      bus.emit('touchables');
+    };
+    const off = [
+      bus.on('resize', fit),
+      bus.on('quality', tier),
+      bus.on('owner', sign),
+      bus.on('ready', sign),
+      bus.on('rewards', (e) => give(e?.list ?? e, e?.fresh)),
+    ];
     sign();
+    give(ctx.memory.get('rewards'));
 
-    // Slow work, in slices, while the glass is still frosted.
-    traceCaustic(nextFrame)
-      .then(({ data, w, h }) => {
-        const half = new Uint16Array(data.length);
-        for (let i = 0; i < data.length; i++) half[i] = DataUtils.toHalfFloat(data[i]);
-        const t = new DataTexture(half, w, h, RGBAFormat, HalfFloatType);
-        t.minFilter = t.magFilter = LinearFilter;
-        t.needsUpdate = true;
-        look.tCaustic.value.dispose();
-        look.tCaustic.value = t;
-        return paintMakie(nextFrame);
-      })
-      .then((t) => lacquer.art(t));
+    // Slow work, in slices, while the glass is still frosted: first what one sees first.
+    let gone = false,
+      done = false;
+    (async () => {
+      const art = await toolingTextures(nextFrame);
+      if (gone) return;
+      leather.art(art);
+      await text.chase(nextFrame);
+      const { data, w, h } = await traceCaustic(nextFrame);
+      if (gone) return;
+      const half = new Uint16Array(data.length);
+      for (let i = 0; i < data.length; i++) half[i] = DataUtils.toHalfFloat(data[i]);
+      const t = new DataTexture(half, w, h, RGBAFormat, HalfFloatType);
+      t.minFilter = t.magFilter = LinearFilter;
+      t.needsUpdate = true;
+      look.tCaustic.value.dispose();
+      look.tCaustic.value = t;
+      done = true;
+    })();
 
     // ---- what it can do
     extend(ctx.base, {
-      wake: () => eyes.wake(),
-      wind: () => brass.wind(),
+      wake: () => bull.wake(),
+      wind: () => key.wind(),
       // the music box runs
       get playing() {
-        return brass.playing;
+        return key.playing;
       },
-      // the globe has its eyes open
+      // the bull has his eyes open
       get awake() {
-        return eyes.awake;
+        return bull.awake;
       },
-      lacquer(name) {
-        lacquer.coat(name);
+      leather: (name) => leather.hide(name),
+      gifts({ pin, buckle: b, ticket } = {}) {
+        if (pin !== undefined) given.give('pin', !!pin, !!pin);
+        if (b !== undefined) given.give('small', !!b, !!b);
+        if (ticket !== undefined) objects.ticket(!!ticket);
+        bus.emit('touchables');
       },
-      giant(amount) {
-        roomUniforms.uGiant.value = amount;
-      },
-      seal: { at: [0, BOARD, 0], normal: [0, -1, 0] },
-      plaque: { at: [0, PLATE.y, 10.3], normal: [0, 0, 1] },
+      seal: { at: [LABEL[0], BOARD, LABEL[1]], normal: [0, -1, 0] },
+      plaque: { at: [0, BUCKLE.y, 10.8], normal: [0, 0, 1] },
       key: { at: [0, KEY_AT[1], KEY_AT[2] - 0.7], normal: [0, 0, -1] },
     });
     const outside = () => !ctx.view.inside,
-      wide = () => ctx.engine.cssW > ctx.engine.cssH;
+      wide = () => ctx.engine.cssW > ctx.engine.cssH,
+      down = () => outside() && rig.state.el < -0.3,
+      since = (o) => new Intl.DateTimeFormat('en-CA', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(o.since));
     const touches = [
       ctx.touch.add({
-        id: 'plaque',
-        name: 'Name plate',
-        jp: '銘板',
-        reading: 'meiban',
-        meaning: 'Says whose globe this is.',
+        id: 'buckle',
+        name: 'Trophy buckle',
+        meaning: 'Says whose Dome this is. The bull on it is asleep.',
         at: [...ctx.base.plaque.at],
-        r: 1.0,
+        r: 1.7,
         order: 2,
         enabled: outside,
-        focus: { dist: 9, az: 0, el: 0.1 },
+        focus: { dist: 11, az: 0, el: 0.1 },
         act() {
-          brass.glint();
+          text.glint();
+          bull.twitch();
           ctx.audio.play('musicbox.note', { at: ctx.base.plaque.at });
           const o = ctx.owner;
-          if (o?.since)
-            ctx.say(
-              `${o.firstName}’s since ${new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(o.since))}.`,
-              { who: 'plaque', kind: 'note' },
-            );
+          if (o?.since) ctx.say(`${o.firstName}’s since ${since(o)}.`, { who: 'narrator', kind: 'note' });
         },
       }),
       ctx.touch.add({
         id: 'key',
         name: 'Wind-up key',
-        jp: 'ねじ',
-        reading: 'neji',
-        meaning: 'Three turns, and the sheep in the lacquer go for a walk.',
+        meaning: 'Three turns. The music box plays, and the belt goes once round.',
         at: [...ctx.base.key.at],
         r: 0.95,
         order: 3,
         enabled: outside,
         focus: { dist: 9, az: Math.PI - 0.62, el: 0.24 },
         act() {
-          brass.wind();
+          key.wind();
+        },
+      }),
+      ctx.touch.add({
+        id: 'pin',
+        name: 'Pin of the Dome',
+        meaning: 'Enamel on brass. You got it for coming back.',
+        at: given.at('pin'),
+        r: 0.5,
+        order: 5,
+        enabled: () => outside() && given.has('pin'),
+        focus: { dist: 5.5, az: 0.35, el: 0.08 },
+        act() {
+          ctx.audio.play('glass.tap', { at: given.at('pin'), rate: 1.5, gain: 0.5 });
+        },
+      }),
+      ctx.touch.add({
+        id: 'small-buckle',
+        name: 'Small trophy buckle',
+        meaning: 'With your initials. For ten days in a row.',
+        at: given.at('small'),
+        r: 0.5,
+        order: 6,
+        enabled: () => outside() && given.has('small'),
+        focus: { dist: 5.5, az: -0.35, el: 0.08 },
+        act() {
+          text.glint();
+          ctx.audio.play('musicbox.note', { at: given.at('small'), rate: 1.25 });
         },
       }),
       ctx.touch.add({
         id: 'seal',
         name: 'Paper label',
-        jp: '銘',
-        reading: 'mei',
-        meaning: 'The maker’s mark.',
+        meaning: 'Says who made it, and for whom.',
         at: [...ctx.base.seal.at],
-        r: 1.5,
+        r: 1.6,
         hidden: true,
         order: 99,
-        enabled: () => outside() && rig.state.el < -0.3,
-        focus: { dist: 6.2, el: -1.15 }, // near enough to read the small print on a phone
+        enabled: down,
+        focus: { dist: 7, el: -1.15 }, // near enough to read the small print on a phone
         act() {
           ctx.audio.play('paper', { at: ctx.base.seal.at });
         },
       }),
     ];
-    const lamb = lacquer.flock.map(({ i }) =>
-      ctx.touch.add({
-        id: `makie-sheep-${i}`,
-        name: 'Sheep in the lacquer',
-        jp: '蒔絵',
-        reading: 'maki-e',
-        meaning: `Eggshell and gold: ${SHEEP[i].is}.`,
+    const coin = ctx.touch.add({
+      id: 'ride-token',
+      name: 'A token for the wheel',
+      meaning: 'Good for one ride. Somebody taped it here for later.',
+      at: [COIN[0], BOARD, COIN[1]],
+      r: 0.5,
+      hidden: true,
+      order: 100,
+      enabled: down,
+      focus: { dist: 4.5, el: -1.15 },
+      act() {
+        ctx.audio.play('glass.tap', { at: coin.at, rate: 1.35, gain: 0.5 });
+        ctx.say('Good for one ride. Best left where it is.', { who: 'narrator', kind: 'note' });
+      },
+    });
+    touches.push(coin);
+    // the seven pictures in the leather
+    const touched = (s) => {
+      leather.touch(s);
+      ctx.audio.play('creak', { at: ctx.base.plaque.at, rate: 1.3, gain: 0.25 });
+      ctx.say(CARVED[s.id][1], { who: 'narrator', kind: 'note' });
+    };
+    const carved = SCENES.map((s) => {
+      const o = ctx.touch.add({
+        id: `carved-${s.id}`,
+        name: CARVED[s.id][0],
+        meaning: CARVED[s.id][1],
         at: [0, 0, 0],
-        r: 0.4,
+        r: 0.95,
         hidden: true,
         order: 98,
-        enabled: () => outside() && lacquer.uniforms.uArt.value > 0,
-        focus: { dist: 4 },
-        act() {
-          lacquer.hop(i, ctx.calm ? 0.3 : 1);
-          ctx.audio.play('sheep.low', { at: touches[0].at, gain: 0.5, rate: 1.3 });
-        },
-      }),
-    );
+        enabled: () => outside() && leather.uniforms.uArt.value > 0,
+        focus: { dist: 9.5, el: 0.08 },
+        act: () => touched(s),
+      });
+      o.scene = s;
+      return o;
+    });
+    // for those who come by keyboard: one entry in the list that leads from picture to picture
+    let picture = 0;
+    const belt = ctx.touch.add({
+      id: 'belt',
+      name: 'Tooled leather belt',
+      meaning: 'Seven pictures go round the base. Every touch leads to the next one.',
+      at: [0, 0, 0],
+      r: 0.1,
+      order: 4,
+      enabled: () => outside() && leather.uniforms.uArt.value > 0,
+      focus: { dist: 9.5, el: 0.08, az: 0 },
+      act() {
+        const o = carved[picture];
+        picture = (picture + 1) % carved.length;
+        rig.flyTo({ at: o.at, dist: wide() ? 9.5 : 13, az: Math.atan2(o.at[0], o.at[2]), el: 0.08, seconds: 1.8 });
+        touched(o.scene);
+      },
+    });
+    const place = () => {
+      for (const o of carved) o.focus.az = Math.atan2(...(leather.where(o.scene, o.at), [o.at[0], o.at[2]]));
+      leather.where(carved[picture].scene, belt.at);
+      belt.focus.az = carved[picture].focus.az;
+    };
+    place();
 
     // ---- two secrets
     let seen = 0,
@@ -198,37 +327,58 @@ export default {
     const wake = () => {
       owed = told = false;
       ctx.memory.set('woken', Math.floor(ctx.shaker.total / 100));
-      return eyes.wake();
+      return bull.wake();
     };
-    ctx.eggs.define('tsukumogami', async () => {
-      await rig.flyTo({ at: [0, -4.9, 8], dist: wide() ? 17 : 27, az: 0, el: 0.12, seconds: 2 });
+    ctx.eggs.define('bull-on-the-buckle', async () => {
+      await rig.flyTo({ at: [0, -5.1, 10], dist: wide() ? 11 : 19, az: 0, el: 0.12, seconds: 2 });
       await wake();
     });
-    ctx.eggs.define('makers-mark', () => rig.flyTo({ at: ctx.base.seal.at, dist: 6.2, az: rig.state.az, el: -1.15, seconds: 2.8 }));
+    ctx.eggs.define('makers-mark', () => rig.flyTo({ at: ctx.base.seal.at, dist: 7, az: rig.state.az, el: -1.15, seconds: 2.8 }));
 
-    if (import.meta.env?.DEV) ctx.base.dev = { lacquer, brass, eyes, look, under };
+    if (import.meta.env?.DEV)
+      ctx.base.dev = {
+        leather,
+        text,
+        bull,
+        key,
+        given,
+        print,
+        objects,
+        under,
+        look,
+        get done() {
+          return done;
+        },
+      };
     return {
       update(dt, t) {
         updateLook(ctx, t);
-        lacquer.update(dt);
-        brass.update(dt);
-        eyes.update(dt);
-        if (brass.playing !== playing) {
-          playing = brass.playing;
-          lacquer.dance(playing);
+        leather.update(dt);
+        text.update(dt);
+        key.update(dt);
+        bull.update(dt);
+        given.update(dt);
+        objects.update();
+        if (key.playing !== playing) {
+          playing = key.playing;
+          if (playing && !ctx.calm) leather.turn(TUNE);
         }
-        for (const o of lamb) lacquer.where(Number(o.id.at(-1)), o.at);
+        place();
         const s = rig.state;
         under.turn.visible = s.el < 0.02;
-        objects.mesh.visible = s.el > -1.1;
-        brass.key.visible = Math.cos(s.az) < 0.32 || Math.abs(s.el) > 1.15;
-        if (s.el > -0.2) under.turn.rotation.y = s.az; // while nobody looks, the label turns to be read; the key is drawn only where the base does not hide it
+        objects.show(s.el > -1.1);
+        key.key.visible = Math.cos(s.az) < 0.32 || Math.abs(s.el) > 1.15; // drawn only where the base does not hide it
+        if (s.el > -0.2) {
+          under.turn.rotation.y = s.az; // while nobody looks, the label turns to be read
+          under.where(LABEL, touches[4].at);
+          under.where(COIN, coin.at);
+        }
         seen = s.el < -0.35 && outside() ? seen + dt : 0;
         if (seen > 1 && seen - dt <= 1) ctx.discover('makers-mark');
         if ((look_ -= dt) > 0 || !ctx.entered) return;
         look_ = 0.4;
         if (!owed) owed = ctx.shaker.total >= 100 && ctx.memory.get('woken', 0) < Math.floor(ctx.shaker.total / 100);
-        if (!owed || eyes.awake || ctx.shaker.energy > 0.2 || rig.busy) return;
+        if (!owed || bull.awake || ctx.shaker.energy > 0.2 || rig.busy) return;
         if (front()) wake();
         else if (!told) {
           told = true;
@@ -237,11 +387,14 @@ export default {
         }
       },
       dispose() {
+        gone = true;
         off.forEach((f) => f());
-        for (const o of [...touches, ...lamb]) ctx.touch.remove(o);
-        base.geometry.dispose();
-        base.removeFromParent();
-        for (const p of [lacquer, metal, below, placed, brass, under, desk, objects, eyes, look.tCaustic.value]) p.dispose();
+        for (const o of [...touches, ...carved, belt]) ctx.touch.remove(o);
+        for (const m of [base, buckle]) {
+          m.geometry.dispose();
+          m.removeFromParent();
+        }
+        for (const p of [print, leather, metal, below, placed, text, key, bull, under, desk, objects, look.tCaustic.value]) p.dispose();
       },
     };
   },

@@ -35,12 +35,12 @@ vec4 boards(vec2 p, vec2 px, out vec2 sl){
   float cx = u - (h.y - .5)*7. + (vnoise(vec3(z*.043, bd*5., 1.)) - .5)*5. - bend;
   float depth = 3.2 + 4.5*h.z + (h.x > .5 ? 1. : -1.)*(.035 + .05*h.y)*(p.y + 6.) + (n1 - .5)*5.;
   float r = length(vec2(cx, depth)) + (n2 - .5)*.75 + (n3 - .5)*.16;
-  float ring = r*1.62 + (vnoise(vec3(r*.55, bd, 2.)) - .5)*2.2; ring = mix(ring, core*3.1 + n3*.6, smoothstep(.35, .8, knot)); float f = fract(ring);
-  float fw = max(length(vec2(cx, 0.))/max(r, .1)*px.x*1.62 + px.y*.09, 1e-4), seen = smoothstep(.75, .22, fw);
+  float ring = r*2.3 + (vnoise(vec3(r*.55, bd, 2.)) - .5)*2.6; ring = mix(ring, core*3.1 + n3*.6, smoothstep(.35, .8, knot)); float f = fract(ring);
+  float fw = max(length(vec2(cx, 0.))/max(r, .1)*px.x*2.3 + px.y*.09, 1e-4), seen = smoothstep(.75, .22, fw);
   float late = smoothstep(.20, .86, f) * smoothstep(1., .93, f), early = smoothstep(.30, .03, f) + smoothstep(.97, 1., f);
   vec3 lightw = vec3(.150,.079,.041), darkw = vec3(.050,.0230,.0125);
-  float fig = mix(.42, late, seen)*(.55 + .55*n2);
-  vec3 c = mix(lightw, darkw, fig*.80);
+  float fig = mix(.42, mix(.42, late, .35 + .6*smoothstep(.25,.75,n3)), seen)*(.55 + .55*n2);
+  vec3 c = mix(lightw, darkw, fig*.74);
   c *= .78 + .40*n1; c *= .78 + .42*h.y; c = mix(c, c*vec3(.92,1.,1.12), smoothstep(.45,.9,n2)*.55); // weathered here and there
   sl = vec2(0.); float polish = 1. - .35*fig*seen;
   if (knot > 0.) { c = mix(c, c*vec3(.50,.40,.34), knot*.72); c = mix(c, vec3(.012,.007,.005), smoothstep(.62,.40,core)*.75 + .5*smoothstep(.10,.03,abs(core - .98 - .1*n3))); polish *= 1. - .3*knot; sl += kd*.10*smoothstep(1.3,.8,core)*smoothstep(.3,.8,core); }

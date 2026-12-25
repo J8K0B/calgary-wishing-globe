@@ -2,7 +2,7 @@ import { clamp, lerp, makeRng, smoothstep, TAU } from '../../../core/random.js';
 import { Flesh } from '../../creatures/beasts/flesh.js';
 import { grid, strand } from '../../creatures/lib/sculpt.js';
 import { add, claw, compact, cross, dot, eyeAxes, eyeball, lay, lid, lock, mix3, norm, pad, pose, scatter } from '../../creatures/lib/parts.js';
-import { C, CORNER, ER, EYE, FINGERS, HAND, NOSE, TOES, cheekWeights, coatAt, flow, jawWeights, sculpt, seam, weights } from './anatomy.js';
+import { C, CORNER, ER, EYE, FINGERS, HAND, NOSE, TOES, armWeights, cheekWeights, coatAt, flow, jawWeights, sculpt, seam } from './anatomy.js';
 import { dress } from './clothes.js';
 
 // Hidy and Howdy, put together: coat, face, ears, paws, and what they wear. One figure for both, so that they move alike; she is a little slimmer.
@@ -13,7 +13,8 @@ export function build(ctx, k, B, who) {
     she = who === 'hidy',
     r = makeRng(she ? 17 : 88),
     M = sculpt(B, she),
-    bodyAt = weights(B, M.body),
+    bodyAt = (x, y, z) => M.body.bonesAt(x, y, z),
+    armAt = armWeights(B),
     faceAt = cheekWeights(B),
     fur = (raw, clay, bones, { rough = 0.42, snow = 0.55, tone = null } = {}) => {
       const open = d ? clay.openness(raw, 0.014, 0.05) : null;
@@ -35,8 +36,7 @@ export function build(ctx, k, B, who) {
     trunk = M.body.skin([0.04, 0.0235, 0.0158][d], [-0.19, 0, -0.13], [0.19, 0.35, 0.13], (x, y, z) => {
       if (y > 0.315 && M.head.dist(x, y, z) < -0.008) return false;
       if (y < 0.03) return M.feet[x > 0 ? 0 : 1].dist(x, y, z) > -0.006;
-      if (dressed(x, y, z) > 0.012) return false;
-      return !(y < 0.17 && Math.abs(x) > 0.12 && M.hands[x > 0 ? 0 : 1].dist(x, y, z) < -0.006);
+      return dressed(x, y, z) < 0.012;
     });
   fur(trunk, M.body, bodyAt);
   const cell = [0.034, 0.0185, 0.0096][d],
@@ -47,11 +47,16 @@ export function build(ctx, k, B, who) {
   // the back of the head is all one curve, and can be plainer
   const back = d === 2 ? M.head.skin(0.0165, [-0.115, 0.29, -0.1], [0.115, 0.48, 0.02], (x, y, z) => z < 0.004 && M.body.dist(x, y, z) > -0.012) : null; // prettier-ignore
   if (back) fur(back, M.head, faceAt, { rough: 0.36, snow: 0.3 });
+  const limbs = [];
   for (const [i, s] of [1, -1].entries()) {
     const box = (a, b) => [Math.min(s * a, s * b), Math.max(s * a, s * b)],
       [x0, x1] = box(0.112, 0.19),
       [u0, u1] = box(0.012, 0.108);
-    fur(M.hands[i].skin([0.03, 0.0155, 0.0092][d], [x0, 0.085, -0.012], [x1, 0.178, 0.084]), M.hands[i], bodyAt, { rough: 0.26, snow: 0.3 });
+    const [a0, a1] = box(0.04, 0.18),
+      arm = M.arms[i].skin([0.034, 0.0205, 0.0142][d], [a0, 0.12, -0.05], [a1, 0.31, 0.06], (x, y, z) => M.body.dist(x, y, z) > -0.012 && M.hands[i].dist(x, y, z) > -0.008); // prettier-ignore
+    limbs.push([arm, M.arms[i]]);
+    fur(arm, M.arms[i], armAt);
+    fur(M.hands[i].skin([0.03, 0.0155, 0.0092][d], [x0, 0.085, -0.012], [x1, 0.178, 0.084]), M.hands[i], armAt, { rough: 0.26, snow: 0.3 });
     fur(M.feet[i].skin([0.036, 0.0195, 0.0116][d], [u0, -0.004, -0.045], [u1, 0.075, 0.09]), M.feet[i], B[s > 0 ? 'footL' : 'footR'], {
       rough: 0.3,
       snow: 0.35,
@@ -68,7 +73,7 @@ export function build(ctx, k, B, who) {
     pads(k, d, s, L, M);
     if (d) brow(k, d, s, L('brow'), M.head, r);
   }
-  tufts(k, d, M, trunk, d === 2 ? [face, back] : [face], bodyAt, faceAt, dressed, r);
+  tufts(k, d, [[trunk, M.body, bodyAt], ...limbs.map((q) => [...q, armAt]), ...(back ? [face, back] : [face]).map((q) => [q, M.head, faceAt])], dressed, r); // prettier-ignore
   dress(ctx, k, B, { she, M, bodyAt, r });
 }
 
@@ -323,20 +328,19 @@ function covered(she) {
 }
 
 /** Locks that stand out from the coat: they break the outline, or the bears would look like bath toys. */
-function tufts(k, d, M, trunk, face, bodyAt, faceAt, dressed, r) {
+function tufts(k, d, skins, dressed, r) {
   if (!d) return;
   const size = (x, y, z) => {
     const ax = Math.abs(x);
     if (y > 0.312) {
       if (z > 0.046 || y > 0.44) return y > 0.456 ? 0.014 : 0;
-      return ax > 0.056 && y > 0.326 && y < 0.368 ? 0.022 : z < 0 && y > 0.35 && y < 0.41 ? 0.019 : 0; // the ruff of the cheeks, the back of the head
+      return ax > 0.056 && y > 0.326 && y < 0.368 ? 0.022 : z < 0 && y > 0.326 && y < 0.35 ? 0.024 : 0; // the ruff of the cheeks, the nape
     }
+    if (ax > 0.104 && y > 0.15) return y > 0.172 && z < 0.02 && ax > 0.12 ? 0.019 : 0; // the elbows
     if (dressed(x, y, z) > -0.016 || (y > 0.25 && ax < 0.09)) return 0;
-    if (ax > 0.13 && y < 0.17) return y > 0.152 ? 0.012 : 0;
-    if (ax > 0.1 && y > 0.17) return z < 0.012 ? 0.017 : 0; // the back of the arms
-    if (y < 0.1) return z < 0.03 && y > 0.04 ? 0.015 : 0;
-    if (z < -0.085 && y < 0.15) return 0.017; // the tail
-    return z < 0.02 ? 0.018 : 0;
+    if (y < 0.1) return z < 0.03 && y > 0.04 && ax > 0.06 ? 0.016 : 0;
+    if (z < -0.085 && y < 0.15) return 0.018; // the tail
+    return ax > 0.085 && z < 0.02 ? 0.018 : 0;
   };
   const grow = (raw, clay, bones, gap) => {
     for (const { p, n } of scatter(raw, (x, y, z) => size(x, y, z) * gap, 77, d === 2 ? 5000 : 1200)) {
@@ -369,12 +373,11 @@ function tufts(k, d, M, trunk, face, bodyAt, faceAt, dressed, r) {
         snow: 0.5,
         phase: r(),
         bones: w,
-        paint: (x, y, z, i) => mix3(c, C.bright, 0.45 * smoothstep(0.3, 1, L.u[i])).map((e) => e * (0.95 + 0.05 * L.u[i])),
+        paint: (x, y, z, i) => mix3(c, C.bright, 0.3 * smoothstep(0.3, 1, L.u[i])),
         swing: (x, y, z, i) => L.u[i] * L.u[i] * 0.06,
         aux: (x, y, z, i) => (d === 2 ? L.u[i] : 0),
       });
     }
   };
-  grow(trunk, M.body, bodyAt, d === 2 ? 1.1 : 2.1);
-  for (const raw of face) grow(raw, M.head, faceAt, d === 2 ? 0.8 : 1.7);
+  for (const [raw, clay, bones] of skins) grow(raw, clay, bones, d === 2 ? 1 : 2);
 }

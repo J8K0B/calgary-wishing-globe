@@ -189,7 +189,7 @@ export default {
         // and whoever does not
         western({ seed: 426, hat: 'cowboy', hatColor: 'signal', beard: '', locks: 'curls', top: 'coat', topColor: 'signal', trim: 'goldLeaf', legColor: 'felt', footColor: 'ink' }),
         western({ seed: 427, hat: 'cowboy', hatColor: 'felt', beard: '', locks: 'long', top: 'shirt', topColor: 'denim', legColor: 'canvasDark', carry: loop(0.17, 0) }),
-        { seed: 428, as: 'plain', hat: '', locks: 'bun', beard: '', top: 'shirt', topColor: 'goldLeaf', legColor: 'goldLeaf', feet: 'boots', footColor: 'goldLeaf', scarf: '', glasses: false },
+        { seed: 428, as: 'plain', hat: '', locks: 'bun', beard: '', top: 'shirt', topColor: 'goldLeaf', legColor: 'goldLeaf', feet: 'boots', footColor: 'goldLeaf', scarf: '', glasses: false, carry: WRAP },
         { seed: 431, as: 'band', hat: 'cowboy', hatColor: 'canvasDark', beard: 'full', carry: fiddle() },
         { seed: 432, as: 'band', hat: '', beard: '', locks: 'braids', topColor: 'crimson', carry: guitar({ color: 'board' }) },
         { seed: 433, as: 'band', hat: 'cowboy', hatColor: 'ink', topColor: 'denim' },
@@ -197,8 +197,8 @@ export default {
       ].map((p, i) => (i < N ? p : faced(p)));
     const members = [
       ...people,
-      ribbon({ long: 2.05, wide: 0.075, color: 'signal', n: 10, taper: 0 }),
-      ribbon({ long: 1.55, wide: 0.075, color: 'crimson', n: 9, taper: 0 }),
+      ribbon({ long: 2.34, wide: 0.085, fold: 0.3, screw: 5, color: 'signal', n: 10, taper: 0 }),
+      ribbon({ long: 1.9, wide: 0.085, fold: 0.3, screw: -4, color: 'crimson', n: 9, taper: 0 }),
       ribbon({ long: 0.62, wide: 0.034, color: 'felt', n: 7 }),
       ribbon({ long: 0.62, wide: 0.034, color: 'signal', n: 7 }),
     ];
@@ -282,8 +282,7 @@ export default {
       };
     /** Where the saddles are, once the horses have been put: x, y, z and heading of each. */
     const seats = HORSES.map(() => ({ p: [0, 0, 0], h: 0, lean: 0, air: 0, x: 0, z: 0 }));
-    const
-      beam = { at: null, to: [0, 0, 0], color: 'canvas', power: 0.6, angle: 0.09, long: 0 };
+    const beam = { at: null, to: [0, 0, 0], color: 'canvas', power: 0.6, angle: 0.09, long: 0 };
 
     const ridesTwo = (b, t, o) => {
       crouch(b, 0.026 + 0.012 * sin(t * TAU), 0);
@@ -483,7 +482,7 @@ export default {
 
         // ---- and above -------------------------------------------------------------------------------
         fall = max(0, fall - dt);
-        drop += ((fall > 0 ? (fall > 2.2 ? 0.52 : 0.3 * (fall / 2.2)) : 0) - drop) * min(1, dt * (fall > 3.4 ? 11 : 2));
+        drop += ((fall > 0 ? (fall > 2.2 ? 0.4 : 0.26 * (fall / 2.2)) : 0) - drop) * min(1, dt * (fall > 3.4 ? 11 : 2));
         const spin = t * (calm ? 0.35 : 0.8) + drop * 6,
           swing = 0.05 * sin(t * 0.9),
           y = 0.86 - drop + 0.03 * sin(t * 0.31);
@@ -557,6 +556,15 @@ const banner = () => ({
     k.sheet((u, v) => [-0.066 + 0.016 * sin(u * 7.2) * u, 0.7 - 0.2 * v - 0.03 * u * u, 0.008 - 0.31 * u + 0.004 * v], 16, 6, { kind: 'cloth', two: true, snow: 0, tint: (x, y, z) => (abs(((0.7 - y - 0.03 * ((0.008 - z) / 0.31) ** 2) / 0.2) - 0.5) < 0.18 ? 'felt' : 'signal'), ...b }); // prettier-ignore
   },
 });
+/** One turn round the waist and two round the knee: that is all that holds her. */
+const turn = (k, b, r, x, y, thick) =>
+  k.tube(Array.from({ length: 10 }, (_, i) => [x + sin((i / 10) * TAU) * r, y + 0.2 * r * sin((i / 10) * TAU + 1), cos((i / 10) * TAU) * r * 0.86]), thick, { closed: true, steps: 20, seg: 6, kind: 'cloth', color: 'signal', snow: 0, ...b });
+const WRAP = {
+  hips: (k, b) => turn(k, b, 0.048, 0, 0.206, 0.0085),
+  shinL: (k, b) => {
+    for (const y of [0.088, 0.064]) turn(k, b, 0.027, 0.027, y, 0.0065);
+  },
+};
 const HAT = { foreR: (k, b) => k.lathe([[0.062, 0.006], [0.034, 0], [0.028, 0.04], [0, 0.044]], { at: [-0.066, 0.165, 0.01], rot: [2.6, 0, 0.2], seg: 16, crease: 0.9, two: true, kind: 'cloth', color: 'canvasDark', snow: 0, ...b }) }; // prettier-ignore
 const spoons = () => ({
   foreL: (k, b) => k.box(0.012, 0.075, 0.004, { at: [0.066, 0.17, 0.03], rot: [1.3, 0, 0], kind: 'metal', color: 'silver', snow: 0, ...b }),
