@@ -7,7 +7,7 @@ import { WHEEL } from './wheel.js';
 //
 // Each bulb is a square that always faces the camera and is shaded as a ball of glass, so it is round from the desk and at the nose, for two triangles. The net
 // turns with the wheel. What burns is decided for each bulb anew in every frame, in the vertex shader: a slow pattern that lives on the wheel and turns with it,
-// or letters, which stand upright while the wheel turns behind them. By day the glass is milky, and only letters burn.
+// or letters, which stand upright while the wheel turns behind them. By day the glass is milky, and only letters show, in red.
 //
 //   const b = new Bulbs(ctx, h)     b.write(text | null, seconds)     b.update(dt, t, angle)     b.dispose()
 const PATTERNS = 7;

@@ -141,3 +141,6 @@
 .check > div {
   min-width: 0;
 }
+.calm .hung {
+  transition: none;
+}

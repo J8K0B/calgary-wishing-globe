@@ -82,7 +82,7 @@ export class Pool {
       depth: false,
     });
     const mesh = (this.mesh = new Mesh(g, material));
-    mesh.name = `use:${h.id}:pool`;
+    mesh.name = `${h.id}:pool`;
     mesh.position.set(pool.x, pool.y, pool.z);
     mesh.receiveShadow = false;
     h.group.add(mesh);

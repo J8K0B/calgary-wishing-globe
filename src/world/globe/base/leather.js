@@ -45,10 +45,10 @@ uniform vec3 uSkin, uDye, uCutEdge, uThread; uniform float uArt, uTurn, uTouch; 
 /** Walnut. n: slope of the pores, polish in a. */
 vec4 walnut(vec3 p, float px, out vec3 slope){
   vec3 q = p + vec3(0., 19.5, -6.); float w1 = vnoise(p*vec3(.10,.34,.34) + 3.), w2 = vnoise(p*vec3(.32,1.3,1.3) + 11.);
-  float r = length(q.yz*vec2(1.,.93)) + w1*2.3 + w2*.34, ring = r*2.35, fr = fract(ring), id = hash11(floor(ring) + 7.);
-  float seen = smoothstep(.16, .05, px), late = smoothstep(.25, .92, fr)*smoothstep(1., .955, fr);
-  float dark = mix(.46, late, seen)*(.55 + .6*id) + .34*(w1 - .45) + .20*(w2 - .5);
-  vec3 c = mix(vec3(.205,.098,.045), vec3(.050,.0215,.0115), sat(dark)); c = mix(c, c*vec3(.86,.92,1.12), smoothstep(.62,.9,w1)*.6); // a grey streak here and there
+  float r = length(q.yz*vec2(1.,.93)) + w1*1.25 + w2*.30, ring = r*3.6, fr = fract(ring), id = hash11(floor(ring) + 7.);
+  float seen = smoothstep(.15, .04, px), late = smoothstep(.05, .90, fr)*smoothstep(1., .93, fr), streak = vnoise(p*vec3(.22,2.6,2.6) + 5.);
+  float dark = mix(.40, late*(.62 + .38*id), seen) + .30*(streak - .5) + .22*(w1 - .45);
+  vec3 c = mix(vec3(.172,.078,.034), vec3(.050,.0205,.0105), sat(dark)); c = mix(c, c*vec3(.86,.92,1.12), smoothstep(.62,.9,w1)*.6); // a grey streak here and there
   float fine = smoothstep(.034, .010, px); slope = vec3(0.); float polish = 1.;
   if (fine > .01) { // pores, cut open: short dark hollows along the grain
     vec4 fb = vnoised(p*vec3(1.6,44.,44.)); c *= 1. + (fb.x - .5)*.34*fine;
@@ -86,7 +86,7 @@ void main(){
   float px = max(length(dFdx(vP)), length(dFdy(vP)));
   int kind = int(vA.x + .5); float wear = vA.y, ao = vA.z;
   vec3 T = normalize(vec3(vP.z, 0., -vP.x)), S = cross(N, T);
-  float n1 = fbm2(vec3(vP.x*.9, vP.y*2.4, vP.z*.9)), n2 = vnoise(vP*vec3(5.5,9.,5.5)); vec3 extra = vec3(0.);
+  float n1 = fbm2(vec3(vP.x*.9, vP.y*2.4, vP.z*.9)), n2 = vnoise(vP*vec3(5.5,9.,5.5)); vec3 extra = vec3(0.), Ng = N;
   Coat m = Coat(uSkin, 0., .5, N, 0., ao);
 
   if (kind == ${0} || kind == ${5}) { // brass: spun round the glass, and a rope of it
@@ -111,12 +111,12 @@ void main(){
     } else {
       vec2 gx = vec2(dFdx(vU.x)*RREF, dFdx(vU.y)), gy = vec2(dFdy(vU.x)*RREF, dFdy(vU.y));
       vec3 h = vec3(.05, 0., 0.); vec4 k = vec4(0.);
-      if (uArt > .5) { h = carved(arc, gx, gy, px); vec2 uv = spot(arc), sc = vec2(UNIT/${f(PXW, 1)}, -UNIT/${f(PXH * ROWS, 1)}); k = textureGrad(tMarks, uv, gx*sc, gy*sc); }
+      if (uArt > .001) { h = mix(h, carved(arc, gx, gy, px), uArt); vec2 uv = spot(arc), sc = vec2(UNIT/${f(PXW, 1)}, -UNIT/${f(PXH * ROWS, 1)}); k = textureGrad(tMarks, uv, gx*sc, gy*sc)*uArt; }
       float ground = smoothstep(.0, -.026, h.x)*(1. - k.a), high = smoothstep(.012, .05, h.x);
       sl = -h.yz*mix(.8, 1., close);
       // the hide: a fine pebble everywhere, pressed flat where the tools went
       vec4 g1 = vnoised(vec3(arc*27., 2.)), g2 = vnoised(vec3(arc*66., 5.)); float pebble = close*(1. - .55*ground); sl -= (g1.yz*.0010*27. + g2.yz*.00036*66.)*pebble*mix(1., .55, high);
-      vec3 pr = hash33(vec3(floor(arc*21.), 7.)); float pore = step(pr.z, .5)*smoothstep(.17, .05, length(fract(arc*21.) - .5 - (pr.xy - .5)*.6))*smoothstep(.014,.005,px)*(1. - ground);
+      vec2 pc = arc*34. + vec2(vnoise(vec3(arc*5.,1.)), vnoise(vec3(arc*5.,8.)))*3.; vec3 pr = hash33(vec3(floor(pc), 7.)); float pore = step(pr.z, .16 + .3*hide)*smoothstep(.20, .05, length(fract(pc) - .5 - (pr.xy - .5)*.7))*smoothstep(.010,.004,px)*(1. - ground)*(.4 + .6*pr.x);
       // paint, laid on thin by hand
       float white = max(k.r - k.g, 0.), red = max(k.g - k.r, 0.), gold = min(k.r, k.g), lay = .80 + .28*g1.x;
       c = mix(c, vec3(.70,.625,.49)*(.86 + .20*hide), sat(white*lay)*.93); c = mix(c, vec3(.36,.026,.016)*(.8 + .4*hide), sat(red*lay)*.93);
@@ -125,7 +125,7 @@ void main(){
       // dye in the hollows, and the small round stamp of the ground
       vec2 ms = arc*15.5 + vec2(0., .5)*mod(floor(arc.x*15.5), 2.), mi = floor(ms), mf = fract(ms) - .5 - (hash22(mi) - .5)*.34; float md = length(mf), bead = smoothstep(.44, .16, md), mat_ = ground*smoothstep(.036, .014, px);
       sl += mf/max(md, .05)*smoothstep(.10,.30,md)*smoothstep(.48,.34,md)*.75*mat_;
-      float dye = sat(k.b*1.06 + pore*.45); c = mix(c, uDye*(.75 + .5*hide)*mix(1., mix(.62, 1.75, bead), mat_), dye*.95); m.metal *= 1. - dye;
+      float dye = sat(k.b*1.06 + pore*.34); c = mix(c, uDye*(.75 + .5*hide)*mix(1., mix(.62, 1.75, bead), mat_), dye*.95); m.metal *= 1. - dye;
       dull = ground; gloss = mix(gloss, .10, ground) - .12*white; gloss *= 1. - .35*dye; polish = mix(.20, .15, high);
       m.ao *= 1. - .34*ground;
       // the seam: waxed thread in a shallow groove, one stitch like the other and yet by hand
@@ -151,9 +151,10 @@ void main(){
     float bd = buckleAt(here), kd = length(vec2((abs(vU.x) - 3.14159265)*RREF, vP.y + 5.72)) - .62;
     m.ao *= mix(1. - .72*exp(-max(bd, 0.)*4.2), .16, smoothstep(.02, -.25, bd)); m.ao *= 1. - .6*exp(-max(kd, 0.)*6.);
     if (uTouch > .001) { vec2 e = vec2((arc.x - uTouchAt.x - round((arc.x - uTouchAt.x)/LONG)*LONG)/uTouchAt.z, (arc.y - uTouchAt.y)/uTouchAt.w); extra += vec3(1.,.62,.26)*uTouch*.10*exp(-dot(e,e)*1.6)*(1. - dull*.7); }
-    m.base = c; m.gloss = gloss; m.n = normalize(N + T*sl.x + S*sl.y);
+    m.base = c; m.gloss = gloss; Ng = normalize(N + T*sl.x + S*sl.y); m.n = m.metal > .5 ? Ng : normalize(N + (T*sl.x + S*sl.y)*1.7); // the soft light of a room hides a low relief: help it a little
   }
-  vec3 col = shadeCoat(m, vP, m.n, V) + extra + hoverLight(vP, N, V);
+  if (kind != 2 && kind != 3) Ng = m.n;
+  vec3 col = shadeCoat(m, vP, Ng, V) + extra + hoverLight(vP, N, V);
   gl_FragColor = vec4(col, 1.);
 }`;
 
@@ -188,6 +189,7 @@ export function leatherMaterial(ctx) {
     to = HIDES.saddle,
     k = 1,
     glow = 0,
+    rising = false,
     turning = null;
   return {
     mat,
@@ -197,7 +199,7 @@ export function leatherMaterial(ctx) {
       uniforms.tMarks.value.dispose();
       uniforms.tTool.value = height;
       uniforms.tMarks.value = marks;
-      uniforms.uArt.value = 1;
+      rising = true; // the carving comes up out of the skin
     },
     /** Another leather, the same carving. It changes in about two seconds. */
     hide(name) {
@@ -223,6 +225,7 @@ export function leatherMaterial(ctx) {
       return out;
     },
     update(dt) {
+      if (rising) rising = (uniforms.uArt.value = Math.min(1, uniforms.uArt.value + dt / 0.9)) < 1;
       if (k < 1) {
         k = Math.min(1, k + dt / 1.8);
         const e = k * k * (3 - 2 * k);

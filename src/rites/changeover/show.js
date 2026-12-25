@@ -1,4 +1,4 @@
-import { atHat } from '../vote/views.js';
+import { atHat, isTall } from '../vote/views.js';
 import { seat } from './seats.js';
 import {
   AWAY,
@@ -222,8 +222,9 @@ export class Show {
     });
     await this.at(TOSS - 1.6, () => this.seat('toss', 2.2));
     await this.at(TOSS, () => {
-      const [x, , z] = ctx.hat.at;
-      hat.toss({ ...GOLDEN, name: null });
+      const [x, , z] = ctx.hat.at,
+        [side, ...rest] = GOLDEN.hang;
+      hat.toss({ ...GOLDEN, hang: [isTall(ctx) ? 0.6 * side : side, ...rest], name: null });
       if (!ctx.calm) snow.whirl({ at: [x, 0, z], seconds: 6, power: 0.7, radius: 0.5, height: 4 });
       this.tell(WORDS.toss, { seconds: 3 });
     });
@@ -300,6 +301,8 @@ export class Show {
       ctx.marquee.say(null);
       ctx.wheel.write(null);
       ctx.dome.board(null);
+      ctx.tower.flame(false); // on New Year's Eve it burns anyway, and lights itself again
+      ctx.hat.stir(0);
     }
     this.on = false;
     ctx.ceremony.end('changeover');

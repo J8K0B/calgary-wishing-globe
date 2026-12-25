@@ -16,7 +16,7 @@ import { makeBoard } from './board.js';
 import { Crowd } from './crowd.js';
 import { Lamps } from './lamps.js';
 import { makeRoof } from './roof.js';
-import { Room, under } from './room.js';
+import { Room, looksIn, under } from './room.js';
 import { secrets } from './secrets.js';
 
 /** A number on its way to another one. */
@@ -232,9 +232,18 @@ export default {
         roof.update(clear.value, away < 0.01 ? 0 : away, !inside);
 
         const seen = clear.value > 0.001 || inside,
+          shows = inside || (seen && looksIn(ctx.camera)),
           bowl = wear('bowl', hall);
-        if (bowl) bowl.hidden = !seen;
-        const red = sound(dt, seen),
+        if (bowl) {
+          bowl.hidden = !seen;
+          // while nobody can look in, the plaza gets what the bowl would cost
+          if (!shows && bowl.force == null) bowl.force = 0;
+          else if (shows && bowl.force === 0) {
+            bowl.force = null;
+            bowl.late = true; // it may choose at once, even if the camera rests
+          }
+        }
+        const red = sound(dt, shows),
           w = u.uHouse.value;
         w.x = WARM.x;
         w.y = WARM.y * (1 - 0.42 * red);
@@ -258,7 +267,7 @@ export default {
         board.move.position.y = hoist.value * (BOARD.up - BOARD.low);
         board.update(dt, t, clock(), seen);
         kept.update(dt);
-        crowd.update(dt, seen);
+        crowd.update(dt, shows);
       },
       dispose() {
         roof.dispose();

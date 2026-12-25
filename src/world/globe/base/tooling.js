@@ -1,5 +1,5 @@
 import { DataTexture, RGBAFormat, UnsignedByteType, LinearFilter, LinearMipmapLinearFilter } from 'three';
-import { distanceField, fieldTexture, paper } from './sdf.js';
+import { edgeField, fieldTexture, inSlices, paper } from './sdf.js';
 import { rng, TAU, clamp, smoothstep, lerp } from '../../../core/random.js';
 
 // What is carved into the leather round the base, drawn once with a brush of vectors, unrolled like a belt: x runs once round the globe (0 is the
@@ -119,10 +119,12 @@ class Bench {
     const { c, m } = this;
     c.beginPath();
     fn(c);
-    c.globalCompositeOperation = 'destination-out';
-    c.lineWidth = 2 * gap;
-    c.stroke();
-    c.globalCompositeOperation = 'source-over';
+    if (gap > 0) {
+      c.globalCompositeOperation = 'destination-out';
+      c.lineWidth = 2 * gap;
+      c.stroke();
+      c.globalCompositeOperation = 'source-over';
+    }
     c.fill();
     m.beginPath();
     fn(m);
@@ -827,7 +829,7 @@ function weave(x, y) {
 }
 
 /** Draws one row of the belt. x0: where it begins. Returns [alpha of the forms, the marks]. */
-function drawRow(x0) {
+function* drawRow(x0) {
   const c = paper(PXW, PXH),
     m = paper(PXW, PXH);
   m.fillStyle = '#00f'; // blue: woven, until something else is drawn there
@@ -859,22 +861,28 @@ function drawRow(x0) {
       }, { gap: 0.013 }); // prettier-ignore
       b.hole((q) => disc(q, x, y - s * 0.022, 0.02));
     }
+  yield;
   for (const y of [0.37, HIGH - 0.37]) b.form((q) => box(q, from - 1, y - 0.016, to + 1, y + 0.016), { gap: 0.012 });
   // outside of it the skin is left as it is, for the seam
   for (const [y0, y1] of [[-0.3, 0.215], [HIGH - 0.215, HIGH + 0.3]]) // prettier-ignore
     b.form((q) => box(q, from - 1, y0, to + 1, y1), { gap: 0.014 });
   for (const it of ITEMS)
-    for (const turn of [-LONG, 0, LONG]) if (it.x + turn + it.w > from && it.x + turn - it.w < to) b.at(it.x + turn, MID, 0, 1, () => drawItem(b, it));
+    for (const turn of [-LONG, 0, LONG])
+      if (it.x + turn + it.w > from && it.x + turn - it.w < to) {
+        b.at(it.x + turn, MID, 0, 1, () => drawItem(b, it));
+        yield;
+      }
   const A = c.getImageData(0, 0, PXW, PXH).data,
     M = m.getImageData(0, 0, PXW, PXH).data;
   return [A, M];
 }
 /** From the drawing to the relief. */
-export function relief(A, M, x0) {
+export function* relief(A, M, x0) {
   const n = PXW * PXH,
-    d = distanceField((i) => A[i * 4 + 3] / 255, PXW, PXH),
+    d = yield* edgeField(new Float32Array(n).map((_, i) => A[i * 4 + 3] / 255), PXW, PXH, 72),
     h = new Float32Array(n);
-  for (let y = 0, i = 0; y < PXH; y++)
+  for (let y = 0, i = 0; y < PXH; y++) {
+    if (!(y & 7)) yield;
     for (let x = 0; x < PXW; x++, i++) {
       const q = d[i] / UNIT,
         w = M[i * 4 + 2] / 255;
@@ -887,15 +895,17 @@ export function relief(A, M, x0) {
         h[i] = lerp(press, woven, w);
       }
     }
+  }
   // leather gives: no edge stays as sharp as the tool that pressed it
   for (const s of [1, PXW]) {
     const was = h.slice();
     for (let i = s; i < n - s; i++) h[i] = was[i] * 0.5 + (was[i - s] + was[i + s]) * 0.25;
+    yield;
   }
   return h;
 }
 /** Where the dye has stayed: how much lower a place lies than what is round it. */
-export function hollows(h, w, hh) {
+export function* hollows(h, w, hh) {
   const R = 5,
     a = new Float32Array(w * hh),
     b = new Float32Array(w * hh);
@@ -909,6 +919,7 @@ export function hollows(h, w, hh) {
     }
   }
   for (let x = 0; x < w; x++) {
+    if (!(x & 63)) yield;
     let s = 0;
     for (let y = -R; y <= R; y++) s += a[clamp(y, 0, hh - 1) * w + x];
     for (let y = 0; y < hh; y++) {
@@ -928,11 +939,9 @@ export async function carve(pause) {
     marks = new Uint8Array(W2 * H2 * ROWS * 4);
   for (let r = 0; r < ROWS; r++) {
     const x0 = -LONG / 2 + (r * LONG) / ROWS;
-    const [A, M] = drawRow(x0);
-    await pause();
-    const h = relief(A, M, x0);
-    await pause();
-    const dye = hollows(h, PXW, PXH);
+    const [A, M] = await inSlices(drawRow(x0), pause);
+    const h = await inSlices(relief(A, M, x0), pause),
+      dye = await inSlices(hollows(h, PXW, PXH), pause);
     height.set(h, r * n);
     for (let y = 0; y < H2; y++)
       for (let x = 0; x < W2; x++) {

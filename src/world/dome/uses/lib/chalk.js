@@ -170,7 +170,7 @@ export function chalk(ctx, { uDraw, uWipe, uMark }) {
       if (vLine.x > 0. || length(p.xz - ${middle}) < uWipe) discard;
       float e = abs(vLine.y - .5)*2., far = smoothstep(.0012, .0045, gPx), grain = .55*vnoise(vec3(p.xz*310., 1.)) + .45*vnoise(vec3(p.xz*vec2(90., 620.), 7.));
       if (grain < mix(.24 + .55*smoothstep(.45, 1.05, e), .0, far)) discard;
-      vec3 tone = vLine.z < .5 ? vec3(.80,.81,.79) : vLine.z < 1.5 ? vec3(.88,.24,.30) : vLine.z < 2.5 ? vec3(.88,.66,.16) : vec3(.30,.62,.84);
-      s.albedo = tone*(.86 + .2*grain); s.rough = .96; s.snowable = 0.; s.emissive = s.albedo*.05;`,
+      vec3 tone = vLine.z < .5 ? vec3(.60,.61,.60) : vLine.z < 1.5 ? vec3(.66,.15,.19) : vLine.z < 2.5 ? vec3(.70,.49,.09) : vec3(.17,.42,.64);
+      s.albedo = tone*(.86 + .2*grain); s.rough = .96; s.snowable = 0.;`,
   });
 }

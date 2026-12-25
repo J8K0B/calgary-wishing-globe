@@ -308,7 +308,7 @@ export default {
       at: [CONFLUENCE.x, WATER, CONFLUENCE.z],
       r: 0.62,
       order: 40,
-      focus: { dist: 3.6, az: -0.12, el: 0.3 },
+      focus: { aim: [0.9, WATER + 0.1, 6.4], dist: 3.4, az: 0.28, el: 0.27 }, // between two lamps, with the Dome upside down in the middle
       act(_, how) {
         const near = how === 'tap' && ctx.engine.time - last.t < 0.5;
         answer(near ? last.x : CONFLUENCE.x + 0.5 * Math.random(), near ? last.z : CONFLUENCE.z - 0.2, 0.7);
@@ -334,7 +334,7 @@ export default {
     let cold = -1;
     const breath = () => {
       const k = clamp(
-        0.16 + 0.84 * Math.max(0.8 * u0.uNight.value, smoothstep(0.34, 0.04, u0.uSunDir.value.y)) - 1.4 * (ctx.weather?.warm ?? 0),
+        0.16 + 0.84 * Math.max(0.8 * u0.uNight.value, smoothstep(0.42, 0.12, u0.uSunDir.value.y)) - 1.4 * (ctx.weather?.warm ?? 0),
       );
       if (Math.abs(k - cold) > 0.02) steam.set((cold = k));
     };

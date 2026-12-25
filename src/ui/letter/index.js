@@ -271,8 +271,14 @@ export function installLetter(ctx) {
   function ask() {
     clearTimeout(timer);
     timer = setTimeout(
-      () => (document.hidden || ctx.systems.changeover?.on ? ask() : ctx.ui.refresh().then(() => outcome()?.drawn || deliver())),
-      AGAIN[Math.min(tries++, AGAIN.length - 1)] * 1000,
+      async () => {
+        if (!document.hidden && !ctx.systems.changeover?.on) {
+          tries++;
+          await ctx.ui.refresh();
+        }
+        if (!outcome()?.drawn) ask();
+      },
+      AGAIN[Math.min(tries, AGAIN.length - 1)] * 1000,
     );
   }
   bus.on('outcome', deliver);

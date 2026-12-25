@@ -37,8 +37,8 @@ export function createSlips(ctx, shell) {
 
   function open(id, data) {
     const def = defs.get(id);
+    waiting.clear(); // only the latest wish counts
     if (!def) {
-      waiting.clear();
       waiting.set(id, data);
       return false;
     }

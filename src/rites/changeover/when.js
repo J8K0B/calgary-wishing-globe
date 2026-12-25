@@ -26,7 +26,7 @@ export const GOLDEN = {
   gold: 2.6, //              it leaves the hat,
   turn: GOLD - TOSS - 2.6, // turns to gold,
   rise: 3.2, //              goes on to its place above the roof, beside the flame of the Tower,
-  hang: [1, 0.55, 3.3],
+  hang: [1, 0.55, 3.3], //   (a tall picture has less room beside it: see show.js)
   hold: AWAY - TOSS - 5.8, // hangs there,
   leave: HOWL - AWAY - 0.8, // and is gone just before the coyote says so
 };

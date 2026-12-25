@@ -1,10 +1,11 @@
 // The camera's way in. For the camera a closed roof is solid: it goes round the building and over it (core/camera/field.js). While the roof is clear the
 // visitor may dive into the bowl, look up from the ice and climb about between the rows. For that the distances around the building are kept twice, with the
 // roof and without, and whichever is true goes into the grid.
+import { Vector3 } from 'three';
 import { CAP, H, LOW, N, STEP, X0 } from '../../core/camera/fieldwork.js';
-import { DOME, GROUND } from '../../core/layout.js';
-import { FLOOR, BACK, ROWS, rowAt, toDome } from './shape.js';
-import { SILL, rimY, saddle } from './outline.js';
+import { DOME, GROUND, saddleAt } from '../../core/layout.js';
+import { FLOOR, BACK, ROWS, rowAt, toDome, toWorld } from './shape.js';
+import { SILL, TAU, ringAt, rimY, saddle } from './outline.js';
 
 const { hypot, max, min, atan2, abs, floor } = Math;
 const REACH = 4.34,
@@ -103,7 +104,26 @@ export class Room {
 export function under(p) {
   const dx = p.x - DOME.x,
     dz = p.z - DOME.z;
-  if (dx * dx + dz * dz > (DOME.foot - 0.05) ** 2) return false;
-  const [x, y, z] = toDome([p.x, p.y, p.z]);
-  return y < saddle(x, z);
+  return dx * dx + dz * dz < (DOME.foot - 0.05) ** 2 && p.y - GROUND < saddleAt(p.x, p.z);
+}
+
+const EDGE = Array.from({ length: 96 }, (_, i) => new Vector3(...toWorld(ringAt((i / 96) * TAU)))),
+  v = new Vector3();
+/** Does this camera, outside, look over the edge into the building once the roof is clear? In the street nobody does: there the edge is above the picture,
+ *  or the back is turned to it, and what lies behind it need not be drawn with care. */
+export function looksIn(camera) {
+  const p = camera.position,
+    x = p.x - DOME.x,
+    z = p.z - DOME.z,
+    R2 = DOME.r ** 2;
+  if (x * x + z * z < R2) return p.y - GROUND > saddleAt(p.x, p.z); // over the roof, or under the eaves
+  for (const q of EDGE) {
+    if ((q.x - DOME.x) * x + (q.z - DOME.z) * z < R2) continue; // the far side of the edge
+    if (p.y > q.y) return true;
+    v.copy(q).applyMatrix4(camera.matrixWorldInverse);
+    if (v.z > 0) continue;
+    v.applyMatrix4(camera.projectionMatrix);
+    if (v.y < 1.05 && abs(v.x) < 1.2) return true;
+  }
+  return false;
 }
