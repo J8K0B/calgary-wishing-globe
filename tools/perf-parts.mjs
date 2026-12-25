@@ -307,13 +307,29 @@ export async function loss(page, { out, views = ['desk', 'diorama'], bad = () =>
       x.drawImage(c, 0, 0, 39, 60);
       return { small: [...x.getImageData(0, 0, 39, 60).data], png: c.toDataURL('image/png').split(',')[1] };
     });
+  /** Of how much of the picture one can say that it is another one, and how far apart the two are on average. */
+  const differ = (a, b) => {
+    let sum = 0,
+      other = 0;
+    for (let i = 0; i < a.small.length; i += 4) {
+      const d =
+        (Math.abs(a.small[i] - b.small[i]) + Math.abs(a.small[i + 1] - b.small[i + 1]) + Math.abs(a.small[i + 2] - b.small[i + 2])) / 3;
+      sum += d;
+      if (d > 24) other++;
+    }
+    return { mean: (sum * 4) / a.small.length, share: (other * 4) / a.small.length };
+  };
+  const goOn = () => page.evaluate(() => steps(20, 1 / 15).then(() => steps(8)));
   print('\nlost context:');
   for (const v of views) {
     await page.evaluate(async (v) => {
       await go({ ...VIEWS, ...SETS }[v]);
       small();
     }, v);
-    const before = await grab();
+    const earlier = await grab();
+    await goOn();
+    const before = await grab(),
+      usual = differ(earlier, before); // skaters and a full hall never look the same twice
     await page.evaluate(async () => {
       const x = ctx.renderer.getContext().getExtension('WEBGL_lose_context');
       // the page paints its signs again before it shows itself, and until then it is not to be judged
@@ -326,29 +342,18 @@ export async function loss(page, { out, views = ['desk', 'diorama'], bad = () =>
       x.restoreContext();
       await back;
       await rest(300);
-      await steps(20, 1 / 15);
-      await rest(1500);
-      await steps(8);
     });
+    await goOn();
+    await page.evaluate(() => rest(1500));
     const after = await grab(),
-      n = before.small.length / 4;
-    let sum = 0,
-      lost = 0;
-    for (let i = 0; i < before.small.length; i += 4) {
-      const d =
-        (Math.abs(before.small[i] - after.small[i]) +
-          Math.abs(before.small[i + 1] - after.small[i + 1]) +
-          Math.abs(before.small[i + 2] - after.small[i + 2])) /
-        3;
-      sum += d;
-      if (d > 24) lost++;
-    }
+      now = differ(before, after),
+      ok = now.share - usual.share < 0.05;
     writeFileSync(`${out}-${v}-before.png`, Buffer.from(before.png, 'base64'));
     writeFileSync(`${out}-${v}-after.png`, Buffer.from(after.png, 'base64'));
     print(
-      `  ${v}: mean difference ${(sum / n).toFixed(1)} of 255, ${((lost / n) * 100).toFixed(1)} % of the picture changed${lost / n < 0.05 ? '' : '  <-- did not come back complete'}   ${out}-${v}-{before,after}.png`,
+      `  ${v}: mean difference ${now.mean.toFixed(1)} of 255, ${(now.share * 100).toFixed(1)} % of the picture changed (as long without a loss: ${(usual.share * 100).toFixed(1)} %)${ok ? '' : '  <-- did not come back complete'}   ${out}-${v}-{before,after}.png`,
     );
-    bad(lost / n < 0.05);
+    bad(ok);
   }
 }
 

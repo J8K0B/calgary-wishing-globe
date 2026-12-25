@@ -44,6 +44,7 @@ export default {
   },
   setup(ctx, h) {                    // once: moving parts, touchables, lamps, solids
     h.solid({ type: 'box', size: [.6, .4, .4] });
+    h.gap({ at: [0, .2, .3], size: [.4, .3, .1] });   // whatever hangs in here does not stop the camera: a fringe over a counter
     const brim = h.mesh('brim', (k) => { ... }, { at: [.1, .34, 0] });
     h.touch({ id: 'hat', name: 'The great white hat', meaning: 'Your vote goes in here', at: [0, .35, 0], r: .5, order: 2, focus: { dist: 2.4, el: .3 }, act() { ... } });
     return { update(dt, t) { ... } };

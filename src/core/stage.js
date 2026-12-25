@@ -124,6 +124,7 @@ export class Stage {
       touch: (t) => ctx.touch.add({ piece: def.id, ...t, at: h.world(t.at || [0, 0, 0]).toArray() }),
       lamp: (l) => ctx.lights.add({ ...l, at: h.world(l.at).toArray() }),
       solid: (s) => ctx.colliders.add({ ...s, at: h.world(s.at || [0, 0, 0]).toArray(), h: at.h + (s.h || 0) }),
+      gap: (s) => ctx.colliders.gap({ ...s, at: h.world(s.at || [0, 0, 0]).toArray(), h: at.h + (s.h || 0) }),
     };
     if (def.static) {
       this.detail(h, 1);
@@ -451,11 +452,16 @@ export class Stage {
       }
       line[i] = h;
     }
+    // The first one waits with his finest detail where that would fill the frame while the desk is still in it, until the camera is through the glass: the roof of the Dome may clear at
+    // any moment, and then a hall full of people comes on top
+    const before = this.ctx.engine?.view?.inside === false; // the small globe has a stage of its own (eggs/globelet/cast.js), which knows no glass
+    if (n && before && line[0].shown < 2 && this.others + cost(line[0], 2, frustum, next) > limit * 0.8)
+      sum += lower(line[0], 2, frustum, next);
     // The camera arrives with what the budget allows. Once it is there it may draw on a reserve, for a rabbit that comes along or whatever else nobody could foresee. up: how much may be
     // spent for somebody to take on more than he has
     const there = held || !!aim?.there,
       flying = aim?.way && !aim.way.keys,
-      most = limit * (there ? 1.12 : flying ? 1.06 : 1),
+      most = limit * (there ? 1.12 : flying && !before ? 1.06 : 1), // before the glass the desk is in the picture as well, and the land comes in a rush
       room = Math.max(60e3, most - this.others),
       up = Math.min(room * (there ? 0.7 : 0.94), Math.max(60e3, most - this.peak));
     for (let i = n - 1; i > 0 && sum > (line[i].shown < 2 ? up : room); i--) sum += lower(line[i], 2, frustum, next);

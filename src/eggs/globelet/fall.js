@@ -14,9 +14,10 @@ import { updateRoom } from '../../world/globe/roomlight.js';
 //
 // Then it glides on through the big glass toward the midway, where a little globe stands.
 const UP = new Vector3(0, 1, 0),
-  ZERO = new Vector3(),
-  LAST = 13,
-  INTO = Math.log(3); // nearer than LAST it goes through in any case; and how near the next one it glides, inside
+  ZERO = new Vector3();
+const LAST = 13, //      nearer than this it goes through in any case
+  BY = 0.45, //          from here on to the little one only the dive goes closer
+  INTO = Math.log(3); // so near to the next one it glides, inside
 const COLLAR = -3.5; // below this the base begins, which only the room has
 
 export class Fall {
@@ -73,7 +74,7 @@ export class Fall {
   }
 
   #zoom(dl, anchor) {
-    const { pilot, hub } = this;
+    const { pilot, hub, a } = this;
     let mine = false;
     if (dl > 0) {
       this.coast = this.pull = this.auto = 0;
@@ -86,20 +87,24 @@ export class Fall {
     } else if ((mine = this.pull > 0 || this.#meant())) {
       if (this.pull) this.pull = 5;
       anchor = this.mark.copy(hub);
+      this.#lead(dl); // the first time as well: whoever comes from above would end up on the awning
     }
-    if (this.pull) this.#lead(dl);
-    const L = pilot.goal.L;
-    this.zoom.call(pilot, dl, anchor);
-    if (mine && pilot.inside && pilot.P.distanceTo(hub) < 0.5) this.over = Math.min(this.over, this.over + dl - (pilot.goal.L - L));
+    // Down before the shelf the dive takes over. Between the counter and the awning there is a little less room than the pilot asks for, so there he would stand for ever.
+    const near = mine && pilot.inside ? a.subVectors(pilot.P, hub).length() : 9,
+      down = near < BY && a.y < 0.22 * near;
+    if (down) this.over += dl;
+    this.zoom.call(pilot, down ? 0 : dl, anchor);
   }
-  /** Is the little globe what the visitor is zooming in on, from before the booth? A finger's breadth beside it counts too. */
+  /** Is the little globe what the visitor is zooming in on, from before the booth? A finger's breadth beside it counts too. Whoever stands beside the booth or high above it has a wall or the roof in between. */
   #meant() {
     const { pilot, hub, front, a, b } = this;
     if (!this.ctx.entered || !pilot.inside || pilot.path) return false;
     a.subVectors(pilot.anchor || pilot.T.x, pilot.P).normalize();
     b.subVectors(hub, pilot.P);
     const along = b.dot(a);
-    return along > 0 && along < 0.8 && b.x * Math.sin(front) + b.z * Math.cos(front) < 0 && b.addScaledVector(a, -along).length() < 0.085;
+    const flat = Math.hypot(b.x, b.z),
+      before = -(b.x * Math.sin(front) + b.z * Math.cos(front)) > 0.7 * flat && -b.y < 0.75 * flat;
+    return before && along > 0 && along < 0.8 && b.addScaledVector(a, -along).length() < 0.085;
   }
 
   /** On the way back to the booth the little globe drifts to the middle of the picture, and the camera round to the side from which the shelf is open: from anywhere else the walls or the roof would stop it. */

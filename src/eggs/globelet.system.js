@@ -54,6 +54,7 @@ function build(ctx) {
     held = 0,
     told = -1e3,
     taken = false,
+    fresh = false,
     playing = false,
     look = 0;
 
@@ -219,8 +220,10 @@ function build(ctx) {
       px = far < NEAR && ahead() ? little.aim(camera) : 0;
       if (far < 2 * NEAR) foot.prepare();
       foot.update(view.inside ? dt : 1, px / engine.dpr > BASE, little.eye);
-      const on = px / engine.dpr > LEAST && (open > 0 || !!little.map || little.turn);
-      if (!on && !open && !little.texture) return;
+      const on = px / engine.dpr > LEAST,
+        live = dt > 0 && !ctx.flags.still, // not a photograph
+        dark = on && live && little.renew(time, !!fall?.diving); // this frame is for its shadows
+      if (!little.texture && (dark || (!on && !open))) return;
       open = ctx.flags.still ? +on : view.inside ? clamp(open + (on ? dt : -dt) / 0.35) : 0;
       idle = on ? 0 : idle + dt;
       portal.mesh.visible = open > 0;
@@ -232,9 +235,14 @@ function build(ctx) {
       }
       const whole = !!fall?.falling && little.distance < 1.5 * fall.gate; // the last steps, in full detail
       const wide = px / engine.dpr;
-      turn++;
-      if (wide > FEW || turn % (wide > FEW / 4 ? 2 : 4) === 0 || !little.texture || ctx.flags.still)
-        portal.show(little.take(camera, time, whole, !!fall?.diving), little.eye, little.lens);
+      const rest = dark || (live && fresh && !whole && engine.shadowDirty); // the big shadows have a frame of their own as well
+      fresh = false;
+      if (!dark) turn++;
+      if (!rest && (wide > FEW || turn % (wide > FEW / 4 ? 2 : 4) === 0 || !little.texture || ctx.flags.still)) {
+        portal.show(little.take(camera, time, whole), little.eye, little.lens);
+        fresh = true;
+        engine.shadowRests = live && !whole;
+      }
       if (open >= 1 && little.cast.draw(camera)) view.dist = Math.max(view.dist, fall?.falling ? 30 : 10); // for the engine, which draws the shadows on the shelf less often now; the rig writes it anew in every frame
       const { wobble: b } = ctx;
       if (fall?.diving && fall.over < fall.s.x && Math.abs(b.x) + Math.abs(b.y) + Math.abs(b.z) < 1e-3 && fall.fills(little.eye)) {

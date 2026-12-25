@@ -6,6 +6,7 @@ import { Vector3 } from 'three';
 //   { type: 'ball', at, r }
 // `moves: true` marks one that wanders (change `at` in place): the camera then asks here every frame. All others are baked into its
 // distance field (camera/field.js) once the world is built.
+// A gap is the opposite, a box as well: whatever hangs into it, the fringe of an awning over a counter for instance, does not stop the camera.
 const q = new Vector3(),
   three = (a) => a?.length === 3 && a.every?.(Number.isFinite) !== false,
   whole = (c) => three(c.at) && (c.type === 'box' ? three(c.size) : (c.type === 'cyl' || c.type === 'ball') && Number.isFinite(c.r));
@@ -13,6 +14,12 @@ const q = new Vector3(),
 export class Colliders {
   constructor() {
     this.list = [];
+    this.gaps = [];
+  }
+  /** { at, size, h }, to be named before the world is complete. */
+  gap(c) {
+    if (three(c.at) && three(c.size)) this.gaps.push(c);
+    else console.error('[solid] a gap needs at and size:', JSON.stringify(c));
   }
   add(c) {
     // the camera asks every solid in every frame: one that lacks its size would stop it for everybody

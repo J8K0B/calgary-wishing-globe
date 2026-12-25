@@ -304,7 +304,16 @@ export class Engine {
     const { view, sun, fit } = this,
       dir = this.u.uSunDir.value,
       size = this.quality.s.shadow,
-      want = Math.min(9.6, view.shadowRadius);
+      want = Math.min(9.6, view.shadowRadius),
+      // Seen from the desk, a rabbit's shadow moves less than a pixel in several frames. Not in the even frames: those draw the river's mirror (ground/mirror.js).
+      every = this.quality.s.shadowEvery * (flags.still || this.u.uShake.value > 0.02 || view.dist < 9 ? 1 : view.dist < 24 ? 2 : 6),
+      due = flags.still || this.frame % every === every - 1;
+    if (this.shadowRests) {
+      // the little globe has been drawn in this frame, or its shadows (eggs/globelet): both are too much for a phone, and ours are good for one more
+      this.shadowRests = false;
+      this.shadowDirty ||= due;
+      return;
+    }
     let r = fit.r;
     if (!(want <= r) || want < r * 0.6) r = SHADOW_RADII.find((x) => x >= want - 1e-4) ?? 9.6;
     const texel = (2 * r) / size,
@@ -338,9 +347,7 @@ export class Engine {
     }
     sun.color.copy(this.u.uSunColor.value);
     sun.intensity = 1;
-    // Seen from the desk, a rabbit's shadow moves less than a pixel in several frames. Not in the even frames: those draw the river's mirror (ground/mirror.js).
-    const every = this.quality.s.shadowEvery * (flags.still || this.u.uShake.value > 0.02 || view.dist < 9 ? 1 : view.dist < 24 ? 2 : 6);
-    if (this.shadowDirty || flags.still || this.frame % every === every - 1) {
+    if (this.shadowDirty || due) {
       this.renderer.shadowMap.needsUpdate = true;
       this.shadowDirty = false;
     }

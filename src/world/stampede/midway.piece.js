@@ -15,7 +15,7 @@ import { bystanders } from './lib/bystanders.js';
 import { donut, glassOf } from './lib/goods.js';
 import { Glass } from './lib/glass.js';
 import { CAROUSEL, foot, mount, pictures, rise, seatOf, turning } from './carousel.js';
-import { BOTTLES, DONUTS, PRIZE, RINGS, SMALL, SPOTS, STRIKER, TOSS, bell, court, donuts, from, mallet, prizes, puck, striker, toss, tossRing } from './midway.js'; // prettier-ignore
+import { BOTTLES, COUNTER, DONUTS, EAVE, PRIZE, RINGS, SMALL, SPOTS, STRIKER, TOSS, bell, court, donuts, from, mallet, prizes, puck, striker, toss, tossRing } from './midway.js'; // prettier-ignore
 
 const { sin, cos, PI, min, max, abs, floor } = Math,
   FLOAT = 7; // donuts in the oil
@@ -322,6 +322,12 @@ export default {
     lampAt('striker', [0, 0.6, 0.12], { color: 'lantern', power: 0.75, radius: 0.7 });
     const box = (n, p, size) => h.solid({ type: 'box', at: from(SPOTS[n], p, ground), size, h: SPOTS[n].h });
     box('prize', [0, 0, -0.12], [PRIZE.w, 0.6, 0.12]);
+    // over the counter of the prizes one can lean in, under the fringe
+    h.gap({
+      at: from(SPOTS.prize, [0, COUNTER + 0.02, PRIZE.d / 2 + 0.055], ground),
+      size: [0.44, EAVE - COUNTER - 0.02, 0.13],
+      h: SPOTS.prize.h,
+    });
     box('donuts', [0, 0, 0], [DONUTS.w, 0.6, DONUTS.d]);
     box('striker', [0, 0, STRIKER.z], [0.16, 1.2, 0.06]);
     const c = from(SPOTS.carousel, [0, 0, 0], ground);

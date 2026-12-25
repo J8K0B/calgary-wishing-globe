@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { PerspectiveCamera, Vector3 } from 'three';
+import { Sight } from './sight.js';
 import { Stage } from './stage.js';
 
 /** A stage underway, and an engine that only says what its pictures cost. next(shadows, mirror): one more picture, with these passes or without them. Returns what the stage thinks all but its pieces costs. */
@@ -47,4 +49,34 @@ test('a pass that has stopped is forgotten', () => {
   let others = 0;
   for (let i = 0; i < 60; i++) others = next(false, false);
   assert.equal(others, 200e3);
+});
+
+/** What the visitor flies to: a piece of 90,000 triangles at its finest, 8,000 in the middle. others: what the rest of the picture costs. Returns the detail it gets. */
+function goal({ others, inside, shown = 1 }) {
+  const camera = new PerspectiveCamera(40, 1, 0.1, 60);
+  camera.position.set(0, 0, 17);
+  camera.updateMatrixWorld();
+  const form = (n) => ({ index: { count: n * 3 }, drawRange: { start: 0, count: Infinity }, attributes: {}, userData: {} }),
+    ball = { center: new Vector3(), radius: 0.5 },
+    view = { inside, focus: 17, dist: 17 },
+    ctx = { camera, engine: { view, stats: {} }, quality: { s: { triangles: 440e3 } } }, // no more than what the small globe gives to a stage of its own
+    stage = new Stage(ctx),
+    then = new Sight().look(ctx, camera),
+    h = { def: { static: true }, geos: [1e3, 8e3, 90e3].map(form), meshes: [], sphere: ball, parts: [ball], shown };
+  stage.pieces.set('hall', h);
+  stage.heading = () => ({ piece: h, way: {}, soon: true, then, arrived: 0 });
+  stage.others = stage.peak = others;
+  stage.choose(camera, 1);
+  return h.shown;
+}
+
+test('what the visitor flies to has its finest detail before the camera is there, if the frame can bear it', () => {
+  assert.equal(goal({ others: 250e3, inside: false }), 2);
+});
+
+test('otherwise it waits until the camera is through the glass, and never goes back', () => {
+  assert.equal(goal({ others: 340e3, inside: false }), 1);
+  assert.equal(goal({ others: 340e3, inside: true }), 2);
+  assert.equal(goal({ others: 340e3, inside: false, shown: 2 }), 2);
+  assert.equal(goal({ others: 340e3 }), 2); // in the small globe there is nothing to wait for
 });

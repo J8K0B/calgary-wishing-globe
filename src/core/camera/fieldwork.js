@@ -23,8 +23,8 @@ const mul = (a, b, o, out) => {
   return out;
 };
 
-/** soups: [{ pos, idx, count, matrices, one, top }], solids: plain colliders, land: heights on a grid of N + 1. Returns { cells, ny, shut } or null if called off. */
-export async function fill({ soups, solids, land }, late = () => false, pause = async () => false) {
+/** soups: [{ pos, idx, count, matrices, one, top }], solids: plain colliders, gaps: boxes in which no triangle counts, land: heights on a grid of N + 1. Returns { cells, ny, shut } or null if called off. */
+export async function fill({ soups, solids, gaps = [], land }, late = () => false, pause = async () => false) {
   const M = N + 1;
   let top = LOW + H;
   for (const s of soups) top = Math.max(top, s.top);
@@ -37,6 +37,17 @@ export async function fill({ soups, solids, land }, late = () => false, pause = 
       j = ((z - X0) / H) | 0,
       k = ((y - LOW) / H) | 0;
     if (x > X0 && z > X0 && y > LOW && i < N && j < N && k < ny) d2[k * layer + j * N + i] = 0;
+  };
+  const holes = gaps.map(({ at, size: [w, h, d], h: turn = 0 }) => ({ at, h, w: w / 2, d: d / 2, c: Math.cos(turn), s: Math.sin(turn) }));
+  const spare = (x, y, z) => {
+    for (const g of holes) {
+      const dy = y - g.at[1];
+      if (dy < 0 || dy > g.h) continue;
+      const dx = x - g.at[0],
+        dz = z - g.at[2];
+      if (Math.abs(dx * g.c - dz * g.s) <= g.w && Math.abs(dx * g.s + dz * g.c) <= g.d) return true;
+    }
+    return false;
   };
   const a = new Float32Array(9),
     whole = new Float64Array(16);
@@ -71,7 +82,10 @@ export async function fill({ soups, solids, land }, late = () => false, pause = 
           for (let j = 0; j <= s - i; j++) {
             const u = i / s,
               w = j / s;
-            put(a[0] + ux * u + wx * w, a[1] + uy * u + wy * w, a[2] + uz * u + wz * w);
+            const x = a[0] + ux * u + wx * w,
+              y = a[1] + uy * u + wy * w,
+              z = a[2] + uz * u + wz * w;
+            if (!spare(x, y, z)) put(x, y, z);
           }
         if ((t & 1023) === 0 && late() && (await pause())) return null;
       }

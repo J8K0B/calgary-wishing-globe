@@ -19,7 +19,8 @@ import { ROOM } from './place.js';
 // Nobody has to sign up for this. A mesh called "camp:1" is a piece in its middle detail or a creature, whatever else a piece keeps
 // moving is called "camp:life", and watch() learns by looking which of those are there when the piece is seen from the desk.
 export const LITTLE = 5,
-  TINY = 6; // two three.js layers nobody else uses
+  TINY = 6, //  two three.js layers nobody else uses
+  LIGHT = 7; // and one for the sun alone
 
 const drawable = (o) => (o.isMesh || o.isPoints || o.isLine || o.isSprite) && o.material && o.geometry;
 const levelled = (n) => n.charCodeAt(n.length - 2) === 58; // "hawk:0"
@@ -287,6 +288,7 @@ export class Cast {
     });
     engine.sun.layers.enable(LITTLE);
     engine.sun.layers.enable(TINY);
+    engine.sun.layers.enable(LIGHT);
   }
   /** Now and then, while the visitor is somewhere else: who of those that move is there although the piece is seen from afar? The wheel turns, the lift climbs the Tower. */
   watch() {
@@ -332,7 +334,7 @@ export class Cast {
         }
     }
   }
-  /** Without the shadows of whoever moves, until strike(). */
+  /** Only the shadows of what stands still. */
   still() {
     for (const m of this.shades) this.notes.set(m, false);
   }

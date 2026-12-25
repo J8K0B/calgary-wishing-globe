@@ -93,6 +93,7 @@ export class Field {
       solids: this.ctx.colliders.list
         .filter((c) => !c.moves)
         .map(({ type, at, r, h0, h1, size, h }) => ({ type, at: [...at], r, h0, h1, size, h })),
+      gaps: this.ctx.colliders.gaps.map(({ at, size, h }) => ({ at: [...at], size: [...size], h })),
       land,
     };
     busy += performance.now() - mark;

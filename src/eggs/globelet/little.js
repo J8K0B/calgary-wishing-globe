@@ -4,7 +4,7 @@ import { LAYER } from '../../core/layers.js';
 import { R, WATER } from '../../core/layout.js';
 import { clamp, smoothstep } from '../../core/random.js';
 import { Mirror } from '../../world/land/ground/mirror.js';
-import { Cast, LITTLE, TINY } from './cast.js';
+import { Cast, LIGHT, LITTLE, TINY } from './cast.js';
 
 // The world in the tiny globe, taken with a second camera. There is no second world: where the visitor stands at p before the
 // little globe, the second camera stands at (p - at) * K before the big one, looking the same way with the same eyes. What it
@@ -39,6 +39,7 @@ export class Little {
     this.v = new Vector3();
     this.map = null;
     this.taken = -1e9;
+    this.waits = false; // the shadows are new, and no picture has been taken with them yet
     this.light = { matrix: new Matrix4(), bias: 0, normalBias: 0, dir: new Vector3() };
     this.was = {
       matrix: new Matrix4(),
@@ -102,8 +103,40 @@ export class Little {
     t.dispose();
   }
 
+  /** soon: somebody is on the way in, and will see them from near. */
+  #old(now, soon) {
+    const { map, waits, light, ctx } = this;
+    return !waits && (!map || now - this.taken > (soon ? SOON : STALE) || light.dir.distanceToSquared(ctx.u.uSunDir.value) > 1e-4);
+  }
+  /** Its shadows anew, if they are too old. They are those of the whole land and have a frame of their own, in which the last picture stays: both at once is too much for a phone.
+   *  Returns whether it was done; the picture comes next. */
+  renew(now, soon) {
+    if (!this.#old(now, soon)) return false;
+    const { ctx, eye } = this,
+      { renderer, scene } = ctx,
+      { shadowMap } = renderer,
+      first = !this.map, // on the way to the shelf, when most is to be drawn: the shadows of the animals and the people follow a moment later
+      target = renderer.getRenderTarget(),
+      need = shadowMap.needsUpdate,
+      clear = renderer.autoClear;
+    this.cast.gather();
+    if (first) this.cast.still();
+    this.#shade(true);
+    eye.layers.set(LIGHT); // nobody is there but the sun
+    renderer.autoClear = false;
+    renderer.setRenderTarget(null);
+    renderer.render(scene, eye);
+    renderer.setRenderTarget(target);
+    renderer.autoClear = clear;
+    this.#unshade(now);
+    if (first) this.taken += 1.5 - STALE;
+    ctx.engine.shadowRests = true;
+    this.cast.strike();
+    shadowMap.needsUpdate = need;
+    return (this.waits = true);
+  }
   /** Take the picture. aim() comes first. */
-  take(camera, now, whole = false, soon = whole) {
+  take(camera, now, whole = false) {
     const { ctx, eye, box, cast, lens } = this,
       { renderer, scene, engine } = ctx,
       full = whole || this.px > SIZES[1] * 0.94,
@@ -156,14 +189,11 @@ export class Little {
     this.#snow(whole ? 1 : clamp((this.px / 900) ** 1.2 / Math.sqrt(engine.dpr), 0.04, 1));
     const old = renderer.getRenderTarget(),
       need = renderer.shadowMap.needsUpdate;
-    this.#shade(now, whole ? Infinity : soon ? SOON : STALE); // from here the shadows are those of the whole land. In the last steps, when everything is drawn twice, they are not made anew: they are a few seconds old at most
+    this.#shade(this.#old(now, false)); // from here the shadows are those of the whole land. New only for a photograph, otherwise renew() has seen to it
     this.#river(rt, tiny);
-    const { shadow } = engine.stats.passes,
-      dark = shadow.triangles;
     renderer.setRenderTarget(rt);
     renderer.render(scene, eye);
     renderer.setRenderTarget(old);
-    if (this.fresh) cast.dark = shadow.triangles - dark;
     this.#river(null);
     this.#unshade(now);
     renderer.shadowMap.needsUpdate = need;
@@ -175,6 +205,7 @@ export class Little {
     this.texture = rt.texture;
     this.cost.calls = info.calls - calls;
     this.cost.triangles = info.triangles - tris;
+    this.waits = false;
     if (whole && !this.fresh) cast.reckon(this.cost.triangles);
     return this.texture;
   }
@@ -291,16 +322,10 @@ export class Little {
   }
 
   // ---- shadows -----------------------------------------------------------------------------------------------------------
-  /** Is this a frame in which the big shadow map surely rests (engine.fitShadow)? Both in one would be too much for a phone. At the best quality it never rests. */
-  get turn() {
-    const { engine, quality, flags } = this.ctx,
-      n = quality.s.shadowEvery;
-    return n < 2 || flags.still || engine.frame % n !== n - 1;
-  }
   /** The big shadow map is fitted to whatever the visitor looks at, now a shelf in the booth. The little world has one of its own, of the whole land. */
-  #shade(now, old) {
+  #shade(fresh) {
     const { ctx, was, light } = this,
-      { engine, renderer, view, u } = ctx,
+      { engine, renderer, view } = ctx,
       { sun, fit, casters } = engine,
       { shadow } = sun,
       c = shadow.camera;
@@ -309,7 +334,7 @@ export class Little {
     was.bias = shadow.bias;
     was.normalBias = shadow.normalBias;
     shadow.map = this.map;
-    this.fresh = !this.map || (this.turn && (now - this.taken > old || light.dir.distanceToSquared(u.uSunDir.value) > 1e-4));
+    this.fresh = fresh;
     shadow.matrix.copy(light.matrix);
     if (!this.fresh) {
       shadow.bias = light.bias;
@@ -329,12 +354,13 @@ export class Little {
     was.half = c.right;
     was.far = c.far;
     was.near = c.near;
+    was.drawn = engine.stats.passes.shadow.triangles;
     view.shadowRadius = WIDE;
     view.shadowCenter.set(0, -1, 0);
     fit.r = 0;
+    engine.shadowRests = false;
     engine.fitShadow();
     renderer.shadowMap.needsUpdate = true;
-    if (!this.map) this.cast.still(); // the first time comes while the visitor is still on the way to the shelf, and most is to be drawn: those of animals and people follow a moment later
   }
   #unshade(now) {
     const { ctx, was, light } = this,
@@ -343,7 +369,7 @@ export class Little {
       { shadow } = sun,
       c = shadow.camera;
     if (this.fresh) {
-      this.taken = this.map ? now : now + 1.5 - STALE;
+      this.taken = now;
       this.map = shadow.map;
       light.matrix.copy(shadow.matrix);
       light.bias = shadow.bias;
@@ -353,6 +379,7 @@ export class Little {
       fit.at.copy(was.at);
       fit.dir.copy(was.dir);
       engine.shadowDirty = was.dirty;
+      this.cast.dark = engine.stats.passes.shadow.triangles - was.drawn;
       view.shadowRadius = was.radius;
       view.shadowCenter.copy(was.centre);
       if (was.casters) casters.choose(was.casters);
@@ -378,6 +405,7 @@ export class Little {
     this.map?.depthTexture?.dispose();
     this.map?.dispose();
     this.map = null;
+    this.waits = false;
     this.mirror?.dispose();
     this.mirror = null;
     this.texture = null;
