@@ -116,8 +116,11 @@ export function installResults(ctx) {
     className: 'results-slip',
     async build(el, data, api) {
       now = api;
+      const slow = setTimeout(() => el.append(h('p', { class: 'faint', text: 'One moment. The count is on its way.' })), 500);
       const c = await count();
+      clearTimeout(slow);
       if (now !== api || !api.el.isConnected) return;
+      el.replaceChildren();
       if (!clock.turned || (!c?.results && !clock.turned)) {
         const voters = ctx.systems.vote?.voters ?? 0;
         return sealed(el, voters);

@@ -4,7 +4,7 @@
 //   soul(k, { at: [x, y, z], h, rank, ...look })        the same inside a frame opened with spot(), in the scale of the street
 //   h.folk(people.map(faced))                           eyes and a mouth from a step away
 //   put(cast, i, x, z, h, move, t, o)                   where number i is now
-import { Euler, Matrix4 } from 'three';
+import { Euler, Matrix4, Vector3 } from 'three';
 import { lookOf } from '../../../people/looks.js';
 import { BONES, MOVES, joints, rest } from '../../../people/moves.js';
 import { person } from '../../../people/people.js';
@@ -41,9 +41,10 @@ export const owned = (people) => people.map((_, i) => ({ seed: (i * 0.618) % 1, 
 
 /** rank: how much of a person they are. 2: with everything. 1: one of the many. 0.5: the same, but from a step away only a chessman; that is enough for whoever sits at a
  *  table or stands behind others. 0: plainer still, for those one never comes close to. 0.75 and 0.25: like 1 and 0, but a doll from a step away, for whoever stands in
- *  the open. All but the first are a step plainer than the set round them: people are many. */
-export function soul(k, { at = [0, 0, 0], rank = 1, scale = 1, carry = {}, ...o }) {
-  if (k.d === 0 || (k.d === 1 && (rank === 0 || rank === 0.5))) return peg(k, { at, scale, ...o });
+ *  the open. All but the first are a step plainer than the set round them: people are many. dines: they have a table before them and their legs under it.
+ *  arms: a chessman with arms, for twelve triangles more. */
+export function soul(k, { at = [0, 0, 0], rank = 1, scale = 1, carry = {}, dines = false, arms = dines, ...o }) {
+  if (k.d === 0 || (k.d === 1 && (rank === 0 || rank === 0.5))) return peg(k, { at, scale, dines, arms, ...o });
   if (k.d === 1 && rank < 1) return doll(k, { at, scale, carry: withFace(carry), ...o });
   const d = k.d;
   k.d = d < 2 ? 0 : rank === 2 ? 2 : rank >= 0.5 ? 1 : 0;
@@ -57,17 +58,23 @@ export function guest(k, { at, ...o }) {
   const [x, y, z] = at.length > 2 ? at : [at[0], 0, at[1]];
   k.at([x, Y + y, z], null, () => soul(k, o), S);
 }
-/** From the desk somebody is a stroke of colour with a dot on it, and from the door a chessman: 16 triangles, or 60 to 80. lap: false for whoever has it under a table. */
-export function peg(k, { at = [0, 0, 0], h = 0, seed = 1, as, scale = 1, move, o, t, lap = true, ...own } = {}) {
-  void t;
+/** From the desk somebody is a stroke of colour with a dot on it, and from the door a chessman: 16 triangles, or 60 to 80. */
+export function peg(k, { at = [0, 0, 0], h = 0, seed = 1, as, scale = 1, move, o, t = 0, dines = false, arms = false, ...own } = {}) {
   const look = lookOf(seed, as, own),
     sits = move === 'sit' || o?.h > 0 || o?.sits,
     low = sits ? (o?.h ?? 0.11) - 0.165 : 0,
     n = !k.d ? 3 : sits ? 5 : 6;
   k.at(at, [0, h, 0], () => {
     const w = look.wide;
-    if (sits && k.d && lap) k.emit({ ...LAP, i: [...LAP.i] }, { at: [0, 0.207 + low, 0], color: look.legColor, kind: 'cloth', snow: 0 });
-    ring(k, [[0.037 * w, sits ? 0.02 : 0], [0.041 * w, 0.17 + low]], sits ? 3 : n, look.legColor); // prettier-ignore
+    if (arms && k.d) {
+      const where = posed(move, t, seed, o);
+      for (const [L, s] of SIDES)
+        k.tube([new Vector3(s * 0.046, 0.302, 0).applyMatrix4(where[`arm${L}`]), new Vector3(s * 0.068, 0.185, 0.002).applyMatrix4(where[`fore${L}`])], 0.0145, { straight: true, steps: 1, seg: 3, caps: false, kind: 'cloth', color: look.topColor, snow: 0 }); // prettier-ignore
+    }
+    if (!dines || !k.d) {
+      if (sits && k.d) k.emit({ ...LAP, i: [...LAP.i] }, { at: [0, 0.207 + low, 0], color: look.legColor, kind: 'cloth', snow: 0 });
+      ring(k, [[0.037 * w, sits ? 0.02 : 0], [0.041 * w, 0.17 + low]], sits ? 3 : n, look.legColor); // prettier-ignore
+    }
     ring(k, [[0.052 * w, 0.17 + low], [0.05 * w, 0.29 + low], [0.018, 0.337 + low]], n, look.topColor); // prettier-ignore
     const hat = look.hat && look.hat !== 'hood';
     if (k.d) {
@@ -78,16 +85,13 @@ export function peg(k, { at = [0, 0, 0], h = 0, seed = 1, as, scale = 1, move, o
     } else ring(k, [[0.036, 0.35 + low], [look.hat === 'cowboy' ? 0.06 : 0.036, 0.395 + low], [0, 0.43 + low]], n, hat ? look.hatColor : look.skin); // prettier-ignore
   }, scale * look.size); // prettier-ignore
 }
-/** Arms, legs, shoes and a hat in the pose of any move: half of what person() costs, and from where detail 1 is seen nobody can tell. */
+/** Where every bone is in a move. */
 const J = joints(),
+  SIDES = [['L', 1], ['R', -1]], // prettier-ignore
   _e = new Euler(0, 0, 0, 'YXZ'),
   _m = new Matrix4();
-function doll(k, { at, scale, h = 0, seed = 1, as, move = 'stand', t = 0, o, carry, ...own }) {
-  const look = lookOf(seed, as, own),
-    { topColor: top, legColor: legs, hatColor, hat } = look,
-    w = look.wide * (look.top === 'parka' ? 1.1 : 1),
-    hem = 0.176 - (look.top === 'parka' ? 0.022 : look.top === 'coat' ? 0.01 : look.top === 'apron' ? 0.03 : 0),
-    where = {};
+function posed(move, t, seed, o) {
+  const where = {};
   (typeof move === 'function' ? move : (MOVES[move] ?? MOVES.stand))(rest(J), t, { seed: (seed * 0.618) % 1, ...o });
   for (const n in BONES) {
     const [up, [x, y, z]] = BONES[n],
@@ -96,9 +100,18 @@ function doll(k, { at, scale, h = 0, seed = 1, as, move = 'stand', t = 0, o, car
     m.multiply(_m.makeRotationFromEuler(_e.set(j.rx, j.ry, j.rz, 'YXZ'))).multiply(_m.makeTranslation(-x, -y, -z));
     where[n] = up ? where[up].clone().multiply(m) : m;
   }
-  const on = (bone, fn) => k.matrix(where[bone], fn);
+  return where;
+}
+/** Arms, legs, shoes and a hat in the pose of any move: half of what person() costs, and from where detail 1 is seen nobody can tell. */
+function doll(k, { at, scale, h = 0, seed = 1, as, move = 'stand', t = 0, o, carry, ...own }) {
+  const look = lookOf(seed, as, own),
+    { topColor: top, legColor: legs, hatColor, hat } = look,
+    w = look.wide * (look.top === 'parka' ? 1.1 : 1),
+    hem = 0.176 - (look.top === 'parka' ? 0.022 : look.top === 'coat' ? 0.01 : look.top === 'apron' ? 0.03 : 0),
+    where = posed(move, t, seed, o),
+    on = (bone, fn) => k.matrix(where[bone], fn);
   k.at(at, [0, h, 0], () => {
-    for (const [L, s] of [['L', 1], ['R', -1]]) { // prettier-ignore
+    for (const [L, s] of SIDES) {
       const x = s * 0.0255;
       on(`leg${L}`, () => ring(k, [[0.0175, 0.096, x], [0.0235, 0.19, x]], 3, legs)); // prettier-ignore
       on(`shin${L}`, () => {

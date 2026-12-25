@@ -8,7 +8,7 @@ import { BackSide, DoubleSide, Vector3, Vector4 } from 'three';
 //                    Grizzled, with black tips on its hairs: phase .4 says that aux is how much of that there is (and no lips); on a tuft it is the metal
 //   kind 11 lock     g.x along, g.y across in units; move.x: how far it swings; aux: 0 root .. 1 frayed end   kind 4 cord    g.x along, g.y turns; phase < .5 red and white, else red and gold
 //   kind 13 brocade  g: place on the cloth; move.x: distance from its edge / .06     kind 21 gold thread, kind 9 bells: move.x swings
-//   kind 7 feather   g.x root 0..1 tip, g.y -1..1 across; move.x: how strongly barred; aux: bars / 12     kind 25 eye  g: 1 = edge of the ball; phase .1 horse .3 a slit .36 coyote .45 jackrabbit and hound .5 hawk
+//   kind 7 feather   g.x root 0..1 tip, g.y -1..1 across; move.x: how strongly barred; aux: bars / 12; metal: how much it shimmers (the magpie)     kind 25 eye  g: 1 = edge of the ball; phase .1 horse .3 a slit .36 coyote .45 jackrabbit and hound .5 hawk
 //   kind 22 horn and leather: phase .6 hoof with growth rings                        kind 5 paper, g 0..1: place on `page`, what is written on it (a rectangle of the ink atlas); outside of that it is blank
 export class Looks {
   // a: x snow lying on it, y dissolved, z turned to paint, w shining eyes; mouth: the plane at whose corner the lips end, in the pose at rest
@@ -39,7 +39,7 @@ if (aMove.x > 0. && (vKind == 11 || vKind == 21 || vKind == 9)) { // what hangs,
 const FRAG_PARS = /* glsl */ `
 in vec4 vCol; in vec2 vG; in vec3 vRMS; in vec4 vMv; in vec3 vT; in vec3 vD; flat in int vKind;
 uniform vec4 uBeast, uMouth, uPage; uniform vec3 uFling;
-vec3 gT = vec3(0.); float gGloss = 0.;
+vec3 gT = vec3(0.); float gGloss = 0., gSheen = 0.;
 const vec3 GOLD = vec3(.78,.50,.13);
 
 /** Single hairs on a curved skin: noise stretched along the hair, laid down in small patches so that the direction may turn. x: value 0..1, yz: slope along and across */
@@ -110,8 +110,9 @@ void feather(inout Surf s, vec2 g, vec3 q, vec3 n){
   vec3 dark = s.albedo*vec3(.30,.26,.24); s.albedo = mix(s.albedo, dark, bar*vMv.x*mix(.7, 1., a));
   s.albedo *= .90 + .20*fract(sd*9.3); float tip = smoothstep(.955, .985, g.x + (ae*ae)*.02); s.albedo = mix(s.albedo, vec3(.72,.64,.52), tip*.75*a*step(.05, vMv.x));
   float barb = g.x*150. - ae*22. + (vnoise(vec3(g.x*26., ae*2., sd*5.)) - .5)*7.; vec4 f = vnoised(vec3(barb*1.0, ae*1.6, sd*11.)); s.albedo *= 1. + (f.x - .5)*.42*b; s.height = .00018*f.x*b;
-  float shaft = smoothstep(.10, .03, ae)*lodf(.0016); s.albedo = mix(s.albedo, vec3(.60,.50,.38)*(.6 + .4*step(.05, vMv.x)), shaft*.7);
+  float shaft = smoothstep(.10, .03, ae)*lodf(.0016); s.albedo = mix(s.albedo, vMv.x > .05 ? vec3(.60,.50,.38) : s.albedo*.55, shaft*.7);
   s.rough = .66; s.sss = .55; gGloss = 0.;
+  if (vRMS.y > .004) { s.metal = 0.; s.sss = .1; s.albedo *= .10; gSheen = vRMS.y*(.70 + .60*fract(sd*9.3))*(1. + (f.x - .5)*.9*b)*(1. - .6*shaft); } // the colour is not in the feather, it is in the light (FINAL)
 }
 void eyeOf(inout Surf s, vec2 e, vec3 n, vec3 v, float px){
   float kind = vMv.y, r = length(e), w = px*70., a = atan(e.y, e.x), rays = vnoise(vec2(a*7., r*2.5))*.6 + vnoise(vec2(a*21., r*4.))*.4, open, white;
@@ -161,6 +162,11 @@ if (gGloss > 0.) { // light runs along the hairs, and stands in the loose ones a
   vec3 h = normalize(uSunDir + v); float th = dot(gT, h), sp = pow(max(1. - th*th, 0.), 42.), f = pow(1. - clamp(dot(n, v), 0., 1.), 3.);
   vec3 lit = reflectedLight.directDiffuse / max(s.albedo, vec3(.02));
   outgoingLight += (lit * (sp*.075*gGloss) * mix(vec3(1.), s.albedo*3., .5) + s.albedo * f * (uSkyColor*.55 + lit*.30) * (.35 + .65*occ)) * (1. - s.snow);
+}
+if (gSheen > 0.) { // black feathers that turn blue, green and violet: a thin film mirrors the sky and the snow, and its colour depends on where one stands
+  float nv = clamp(dot(n, v), 0., 1.), k = pow(1. - nv, 1.5), up = reflect(-v, n).y; vec3 c = vCol.rgb; c = mix(c, vec3(c.r*.5 + c.b*.50, c.g*.30, c.b*1.05 + c.g*.35), k);
+  vec3 lit = reflectedLight.directDiffuse / max(s.albedo, vec3(.004)); float sp = pow(clamp(dot(n, normalize(uSunDir + v)), 0., 1.), 10.);
+  outgoingLight += c * gSheen * (mix(uGroundColor*.55, uSkyColor*1.1, smoothstep(-.25, .45, up))*(.55 + 1.1*k) + lit*(.05 + .30*sp)) * (.35 + .65*occ) * (1. - s.snow);
 }
 if (uBeast.z > 0.) { // from fur to paint: a line of light runs from tail to nose
   float at = mix(-.62, .80, uBeast.z), done = smoothstep(.010, -.030, vQ.z - at), band = exp(-((vQ.z - at)/.030)*((vQ.z - at)/.030)), ink = smoothstep(.42, .20, dot(n, v));

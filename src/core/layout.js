@@ -82,14 +82,14 @@ export const ANCHORS = {
   midway: { x: -7.6, z: 0.85, h: 0.9 }, // booths and a carousel, radius ~0.9
   fortune: { x: -5.85, z: 0.95, h: 0.75 }, // the fortune-teller's cabinet at the entrance of the midway
   rodeo: { x: -6.5, z: 2.75, h: 0.3 }, // the infield with the chutes, radius ~1.0
-  barns: { x: -5.75, z: -3.35, h: 0.5 }, // the wagon barns, where a race begins
+  barns: { x: -5.47, z: -3.3, h: 0.15 }, // the wagon barns, where a race begins
   // right: the winter of 1988
   plaza88: { x: 6.55, z: 2.3, h: -0.42 }, // Olympic Plaza: arches, rink and the bricks, radius ~1.15
   bears: { x: 5.0, z: 3.38, h: -0.28 }, // Hidy and Howdy, side by side
   jump: { x: 7.45, z: -2.0, h: -0.3 }, // top of the ski jump: the run falls 3.0 toward local +z
   sled: { x: 8.25, z: 0.95, h: -0.5 }, // the last bend of the bobsled track
   // behind the Dome
-  tower: { x: -0.1, z: -6.2, h: 0.05 }, // the Calgary Tower: 5.0 tall, seen in the dip of the saddle
+  tower: { x: -0.1, z: -6.36, h: 0.05 }, // the Calgary Tower: 5.3 tall, seen in the dip of the saddle
   downtown: { x: 3.45, z: -5.35, h: -0.3 }, // the middle of the blocks: see DOWNTOWN
   station: { x: -3.05, z: -4.95, h: 0.5 }, // the CTrain stops behind the Dome
   // in front of the river
@@ -164,12 +164,12 @@ export const SPRUCES = [
   { x: 5.35, z: 1.1, s: 0.75 },
   { x: 8.3, z: 2.75, s: 0.85 },
   { x: 5.0, z: 7.35, s: 0.8 },
-  { x: -5.35, z: -0.1, s: 0.8 },
+  { x: -5.95, z: -0.15, s: 0.8 },
   { x: -8.5, z: -0.35, s: 1.05 },
   { x: -7.95, z: 2.55, s: 0.8 },
   { x: -6.85, z: 5.55, s: 0.65 },
   { x: -4.15, z: -5.75, s: 0.9 },
-  { x: -5.05, z: -2.2, s: 0.7 },
+  { x: -6.6, z: -2.45, s: 0.7 },
 ];
 /** Balsam poplars, bare in winter, along the water. The first one has the owl's hollow. */
 export const POPLARS = [

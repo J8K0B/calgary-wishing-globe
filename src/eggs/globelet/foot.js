@@ -1,12 +1,13 @@
-import { BufferAttribute, BufferGeometry, Mesh, RingGeometry, ShaderMaterial, Vector2, Vector3 } from 'three';
+import { BufferAttribute, BufferGeometry, Mesh, RingGeometry, ShaderMaterial, Vector3 } from 'three';
 import { clamp, smoothstep } from '../../core/random.js';
+import { SIZE, STAND } from './place.js';
 
 // What the tiny globe stands on: the walnut and the tooled leather of the big one, and the buckle with the visitor's name, K times
 // smaller. The same points, the same shaders, the same numbers, so whatever befalls the big base befalls this one: another leather, a
 // new name, a light that runs over the silver, a bull that wakes. Only the table is another: red felt instead of wood.
 //
 // From farther off a simple foot is all one sees (stand.js). It steps aside while this one stands in its place.
-const NAMES = ['base', 'brass'];
+const NAMES = ['base', 'buckle'];
 const vertex = (code) => /* glsl */ `
 uniform vec3 uEye;
 #define cameraPosition uEye
@@ -21,24 +22,20 @@ ${code.replace(/const vec3 WOOD = vec3\([^)]*\)/, 'const vec3 WOOD = vec3(.38,.0
 #undef main
 void main(){ bigBase(); gl_FragColor.a *= uOpen; }`;
 
-/** The dark on the felt round its foot, and under it, where one looks in through the cloud-shaped openings. It ends where the step does: a finger's breadth further on there is only air. In units of the big globe. */
-const RING = [4, 18],
-  FLOOR = -8.06,
-  EDGE = 9;
-const shade = (uOpen, front) =>
+/** The dark on the felt round its foot, and under it, where one looks in through the openings. It ends where the little stand does. In units of the big globe. */
+const RING = [4, (STAND.r / SIZE) * 10 - 0.08],
+  FLOOR = -8.06;
+const shade = (uOpen) =>
   new Mesh(
     new RingGeometry(...RING, 40).rotateX(-Math.PI / 2).translate(0, FLOOR, 0),
     new ShaderMaterial({
       name: 'globelet:shade',
       transparent: true,
       depthWrite: false,
-      uniforms: { uOpen, uFront: { value: new Vector2(Math.sin(front), Math.cos(front)) } },
+      uniforms: { uOpen, uEnd: { value: RING[1] } },
       vertexShader: 'varying vec2 vP; void main(){ vP = position.xz; gl_Position = projectionMatrix*modelViewMatrix*vec4(position, 1.); }',
       fragmentShader:
-        'varying vec2 vP; uniform vec2 uFront; uniform float uOpen; void main(){ float r = max(0., length(vP) - 11.)/7.; gl_FragColor = vec4(.04, .002, .002, .93*pow(max(0., 1. - r), 2.6)*(1. - smoothstep(0., .5, dot(vP, uFront) - EDGE))*uOpen); }'.replace(
-          'EDGE',
-          EDGE.toFixed(1),
-        ),
+        'varying vec2 vP; uniform float uOpen, uEnd; void main(){ float r = clamp((length(vP) - 10.9)/(uEnd - 10.9), 0., 1.); gl_FragColor = vec4(.04, .002, .002, .93*pow(1. - r, 1.6)*uOpen); }',
     }),
   );
 
@@ -119,7 +116,7 @@ export class Foot {
       m.renderOrder = 6;
       return m;
     });
-    this.shade = shade(own.uOpen, front);
+    this.shade = shade(own.uOpen);
     this.shade.name = 'globelet-shade';
     this.shade.renderOrder = 5;
     this.parts.push(this.shade);

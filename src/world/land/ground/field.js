@@ -1,11 +1,12 @@
 // The snow field as a mesh: points spread by need (fine along the path and the shore, coarse in the open), joined by
 // Delaunay, and a skirt of snow packed against the glass.
 import { BufferGeometry, BufferAttribute } from 'three';
-import { ANCHORS, DOME, GROUND, GROUND_R, R_IN, RING, SPRUCES, POPLARS } from '../../../core/layout.js';
+import { ANCHORS, DOME, GROUND, GROUND_R, R_IN, RING, SPRUCES, POPLARS, WATER } from '../../../core/layout.js';
 import { rng, noise3, fbm3, clamp, lerp, smoothstep } from '../../../core/random.js';
 import { riverField, landHeight } from '../heightfield.js';
 import { delaunay } from './delaunay.js';
 import { Walk, HALF, KERB, WELLS, trodden } from './path.js';
+import { WINDOW } from '../river/ice.js';
 
 export const FLOOR = -4; // the skirt ends here, well inside the base
 const { sqrt, abs, sin, cos, max, min, floor, hypot, atan2, PI } = Math;
@@ -282,6 +283,9 @@ export async function groundGeometry(terrain, path, breathe) {
     water = (i) => riverField(xs[i], zs[i]) < -0.34,
     under = (i) => dome(xs[i], zs[i]) < DOME.foot - 0.04,
     high = (i) => mount(xs[i], zs[i]) > 0.45,
+    // the bank goes on under the ice, and at the clear window it would lie between the eye and whatever swims there
+    pane = (i) => hypot((xs[i] - WINDOW.x) / (1.25 * WINDOW.rx + 0.02), (zs[i] - WINDOW.z) / (1.25 * WINDOW.rz + 0.02)) < 1,
+    iced = (i) => pos[i * 3 + 1] < WATER - 0.01,
     outside = (A, B, C) => {
       const x = (xs[A] + xs[B] + xs[C]) / 3,
         z = (zs[A] + zs[B] + zs[C]) / 3,
@@ -293,6 +297,7 @@ export async function groundGeometry(terrain, path, breathe) {
     const [A, B, C] = [T[i], T[i + 1], T[i + 2]];
     if (A < RIM && B < RIM && C < RIM && outside(A, B, C)) continue;
     if ((water(A) && water(B) && water(C)) || (high(A) && high(B) && high(C)) || (under(A) && under(B) && under(C))) continue;
+    if ((pane(A) || pane(B) || pane(C)) && iced(A) && iced(B) && iced(C)) continue;
     idx.push(A, C, B);
   }
   // 6 the skirt: snow packed against the glass

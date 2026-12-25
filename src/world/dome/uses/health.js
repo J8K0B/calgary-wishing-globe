@@ -12,7 +12,7 @@ import { CHAIR, headscarf, join, stroller, turban, wheelchair } from './kitchen/
 import { faced, owned, put } from './kitchen/people.js';
 import { Things } from './kitchen/things.js';
 import { Pool, shore } from './kitchen/pool.js';
-import { belay, climb, float, flow, lowered, praise, pushes, rests, tend, wheels } from './kitchen/moves.js';
+import { belay, climb, cross, float, flow, lowered, praise, pushes, rests, smooth, tend, wheels } from './kitchen/moves.js';
 
 const { sin, cos, PI, abs, min, floor } = Math;
 const LANES = [1.07, 1.23, 1.39, 1.555], // the lines between them
@@ -193,12 +193,12 @@ export default {
     let time = 0,
       rung = -99,
       squeezed = -99;
-    h.touch({
+    const duck = h.touch({
       id: 'pool-duck',
       name: 'The duck',
       meaning: 'It has never missed a class.',
       at: [POOL.x, Y + 0.06, POOL.z],
-      r: 0.2,
+      r: 0.13,
       order: 60,
       focus: { dist: 1.25, az: 0.25, el: 0.4 },
       act() {
@@ -234,8 +234,12 @@ export default {
     own[8].h = CHAIR;
     own[1].k = 1;
     for (let i = 0; i < 6; i++) own[15 + i].seed = i === 5 ? 0 : 0.3 + ((i * 0.37) % 1);
-    for (let i = 15; i < 27; i++) own[i].does = i < 21 ? flow : tend;
-    const where = [0, 0, 0],
+    for (let i = 15; i < 27; i++) {
+      own[i].does = i < 21 ? flow : tend;
+      own[i].k = 0;
+    }
+    const pond = toWorld([POOL.x, 0, POOL.z]),
+      where = [0, 0, 0],
       sides = [0, 1, 2, 3].map((i) => ({ a: [0.4, 2.0, 3.5, 5.1][i], q: i * 1.7 }));
     return {
       update(dt, t) {
@@ -267,18 +271,20 @@ export default {
             was = up[i];
           up[i] = q;
           if (was < 0.8 && q >= 0.8 && was > 0.5) ring(0.45);
-          const down = q >= 0.8 && q < 0.93,
-            hold = rock(a, u + 0.14) + (down ? 0.09 : 0.034) * 1.0,
+          const o = own[9 + i];
+          o.down = smooth(((q - 0.8) * way[i]) / 0.45) * smooth(((0.95 - q) * way[i]) / 0.6);
+          o.up = q > 0.87 ? 0 : min(q, 0.81) * way[i] * 0.8; // while he hangs in the rope his hands and feet go back to where he begins
+          const hold = rock(a, u + 0.14) + 0.034 + 0.056 * o.down,
             x = ROCK.x + sin(a) * hold,
             z = ROCK.z + cos(a) * hold;
-          put(cast, 9 + i, x, z, a + PI, down ? lowered : climb, q > 0.93 ? 0 : t * 0.8 + i * 3, own[9 + i], Y + 0.016 + u * ROCK.h);
+          put(cast, 9 + i, x, z, a + PI, climbs, t, o, Y + 0.016 + u * ROCK.h);
           const fx = ROCK.x + sin(a + off * 1.6) * foot * 1.05,
             fz = ROCK.z + cos(a + off * 1.6) * foot * 1.05;
           put(cast, 12 + i, fx, fz, a + off * 1.6 + PI, belay, t + i * 5, own[12 + i], Y + 0.014);
         }
         for (let i = 0; i < 6; i++) {
           const m = ON_MATS[i];
-          own[15 + i].k = clap(t - rung - 0.12 * i);
+          own[15 + i].k += clamp(clap(t - rung - 0.12 * i) - own[15 + i].k, -2.4 * dt, 2.4 * dt); // the bell may ring again while they clap
           put(cast, 15 + i, m[0], m[1], m[2], praise, t, own[15 + i]);
         }
         const pat = clamp((t - squeezed) * 3) * clamp((squeezed + 3 - t) * 0.6);
@@ -291,7 +297,7 @@ export default {
           water.stir(i, x, z, 0.55);
           put(cast, 21 + i, x, z, a + PI + 0.5 * sin(t * 0.13 + i), float, t, own[21 + i], Y - 0.139);
         }
-        own[26].k = clap(t - rung - 0.3);
+        own[26].k += clamp(clap(t - rung - 0.3) - own[26].k, -2.4 * dt, 2.4 * dt);
         put(cast, 25, BENCH.x - 0.095, BENCH.z, PI / 2, rests, t, own[25], Y + 0.098, 1, 0, -PI / 2);
         put(cast, 26, BENCH.x + 0.03, BENCH.z + 0.105, PI + 0.1, praise, t, own[26]);
         // the duck goes where the water goes
@@ -308,6 +314,8 @@ export default {
           1,
         );
         water.stir(4, dx, dz, 0.35 + 0.6 * pat);
+        duck.at[0] = pond[0] + dx - POOL.x;
+        duck.at[2] = pond[2] + dz - POOL.z;
         const g = (t - rung) / 2.4;
         things.put(1, ROCK.x, Y + ROCK.h + 0.135, ROCK.z, 0, 0.4, g < 1 ? 0.8 * (1 - g) ** 2 * sin((t - rung) * 9) : 0);
         things.update();
@@ -334,6 +342,7 @@ function place(i) {
 }
 
 /** Hands go up a moment after the bell, and down again when everybody has had enough. */
+const climbs = (b, t, o) => cross(b, o.up, climb, lowered, o.down, o, o, t * 0.8);
 const clap = (t) => ease((t - 0.3) * 2) * ease((4.4 - t) * 1.3);
 const ON_MATS = [0, 1, 2, 3, 4, 5].map(place);
 
@@ -424,22 +433,17 @@ function tower(k) {
     for (let j = 0; j < n; j++) tri(at(j, m), at(j + 1, m), [0, 0.016 + ROCK.h + 0.01, 0], tones[1]);
     let v = 0;
     k.emit(raw, { kind: 'plaster', snow: 0, gs: 1.4, tint: () => color[floor(v++ / 3)] });
-    // what one holds on to
-    const holds = [0, 34, 92][k.d];
-    for (let i = 0; i < holds; i++) {
+    // what one holds on to: the same colours in the same places from near and far, or the route would change while somebody hangs in it
+    const holds = 92,
+      H = rng('holds');
+    for (let i = 0; i < holds && k.d; i++) {
       const a = i * 2.39996,
         u = 0.06 + 0.88 * ((i + 0.5) / holds),
         r = rock(a, u) + 0.003,
-        s = 0.009 + 0.009 * R();
-      k.ball(s * (k.d === 2 ? 1 : 1.35), {
-        at: [sin(a) * r, 0.016 + u * ROCK.h, cos(a) * r],
-        rot: [R() * 3, a, R() * 3],
-        scale: [1.35, 0.85, 0.8],
-        sub: 1,
-        kind: 'lacquer',
-        color: COLOURS[floor(R() * 6)],
-        snow: 0,
-      });
+        s = 0.009 + 0.009 * H(),
+        o = { at: [sin(a) * r, 0.016 + u * ROCK.h, cos(a) * r], rot: [H() * 3, a, H() * 3], scale: [1.35, 0.85, 0.8], kind: 'lacquer', color: COLOURS[floor(H() * 6)], snow: 0 }; // prettier-ignore
+      if (k.d === 2) k.ball(s, { ...o, sub: 1 });
+      else bead(k, s * 1.2, o);
     }
     // a gallows for the bell, and the ropes
     k.tube([[-0.05, ROCK.h, 0], [-0.05, ROCK.h + 0.15, 0], [0.05, ROCK.h + 0.15, 0], [0.05, ROCK.h, 0]], 0.0052, { straight: true, steps: 3, seg: 6, kind: 'metal', color: 'signal', snow: 0 }); // prettier-ignore

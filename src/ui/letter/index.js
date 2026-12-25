@@ -10,7 +10,7 @@ import './letter.css';
 // it here, and says what should be in the globe that will be made only for them. The coyote brings the letter (ctx.post). Where there is no post, it opens by
 // itself as soon as nothing else is going on.
 //
-//   ctx.ui.open('letter')     what fits: won, claim, sent, voted, missed, alone (a globe without a server, where nobody was drawn)
+//   ctx.ui.open('letter')     what fits: won, claim, sent, voted, missed, alone (a globe without a server, or an empty hat: nobody was drawn)
 const button = (text, act, cls = '') => h('button', { class: `btn ${cls}`, type: 'button', onclick: act }, text);
 const many = (n, one, more) => `${n.toLocaleString('en-CA')} ${n === 1 ? one : more}`;
 /** The day in Calgary, "January 31". */
@@ -47,6 +47,7 @@ export function installLetter(ctx) {
   function won(el, api, o) {
     const b = ctx.me.ballot,
       until = Date.parse(o.at) + CLAIM_DAYS * 864e5,
+      passedOn = Date.parse(o.at) > clock.changeover + 2 * 864e5, // somebody else was drawn first, and has not answered
       globe = ownGlobe({ use: b?.use ?? 'own', plaque: o.claim.plaque || name(), lamps: o.voters });
     api.title('It is yours.');
     el.append(
@@ -54,7 +55,11 @@ export function installLetter(ctx) {
         'p',
         { class: 'letter-lead' },
         slot(
-          `{0}, the hat went round at midnight with ${count(o)} in it. The one that turned to gold was number ${b?.number ?? ''}.`,
+          `{0}, ${
+            passedOn
+              ? 'the hat has gone round once more, and this time the one that turned to gold'
+              : `the hat went round at midnight with ${count(o)} in it. The one that turned to gold`
+          } was number ${b?.number ?? ''}.`,
           bdi(name()),
         ),
       ),
@@ -75,7 +80,7 @@ export function installLetter(ctx) {
         text:
           clock.now() < until
             ? `Take your time. The hat waits for you until ${day(until)}.`
-            : `The hat was going to wait until ${day(until)}, and your place is still free. Please answer soon.`,
+            : `The hat was going to wait until ${day(until)}. It is still waiting, so please answer soon.`,
       }),
     );
     if (!feted) {
@@ -185,13 +190,13 @@ export function installLetter(ctx) {
         {},
         o.winner
           ? slot('One name came out of the hat: {0}.', bdi(o.winner.firstName))
-          : 'One name came out of the hat, and whoever it belongs to knows by now.',
+          : 'One name came out of the hat, and a letter is waiting for whoever it belongs to.',
       ),
       h('p', { text: 'The twelve doors stay open. Have a look at what people chose, and walk in.' }),
       h('p', {}, results()),
     );
   }
-  /** No server, no draw. */
+  /** No server, or not one ballot: no draw. */
   function alone(el, api, o) {
     const b = ctx.me.ballot;
     api.title('A letter from the Dome');
@@ -202,7 +207,9 @@ export function installLetter(ctx) {
             text: 'This globe runs in your browser alone, so there was one ballot in the hat, and it won. A clear result.',
           })
         : h('p', {
-            text: 'This globe runs in your browser alone, so the hat was very quiet at midnight. The twelve doors are open to you all the same.',
+            text: `${
+              store.counted === false ? 'This globe runs in your browser alone, so the' : 'Nobody had dropped a ballot in, so the'
+            } hat was very quiet at midnight. The twelve doors are open to you all the same.`,
           }),
       b ? kept(b) : '',
       h('p', {
@@ -215,10 +222,12 @@ export function installLetter(ctx) {
   }
 
   const views = { won, claim, sent, voted, missed, alone };
+  /** There will be no draw, and nothing to wait for. */
+  const nobody = (o) => store.counted === false || !o.voters;
   function choice(asked) {
     const o = outcome();
     if (!o) return '';
-    if (!o.drawn) return 'alone';
+    if (!o.drawn) return nobody(o) ? 'alone' : '';
     if (o.you !== 'won') return o.you;
     return ['won', 'claim', 'sent'].includes(asked) ? asked : o.claim.sentAt ? 'sent' : 'won';
   }
@@ -231,7 +240,13 @@ export function installLetter(ctx) {
       view = choice(data?.view);
       api.el.dataset.view = view;
       if (!view) {
-        el.append(h('p', { text: 'There is no letter yet. On New Year’s Eve the hat goes round, and after that everybody gets post.' }));
+        el.append(
+          h('p', {
+            text: clock.turned
+              ? 'The hat is still going round. Your letter comes as soon as a name is out of it.'
+              : 'There is no letter yet. On New Year’s Eve the hat goes round, and after that everybody gets post.',
+          }),
+        );
         return;
       }
       views[view](el, api, outcome());
@@ -255,29 +270,29 @@ export function installLetter(ctx) {
   let sentOut = null, // which draw the coyote has been told of
     tries = 0,
     timer = 0;
-  const quiet = () => {
-    const c = ctx.systems.changeover;
-    return ctx.entered && !document.hidden && !c?.due && !c?.on && !ctx.ceremony.busy && !ctx.ui.panel && !ctx.walk.busy;
-  };
-  /** Without a coyote: as soon as nothing else is going on. */
-  function wait() {
+  const quiet = () => ctx.entered && !document.hidden && !ctx.ceremony.busy && !ctx.ui.panel && !ctx.walk.busy;
+  /** Never into the middle of midnight. And without a coyote as soon as nothing else is going on either. */
+  function send(read) {
     clearTimeout(timer);
-    timer = setTimeout(() => (quiet() ? open() : wait()), 1800);
+    timer = setTimeout(() => {
+      const c = ctx.systems.changeover;
+      if (c?.due || c?.on || (!ctx.systems.post && !quiet())) send(read);
+      else if (ctx.systems.post) ctx.post.put({ id: 'draw', kind: 'letter', title: 'From the Dome, about the hat', open, read });
+      else open();
+    }, 1800);
   }
   function deliver() {
+    if (!clock.turned || !own()) return;
     const o = outcome();
-    if (!o || !clock.turned) return;
-    const mail = o.drawn || store.counted === false;
-    if (!mail) return ask();
+    if (!o || (!o.drawn && !nobody(o))) return ask();
     if (sentOut === o.at) return;
     // read once, on whatever device, is enough, but whoever was drawn is asked again on every visit until they have answered
     const read = !!o.readAt && (o.you !== 'won' || !!o.claim.sentAt);
     if (read && !ctx.systems.post) return;
     sentOut = o.at;
-    if (ctx.systems.post) ctx.post.put({ id: 'draw', kind: 'letter', title: 'From the Dome, about the hat', open, read });
-    else wait();
+    send(read);
   }
-  /** The year has turned and nobody has been drawn yet: that takes the server a moment, or it cannot be reached. */
+  /** The year has turned and nobody has been drawn yet: that takes the server a moment, or the line is down. */
   function ask() {
     clearTimeout(timer);
     timer = setTimeout(
@@ -286,17 +301,21 @@ export function installLetter(ctx) {
           tries++;
           await ctx.ui.refresh();
         }
-        if (!outcome()?.drawn) ask();
+        deliver();
       },
       AGAIN[Math.min(tries, AGAIN.length - 1)] * 1000,
     );
   }
   bus.on('outcome', deliver);
-  bus.on('changeover:done', () => clock.turned && deliver());
+  bus.on('changeover:done', deliver);
   bus.on('day', () => clock.turned && !outcome() && own() && ctx.ui.refresh());
+  addEventListener('online', () => {
+    tries = 0;
+    deliver();
+  });
   // a guest’s page begins without knowing anything of New Year
   if (clock.turned && own()) {
     if (outcome()) deliver();
-    else ctx.ui.refresh();
+    else ctx.ui.refresh().then(deliver);
   }
 }

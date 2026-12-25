@@ -283,7 +283,7 @@ export function buildEngraving(ctx) {
     };
     put(whose, ROWS.name, TW * 0.95, ROWS.name[1] * 0.84, SHOW, 400, 0.022);
     put(what, ROWS.place, TW * 0.95, ROWS.place[1] * 0.8, READ, 700, 0.03);
-    put(initials(name), ROWS.letters, ROWS.letters[1] * 0.86, ROWS.letters[1] * 0.74, SHOW, 400, 0.03);
+    put(initials(name), ROWS.letters, ROWS.letters[1] * 0.81, ROWS.letters[1] * 0.72, SHOW, 400, 0.03);
     const px = c.getImageData(0, 0, TW, TH).data,
       ink = new Float32Array(TW * TH).map((_, i) => px[i * 4 + 3] / 255),
       d = graverField(ink, TW, TH),
@@ -309,6 +309,9 @@ export function buildEngraving(ctx) {
     repaint: engrave,
     /** All of it at once: for pictures. */
     now() {
+      if (next) name = next;
+      next = null;
+      engrave();
       cut = target = u.x = 1;
     },
     /** The scrolls on the silver: slow work, done while the glass is still frosted. */

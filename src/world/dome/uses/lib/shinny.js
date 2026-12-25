@@ -1,9 +1,12 @@
 // A game of hockey, as numbers: who skates where, who has the puck, and what comes of a shot. Nothing in here is drawn (that is uses/hockey.js), and it knows no more
 // of the rules than one sees from the rafters. Points are those of the building (shape.js): the rink lies along z, red shoots toward -z, blue toward +z.
 //
-//   const game = new Shinny(random, { stop(i), hit(x, z, how), whistle(), shot(i), result(kind, team, i, asked), drop() });
+//   const game = new Shinny(random, { stop(i), hit(x, z, how), whistle(), shot(i), result(kind, team, i, asked), drop(), tale(at) }, { goals, score, hands });
+//                             goals: how many of the shots nobody has asked for go in, 0..1. hands: for each of the twelve, 1 his blade is on his left, -1 on his right
 //   game.step(dt)
 //   game.ask(x, z, kind)      somebody wants to see a shot from there: whoever is nearest gets the puck. kind: 'goal' 'save' 'post' 'wide'
+//   game.tell()               the play from June 5, 2004: HERO goes to the net, the puck goes in off his skate, a pad kicks it out again, and for a moment nobody breathes
+//                             (tale: 'rush' 'pass' 'skate' 'over' 'pad' 'hush'). Then it counts: result('goal', 0, HERO, true), and game.told until somebody sets it back
 //   game.pause() game.resume()      everybody to the bench, and out again
 //
 // people: 0 to 4 red (centre, left and right wing, left and right defence), 5 their goalie, 6 to 10 and 11 blue, 12 the referee, 13 the linesman
@@ -14,6 +17,8 @@ const { sin, cos, atan2, hypot, min, max, abs, sign, PI, exp } = Math,
 export const GOAL = 1.2, //  the goal line
   MOUTH = 0.095, //          half a net
   DOTS = [[0, 0], [0.34, 0.93], [-0.34, 0.93], [0.34, -0.93], [-0.34, -0.93]]; // prettier-ignore
+/** The left wing of the red ones: number 23. */
+export const HERO = 1;
 const TOP = 0.66, //         as fast as anybody skates
   PUSH = 1.7, //             and how hard
   REACH = 0.1; //            from the skates to the blade of the stick
@@ -55,10 +60,13 @@ export function keep(p, m) {
 }
 
 export class Shinny {
-  constructor(random, on = {}) {
+  constructor(random, on = {}, { goals = 0.1, score = [0, 0], hands = null } = {}) {
     this.r = random;
     this.on = on;
-    this.score = [0, 0];
+    this.goals = goals;
+    this.score = [...score];
+    this.tale = null; // while the play of that night is on: { at, t, pace, from, x, z }
+    this.told = false;
     this.eye = { x: 0, z: 0 }; // what everybody watches from the bench
     this.time = 0; //    of play
     this.phase = 'stop'; // stop: before a face-off   play   goal: arms in the air   break: the ice belongs to the machine
@@ -84,13 +92,14 @@ export class Shinny {
         k: 0, //       how hard he works
         stop: 0, //    seconds of a stop in snow that are left
         side: 1, //    of a stop: which shoulder goes first
-        hand: i % 3 === 1 ? -1 : 1, // the blade is on his left (1) or his right (-1)
+        hand: hands?.[i] ?? (i % 3 === 1 ? -1 : 1), // the blade is on his left (1) or his right (-1)
         swing: 0, //   -1 the stick is up behind him, 1 it has gone through
         wind: 0, //    seconds until he shoots
         cheer: 0, //   0..1
         sad: 0,
         drop: 0, //    of a goalie: 1 he is down on his pads
         glove: 0,
+        kick: 0, //    and a leg: -1 it is behind him, 1 it has gone through
         look: 0,
         tx: 0,
         tz: 0,
@@ -323,7 +332,7 @@ export class Shinny {
       asked = p.kind,
       far = hypot(p.x, p.dir * GOAL - p.z),
       roll = r(),
-      kind = asked ?? (roll < 0.1 ? 'goal' : roll < 0.17 ? 'post' : roll < 0.42 ? 'wide' : 'save'),
+      kind = asked ?? (roll < this.goals ? 'goal' : roll < this.goals + 0.07 ? 'post' : roll < 0.42 ? 'wide' : 'save'),
       side = r() < 0.5 ? -1 : 1,
       x = { goal: side * MOUTH * 0.72, save: side * MOUTH * r() * 0.8, post: side * MOUTH, wide: side * (MOUTH + 0.05 + 0.12 * r()) }[kind],
       time = far / 2.9;
@@ -435,7 +444,7 @@ export class Shinny {
     if (puck.shot) return;
     // whose is it?
     for (const p of this.p) {
-      if (p.team > 1 || p.role === 5 || p.away > 0 || (this.wish && puck.wanted !== p.i)) continue;
+      if (p.team > 1 || p.role === 5 || p.away > 0 || ((this.wish || this.tale) && puck.wanted !== p.i)) continue;
       const b = this.blade(p, _b),
         d = min(hypot(b.x - puck.x, b.z - puck.z), hypot(p.x - puck.x, p.z - puck.z)),
         v = hypot(puck.vx - p.vx, puck.vz - p.vz),
@@ -451,7 +460,7 @@ export class Shinny {
     this.clock = 0;
     this.dot = dot;
     this.long = long;
-    this.wish = null;
+    this.wish = this.tale = null;
     for (const p of this.p) p.wind = 0;
     this.on.whistle?.();
   }
@@ -481,14 +490,17 @@ export class Shinny {
       z = home + (dz / d) * 0.085;
     if (abs(puck.z) > GOAL) [x, z] = [sign(puck.x) * 0.06, home - sign(home) * 0.03];
     if (danger) x = s.kind === 'goal' ? -s.x * 0.45 : s.x * 0.85;
-    const k = min(1, dt * (danger ? 11 : 5));
+    const tale = p.team === 1 && this.tale && this.tale.at !== 'rush' ? this.tale : null;
+    if (tale) [x, z] = [0.052, home + 0.05]; // right before the line, his right pad along it, and beside him everybody can see the line
+    p.kick += ((tale ? (tale.at === 'pad' || tale.at === 'hush' ? 1 : -1) : 0) - p.kick) * min(1, dt * (tale?.at === 'pad' ? 16 : 5));
+    const k = min(1, dt * (danger || tale ? 11 : 5));
     p.vx = ((x - p.x) * k) / max(dt, 1e-3);
     p.vz = 0;
     p.x += (x - p.x) * k;
     p.z += (z - p.z) * k;
     p.h += turnTo(p.h, atan2(puck.x - p.x, abs(puck.z) > GOAL ? -home * 0.4 : puck.z - p.z)) * min(1, dt * 7);
     p.look += (max(-0.9, min(0.9, turnTo(p.h, atan2(puck.x - p.x, puck.z - p.z)))) - p.look) * min(1, dt * 8);
-    const down = danger || (puck.who === p.i && this.phase === 'stop' && this.clock < 1.4) || (this.phase === 'goal' && this.clock < 2 && this.p[this.by].team !== p.team);
+    const down = danger || tale || (puck.who === p.i && this.phase === 'stop' && this.clock < 1.4) || (this.phase === 'goal' && this.clock < 2 && this.p[this.by].team !== p.team);
     p.drop += ((down ? 1 : 0) - p.drop) * min(1, dt * (down ? 13 : 4));
     p.glove = max(0, p.glove - dt * 0.8);
     p.speed = 0;
@@ -496,13 +508,15 @@ export class Shinny {
   step(dt) {
     dt = min(dt, 0.05);
     const { puck, p: all } = this;
+    if (this.tale) dt *= this.pace(dt);
     this.time += dt;
     this.clock += dt;
     this.has = puck.who >= 0 && puck.who < 12 ? all[puck.who].team : puck.wanted >= 0 ? all[puck.wanted].team : -1;
     for (const p of all) p.cheer = max(0, p.cheer - dt * 1.5);
     if (this.phase === 'play') {
       for (let i = 0; i < 12; i++) if (all[i].role !== 5) this.place(all[i]);
-      if (puck.who < 0) {
+      if (this.tale) this.telling(dt);
+      else if (puck.who < 0) {
         // the two who are nearest go for it, or the one it is meant for
         const w = puck.wanted;
         for (const team of [0, 1]) {
@@ -548,6 +562,7 @@ export class Shinny {
     } else if (this.phase === 'goal') {
       const by = all[this.by];
       by.cheer = 1;
+      if (this.told) puck.vx = puck.vz = 0;
       if (this.clock > 1.2) by.tz += (by.dir * 0.75 - by.tz) * 0.02;
       for (let i = 0; i < 12; i++) {
         const p = all[i];
@@ -560,16 +575,16 @@ export class Shinny {
         } else {
           this.line(p);
           p.tz *= 0.7;
-          p.sad = 1;
+          p.sad = this.told ? 0.45 : 1;
         }
       }
       all[12].tx = 0.24;
       all[12].tz = by.dir * (GOAL - 0.12);
       all[13].tx = -0.4;
       all[13].tz = by.dir * 0.4;
-      if (this.clock > 5.5) {
+      if (this.clock > (this.told ? 10 : 5.5)) {
         for (const p of all) p.sad = 0;
-        this.whistle(DOTS[0], 5);
+        this.whistle(DOTS[0], this.told ? 7 : 5);
         this.lay();
       }
     }
@@ -580,12 +595,13 @@ export class Shinny {
         if (p.in < 1) continue;
         if (p.role === 5) this.goalie(p, dt);
         else {
-          const chase = this.phase === 'play' && (puck.who === p.i || puck.wanted === p.i);
-          this.skate(p, dt, this.phase === 'play' ? (chase ? TOP : TOP * 0.9) : TOP * 0.55);
+          const chase = this.phase === 'play' && (puck.who === p.i || puck.wanted === p.i),
+            now = this.tale && (p.i === HERO || p.i === this.tale.from);
+          this.skate(p, dt, this.phase === 'play' ? (now ? TOP * 1.35 : chase ? TOP : TOP * 0.9) : TOP * 0.55);
         }
       }
     if (this.phase === 'play' || (puck.shot && this.phase !== 'break')) {
-      if (puck.who < 0) this.loose(dt);
+      if (puck.who < 0 && !(this.tale && this.tale.at !== 'rush')) this.loose(dt);
     }
     if (puck.who >= 0) {
       const c = all[puck.who];
@@ -621,7 +637,7 @@ export class Shinny {
   ask(x, z, kind) {
     if (this.phase === 'break') return -1;
     const { puck } = this;
-    if (puck.shot?.asked || this.wish) return -1;
+    if (puck.shot?.asked || this.wish || this.tale) return -1;
     for (const p of this.p) p.wind = p.sad = 0;
     const at = { x, z };
     keep(at, 0.08);
@@ -643,6 +659,137 @@ export class Shinny {
     this.held = 0;
     this.wish = kind;
     return i;
+  }
+  // ---- June 5, 2004 --------------------------------------------------------------------------------
+  tell() {
+    if (this.phase === 'break' || this.phase === 'goal' || this.tale) return false;
+    const { puck, p: all } = this;
+    for (const p of all) p.wind = p.sad = 0;
+    if (this.phase === 'stop') this.lay();
+    this.phase = 'play';
+    this.clock = 0;
+    this.wish = puck.shot = null;
+    // whoever of the red ones is nearest to the right side of the net brings it, only not number 23
+    const from = this.near(0, PASS[0], PASS[1], HERO);
+    this.tale = { at: 'rush', t: 0, pace: 1, from, x: 0, z: 0 };
+    if (puck.who !== from) {
+      const p = all[from],
+        d = hypot(p.x - puck.x, p.z - puck.z);
+      if (puck.who >= 0) all[puck.who].away = 0.8;
+      this.send(p.x + p.vx * 0.3, p.z + p.vz * 0.3, max(1.5, d / 0.5), puck.last);
+      p.away = 0;
+      puck.wanted = from;
+    }
+    puck.y = 0;
+    this.on.tale?.('rush');
+    return true;
+  }
+  /** How fast time goes: the nearer to the line, the slower. */
+  pace(dt) {
+    const { tale } = this,
+      want = { rush: 1, pass: 0.75, skate: 0.17, over: 0.17, pad: 0.24, hush: 0.3 }[tale.at];
+    tale.t += dt;
+    return (tale.pace += (want - tale.pace) * min(1, dt * 10));
+  }
+  telling(dt) {
+    const { puck, tale, p: all } = this,
+      hero = all[HERO],
+      from = all[tale.from],
+      next = (at) => {
+        tale.at = at;
+        tale.t = 0;
+        this.on.tale?.(at);
+      },
+      /** The puck goes on in a straight line, to a point, as fast as that. True once it is there. */
+      slide = ([x, z], speed) => {
+        const dx = x - puck.x,
+          dz = z - puck.z,
+          d = hypot(dx, dz),
+          l = speed * dt;
+        if (d <= l) {
+          [puck.x, puck.z] = [x, z];
+          return true;
+        }
+        puck.x += (dx / d) * l;
+        puck.z += (dz / d) * l;
+        return false;
+      };
+    // the others stay out of the picture
+    if (tale.at !== 'hush') for (const p of all) if (p !== hero && p !== from && p.role !== 5 && p.tz < -0.45 && abs(p.tx) < 0.36) p.tx = p.x < 0 ? -0.4 : 0.4;
+    if (tale.at === 'rush' || tale.at === 'pass') {
+      // one of them has him in sight, and is half a step late
+      const q = all[this.near(1, hero.x, hero.z)];
+      q.tx = hero.x + 0.05;
+      q.tz = hero.z + 0.19;
+      [from.tx, from.tz] = tale.at === 'rush' && puck.who !== tale.from ? [puck.x + puck.vx * 0.22, puck.z + puck.vz * 0.22] : PASS;
+      [hero.tx, hero.tz] = tale.at === 'rush' ? LANE : CREASE;
+    }
+    if (tale.at === 'rush') {
+      const there = puck.who === tale.from && hypot(from.x - PASS[0], from.z - PASS[1]) < 0.24 && hypot(hero.x - LANE[0], hero.z - LANE[1]) < 0.16;
+      if (!there && tale.t < 4.2) return;
+      if (puck.who === tale.from) {
+        from.swing = 0.6;
+        from.aim = atan2(CREASE[0] - from.x, CREASE[1] - from.z);
+      }
+      from.away = 9;
+      puck.who = puck.wanted = -1;
+      this.on.hit?.(puck.x, puck.z, 'stick');
+      next('pass');
+    } else if (tale.at === 'pass') {
+      // to where his skates will be
+      if (slide([hero.x + SKATE[0], hero.z + SKATE[1]], 1.75) && hypot(hero.x - CREASE[0], hero.z - CREASE[1]) < 0.09) {
+        hero.stop = 0.36;
+        hero.side = -1;
+        this.on.stop?.(HERO);
+        this.on.hit?.(puck.x, puck.z, 'skate');
+        tale.z = puck.z;
+        next('skate');
+      }
+    } else if (tale.at === 'skate') {
+      // over the pad and over the line
+      [hero.tx, hero.tz] = CREASE;
+      const there = slide(IN, 1.15),
+        q = (tale.z - puck.z) / (tale.z - IN[1]);
+      puck.y = 0.036 * sin(PI * min(1, q * 0.94)) + 0.003;
+      if (there) next('over');
+    } else if (tale.at === 'over') {
+      // there it lies. Everybody can see it
+      [hero.tx, hero.tz] = CREASE;
+      puck.y = max(0.001, puck.y - dt * 0.4);
+      if (tale.t > 0.55) {
+        this.on.hit?.(puck.x, puck.z, 'pad');
+        next('pad');
+      }
+    } else if (tale.at === 'pad') {
+      const there = slide(OUT, 1.35),
+        q = (puck.z - IN[1]) / (OUT[1] - IN[1]);
+      puck.y = 0.034 * sin(PI * min(1, max(0, q) * 1.5)) * (q < 0.67 ? 1 : 0);
+      if (there) {
+        puck.vx = 0.62;
+        puck.vz = 0.5;
+        next('hush');
+      }
+    } else {
+      // it slides away, and nobody goes after it
+      const drag = exp(-dt * 1.1);
+      puck.vx *= drag;
+      puck.vz *= drag;
+      puck.x += puck.vx * dt;
+      puck.z += puck.vz * dt;
+      puck.y = 0;
+      keep(puck, 0.02);
+      for (let i = 0; i < 12; i++) if (all[i].role !== 5) [all[i].tx, all[i].tz] = [all[i].x + all[i].vx * 0.2, all[i].z + all[i].vz * 0.2];
+      if (tale.t > 1.7) {
+        this.tale = null;
+        this.told = true;
+        this.score[0]++;
+        this.phase = 'goal';
+        this.clock = 0;
+        this.by = HERO;
+        [hero.tx, hero.tz] = [hero.x, hero.z];
+        this.on.result?.('goal', 0, HERO, true);
+      }
+    }
   }
   /** The players go over the boards to their bench, the officials to the other side. */
   spot(p) {
@@ -682,7 +829,7 @@ export class Shinny {
     this.phase = 'break';
     this.empty = false;
     this.clock = 0;
-    this.wish = null;
+    this.wish = this.tale = null;
     Object.assign(this.puck, { who: -1, shot: null, vx: 0, vz: 0, wanted: -1 });
   }
   resume() {
@@ -691,3 +838,10 @@ export class Shinny {
   }
 }
 const _b = { x: 0, z: 0 };
+// that night, seen from the doors: number 23 comes from the left, the puck from the right
+const PASS = [0.33, -0.82],
+  LANE = [-0.27, -0.8],
+  CREASE = [-0.128, -GOAL + 0.17],
+  SKATE = [0.026, -0.03], // from the middle of him to the skate it goes off
+  IN = [-0.05, -GOAL - 0.036],
+  OUT = [0.02, -GOAL + 0.17];

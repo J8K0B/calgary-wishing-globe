@@ -1,91 +1,114 @@
-import { h, ja, kern, s } from '../dom.js';
+import { h, s } from '../dom.js';
 import { CATALOG, GROUPS, byId } from '../../eggs/catalog.js';
-import { createFold } from './fold.js';
-import { weave } from './brocade.js';
-import { describe, legend, listPages, opened, tie, whenFound, words } from './pages.js';
-import { blind, brush, clean, ownerArt, redThread, seals, vow } from './art.js';
-import { blindJob, pen, stampJob, stampOf, toCanvas } from './seal.js';
-import { MARGIN, stampDown } from './stamp.js';
-import { work } from './work.js';
-import { BOOK, GLYPHS, GROUP_SEAL } from './words.js';
+import { STYLES, ownBrand } from './brands.js';
+import { burnIn, canvas, coldBrand, hash, leatherPatch, letterOf, markOf, pen, seedOf } from './burn.js';
+import { concho, cover, hides } from './leather.js';
+import { NAMES, describe, listPages, plate, readsFor, sign, signs, words } from './pages.js';
+import { picture } from './prints.js';
+import { createTurner } from './turn.js';
 import './book.css';
 
-// The stamp book (御朱印帳, goshuinchō): the folding book in which pilgrims collect the brushed pages and red seals of the
-// places they have been. One page for each secret, and a few of its owner's own.
+// The Brand Book: a rancher's tally book with a carved cover, laced at the spine. One page for each secret: its brand on a piece of leather, a small print
+// and the story. A page nobody has found yet has the riddle, and the brand sketched in chalk.
 //
-//   ctx.ui.open('book')                 where it was last closed, or at the first page that has not been stamped yet
-//   ctx.ui.open('book', { id })         at that secret            { page: 'owner' | 'threads' | 'fortune' | 'vow' }
-// It opens from the right, as books in Japan do. Mechanics are in fold.js, words in pages.js, pictures in art.js.
-const GAP = { rim: 7, stack: 8 },
-  BLIND = 'blind';
+//   ctx.ui.open('book')                 where it was last closed, or at the newest page the iron has not been to yet
+//   ctx.ui.open('book', { id })         at that secret            { page: 'owner' | 'legend' | 'fortune' | 'last' }
+// Mechanics are in turn.js, words in pages.js, brands in brands.js, leather and fire in burn.js, press.js and leather.js, the prints in prints.js.
+const GAP = { rim: 9, stack: 5 };
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+const { min, max, round, floor, abs, sign: sgn } = Math;
 
 export async function installBook(ctx) {
   const { bus, eggs, ui } = ctx,
     fresh = eggs.fresh || new Set();
-  const small = new Map(); // the stamps of the index, once they have been drawn
-  let last = null,
-    open = null; // key of the page it was closed at; the book while it is open
+  const small = new Map(); // the brands of the index, once they have been drawn
+  let last = null, //         key of the page it was closed at
+    open = null, //           the book while it is open
+    art = null; //            the carved cover, once it is wanted: { key, done }
   const isNew = (id) => fresh.has(id) && eggs.found.has(id),
     waiting = () => [...fresh].filter(isNew);
-  const press = (id) => {
-    eggs.stamped?.(id);
+  const branded = (id) => {
+    eggs.branded?.(id);
     fresh.delete(id);
     if (!waiting().length) ui.tool({ id: 'book' });
   };
+  const fonts = () =>
+    Promise.race([
+      Promise.allSettled(
+        ['20px Sancreek', '500 20px Caveat', "600 20px 'Zilla Slab'"].map((f) => document.fonts.load(f, 'Brand Book 89’')),
+      ),
+      pause(1500),
+    ]);
+  function carve(w, hh, k) {
+    const name = ctx.owner?.firstName || '',
+      key = `${w}x${hh}x${k}|${name}`;
+    if (art?.key !== key)
+      art = {
+        key,
+        done: fonts()
+          .then(() => cover(round(w * k), round(hh * k), { name }))
+          .catch((e) => {
+            console.error('[book] cover', e);
+            return null;
+          }),
+      };
+    return art.done;
+  }
 
   function build(el, data, api) {
     open?.end();
     const slip = api.el,
-      calm = () => ctx.calm;
+      calm = () => ctx.calm,
+      still = () => ctx.flags.still;
     let pages = listPages(ctx),
-      k = 1,
       face = 0,
       high = 0,
-      per = 1,
+      per = 1, // pages of the book for one secret: 1, or 2 where there is little room
       dead = false,
-      turn = 0,
-      writing = null,
+      turned = 0,
+      busy = null,
       opening = true,
       wish = null;
-    const dpr = Math.min(2.5, Math.max(1.5, devicePixelRatio || 1)),
-      arts = new Map(); // key -> { el, a, b, done }
+    const dpr = min(2.5, max(1.5, devicePixelRatio || 1)),
+      arts = new Map(); // key -> the picture side of a page
     slip.dataset.book = '';
 
     // ---- the book as an object
-    const pagesEl = h('div', {
-      class: 'book-pages',
-      role: 'group',
-      'aria-roledescription': 'folding book',
-      'aria-label': 'Pages',
-      'data-noswipe': true,
-    });
-    const right = h('i', { class: 'book-stack', 'data-side': 'r' }),
+    const stagePages = h('div', {
+        class: 'book-pages',
+        role: 'group',
+        'aria-roledescription': 'book',
+        'aria-label': 'Pages',
+        'data-noswipe': true,
+      }),
+      right = h('i', { class: 'book-stack', 'data-side': 'r' }),
       left = h('i', { class: 'book-stack', 'data-side': 'l' }),
-      board = h('div', { class: 'book-board', 'aria-hidden': 'true' }, right, left);
-    const lid = h(
-      'div',
-      { class: 'book-lid', 'aria-hidden': 'true' },
-      h('div', { class: 'lid-out' }, h('span', { class: 'lid-name ja', lang: 'ja', text: BOOK.text })),
-      h('div', { class: 'lid-in' }),
-    );
-    const stage = h('div', { class: 'book-stage' }, board, pagesEl, lid);
-    const button = (name, label, act) =>
-      h('button', { class: 'book-key', type: 'button', 'data-key': name, 'aria-label': label, title: label, onclick: act });
+      seam = s('svg', { class: 'book-seam', 'aria-hidden': 'true' }),
+      board = h('div', { class: 'book-board', 'aria-hidden': 'true' }, seam, right, left),
+      lace = s('svg', { class: 'book-lace', 'aria-hidden': 'true' }),
+      strap = h('div', { class: 'book-strap' }, h('i', { class: 'strap-end' })),
+      out = h('div', { class: 'lid-out' }, strap),
+      inside = h('div', { class: 'lid-in' }),
+      lid = h('div', { class: 'book-lid', 'aria-hidden': 'true' }, out, inside),
+      stage = h('div', { class: 'book-stage' }, board, stagePages, lace, lid);
+    const button = (name, label, act, icon) =>
+      h('button', { class: 'book-key', type: 'button', 'data-key': name, 'aria-label': label, title: label, onclick: act }, icon);
     // while the cover is still going over, the last wish is kept
     const soon = (f) => {
       if (opening) wish = f;
       else f();
     };
-    const next = button('left', 'Next page, to the left', () => soon(() => fold.step(1))),
-      prev = button('right', 'Previous page, to the right', () => soon(() => fold.step(-1))),
-      all = button('index', 'All secrets at a glance', () => sheet(list.hidden));
-    next.append(ui.icon('next', 24));
-    prev.append(ui.icon('next', 24));
-    all.append(...[0, 1, 2, 3, 4, 5].map(() => h('i')));
+    const prev = button('prev', 'Previous page', () => soon(() => turner.step(-1)), ui.icon('next', 24)),
+      next = button('next', 'Next page', () => soon(() => turner.step(1)), ui.icon('next', 24)),
+      all = button(
+        'index',
+        'All brands at a glance',
+        () => sheet(list.hidden),
+        [0, 1, 2, 3, 4, 5].map(() => h('i')),
+      );
     const where = h('span', { class: 'book-where' }),
-      nav = h('div', { class: 'book-nav', role: 'group', 'aria-label': 'Turn the pages' }, all, next, where, prev),
-      list = h('div', { class: 'book-index', hidden: true, 'data-noswipe': true });
+      nav = h('div', { class: 'book-nav', role: 'group', 'aria-label': 'Turn the pages' }, all, prev, where, next),
+      list = h('div', { class: 'book-index', hidden: true, 'data-noswipe': true, tabindex: '-1' });
     const hint = h('p', { class: 'book-hint', role: 'status' }),
       wrap = h('div', { class: 'book-wrap' }, stage, list);
     el.append(wrap, nav);
@@ -95,116 +118,148 @@ export async function installBook(ctx) {
     head.append(hint);
 
     // ---- pictures
-    const size = () => (per === 2 ? { w: face, h: high, k: dpr } : { w: face, h: Math.round(Math.max(high * 0.5, high - 274)), k: dpr });
-    function art(item) {
+    /** How large the print and the leather are on a page. */
+    const sizes = () => {
+      const pw = floor(per === 1 ? min(face - 44, high * 0.43) : min(face - 22, (high - 104) * 1.16)),
+        ph = round((pw * 100) / 120);
+      return {
+        pw,
+        ph,
+        leather: round(per === 1 ? max(92, min(122, face * 0.39)) : min(116, face * 0.66, high - ph + 18)),
+        big: round(min(face * 0.74, per === 1 ? high * 0.36 : high * 0.62)),
+      };
+    };
+    const box = (cls, w, hh = w) => {
+      const c = h('div', { class: cls });
+      c.style.setProperty('width', `${w}px`);
+      c.style.setProperty('height', `${hh}px`);
+      return c;
+    };
+    /** The picture side of a page: { el, done, ... }. Everything in it is drawn once and kept until the page is far away. */
+    function artOf(item) {
       let q = arts.get(item.key);
       if (q) return q;
-      const a = h('canvas'),
-        b = h('canvas'),
-        box = h('div', { class: 'leaf-art', role: 'img', 'aria-label': describe(ctx, item) }, a, b);
-      q = { el: box, a, b, item, done: null };
+      const z = sizes();
+      q = { item, z, el: h('div', { class: 'leaf-art', 'data-kind': item.kind }) };
       arts.set(item.key, q);
+      if (item.kind === 'owner') q.el.append(plate(ctx));
+      else if (item.kind === 'legend') {
+        if (per === 2)
+          q.el.append(
+            h('p', { class: 'title leaf-title', 'aria-hidden': 'true', text: 'How to read a brand' }),
+            h('p', { class: 'leaf-foot', text: 'From the left, from the top, from the outside in.' }),
+            signs(0, 4),
+          );
+      } else {
+        if (item.kind !== 'last') {
+          const card = box('leaf-card', z.pw, z.ph);
+          card.style.setProperty('--turn', `${(((hash(item.key) % 100) / 100 - 0.5) * 1.5).toFixed(2)}deg`);
+          q.card = card;
+          q.el.append(card);
+          card.dataset.empty = item.kind === 'egg' && !item.found ? '' : 'no';
+        }
+        q.S = item.kind === 'last' ? z.big : z.leather;
+        q.patch = box('leaf-patch', q.S);
+        if (item.kind !== 'fortune') q.el.append(q.patch);
+        q.el.setAttribute('role', 'img');
+        q.el.setAttribute(
+          'aria-label',
+          item.kind === 'last' ? aboutLast() : item.kind === 'fortune' ? 'A crystal ball with a star in it.' : describe(ctx, item),
+        );
+      }
       q.done = paint(q).catch((e) => {
         if (!dead) console.error(`[book] ${item.key}`, e);
       });
       return q;
     }
+    const aboutLast = () =>
+      eggs.own ? `Burned into leather, your own brand: ${eggs.own.reads}.` : 'A piece of leather with nothing on it yet.';
     async function paint(q) {
-      const { item, a, b } = q,
-        o = size(),
-        date = item.kind === 'egg' ? whenFound(ctx, item.id) : null;
-      await ready;
+      const { item, z } = q;
+      if (item.kind === 'owner' || item.kind === 'legend') return;
+      const show = (into, c) => {
+        if (dead) return;
+        into.querySelector(':scope > canvas:not(.burn-over)')?.remove();
+        into.prepend(c);
+      };
+      await fonts();
       if (dead) return;
-      q.size = o;
-      if (item.kind === 'owner') {
-        const own = ctx.owner || {};
-        await ownerArt(b, { name: own.firstName || '福', since: own.since }, o);
-        clean(a, o);
+      const S = round(q.S * dpr),
+        name = ctx.owner?.firstName || '';
+      if (item.kind === 'last') {
+        const mark = markOf(ctx, 'own');
+        q.leather = async (state) =>
+          show(q.patch, await leatherPatch(mark || { strokes: [] }, S, { state, seed: hash(`own:${mark?.reads}`), margin: 0.22 }));
+        await q.leather(mark ? 'found' : 'none');
         return;
       }
-      if (item.kind === 'vow') {
-        await vow(a, ctx.eggs.found.size >= CATALOG.length, ctx.clock.now(), o);
-        return;
+      const jobs = [];
+      if (item.kind === 'fortune' || item.found)
+        jobs.push(
+          picture(item.kind === 'egg' ? item.id : 'fortune', round(z.pw * min(2, dpr)), { name }).then((c) => c && show(q.card, c)),
+        );
+      if (item.kind === 'egg') {
+        const mark = markOf(ctx, item.id);
+        q.leather = async (state) => show(q.patch, await leatherPatch(mark, S, { state, seed: seedOf(ctx, item.id), margin: 0.2 }));
+        jobs.push(q.leather(!item.found ? 'chalk' : isNew(item.id) ? 'none' : 'found'));
       }
-      if (item.kind === 'egg' && (!item.found || isNew(item.id))) {
-        await blind(a, item.id, o);
-        a.classList.add(BLIND);
-        clean(b, o);
-        if (!item.found) return;
-      }
-      if (item.kind === 'threads') {
-        const n = opened(ctx).length;
-        if (!n) {
-          await blind(a, 'threads', o);
-          clean(b, o);
-          redThread(b, 0, o);
-          return;
-        }
-      }
-      const text = item.kind === 'fortune' ? (item.fortune.rank || '').match(/[\u4e00-\u9fff]+/)?.[0]?.slice(0, 2) : undefined,
-        id = item.kind === 'egg' ? item.id : item.kind;
-      const [s, t] = await Promise.all([
-        seals(id, o, text),
-        brush(id, item.kind === 'threads' ? null : (date ?? ctx.clock.now()), o, text),
-      ]);
-      if (dead) return;
-      q.seals = s;
-      q.brush = t;
-      if (item.kind === 'egg' && isNew(item.id)) return; // the stamp has yet to come down
-      a.classList.remove(BLIND);
-      s.lay(a);
-      t.lay(b);
-      if (item.kind === 'threads') redThread(b, opened(ctx).length, o);
+      await Promise.all(jobs);
     }
     /** Pictures far from the open page are let go. */
     function tidy() {
-      if (arts.size <= 10) return;
-      const near = new Set();
-      for (let i = ((fold.first - 1) * 2) / per; i < ((fold.first + fold.view + 1) * 2) / per; i++) near.add(pages[i]?.key);
+      if (arts.size <= 12) return;
+      const near = new Set(),
+        k = per === 1 ? 2 : 1;
+      for (let i = (turner.at - 1) * k; i < (turner.at + 2) * k; i++) near.add(pages[i]?.key);
       for (const [key, q] of arts)
         if (!near.has(key) && !q.el.isConnected) {
-          q.a.width = q.b.width = 0;
+          for (const c of q.el.querySelectorAll('canvas')) c.width = 0;
           arts.delete(key);
         }
     }
 
     // ---- pages
-    function leaf(item, part) {
-      const el = h(part === 'art' ? 'div' : 'article', {
+    const blank = (side) => h('div', { class: 'leaf', 'data-side': side, 'data-part': 'blank', 'aria-hidden': 'true' });
+    function leaf(item, part, side, no) {
+      if (!item) return blank(side);
+      const q = h(part === 'art' ? 'div' : 'article', {
         class: 'leaf',
+        'data-side': side,
         'data-part': part,
-        'data-kind': item?.kind || 'blank',
-        'data-found': item?.found,
-        'data-new': !!item?.id && isNew(item.id),
-        'aria-hidden': item ? null : 'true',
+        'data-kind': item.kind,
+        'data-key': item.key,
+        'data-found': item.found,
+        'data-new': !!item.id && isNew(item.id),
       });
-      if (!item) return el;
-      if (part !== 'words') el.append(art(item).el);
+      if (part !== 'words') q.append(artOf(item).el);
       if (part !== 'art') {
         const w = words(ctx, item, per === 2),
           title = w.querySelector('h3[id]');
-        if (title) el.setAttribute('aria-labelledby', title.id);
-        el.append(w);
+        if (title) q.setAttribute('aria-labelledby', title.id);
+        else if (item.kind === 'egg') q.setAttribute('aria-label', 'Not found yet');
+        if (item.kind === 'last' && item.full) w.append(irons());
+        q.append(w);
       }
-      return el;
+      if (part !== 'art' || per === 1) q.append(h('span', { class: 'leaf-number', 'aria-hidden': 'true', text: String(no) }));
+      return q;
     }
-    const make = (pair) =>
-      per === 2
-        ? [leaf(pages[pair], 'art'), leaf(pages[pair], 'words')]
-        : [leaf(pages[pair * 2], 'both'), leaf(pages[pair * 2 + 1], 'both')];
-    const visible = () => {
-      const i = fold.first * (2 / per);
-      return pages.slice(i, i + (fold.view * 2) / per).filter(Boolean);
+    const make = (i, side) => {
+      if (per === 1) {
+        const n = i * 2 + (side === 'r' ? 1 : 0);
+        return leaf(pages[n], 'both', side, n + 1);
+      }
+      return leaf(pages[i], side === 'l' ? 'art' : 'words', side, i + 1);
     };
-    const fold = createFold({
-      stage: pagesEl,
+    const visible = () => (per === 1 ? pages.slice(turner.at * 2, turner.at * 2 + 2) : pages.slice(turner.at, turner.at + 1));
+    const turner = createTurner({
+      stage: stagePages,
       make,
+      blank,
       calm,
       pass() {
-        if (opening) return;
         const t = performance.now();
-        if (t - turn < 70) return;
-        turn = t;
+        if (opening || t - turned < 70) return;
+        turned = t;
         ctx.audio.play('page', { gain: 0.4, rate: 0.92 + Math.random() * 0.16, caption: ' ' });
       },
       rest() {
@@ -217,24 +272,25 @@ export async function installBook(ctx) {
         show();
       },
       edge(d) {
-        hintAt(d < 0 ? 'This is the first page. The book goes on to the left.' : 'This is the last page.');
+        hintAt(d < 0 ? 'This is the first page.' : 'This is the last page.');
       },
     });
     function stacks() {
-      const n = fold.last,
-        p = fold.first;
-      right.style.setProperty('--n', n ? (p / n).toFixed(3) : 0);
-      left.style.setProperty('--n', n ? (1 - p / n).toFixed(3) : 0);
-      prev.disabled = p <= 0;
-      next.disabled = p >= n;
-      where.replaceChildren(`${ctx.eggs.found.size} of ${CATALOG.length}`, h('span', { class: 'vh', text: ' secrets found' }));
+      const n = turner.last,
+        p = turner.at;
+      left.style.setProperty('--n', n ? (p / n).toFixed(3) : 0);
+      right.style.setProperty('--n', n ? (1 - p / n).toFixed(3) : 0);
+      prev.disabled = p <= 0 || !list.hidden;
+      next.disabled = p >= n || !list.hidden;
+      where.replaceChildren(`${eggs.found.size} of ${CATALOG.length}`, h('span', { class: 'vh', text: ' secrets found' }));
     }
     let hintTimer = 0;
     /** A few words in the place of the title, for a moment: there they lie over nothing that somebody may be reading. */
     function hintAt(t) {
       const a = head.getBoundingClientRect(),
         n = nav.getBoundingClientRect();
-      hint.style.width = n.top < a.bottom ? `${n.left - a.left - 10}px` : '';
+      if (n.top < a.bottom) hint.style.setProperty('width', `${n.left - a.left - 10}px`);
+      else hint.style.removeProperty('width');
       hint.textContent = t;
       head.classList.add('hinting');
       clearTimeout(hintTimer);
@@ -242,147 +298,223 @@ export async function installBook(ctx) {
     }
     let first = true;
     function say(v) {
-      if (first) {
-        first = false;
-        return;
-      }
+      if (first) return void (first = false);
       ui.announce(
         v
           .map((i) =>
-            i.kind === 'egg'
-              ? i.found
-                ? `${i.e.title}.`
-                : `Not found yet. ${i.e.riddle}`
-              : { owner: 'The first page.', threads: 'Threads.', fortune: 'Today’s fortune.', vow: 'The last page.' }[i.kind],
+            i.kind !== 'egg'
+              ? `${NAMES[i.kind]}.`
+              : i.found
+                ? `${i.e.title}. The brand reads ${readsFor(ctx, i.e)}.`
+                : `Not found yet. ${i.e.riddle}`,
           )
           .join(' '),
         'page',
       );
     }
 
-    // ---- pressing: what is new is stamped before the visitor's eyes, one page after the other
+    // ---- the iron: what is new is burned in before the visitor's eyes, one page after the other
     async function show() {
-      for (const x of pagesEl.querySelectorAll('.leaf-threads')) tie(x);
-      for (const x of pagesEl.querySelectorAll('.leaf-words')) {
+      for (const x of stagePages.querySelectorAll('.leaf-words')) {
         const more = x.scrollHeight > x.clientHeight + 4;
         x.classList.toggle('scrolls', more);
         if (more) x.tabIndex = 0;
       }
-      if (writing) return;
-      const token = (writing = {});
+      if (busy) return;
+      const token = (busy = {});
       let did = false;
-      while (!dead && !fold.moving && !opening && list.hidden) {
+      while (!dead && !turner.moving && !opening && list.hidden) {
         const item = visible().find((i) => i.kind === 'egg' && i.found && isNew(i.id));
         if (!item) break;
-        await stampPage(item);
+        await burn(item);
         did = true;
       }
-      if (writing === token) writing = null;
+      if (busy === token) busy = null;
       const n = did ? waiting().length : 0;
-      if (n && !dead && !fold.moving)
-        hintAt(n > 1 ? `${n} more pages are waiting for their stamps.` : 'One more page is waiting for its stamp.');
+      if (n && !dead && !turner.moving)
+        hintAt(n > 1 ? `${n} more pages are waiting for the iron.` : 'One more page is waiting for the iron.');
     }
-    async function stampPage(item) {
-      const q = art(item),
-        leaves = () =>
-          [...pagesEl.querySelectorAll('.leaf[data-new]')].filter(
-            (x) => x.contains(q.el) || (per === 2 && x.previousElementSibling?.contains(q.el)) || x.dataset.id === item.id,
-          );
+    /** Somebody who taps the page has seen enough. */
+    function skipper() {
+      const from = performance.now(),
+        q = { skip: false };
+      const f = () => {
+        if (performance.now() - from > 250) q.skip = true;
+      };
+      stagePages.addEventListener('click', f);
+      q.end = () => stagePages.removeEventListener('click', f);
+      return q;
+    }
+    const sizzle = (gain = 0.8) => ctx.audio.play('brand', { gain, caption: 'a hot iron on leather' });
+    async function burn(item) {
+      const q = artOf(item),
+        leaves = [...stagePages.querySelectorAll('.leaf[data-new]')].filter((x) => x.dataset.key === item.key);
       await q.done;
-      if (dead || fold.moving || !q.seals || !q.el.isConnected) {
-        if (!q.seals) press(item.id);
+      branded(item.id);
+      if (dead || turner.moving || !q.leather || !q.el.isConnected) {
+        q.leather?.('found');
+        for (const x of leaves) x.removeAttribute('data-new');
         return;
       }
-      const o = q.size,
-        cut = () => dead || fold.moving || !q.el.isConnected || skip,
-        all = leaves();
-      let skip = false;
-      const tap = () => {
-        skip = true;
-      };
-      const from = performance.now();
-      const listen = (e) => {
-        if (performance.now() - from > 250) tap(e);
-      };
-      pagesEl.addEventListener('click', listen);
-      press(item.id);
-      await pause(calm() ? 60 : 260);
-      if (!cut() && !calm()) {
-        const over = h('canvas', { class: 'book-hand', 'aria-hidden': 'true' });
-        over.style.setProperty('--m', `${MARGIN}px`);
-        over.style.setProperty('width', `${o.w + MARGIN * 2}px`);
-        over.style.setProperty('height', `${o.h + MARGIN * 2}px`);
-        q.el.append(over);
-        const down = (n, gain) => {
-          q.a.classList.remove(BLIND);
-          q.seals.lay(q.a, n);
-          ctx.audio.play('stamp', { gain, rate: n === 1 ? 1 : 1.25, caption: n === 1 ? 'a wooden stamp comes down' : ' ' });
-        };
-        await stampDown(
-          over,
-          { ...q.seals.q.main, seed: q.seals.q.main.seed },
-          {
-            ...o,
+      const tap = skipper(),
+        cut = () => dead || turner.moving || !q.el.isConnected || tap.skip;
+      if (calm()) {
+        sizzle(0.5);
+        await q.leather('found');
+        q.patch.animate?.([{ opacity: 0 }, { opacity: 1 }], 300);
+      } else {
+        await pause(240);
+        if (cut()) q.leather('found');
+        else
+          await burnIn(q.patch, {
+            mark: markOf(ctx, item.id),
+            S: round(q.S * min(2, dpr)),
+            css: q.S,
+            seed: seedOf(ctx, item.id),
+            margin: 0.2,
             cut,
             touch() {
-              q.a.classList.add('wet');
-              down(1, 0.75);
+              sizzle();
               stage.classList.add('thud');
               setTimeout(() => stage.classList.remove('thud'), 260);
+              for (const x of leaves) x.dataset.new = 'hot';
             },
-          },
-        );
-        over.remove();
-        for (const n of [2, 3])
-          if (!cut()) {
-            down(n, 0.35);
-            await pause(190);
-          }
-        q.a.classList.add('drying');
-        q.a.classList.remove('wet');
-        if (!cut())
-          await new Promise((ok) => {
-            const n = [...q.brush.q.brush.text].length,
-              speed = 1000 / 460;
-            let t0 = 0,
-              at = -1;
-            const go = (t) => {
-              t0 ||= t;
-              const u = ((t - t0) / 1000) * speed;
-              if (cut() || u > n + 1.4) {
-                ok();
-                return;
-              }
-              const i = Math.floor(u);
-              if (i !== at && i <= n) {
-                at = i;
-                ctx.audio.play('brush', { gain: i === n ? 0.25 : 0.45, rate: 0.92 + i * 0.07, caption: ' ' });
-              }
-              q.brush.grow(q.b, u);
-              requestAnimationFrame(go);
-            };
-            requestAnimationFrame(go);
+            base: () => q.leather('found'),
           });
       }
-      pagesEl.removeEventListener('click', listen);
+      tap.end();
+      for (const x of leaves) x.removeAttribute('data-new');
       if (dead) return;
-      q.a.classList.remove(BLIND, 'wet');
-      q.seals.lay(q.a, 3);
-      q.brush.lay(q.b);
-      if (calm()) q.el.animate?.([{ opacity: 0 }, { opacity: 1 }], 300);
-      for (const x of all) x.removeAttribute('data-new');
-      if (calm()) ctx.audio.play('stamp', { gain: 0.5, caption: 'a wooden stamp comes down' });
-      ui.announce(`Stamped: ${item.e.title}. ${ctx.eggs.found.size} of ${CATALOG.length}.`);
-      await pause(calm() ? 250 : 520);
+      ui.announce(`Branded: ${item.e.title}, ${readsFor(ctx, item.e)}. ${eggs.found.size} of ${CATALOG.length}.`);
+      await pause(calm() ? 250 : 480);
     }
 
-    // ---- all secrets at a glance
+    // ---- a brand of one's own, when all forty-two are in the book
+    function irons() {
+      const letter = letterOf(ctx.owner?.firstName),
+        group = h(
+          'div',
+          { class: 'leaf-irons', role: 'radiogroup', 'aria-label': 'Pick your iron' },
+          STYLES.map((style) => {
+            const b = ownBrand(style, letter),
+              on = eggs.own?.style === style;
+            return h('button', { type: 'button', role: 'radio', 'aria-checked': String(on), 'aria-label': b.reads, title: b.reads, 'data-style': style, tabindex: on || (!eggs.own && style === STYLES[0]) ? '0' : '-1', onclick: () => pick(style, group) }, sign(b.strokes, 34)); // prettier-ignore
+          }),
+        );
+      group.addEventListener('keydown', (e) => {
+        const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+        if (!d) return;
+        e.preventDefault();
+        e.stopPropagation();
+        const b = [...group.children],
+          i = b.indexOf(document.activeElement);
+        b[(i + d + b.length) % b.length].focus();
+      });
+      return group;
+    }
+    async function pick(style, group) {
+      if (busy || turner.moving) return;
+      busy = {};
+      const item = pages.at(-1),
+        q = artOf(item);
+      const letter = letterOf(ctx.owner?.firstName);
+      eggs.keepOwn(style, letter, ownBrand(style, letter).reads);
+      for (const b of group.children) {
+        const on = b.dataset.style === style;
+        b.setAttribute('aria-checked', String(on));
+        b.tabIndex = on ? 0 : -1;
+      }
+      await q.done;
+      const mark = markOf(ctx, 'own'),
+        tap = skipper();
+      if (!calm() && q.el.isConnected) {
+        await q.leather('none');
+        q.done = paint(q); // a fresh piece of hide for a new brand
+        const seed = hash(`own:${mark.reads}`);
+        await leatherPatch({ strokes: [] }, round(q.S * dpr), { state: 'none', seed }).then((c) => {
+          q.patch.querySelector('canvas')?.remove();
+          q.patch.prepend(c);
+        });
+        await burnIn(q.patch, {
+          mark,
+          S: round(q.S * min(2, dpr)),
+          css: q.S,
+          seed,
+          margin: 0.22,
+          smoky: 1.3,
+          cut: () => dead || turner.moving || tap.skip,
+          touch: () => sizzle(1),
+          base: () => q.done,
+        });
+      } else {
+        sizzle(0.5);
+        await paint(q);
+      }
+      tap.end();
+      busy = null;
+      if (dead) return;
+      q.el.setAttribute('aria-label', aboutLast());
+      const w = stagePages.querySelector('.leaf[data-kind="last"] .leaf-words');
+      if (w) {
+        const fresh = words(ctx, item, per === 2);
+        w.replaceChildren(...fresh.childNodes, group);
+        if (document.activeElement === document.body) group.querySelector('[aria-checked="true"]')?.focus({ preventScroll: true });
+      }
+      ui.announce(`Your brand is ${eggs.own.reads}. It goes on your ballot stub and on your card.`);
+    }
+
+    // ---- all brands at a glance
     function fillList() {
-      const S = Math.round((k > 1 ? 62 : 49) * Math.min(2.2, dpr)),
-        grid = GROUPS.map((g) => {
-          const these = CATALOG.filter((e) => e.group === g.id),
-            n = these.filter((e) => ctx.eggs.found.has(e.id)).length,
-            w = GROUP_SEAL[g.id];
+      const S = round(per === 1 ? 62 : 46),
+        px = round(S * min(2.2, dpr));
+      const cell = (e) => {
+        const found = eggs.found.has(e.id),
+          reads = readsFor(ctx, e),
+          slot = h('span', { class: 'index-mark', 'data-id': e.id }, found ? null : sign(markOf(ctx, e.id).strokes, S));
+        slot.style.setProperty('width', `${S}px`);
+        slot.style.setProperty('height', `${S}px`);
+        return h(
+          'li',
+          {},
+          h(
+            'button',
+            {
+              type: 'button',
+              class: 'index-brand',
+              'data-found': found,
+              'data-new': isNew(e.id),
+              'aria-label': found ? `${e.title}, ${reads}${isNew(e.id) ? ', new' : ''}` : `Not found yet: ${e.riddle}`,
+              title: found ? e.title : null,
+              onclick: () => {
+                sheet(false);
+                turnTo({ id: e.id });
+              },
+            },
+            slot,
+            h('span', { class: 'index-reads', 'aria-hidden': 'true', text: found ? reads : '\u00a0' }),
+          ),
+        );
+      };
+      list.replaceChildren(
+        h(
+          'p',
+          { class: 'index-own' },
+          pages
+            .filter((p) => p.kind !== 'egg')
+            .map((p) =>
+              h('button', {
+                type: 'button',
+                class: 'btn',
+                text: NAMES[p.kind],
+                onclick: () => {
+                  sheet(false);
+                  turnTo({ page: p.kind });
+                },
+              }),
+            ),
+        ),
+        ...GROUPS.map((g) => {
+          const these = CATALOG.filter((e) => e.group === g.id);
           return h(
             'section',
             {},
@@ -390,73 +522,22 @@ export async function installBook(ctx) {
               'h3',
               {},
               h('span', { class: 'title', text: g.title }),
-              h('span', { class: 'index-jp' }, ja(w.text, w.reading), `, ${w.meaning}`),
-              h('span', { class: 'index-n', text: `${n} of ${these.length}` }),
+              ' ',
+              h('span', { class: 'index-n', text: `${these.filter((e) => eggs.found.has(e.id)).length} of ${these.length}` }),
             ),
-            h(
-              'ul',
-              {},
-              these.map((e) => {
-                const found = ctx.eggs.found.has(e.id),
-                  cv = h('canvas', { width: S, height: S, 'aria-hidden': 'true' });
-                cv.dataset.id = e.id;
-                return h(
-                  'li',
-                  {},
-                  h(
-                    'button',
-                    {
-                      type: 'button',
-                      class: 'index-stamp',
-                      'data-found': found,
-                      'data-new': isNew(e.id),
-                      'aria-label': found ? `${e.title}, found ${isNew(e.id) ? 'just now' : 'already'}` : `Not found yet: ${e.riddle}`,
-                      title: found ? e.title : null,
-                      onclick: () => {
-                        sheet(false);
-                        turnTo({ id: e.id });
-                      },
-                    },
-                    cv,
-                  ),
-                );
-              }),
-            ),
+            h('ul', {}, these.map(cell)),
           );
-        });
-      const own = ['owner', 'threads', 'fortune', 'vow'].filter((x) => pages.some((p) => p.kind === x)),
-        names = { owner: 'First page', threads: 'Threads', fortune: 'Today’s fortune', vow: 'Last page' };
-      list.replaceChildren(
-        h(
-          'p',
-          { class: 'index-own' },
-          own.map((x) =>
-            h('button', {
-              type: 'button',
-              class: 'btn',
-              text: names[x],
-              onclick: () => {
-                sheet(false);
-                turnTo({ page: x });
-              },
-            }),
-          ),
-        ),
-        ...grid,
-        legend(),
+        }),
       );
-      for (const t of list.querySelectorAll('.title')) kern(t);
       (async () => {
-        await ready;
-        for (const cv of list.querySelectorAll('canvas')) {
-          if (dead || !cv.isConnected) return;
-          const e = byId[cv.dataset.id],
-            stamp = stampOf(e),
-            found = eggs.found.has(e.id),
-            key = `${e.id}|${found}|${S}`;
-          if (!small.has(key)) small.set(key, toCanvas(await work(found ? stampJob({ ...stamp, S }) : blindJob({ ...stamp, S })), S));
-          pen(cv).drawImage(small.get(key), 0, 0);
-          cv.classList.add('in');
+        for (const slot of list.querySelectorAll('.index-brand[data-found] .index-mark')) {
+          if (dead || !slot.isConnected) return;
+          const { id } = slot.dataset,
+            key = `${id}|${px}|${ctx.owner?.firstName}`;
+          if (!small.has(key)) small.set(key, await coldBrand(markOf(ctx, id), px, { seed: seedOf(ctx, id), rim: 0.8, margin: 0.07 }));
+          const c = canvas(px);
+          pen(c).drawImage(small.get(key), 0, 0);
+          slot.replaceChildren(c);
         }
       })().catch((e) => console.error('[book] index', e));
     }
@@ -466,8 +547,7 @@ export async function installBook(ctx) {
       stage.inert = on;
       all.setAttribute('aria-pressed', String(on));
       wrap.toggleAttribute('data-list', on);
-      next.disabled = on || fold.first >= fold.last;
-      prev.disabled = on || fold.first <= 0;
+      stacks();
       ctx.audio.play('paper', { gain: 0.3, caption: ' ' });
       if (on) {
         fillList();
@@ -479,103 +559,136 @@ export async function installBook(ctx) {
     }
 
     // ---- where to
-    const pairOf = (key) => {
-        const i = pages.findIndex((p) => p.key === key || p.kind === key);
-        return i < 0 ? 0 : Math.floor(i / (per === 2 ? 1 : 2));
-      },
-      snap = (p) => Math.min(fold.last, p);
+    const spreadOf = (key) => {
+      const i = pages.findIndex((p) => p.key === key || p.kind === key);
+      return i < 0 ? 0 : floor(i / (per === 1 ? 2 : 1));
+    };
     const wanted = (d) => (d?.id && byId[d.id] ? d.id : d?.page || waiting().at(-1) || last || 'owner'); // what was found last is what they want to see
     function turnTo(d) {
       soon(() => {
-        fold.go(snap(pairOf(wanted(d))));
-        if (!fold.moving) show();
+        turner.go(spreadOf(wanted(d)));
+        if (!turner.moving) show();
       });
     }
 
-    /** How large the pages may be: two on most screens, four on very wide ones, on small ones one secret spread over both. */
+    /** How large the pages may be: on most screens two secrets lie open, where there is little room one over both pages. */
     function measure() {
       slip.style.removeProperty('--room-for');
       const wide = innerWidth > innerHeight,
-        max = wide
-          ? Math.max(Math.min(480, innerWidth * 0.47), Math.min(1344, innerWidth - innerHeight * 0.82), Math.min(304, innerWidth - 19))
-          : innerWidth,
+        most = wide ? max(min(480, innerWidth * 0.47), min(760, innerWidth - innerHeight * 0.82), min(304, innerWidth - 19)) : innerWidth,
         cs = getComputedStyle(slip),
         pad = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight),
         rim = 2 * (GAP.rim + GAP.stack),
-        H = wrap.clientHeight - 2 * GAP.rim;
-      const room = Math.floor(Math.min(max - pad, wide ? 1e4 : 660) - rim),
-        v = wide && room >= 4 * 262 && H > 470 ? 2 : 1,
-        f = Math.floor(Math.min(room / (2 * v), v === 2 ? 320 : 330));
+        // on a phone the book may lie a little over the margin of the slip
+        room = floor(min(wide ? most - pad : innerWidth - 14, wide ? 1e4 : 660) - rim),
+        H = wrap.clientHeight - 2 * GAP.rim - 4,
+        f = floor(min(room / 2, 324));
       per = f >= 236 && H >= 440 ? 1 : 2;
       face = f;
-      high = Math.floor(Math.min(H, f * (per === 1 ? 2.25 : ui.root.hasAttribute('data-large') ? 2.7 : wide ? 2.3 : 1.95)));
-      k = v;
+      high = floor(min(H, f * (per === 1 ? 1.88 : ui.root.hasAttribute('data-large') ? 2.7 : wide ? 2.3 : 1.95)));
       // no taller than the book needs
       if (wide) {
-        slip.style.setProperty('--book-w', `${2 * v * f + rim + pad}px`);
+        slip.style.setProperty('--book-w', `${2 * f + rim + pad}px`);
         if (H - high > 24) slip.style.setProperty('--room-for', `${slip.offsetHeight - H + high}px`);
       }
-      stage.style.setProperty('--w', `${2 * v * f}px`);
-      stage.style.setProperty('--f', `${f}px`);
-      stage.style.setProperty('--h', `${high}px`);
+      const W = 2 * f + rim,
+        T = high + 2 * GAP.rim;
+      for (const [k, v] of [
+        ['--f', `${f}px`],
+        ['--h', `${high}px`],
+        ['--rim', `${GAP.rim}px`],
+        ['--stack', `${GAP.stack}px`],
+      ])
+        stage.style.setProperty(k, v);
       wrap.dataset.per = per;
-      wrap.dataset.view = v;
-      stage.style.setProperty('--art', `${size().h}px`);
-      fold.size({ face, pairs: v, total: Math.ceil(pages.length / (per === 2 ? 1 : 2)) });
+      // a waxed thread along the edge of the leather, and the lace that holds the leaves
+      const q = GAP.rim / 2 - 0.2,
+        rect = (cls) => s('rect', { class: cls, x: q, y: q, width: W - 2 * q, height: T - 2 * q, rx: 6 });
+      seam.setAttribute('viewBox', `0 0 ${W} ${T}`);
+      seam.replaceChildren(rect('seam-groove'), rect('seam-thread'));
+      const n = max(3, round(high / 46)),
+        gap = high / n;
+      lace.setAttribute('viewBox', `0 0 30 ${high}`);
+      lace.replaceChildren(
+        ...Array.from({ length: n }, (_, i) => {
+          const y = gap * (i + 0.5),
+            d = `M9 ${y - 5}L21 ${y + 5}M21 ${y - 5}L9 ${y + 5}`;
+          return s('g', {}, [
+            [9, -5],
+            [21, -5],
+            [9, 5],
+            [21, 5],
+          ].map(([x, k]) => s('circle', { cx: x, cy: y + k, r: 2.3 })), s('path', { d, class: 'lace-shadow' }), s('path', { d, class: 'lace-under' }), s('path', { d }), s('path', { d, class: 'lace-light' })); // prettier-ignore
+        }),
+      );
+      turner.size({ w: f, spreads: Math.ceil(pages.length / (per === 1 ? 2 : 1)) });
     }
-    let was = '';
+    let fitted = '';
     function refit() {
-      if (dead) return;
-      const at = visible()[0]?.key || last,
-        before = `${face}|${high}|${per}|${k}`;
+      if (dead || opening) return;
+      const at = visible()[0]?.key || last;
       measure();
-      if (`${face}|${high}|${per}|${k}` === before && was) return;
-      was = 'x';
+      const now = `${face}|${high}|${per}`;
+      if (now === fitted) return;
+      fitted = now;
       arts.clear();
-      fold.jump(snap(pairOf(at)));
+      turner.jump(spreadOf(at));
+      if (!list.hidden) fillList();
     }
 
-    // ---- opening: the cover goes over to the right, and what is behind it unfolds
-    const ready = ctx.ink.loadGlyphs(GLYPHS + CATALOG.map((e) => e.seal + e.jp).join('') + (ctx.owner?.firstName || ''), ['Sancreek']);
+    // ---- opening: the strap lets go, and the cover goes over to the left
     async function begin() {
-      await weave();
+      hides();
+      await null; // the slip is hung up right after it has been built
       if (dead) return;
       measure();
-      was = 'x';
-      const at = snap(pairOf(wanted(data)));
-      fold.jump(at);
-      if (!calm()) {
-        stage.classList.add('opening');
-        lid.style.setProperty('left', `${(2 * k - 1) * face + GAP.rim + GAP.stack}px`);
-        const ms = 860;
-        if (k > 1) {
-          const t0 = performance.now();
-          const grow = (t) => {
-            const u = Math.min(1, Math.max(0, (t - t0 - 300) / 700));
-            if (dead) return;
-            board.style.setProperty('--open', (1 - (u * u * (3 - 2 * u) + 1) / 2).toFixed(4));
-            fold.spread(1 + u * u * (3 - 2 * u));
-            if (u < 1) requestAnimationFrame(grow);
-          };
-          fold.spread(1);
-          board.style.setProperty('--open', 0.5);
-          requestAnimationFrame(grow);
-        }
-        await pause(140);
+      fitted = `${face}|${high}|${per}`;
+      const at = spreadOf(wanted(data));
+      turner.jump(at);
+      if (!calm() && !still()) {
+        stage.classList.add('opening', 'shut');
+        const k = per === 1 ? min(1.5, dpr) : min(2, dpr),
+          w = face + GAP.rim + GAP.stack,
+          t0 = performance.now();
+        const lay = (c) => {
+          if (!c || dead) return;
+          c.className = 'lid-art';
+          out.prepend(c);
+        };
+        const carved = carve(w, high + 2 * GAP.rim, k).then(lay),
+          button = concho(round(46 * dpr)).then((c) => {
+            c.className = 'strap-concho';
+            strap.append(c);
+          });
+        await Promise.race([Promise.all([carved, button]), pause(1300)]);
+        await pause(max(0, 520 - (performance.now() - t0)));
+        if (dead) return;
+        // long enough to read whose book it is
+        await pause(420);
+        if (dead) return;
+        ctx.audio.play('paper.fold', { gain: 0.35, rate: 0.7, caption: ' ' });
+        await strap
+          .animate([{ transform: 'rotateY(0deg)' }, { transform: 'rotateY(168deg)' }], {
+            duration: 380,
+            easing: 'cubic-bezier(.5,.1,.5,1)',
+            fill: 'forwards',
+          })
+          .finished.catch(() => {});
         if (dead) return;
         ctx.audio.play('page', { gain: 0.5, rate: 0.8, caption: 'a book is opened' });
-        const m = lid.animate(
-          [{ transform: 'rotateY(-180deg)' }, { transform: 'rotateY(-150deg)', offset: 0.22 }, { transform: 'rotateY(0deg)' }],
-          { duration: ms, easing: 'cubic-bezier(.5,.02,.3,1)', fill: 'forwards' },
-        );
-        await m.finished.catch(() => {});
+        const page = turner.open()[0];
+        inside.append(page);
+        stage.classList.remove('shut');
+        await lid
+          .animate([{ transform: 'translateZ(6px) rotateY(0deg)' }, { transform: 'translateZ(6px) rotateY(-180deg)' }], {
+            duration: 900,
+            easing: 'cubic-bezier(.45,.05,.3,1)',
+            fill: 'forwards',
+          })
+          .finished.catch(() => {});
         if (dead) return;
-        await pause(k > 1 ? 150 : 0);
-        board.style.removeProperty('--open');
-        fold.jump(at);
         stage.classList.remove('opening');
-        stage.classList.add('opened');
-        setTimeout(() => stage.classList.remove('opened'), 500);
+        turner.jump(at);
       }
       lid.remove();
       opening = false;
@@ -589,8 +702,9 @@ export async function installBook(ctx) {
     begin().catch((e) => {
       console.error('[book]', e);
       opening = false;
-      stage.classList.remove('opening');
+      stage.classList.remove('opening', 'shut');
       lid.remove();
+      show();
     });
 
     // ---- keys, wheel, news
@@ -600,91 +714,91 @@ export async function installBook(ctx) {
         if (e.key === 'Backspace') sheet(false);
         return;
       }
-      const d = { ArrowLeft: 1, ArrowRight: -1, PageDown: 1, PageUp: -1 }[e.key];
+      const d = { ArrowRight: 1, ArrowLeft: -1, PageDown: 1, PageUp: -1 }[e.key];
       if (d) {
         e.preventDefault();
-        soon(() => fold.step(d));
+        soon(() => turner.step(d));
       } else if (e.key === 'Home' || e.key === 'End') {
         e.preventDefault();
-        soon(() => fold.go(e.key === 'Home' ? 0 : fold.last));
+        soon(() => turner.go(e.key === 'Home' ? 0 : turner.last));
       }
     };
-    let turned = 0,
+    let rolled = 0,
       sum = 0;
     const wheel = (e) => {
       if (e.ctrlKey || !list.hidden || opening) return;
-      const box = e.target.closest?.('.leaf-words');
-      if (box && box.scrollHeight > box.clientHeight + 2 && Math.abs(e.deltaY) > Math.abs(e.deltaX)) return;
+      const words = e.target.closest?.('.leaf-words');
+      if (words && words.scrollHeight > words.clientHeight + 2 && abs(e.deltaY) > abs(e.deltaX)) return;
       e.preventDefault();
       const t = performance.now();
-      if (t - turned < 420) return;
-      const by = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? -e.deltaX : e.deltaY;
-      sum = Math.sign(sum) === Math.sign(by) ? sum + by : by;
-      if (Math.abs(sum) > 50) {
-        fold.step(Math.sign(sum));
+      if (t - rolled < 420) return;
+      const by = abs(e.deltaX) > abs(e.deltaY) ? e.deltaX : e.deltaY;
+      sum = sgn(sum) === sgn(by) ? sum + by : by;
+      if (abs(sum) > 50) {
+        turner.step(sgn(sum));
         sum = 0;
-        turned = t;
+        rolled = t;
       }
     };
     slip.addEventListener('keydown', keys);
     stage.addEventListener('wheel', wheel, { passive: false });
-    const renew = () => {
+    const renew = (everything = false) => {
       if (dead) return;
-      pages = listPages(ctx);
+      const now = listPages(ctx);
       for (const [key, q] of arts) {
-        const now = pages.find((p) => p.key === key);
-        if (!now || (now.kind === 'egg' && now.found !== q.item.found) || now.kind !== 'egg') arts.delete(key);
+        const p = now.find((x) => x.key === key);
+        if (everything || !p || p.kind !== 'egg' || p.found !== q.item.found) arts.delete(key);
       }
+      pages = now;
+      turner.size({ w: face, spreads: Math.ceil(pages.length / (per === 1 ? 2 : 1)) });
     };
     const off = [
       bus.on('resize', () => requestAnimationFrame(refit)),
       bus.on('egg:new', ({ id }) => {
         renew();
+        if (opening) return;
         if (!list.hidden) {
           fillList();
           stacks();
           return;
         }
-        const p = snap(pairOf(id));
-        if (opening) return;
-        if (p === fold.first) fold.jump(p);
-        else fold.go(p);
+        const p = spreadOf(id);
+        if (p === turner.at) turner.jump(p);
+        else turner.go(p);
         stacks();
       }),
-      bus.on('notices', () => {
+      bus.on('owner', () => {
         if (opening) return;
-        renew();
-        if (visible().some((i) => i.kind !== 'egg')) fold.jump(fold.first);
+        renew(true);
+        turner.jump(turner.at);
       }),
     ];
     open = {
       end() {
         if (dead) return;
         dead = true;
-        fold.destroy();
+        turner.destroy();
         clearTimeout(hintTimer);
         for (const f of off) f?.();
         slip.removeEventListener('keydown', keys);
-        for (const q of arts.values()) q.a.width = q.b.width = 0;
+        for (const q of arts.values()) for (const c of q.el.querySelectorAll('canvas')) c.width = 0;
         arts.clear();
         open = null;
       },
     };
   }
 
-  // While a page waits for its stamp, a bead of gold hangs on the book in the bar.
+  // While a page waits for the iron, a small ember glows on the book in the bar.
   const marked = () => {
     const i = ui.icon('book');
-    i.append(s('circle', { cx: 26.2, cy: 6.2, r: 4.6, class: 'book-bead' }));
+    i.append(s('circle', { cx: 26.2, cy: 6.2, r: 4.6, class: 'book-ember' }));
     return i;
   };
   ui.tool({ id: 'book', icon: () => (waiting().length ? marked() : 'book') });
   bus.on('egg:new', () => ui.tool({ id: 'book' }));
 
   ui.define('book', {
-    title: 'Stamp book',
-    jp: BOOK.text,
-    reading: BOOK.reading,
+    title: 'Brand Book',
     tall: true,
     className: 'book',
     build,

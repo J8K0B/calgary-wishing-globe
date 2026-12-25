@@ -326,7 +326,7 @@ export function yard(k, ground) {
       if (k.d) block(k, 0.12, 0.012, 0.012, { ...WOOD, color: 'weathered', bevel: 0.002 });
       for (const e of [-1, 1])
         k.at([e * 0.043, -0.014, 0.014], [-0.55, 0, 0], () => {
-          k.lathe([[0.029, -0.011], [0.0255, 0.001], [0.0115, 0.013], [0.0085, 0.02], [0.0001, 0.022]], { seg: 14, kind: 'metal', color: 'turquoise', snow: 0.5 }); // prettier-ignore
+          k.lathe([[0.029, -0.011], [0.0255, 0.001], [0.0115, 0.013], [0.0085, 0.02], [0.0001, 0.022]], { seg: 14, kind: 'metal', color: 'pine', snow: 0.5 }); // prettier-ignore
           k.ball(0.0145, { at: [0, -0.006, 0], sub: 1, kind: 'neon', color: 'lantern', snow: 0 });
         });
     });

@@ -20,6 +20,7 @@ export const AT = {
   number: [400, 1040, 624, 96],
   token: [400, 1136, 220, 220],
   tape: [620, 1136, 200, 80],
+  anvil: [830, 1140, 180, 150],
 };
 /** Where a point (u to the right, v up, 0..1) of one of the pictures lies on the sheet. */
 export const onSheet = (id, u, v) => {
@@ -153,8 +154,8 @@ function label(c, name, since, no) {
   c.fillStyle = BLUE;
   c.textAlign = 'left';
   c.textBaseline = 'alphabetic';
-  fitText(c, 'Chinook & Daughters', 610, 82, SHOW);
-  c.fillText('Chinook & Daughters', 328, 134);
+  fitText(c, 'Flurry & Daughters', 610, 82, SHOW);
+  c.fillText('Flurry & Daughters', 328, 134);
   fitText(c, 'Souvenirs, novelties and small weather', 606, 40, READ, 500);
   c.fillText('Souvenirs, novelties and small weather', 330, 184);
   c.fillRect(76, 222, w - 152, 2.4);
@@ -186,7 +187,7 @@ function label(c, name, since, no) {
   c.rotate(-0.09);
   c.fillStyle = '#1f2f6b';
   c.font = `700 58px ${HAND}`;
-  c.fillText('Chinook', 0, 0);
+  c.fillText('M. Flurry', 0, 0);
   c.strokeStyle = '#1f2f6b';
   c.lineWidth = 3;
   c.beginPath();
@@ -224,6 +225,39 @@ function number(c, no) {
     c.fillText(q, 0, 0);
     c.restore();
   });
+}
+/** The maker's brand, burnt in with an iron that was a little too hot: an anvil. */
+function anvil(c) {
+  const [x, y, w, h] = AT.anvil,
+    r = rng('anvil');
+  c.save();
+  c.translate(x + w / 2, y + h / 2);
+  c.strokeStyle = '#000';
+  c.lineWidth = 11;
+  c.lineJoin = c.lineCap = 'round';
+  c.beginPath();
+  c.moveTo(-74, -34); // the horn
+  c.quadraticCurveTo(-48, -40, -36, -42);
+  c.lineTo(66, -42);
+  c.lineTo(66, -16);
+  c.quadraticCurveTo(30, -12, 26, 12);
+  c.quadraticCurveTo(28, 28, 50, 34);
+  c.lineTo(50, 50);
+  c.lineTo(-44, 50);
+  c.lineTo(-44, 34);
+  c.quadraticCurveTo(-20, 28, -20, 10);
+  c.quadraticCurveTo(-26, -8, -74, -34);
+  c.stroke();
+  // scorched round about
+  for (let i = 0; i < 130; i++) {
+    const a = r() * TAU,
+      q = 40 + r() * 34;
+    c.globalAlpha = r() * 0.14;
+    c.beginPath();
+    c.arc(Math.cos(a) * q, Math.sin(a) * q * 0.72, 3 + r() * 9, 0, 7);
+    c.fill();
+  }
+  c.restore();
 }
 function token(c) {
   const [x, y, w] = AT.token,
@@ -559,7 +593,7 @@ export function buildPrint() {
   function paint(all = true) {
     if (all) {
       c.clearRect(0, 0, W, H);
-      for (const fn of [envelope, ticket, puck, pins, page, token, tape]) {
+      for (const fn of [envelope, ticket, puck, pins, page, token, tape, anvil]) {
         c.save();
         fn(c);
         c.restore();

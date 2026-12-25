@@ -2,12 +2,15 @@ import { clamp, lerp, makeRng, smoothstep, TAU } from '../../../core/random.js';
 import { Flesh } from '../../creatures/beasts/flesh.js';
 import { grid, strand } from '../../creatures/lib/sculpt.js';
 import { add, claw, compact, cross, dot, eyeAxes, eyeball, lay, lid, lock, mix3, norm, pad, pose, scatter } from '../../creatures/lib/parts.js';
-import { C, CORNER, ER, EYE, FINGERS, HAND, NOSE, TOES, armWeights, cheekWeights, coatAt, flow, jawWeights, sculpt, seam } from './anatomy.js';
+import { BONES, C, CORNER, ER, EYE, FINGERS, HAND, NOSE, TOES, armWeights, cheekWeights, coatAt, flow, jawWeights, sculpt, seam } from './anatomy.js';
 import { dress } from './clothes.js';
+import { ELSEWHERE } from './ink.js';
 
 // Hidy and Howdy, put together: coat, face, ears, paws, and what they wear. One figure for both, so that they move alike; she is a little slimmer.
 const S = (p, s) => [p[0] * s, p[1], p[2]];
 
+/** For the workshop (games.models.js). It makes the two coarser shapes before the page has laid out its ink: ink.js. */
+export const make = (t, k, who) => build(k.d < 2 ? ELSEWHERE : t, k, Object.fromEntries(Object.keys(BONES).map((n, i) => [n, i])), who);
 export function build(ctx, k, B, who) {
   const d = k.d,
     she = who === 'hidy',
@@ -312,8 +315,8 @@ function pads(k, d, s, L, M) {
   put(on(y - 0.001, z + 0.002), [0.0024, 0.0125, 0.0155], L('hand'), 1);
   for (const [dz, len, q] of FINGERS) put(on(y - 0.0125 - len * 0.72, z + dz * 1.06 + 0.004), [0.002, q * 0.56, q * 0.52], L('hand'));
   if (d < 2) return;
-  put([s * 0.0605, 0.0012, 0.008], [0.0225, 0.003, 0.029], L('foot'), 1);
-  for (const [dx, dz] of TOES) put([s * (0.0645 + dx * 0.92), 0.0014, dz - 0.001], [0.0072, 0.0026, 0.0082], L('foot'));
+  put([s * 0.0605, 0.0004, 0.008], [0.0225, 0.0042, 0.029], L('foot'), 1);
+  for (const [dx, dz] of TOES) put([s * (0.0645 + dx * 0.92), 0.0008, dz - 0.001], [0.0072, 0.0036, 0.0082], L('foot'));
 }
 
 /** How deep under cloth a place of the body lies, about: below 0 it is bare. */

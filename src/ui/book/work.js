@@ -1,13 +1,13 @@
-import { press, emboss, write } from './press.js';
+import { JOBS } from './press.js';
 
-// Seals and brushwork take ten to fifty milliseconds each: too long while a page is turning. A worker does them; where
-// none may run (an old browser, a strict wrapper around the page) they are done here, one at a time, between frames.
+// A branded piece of leather or a print takes ten to eighty milliseconds: too long while a page is turning. A worker does them. Where none may run
+// (an old browser, a strict wrapper around the page) they are done here, one at a time, between frames.
 let worker = null,
   dead = false,
   ids = 0,
   idle = 0;
 const open = new Map();
-const here = (job) => ({ press, emboss, write })[job.kind](job);
+const here = (job) => JOBS[job.kind](job);
 let line = Promise.resolve();
 const later = (job) =>
   (line = line
@@ -17,7 +17,7 @@ const later = (job) =>
 
 function start() {
   try {
-    worker = new Worker(new URL('./press.worker.js', import.meta.url), { type: 'module', name: 'seals' });
+    worker = new Worker(new URL('./press.worker.js', import.meta.url), { type: 'module', name: 'brands' });
     worker.onmessage = ({ data: { id, out, error } }) => {
       const p = open.get(id);
       if (!p) return;
@@ -51,7 +51,7 @@ function rest() {
     }, 30000);
 }
 
-/** A job from seal.js -> its pixels. */
+/** A job for press.js, { kind, ... } -> its pixels. */
 export function work(job) {
   if (!worker && !dead) start();
   if (!worker) return later(job);

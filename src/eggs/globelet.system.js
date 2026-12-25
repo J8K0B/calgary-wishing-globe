@@ -271,6 +271,9 @@ export default {
       get prize() {
         return live?.prize;
       },
+      get stand() {
+        return live?.stand;
+      },
       get little() {
         return live?.little;
       },

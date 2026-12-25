@@ -11,12 +11,15 @@ import {
   HOWL,
   LATE,
   LIVE,
+  MORE,
   MUSIC,
+  POST,
   SHORT,
   SNOW,
   STIR,
   TEN,
   TOSS,
+  YEAR,
   lampsAfter,
   lampsAt,
   wheelAt,
@@ -60,10 +63,10 @@ export class Show {
     if (this.cut || this.s >= s) return Promise.resolve();
     return new Promise((done) => this.waits.push([s, done]));
   }
-  /** A scene that begins at second s. Whoever wakes up more than `grace` seconds later has missed it. */
+  /** A scene that begins at second s. Whoever wakes up more than `grace` seconds later has missed it. Nobody waits for its end: the next one has its own time. */
   async at(s, scene, grace = 3) {
     await this.until(s);
-    if (!this.cut && this.s < s + grace) await scene();
+    if (!this.cut && this.s < s + grace) scene();
   }
   update(dt) {
     const { ctx } = this;
@@ -210,15 +213,27 @@ export class Show {
 
     // ---- the stroke: see strike()
     await this.until(0);
-    await this.at(0.5, () => this.seat('sky', 5));
-    await this.at(GREET, () => this.tell((this.short ? WORDS.belated : WORDS.greet)(this.name), { seconds: 7 }));
+    await this.at(0.5, () => this.seat('sky', 5), 6);
+    await this.at(GREET, () => this.tell((this.short ? WORDS.belated : WORDS.greet)(this.name), { seconds: 7 }), 9); // the one line nobody may miss
     await this.at(MUSIC, () => audio.play('musicbox.auld'), 12);
+    await this.at(YEAR - 2.2, () => {
+      const tall = isTall(ctx);
+      ctx.fireworks.launch({
+        at: [0, tall ? 4.4 : 4.15, -0.8],
+        shape: '2027',
+        size: tall ? 1.5 : 2.2,
+        color: ['lantern', 'amber'],
+        delay: 2.2,
+      });
+    });
+    await this.at(MORE, () => ctx.fireworks.show(6.5));
 
     // ---- the hat
     await this.at(HAT, () => {
       this.seat('hat', 3.6);
       hat.stir(TOSS - HAT + 1);
       this.tell(WORDS.chance);
+      ctx.coyote.sit(); // he had better be at his mailbox in time
     });
     await this.at(TOSS - 1.6, () => this.seat('toss', 2.2));
     await this.at(TOSS, () => {
@@ -231,13 +246,18 @@ export class Show {
     await this.at(GOLD, () => this.tell(WORDS.gold));
     await this.at(AWAY, () => this.seat('far', 4));
     await this.at(HOWL, () => {
-      ctx.coyote.howl();
+      this.seat('coyote', 4.2);
+      ctx.coyote.howl(3.2);
+    });
+    await this.at(POST, () => {
+      ctx.coyote.note(true, { to: '?' });
       this.tell(WORDS.howl);
     });
 
     // ---- one thing at a time: first what has happened, then the brand for it
     await this.at(SNOW, () => {
       if (!document.hidden) ctx.discover('names-in-the-hat');
+      ctx.coyote.leave();
       if (this.short) return this.home(5);
       snow.gold(this.real ? 40 : 20);
       ctx.fireworks.show(this.real ? 12 : 8);
@@ -270,7 +290,7 @@ export class Show {
     dome.board(['HAPPY', 'NEW YEAR'], END);
     ctx.wheel.write('2027', HAT + 5);
     if (!this.byClock) ctx.marquee.say(['HAPPY', 'NEW YEAR'], END); // on the night itself it does so by itself
-    fireworks.show(HAT + 1);
+    fireworks.show(5.4);
     ctx.tower.flame(true, END);
     train.pass();
     for (let i = 0; i < 4; i++)
@@ -304,6 +324,7 @@ export class Show {
       ctx.tower.flame(false); // on New Year's Eve it burns anyway, and lights itself again
       ctx.hat.stir(0);
     }
+    ctx.coyote.note(false); // whoever is the one gets a letter with a name on it
     this.on = false;
     ctx.ceremony.end('changeover');
     ctx.bus.emit('changeover:done', { live, rehearsal: !real });

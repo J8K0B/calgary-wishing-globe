@@ -29,12 +29,12 @@ import { BOARD, COIN, LABEL, buildUnder } from './base/under.js';
 //   base/desk.js, objects.js  the desk and what lies on it
 const CARVED = {
   dome: ['The Dome in the leather', 'The roof, the ramps and the stands, carved with a swivel knife.'],
-  horses: ['Horses in the leather', 'Three of them, running the way the belt goes.'],
+  horses: ['Horses in the leather', 'Two of them, running the way the belt turns.'],
   bears: ['Bears in the leather', 'Hidy and Howdy. She has the bow.'],
   wheel: ['The wheel in the leather', 'The Ferris wheel on the Stampede grounds.'],
-  mountains: ['Mountains in the leather', 'The Rockies, an hour to the west.'],
-  hat: ['A hat in the leather', 'White felt. Visitors get one, and a short speech to repeat.'],
-  river: ['The river in the leather', 'The Bow, going round the back where the key is.'],
+  mountains: ['Mountains in the leather', 'The Rockies. They are over there, to the west.'],
+  hat: ['A hat in the leather', 'White felt. Calgary has handed these to visitors since about 1950.'],
+  river: ['The river in the leather', 'The Bow, with a brown trout. Its family came off a broken-down truck in 1925.'],
 };
 /** Lists of gifts come as ids, as { id }, or as keys. */
 const ids = (x) => (x == null || x === true ? [] : Array.isArray(x) ? x : typeof x === 'object' ? ('id' in x ? [x] : Object.keys(x).filter((k) => x[k])) : [x]).map((g) => String(g?.id ?? g)); // prettier-ignore
@@ -99,7 +99,7 @@ export default {
       if (!n) return;
       text.name(n);
       print.sign(n, o.since ?? null);
-      Promise.all(FACES.map((f) => fonts.load(f, `${n}’s Saddledome · 2027 Made for Chinook & Daughters`))).then(
+      Promise.all(FACES.map((f) => fonts.load(f, `${n}’s Saddledome · 2027 Made for Flurry & Daughters`))).then(
         (got) => {
           if (ctx.owner?.firstName !== n || !got.some((l) => l.length)) return;
           text.repaint();
@@ -248,7 +248,7 @@ export default {
         hidden: true,
         order: 99,
         enabled: down,
-        focus: { dist: 7, el: -1.15 }, // near enough to read the small print on a phone
+        focus: () => ({ dist: 7, el: -1.15, az: under.turn.rotation.y }), // the right way up, and near enough to read the small print on a phone
         act() {
           ctx.audio.play('paper', { at: ctx.base.seal.at });
         },
@@ -263,7 +263,7 @@ export default {
       hidden: true,
       order: 100,
       enabled: down,
-      focus: { dist: 4.5, el: -1.15 },
+      focus: () => ({ dist: 4.5, el: -1.15, az: under.turn.rotation.y }),
       act() {
         ctx.audio.play('glass.tap', { at: coin.at, rate: 1.35, gain: 0.5 });
         ctx.say('Good for one ride. Best left where it is.', { who: 'narrator', kind: 'note' });

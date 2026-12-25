@@ -247,7 +247,7 @@ export function buildObjects(ctx, material) {
   const set = (i, x, z, turn, s = 1) => places.value[i].set(x, z, turn, s);
   let given = false,
     wide = 1;
-  const lay = () => set(STUB, lerp(6.8, -3.4, wide), lerp(20.5, 19.6, wide), lerp(-0.25, 0.3, wide), given ? 1 : 0);
+  const lay = () => set(STUB, lerp(5.2, -3.4, wide), lerp(22.4, 19.6, wide), lerp(-0.25, 0.3, wide), given ? 1 : 0);
   return {
     mesh,
     steam,
@@ -256,10 +256,10 @@ export function buildObjects(ctx, material) {
       const w = (wide = smoothstep(0.62, 1.45, aspect));
       set(MUG, lerp(13.2, 23.6, w), lerp(-18, -13, w), lerp(-0.5, -0.62, w));
       set(COIL, lerp(-15.5, -25.5, w), lerp(-19, -10.5, w), lerp(0.2, -0.35, w));
-      set(PUCK, lerp(9.6, 24.5, w), lerp(20.6, 6.4, w), lerp(0.35, -0.3, w));
-      set(BOOK, lerp(-8.4, -20.5, w), lerp(22, 8.6, w), lerp(0.24, 0.42, w));
+      set(PUCK, lerp(16.8, 20.8, w), lerp(-3.5, 11.6, w), lerp(0.35, -0.28, w));
+      set(BOOK, lerp(-10.6, -20.5, w), lerp(22.5, 8.6, w), lerp(0.24, 0.42, w));
       set(LETTER, lerp(-22, -31, w), lerp(6, 15, w), lerp(0.9, 0.95, w), clamp(w * 4));
-      set(PINS, lerp(1.6, -7.4, w), lerp(17.6, 14.6, w), lerp(-0.2, 0.25, w));
+      set(PINS, lerp(4.6, -7.4, w), lerp(16.8, 14.6, w), lerp(-0.2, 0.25, w));
       lay();
       const m = places.value[MUG];
       steam.position.set(m.x, DESK + 7.8, m.y);

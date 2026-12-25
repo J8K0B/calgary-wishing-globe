@@ -1,15 +1,33 @@
 // The pancake breakfast. The griddle has the shape of a rink, with boards, lines and a goalie, and the pancakes are never all down at once.
 //
 // Floor plan, seen from the doors: the griddle along the middle, ten volunteers with long turners beside it, the goalie at the far end. Tables in red gingham left
-// and right, the chuckwagon behind them on the left, the band on the right, the line from the doors. Between tables and griddle people walk about with their plates.
+// and right, the chuckwagon behind them on the left, the band on the right, the line in front along the boards. Between tables and griddle people walk about with their plates.
 import { TAU, clamp, rng } from '../../../core/random.js';
 import { css } from '../../../core/palette.js';
 import { HAND, SHOW, fitText } from '../../../core/ink.js';
 import { toWorld } from '../shape.js';
 import { S, Y, bake, boards, mix, oblong, patch, slab, spot } from './kitchen/craft.js';
-import { DONE, bale, barrel, bottle, bunting, disc, feast, mug, pancake, plate, stack, stool, strew } from './kitchen/pantry.js';
+import {
+  DONE,
+  RIM,
+  bale,
+  barrel,
+  bottle,
+  bunting,
+  cake,
+  disc,
+  feast,
+  mug,
+  pancake,
+  plate,
+  print,
+  stack,
+  stool,
+  strew,
+} from './kitchen/pantry.js';
 import { faced, owned, put, soul } from './kitchen/people.js';
 import { Things } from './kitchen/things.js';
+import { Way } from './kitchen/ways.js';
 import { eat, fiddle, flip, lean, now, pick, plateful, tiptoe, toast } from './kitchen/moves.js';
 
 const { sin, cos, PI, abs, max, min, hypot, floor } = Math;
@@ -27,6 +45,25 @@ const COOKS = [
 const home = (i) => [COOKS[i].x + COOKS[i].side * 0.2, COOKS[i].z - 0.012 * COOKS[i].side];
 const BIG = { x: 0, z: MID, r: 0.105 };
 const HOMES = [...COOKS.map((_, i) => home(i)), [BIG.x, BIG.z]];
+/** The rest of the batch, in rows, as far as one can see: [x, z, radius, still pale, turn]. */
+const BATCH = [];
+{
+  const R = rng('batch'),
+    taken = [...COOKS.map((_, i) => [...home(i), CAKE * 1.5]), [BIG.x, BIG.z, BIG.r + CAKE]];
+  for (let z = G.a + 0.075; z < G.b - 0.06; z += 0.079)
+    for (let c = -3; c <= 3; c++) {
+      const x = c * 0.081 + (R() - 0.5) * 0.008,
+        w = z + (R() - 0.5) * 0.008,
+        r = CAKE * (0.86 + 0.24 * R()),
+        end = max(0, max(w - (G.b - G.r), G.a + G.r - w)), // the corners are round
+        wide = end > 0 ? G.x - G.r + Math.sqrt(max(0, G.r * G.r - end * end)) : G.x,
+        pale = R() < 0.3,
+        turn = R() * 6,
+        room = R() < 0.1;
+      if (abs(x) < wide - CAKE * 1.05 && !room && !taken.some(([a, b, q]) => hypot(a - x, b - w) < q)) BATCH.push([x, w, r, pale, turn]);
+    }
+}
+const TABLES = 1.3; // how long the four of them are
 /** Those who stand far enough from the goal for a proper shot. */
 const SHARP = [2, 3, 4, 8, 9];
 /** Round the ice somebody always wants to sell something. First the left side, then the right one. */
@@ -94,18 +131,42 @@ export default {
     say('syrup', 256, 128, 'syrup', 'felt', HAND);
     say('rule', 512, 72, 'NO SKATING', 'crimson', SHOW);
     ADS.forEach(([text, , ink]) => say(`ad:${text}`, 336, 64, text, ink, SHOW));
+    print(ctx, 'checks', TABLES, 0.17);
+    // From a few steps away the griddle is a picture of itself, in which every pancake is round. It lies on its side, the goal is on the left
+    const long = 960,
+      px = long / LONG;
+    ctx.ink.region('griddle', long, Math.ceil(G.x * 2 * px), (c, { h }) => {
+      const at = (x, z) => [(z - G.a) * px, h / 2 - x * px],
+        line = (z, w, color) => ((c.fillStyle = css(color)), c.fillRect((z - w / 2 - G.a) * px, 0, w * px, h));
+      line(MID, 0.012, 'signal');
+      for (const s of [-1, 1]) line(MID + s * 0.36, 0.014, 'riverBlue');
+      c.strokeStyle = css('riverBlue');
+      c.lineWidth = 0.011 * px;
+      c.beginPath();
+      c.arc(...at(0, MID), 0.137 * px, 0, TAU);
+      c.stroke();
+      for (const [x, z, r, pale] of BATCH) {
+        const [X, Z] = at(x, z),
+          tone = c.createRadialGradient(X, Z, 0, X, Z, r * px);
+        for (const [q, color] of pale ? [[0, mix('straw', 'canvas', 0.3)], [0.85, mix('straw', 'canvas', 0.46)]] : [[0, DONE], [0.85, mix(DONE, 'strawDark', 0.46)]]) tone.addColorStop(q, css(color)); // prettier-ignore
+        tone.addColorStop(0.93, css(RIM));
+        c.fillStyle = tone;
+        c.beginPath();
+        c.arc(X, Z, r * px, 0, TAU);
+        c.fill();
+      }
+    });
   },
 
   static(k, ctx) {
-    const R = rng('breakfast');
     boards(k, { w: 0.095, long: 0.85, color: mix('board', 'canvasDark', 0.42), dark: 'cedarwood', tones: 0.5, turn: 0 });
-    griddle(k, R, ctx);
+    griddle(k, ctx);
     goal(k);
     // four long tables
     const jug = (k) => { bottle(k, { color: mix('leather', 'amber', 0.12), h: 0.046, r: 0.013, cap: 'signal' }); }; // prettier-ignore
     const set = {
       seats: 5,
-      over: { a: 'signal', b: 'felt', drop: 0.05 },
+      over: { a: 'signal', b: 'felt', drop: 0.05, print: ctx.ink.region('checks') },
       full: 0.86,
       moves: [eat, eat, toast, 'sit'],
       dish: (k, i, R, there) => {
@@ -128,9 +189,9 @@ export default {
         for (const x of [-0.2, 0.24]) k.at([x, 0, 0], null, () => { plate(k, 0.045, { color: 'silver' }); k.at([0, 0.006, 0], null, () => stack(k, 9 + floor(R() * 5), 0.036, { seed: x * 100, lean: 0.12 })); }); // prettier-ignore
       },
     };
-    [[-0.98, -0.3], [-0.98, 0.5], [0.98, -0.3], [0.98, 0.5]].forEach(([x, z], i) => spot(k, x, z, PI / 2 + 0.03 * sin(i * 7), () => feast(k, 1.3, { seed: 11 + i, as: ['winter', 'western', 'western', 'winter'][i], ...set }))); // prettier-ignore
+    [[-0.98, -0.3], [-0.98, 0.5], [0.98, -0.3], [0.98, 0.5]].forEach(([x, z], i) => spot(k, x, z, PI / 2 + 0.03 * sin(i * 7), () => feast(k, TABLES, { seed: 11 + i, as: ['winter', 'western', 'western', 'winter'][i], ...set }))); // prettier-ignore
     wagon(k, ctx);
-    band(k, R);
+    band(k);
     line(k);
     for (const [x, z, a, n] of [
       [-1.33, 0.16, 0.2, 1],
@@ -324,8 +385,9 @@ export default {
         put(cast, BANJO, 1.02, -0.93, -0.85, pick, t, own[BANJO]);
         // once round the griddle with a plate
         for (let i = 0; i < 6; i++) {
-          const p = walk(t * (0.052 + 0.0045 * sin(i * 9)) + i / 6 + 0.03 * sin(i * 4), way);
-          put(cast, WALK + i, p[0], p[1], p[2], plateful, t * (0.95 + 0.1 * sin(i * 5)) + i, own[WALK + i]);
+          const p = ROUND.at(t + APART[i] * ROUND.long, 0, 0.8);
+          own[WALK + i].k = p.k;
+          put(cast, WALK + i, p.x, p.z, p.h, plateful, p.k > 0.02 ? p.step : t, own[WALK + i]);
         }
         put(cast, KIDS, -STAND - 0.02, 0.6, PI / 2, tiptoe, t, own[KIDS], Y, 0.72);
         put(cast, KIDS + 1, STAND + 0.03, 0.17, -PI / 2 + 0.3, tiptoe, t, own[KIDS + 1], Y, 0.66);
@@ -373,7 +435,7 @@ export default {
 };
 
 // ---- the griddle ------------------------------------------------------------------------------------------
-function griddle(k, R, ctx) {
+function griddle(k, ctx) {
   const rim = oblong(0, MID, G.x * 2, LONG, G.r, k.d === 2 ? 7 : k.d ? 4 : 2),
     n = rim.length,
     wall = (v, out) => (u) => {
@@ -406,42 +468,23 @@ function griddle(k, R, ctx) {
     // round the near end, for everybody who comes in
     k.sheet((u, v) => { const a = (u - 0.5) * 2.3, r = G.r + (k.d === 2 ? 0.0135 : 0.0185); return [0.03 * clamp(a * 6, -1, 1) + sin(a) * r, Y + 0.026 + (high - 0.004) * v, G.b - G.r + cos(a) * r]; }, k.d === 2 ? 24 : 12, 1, { exact: true, ink: ctx.ink.region('rule'), kind: 'lacquer', color: 'felt', rough: 0.45, snow: 0 }); // prettier-ignore
   }
-  // hot iron, its lines in enamel
-  patch(k, rim, { y: G.y - 0.004, rings: 5, kind: 'metal', color: mix('iron', 'ink', 0.45), rough: 0.42, metal: 0.55 });
+  // hot iron, its lines in enamel, and pancakes in rows
+  const iron = { y: G.y - 0.004, color: mix('iron', 'ink', 0.45), rough: 0.42 };
+  if (k.d < 2)
+    return patch(k, rim, {
+      ...iron,
+      kind: 'lacquer',
+      ink: ctx.ink.region('griddle'),
+      uv: (x, z) => [(z - G.a) / LONG, 0.5 + x / (G.x * 2)],
+    });
+  patch(k, rim, { ...iron, rings: 5, kind: 'metal', metal: 0.55 });
   const lineAt = (z, color, w = 0.012) =>
     k.box(G.x * 2 - 0.02, 0.0016, w, { at: [0, Y + G.y - 0.003, z], kind: 'lacquer', color, bevel: 0, snow: 0 });
-  if (k.d) {
-    lineAt(MID, 'signal');
-    for (const s of [-1, 1]) lineAt(MID + s * 0.36, 'riverBlue', 0.014);
-    k.lathe([...(k.d === 2 ? [[0.142, 0]] : []), [0.142, 0.0012], [0.132, 0.0012]], { at: [0, Y + G.y - 0.0035, MID], seg: 40, kind: 'lacquer', color: 'riverBlue', snow: 0 }); // prettier-ignore
-  }
-  // pancakes in rows, as far as one can see
-  const taken = [...COOKS.map((_, i) => [...home(i), CAKE * 1.5]), [BIG.x, BIG.z, BIG.r + CAKE]];
-  const step = k.d ? 0.079 : 0.15;
-  for (let r = 0, z = G.a + 0.075; z < G.b - 0.06; z += step, r++)
-    for (let c = 0; c < (k.d ? 7 : 4); c++) {
-      const x = (c - (k.d ? 3 : 1.5)) * (k.d ? 0.081 : 0.15) + (R() - 0.5) * 0.008,
-        w = z + (R() - 0.5) * 0.008,
-        big = CAKE * (0.86 + 0.24 * R()) * (k.d ? 1 : 1.7),
-        end = max(0, max(w - (G.b - G.r), G.a + G.r - w)), // the corners are round
-        wide = end > 0 ? G.x - G.r + Math.sqrt(max(0, G.r * G.r - end * end)) : G.x;
-      if (abs(x) > wide - CAKE * 1.05 || (k.d && R() < 0.1) || taken.some(([a, b, q]) => hypot(a - x, b - w) < q)) continue;
-      const pale = R() < 0.3,
-        turn = R() * 6;
-      if (k.d === 2) k.at([x, Y + G.y - 0.003, w], [0, turn, 0], () => pancake(k, big, { side: pale ? 1 : 0, seg: 9, lies: true }));
-      else dot(k, x, Y + G.y + 0.002, w, big, pale ? mix('straw', 'canvas', 0.35) : mix('strawDark', 'leather', 0.45), k.d ? 6 : 4);
-    }
-}
-function dot(k, x, y, z, r, color, n) {
-  const raw = { p: [x, y, z], n: [0, 1, 0], g: [0, 0], i: [] };
-  for (let i = 0; i < n; i++) {
-    const a = (i / n) * TAU;
-    raw.p.push(x + sin(a) * r, y, z + cos(a) * r);
-    raw.n.push(0, 1, 0);
-    raw.g.push(0, 0);
-    raw.i.push(0, 1 + i, 1 + ((i + 1) % n));
-  }
-  k.emit(raw, { kind: 'paint', color, snow: 0 });
+  lineAt(MID, 'signal');
+  for (const s of [-1, 1]) lineAt(MID + s * 0.36, 'riverBlue', 0.014);
+  k.lathe([[0.142, 0], [0.142, 0.0012], [0.132, 0.0012]], { at: [0, Y + G.y - 0.0035, MID], seg: 40, kind: 'lacquer', color: 'riverBlue', snow: 0 }); // prettier-ignore
+  for (const [x, z, r, pale, turn] of BATCH)
+    k.at([x, Y + G.y - 0.003, z], [0, turn, 0], () => cake(k, r, { pale, tone: (turn * 1.7) % 1 }));
 }
 /** Behind the far end there is a net, and in front of it a goalie. */
 function goal(k) {
@@ -615,7 +658,14 @@ const banjo = (k, b) => {
 };
 /** The line, as it stands at the doors: paper plates and patience. The last one has a feeling that he will need a bigger plate. */
 function line(k) {
-  const at = [[-0.13, 1.19, 2.9], [-0.27, 1.3, 2.4], [-0.2, 1.45, 2.7], [0.03, 1.5, 3.3], [0.2, 1.4, 3.6], [-0.42, 1.21, 1.9]]; // prettier-ignore
+  const at = [
+    [-0.2, 1.215, 2.7],
+    [-0.34, 1.27, 1.9],
+    [-0.47, 1.33, 2],
+    [-0.595, 1.38, 1.95],
+    [-0.72, 1.32, 1.1],
+    [-0.84, 1.245, 1],
+  ]; // along the boards, so that the sign on the griddle stays free. prettier-ignore
   at.forEach(([x, z, h], i) => k.at([x, Y, z], null, () => soul(k, { h, seed: 5300 + i * 17, as: i % 3 ? 'winter' : 'western', move: plateful, o: { k: 0, seed: i / 7 }, t: i * 3, scale: i === 3 ? 0.7 : 1, rank: i % 2 ? 0.25 : 0.75, carry: { chest: withPlate(i === 0 ? 3 : 0) } }), S)); // prettier-ignore
 }
 function syrup(k, ctx) {
@@ -667,29 +717,14 @@ function dogTail(k) {
 }
 
 // ---- the way round ------------------------------------------------------------------------------------------------------
-const way = oblong(0, -0.05, 1.24, 2.62, 0.46, 6);
-way.length_ = way.reduce((s, p, i) => s + hypot(p[0] - way[(i + 1) % way.length][0], p[1] - way[(i + 1) % way.length][1]), 0);
-/** A point on a closed line, t in turns: [x, z, heading]. */
-const WALK_OUT = [0, 0, 0];
-function walk(t, line) {
-  let s = (((t % 1) + 1) % 1) * line.length_;
-  for (let i = 0; i < line.length; i++) {
-    const a = line[i],
-      b = line[(i + 1) % line.length],
-      l = hypot(b[0] - a[0], b[1] - a[1]);
-    if (s <= l || i === line.length - 1) {
-      const q = l ? s / l : 0;
-      WALK_OUT[0] = a[0] + (b[0] - a[0]) * q;
-      WALK_OUT[1] = a[1] + (b[1] - a[1]) * q;
-      const c = line[(i + 2) % line.length],
-        h0 = Math.atan2(b[0] - a[0], b[1] - a[1]),
-        h1 = Math.atan2(c[0] - b[0], c[1] - b[1]);
-      let d = h1 - h0;
-      d -= Math.round(d / TAU) * TAU;
-      WALK_OUT[2] = h0 + d * q;
-      return WALK_OUT;
-    }
-    s -= l;
-  }
-  return WALK_OUT;
-}
+/** Past the head of the line for a fresh one, up between the tables and the griddle, round behind the goal, where everybody stops for the next shot, and down again. */
+const ROUND = new Way(
+  [
+    [0.12, 1.09, 3.4, [0.1, 0.8]],
+    [0.26, 1.03], [0.36, 0.935], [0.49, 0.86], [0.6, 0.72], [0.635, 0.5], [0.635, 0], [0.63, -0.5], [0.6, -0.84], [0.53, -1.06],
+    [0.45, -1.21, 4.2, [0, -1.2]],
+    [0.36, -1.37], [0.2, -1.475], [0, -1.508], [-0.19, -1.465], [-0.32, -1.33], [-0.39, -1.17], [-0.49, -1], [-0.58, -0.82], [-0.63, -0.58], [-0.635, 0], [-0.635, 0.5], [-0.6, 0.74], [-0.5, 0.9], [-0.34, 1.03], [-0.16, 1.09],
+  ],
+  { pace: 0.125 },
+); // prettier-ignore
+const APART = [0, 0.1, 0.28, 0.42, 0.61, 0.8]; // turns between those who are on it

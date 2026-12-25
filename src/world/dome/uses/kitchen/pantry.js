@@ -1,5 +1,6 @@
 // Furniture, food and lights that more than one set needs. Everything is measured in the scale of the street (a grown person is 0.42 tall) and stands on y = 0 of the
 // frame it is drawn in: open one with spot() or seat() from craft.js. Only what hangs in the air, festoon() and bunting(), takes points of the building.
+import { css } from '../../../../core/palette.js';
 import { TAU, rng } from '../../../../core/random.js';
 import { lookOf } from '../../../people/looks.js';
 import { mix, slab } from './craft.js';
@@ -61,13 +62,13 @@ export function bead(k, r, o = {}) {
 
 /** A flat disc of n corners, and a prism with a lid: for plates and pans seen from a few steps away. */
 export function disc(k, r, n, o = {}) {
-  const raw = { p: [0, 0, 0], n: [0, 1, 0], g: [0, 0], i: [] };
+  const raw = { p: [], n: [], g: [], i: [] };
   for (let i = 0; i < n; i++) {
     const a = (i / n) * TAU;
     raw.p.push(sin(a) * r, 0, cos(a) * r);
     raw.n.push(0, 1, 0);
     raw.g.push(0, 0);
-    raw.i.push(0, 1 + i, 1 + ((i + 1) % n));
+    if (i > 1) raw.i.push(0, i - 1, i);
   }
   k.emit(raw, { snow: 0, ...o });
 }
@@ -89,8 +90,10 @@ export function prism(k, r, h, n, { side, ...o } = {}) {
 }
 
 // ---- tables and what stands on them ----------------------------------------------------------------
-/** A cloth over a table: checked, or plain with color. drop: how far it hangs down. */
-export function cloth(k, w, d, { y = TABLE, drop = 0.045, a = 'signal', b = 'felt', cell = 0.036, plain = false } = {}) {
+/** A cloth over a table: checked, or plain with color. drop: how far it hangs down. print: what print() has made of the same cloth. From a few steps away that is all of
+ *  it, five sheets instead of hundreds of checks. */
+export function cloth(k, w, d, { y = TABLE, drop = 0.045, a = 'signal', b = 'felt', cell = 0.036, plain = false, print = null } = {}) {
+  if (print && k.d === 1) return printed(k, w, d, y, drop, print);
   const c = cell * [6, 2, 1][k.d],
     nu = max(2, round2(w / c)),
     nv = max(2, round2(d / c)),
@@ -107,6 +110,39 @@ export function cloth(k, w, d, { y = TABLE, drop = 0.045, a = 'signal', b = 'fel
   }
 }
 const round2 = (x) => 2 * Math.round(x / 2) || 2;
+/** For write(): the checks of a cloth of this size, and one row more all round for what hangs down. w and d are those of the table, as in trestle(). */
+export function print(ctx, id, w, d, { a = 'signal', b = 'felt', cell = 0.036 } = {}) {
+  const nu = round2((w + 0.02) / cell),
+    nv = round2((d + 0.024) / cell),
+    px = 12,
+    tone = gingham(a, b);
+  return ctx.ink.region(id, (nu + 2) * px, (nv + 2) * px, (c) => {
+    for (let j = 0; j < nv + 2; j++)
+      for (let i = 0; i < nu + 2; i++) {
+        c.fillStyle = css(mix(tone(i + 1, j + 1), 'ink', 0.08)); // ink is not dimmed with the house light, so it is a little darker from the start
+        c.fillRect(i * px, j * px, px, px);
+      }
+  });
+}
+function printed(k, w, d, y, drop, ink) {
+  const px = 12,
+    raw = { p: [], n: [], g: new Array(40).fill(0), t: [], i: [] },
+    X = [-w / 2 - drop * 0.1, -w / 2, w / 2, w / 2 + drop * 0.1],
+    Z = [d / 2 + drop * 0.1, d / 2, -d / 2, -d / 2 - drop * 0.1],
+    U = [0, px / ink.w, 1 - px / ink.w, 1],
+    V = [1, 1 - px / ink.h, px / ink.h, 0];
+  // prettier-ignore
+  for (const [i, j, n] of [[1, 1, [0, 1, 0]], [1, 0, [0, 0.2, 1]], [1, 2, [0, 0.2, -1]], [0, 1, [-1, 0.2, 0]], [2, 1, [1, 0.2, 0]]]) {
+    const e = raw.p.length / 3;
+    for (const [a, b] of [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]]) {
+      raw.p.push(X[a], a % 3 && b % 3 ? y : y - drop, Z[b]);
+      raw.n.push(...n);
+      raw.t.push(U[a], V[b]);
+    }
+    raw.i.push(e, e + 1, e + 2, e, e + 2, e + 3);
+  }
+  k.emit(raw, { kind: 'cloth', snow: 0, ink });
+}
 /** A long table on trestles along x. cloth: options for cloth(), or null for bare boards. */
 export function trestle(k, len, { w = 0.17, y = TABLE, color = 'board', over = null } = {}) {
   if (!k.d)
@@ -189,10 +225,10 @@ export function crate(k, { w = 0.12, h = 0.07, d = 0.08, color = 'pineWood' } = 
 }
 
 // ---- food ----------------------------------------------------------------------------------------------
-const RIM = mix('straw', 'canvas', 0.35);
+export const RIM = mix('straw', 'canvas', 0.35);
 export const DONE = mix('strawDark', 'leather', 0.62);
-/** r: radius. side: 0 golden on top, 1 still pale. Its middle is the origin when `mid`, for those that fly. top: false for one that lies in a pile. lies: one of the hundred on the griddle. */
-export function pancake(k, r = 0.055, { side = 0, mid = false, top = true, lies = false, y = 0, x = 0, z = 0, seg = 11 } = {}) {
+/** r: radius. side: 0 golden on top, 1 still pale. Its middle is the origin when `mid`, for those that fly. top: false for one that lies in a pile. */
+export function pancake(k, r = 0.055, { side = 0, mid = false, top = true, y = 0, x = 0, z = 0, seg = 11 } = {}) {
   const h = r * 0.2;
   if (k.d < 2 && !mid)
     return void k.at([x, y, z], null, () =>
@@ -201,8 +237,25 @@ export function pancake(k, r = 0.055, { side = 0, mid = false, top = true, lies 
   const o = mid ? -h / 2 : 0,
     n = mid || k.d === 2 ? seg : k.d ? 9 : 6, // the few that fly are always round
     crown = top ? [[r, o + h * 0.5], [r * 0.8, o + h], [0, o + h]] : [[r, o + h * 0.5], [r * 0.94, o + h]], // prettier-ignore
-    foot = lies ? [] : [[r * 0.95, o]];
+    foot = [[r * 0.95, o]];
   k.lathe(mid ? [[0, o], [r * 0.8, o], ...crown] : [...foot, ...crown], { at: [x, y, z], seg: n / [0.28, 0.55, 1][k.d], kind: 'paint', rough: 0.72, snow: 0, crease: 1.2, tint: (px, py, pz) => { const q = hypot(px, pz) / r, up = py > o + h * 0.7; return q > 0.9 ? RIM : up === !side ? mix(DONE, 'strawDark', q * 0.55) : mix('straw', 'canvas', 0.3 + 0.2 * q); } }); // prettier-ignore
+}
+/** One that lies where one looks at it from above: rounder than the others, and without what nobody sees. tone: 0 .. 1, how long it has been there. */
+export function cake(k, r, { pale = false, tone = 0.5, n = 12 } = {}) {
+  const raw = { p: [], n: [], g: [], i: [] },
+    h = r * 0.2,
+    brown = pale ? mix('straw', 'canvas', 0.36 + 0.2 * tone) : mix(DONE, 'strawDark', 0.25 + 0.4 * tone);
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * TAU,
+      [x, z] = [sin(a), cos(a)],
+      e = (i + 1) % n;
+    raw.p.push(x * r, h * 0.5, z * r, x * r * 0.8, h, z * r * 0.8);
+    raw.n.push(x * 0.85, 0.53, z * 0.85, 0, 1, 0);
+    raw.g.push(0, 0, 0, 0);
+    raw.i.push(i * 2, e * 2, i * 2 + 1, e * 2, e * 2 + 1, i * 2 + 1);
+    if (i > 1) raw.i.push(1, i * 2 - 1, i * 2 + 1);
+  }
+  k.emit(raw, { kind: 'paint', rough: 0.72, snow: 0, tint: (x, y) => (y > h * 0.75 ? brown : RIM) });
 }
 /** A pile of n, with a pat of butter, and syrup that runs over. Returns its height. */
 export function stack(k, n, r = 0.045, { butter = true, seed = 1, lean = 0.1 } = {}) {
@@ -216,7 +269,7 @@ export function stack(k, n, r = 0.045, { butter = true, seed = 1, lean = 0.1 } =
   let x = 0,
     z = 0;
   for (let i = 0; i < n; i++) {
-    k.at([x, i * h, z], [0, R() * TAU, 0], () => pancake(k, r * (0.94 + 0.1 * R()), { top: i === n - 1, seg: 9 }));
+    k.at([x, i * h, z], [0, R() * TAU, 0], () => pancake(k, r * (0.94 + 0.1 * R()), { top: i === n - 1, seg: 8 }));
     x += (R() - 0.5) * r * lean * 2;
     z += (R() - 0.5) * r * lean * 2;
   }
@@ -253,15 +306,32 @@ export function logs(k, { w = 0.3, d = 0.13, n = 5, r = 0.017, seed = 3 } = {}) 
   for (let j = 0; j < n; j++) {
     const m = floor(w / (r * 2)) - (j & 1);
     for (let i = 0; i < m; i++)
-      k.cyl(r * (0.9 + 0.12 * R()), r * (0.9 + 0.12 * R()), d * (0.92 + 0.1 * R()), {
+      billet(k, r * (0.92 + 0.12 * R()), d * (0.92 + 0.1 * R()), k.d === 2 ? 7 : 5, R() * 6, {
         at: [(i - (m - 1) / 2) * r * 2, r + j * r * 1.74, (R() - 0.5) * 0.008],
-        rot: [PI / 2, 0, 0],
-        seg: k.d === 2 ? 6 : 7,
-        kind: 'wood',
-        tint: (x, y) => (Math.abs(y) > d * 0.44 ? mix('board', 'canvasDark', 0.35) : mix('bark', 'weathered', 0.3)),
-        snow: 0,
       });
   }
+}
+/** A piece of firewood along z: bark all round, and pale where the saw went through. */
+function billet(k, r, d, n, turn, o) {
+  const bark = { p: [], n: [], g: [], i: [] },
+    cut = { p: [], n: [], g: [], i: [] };
+  for (let i = 0; i < n; i++) {
+    const a = turn + (i / n) * TAU,
+      x = sin(a),
+      y = cos(a),
+      b = i * 2,
+      e = ((i + 1) % n) * 2;
+    bark.p.push(x * r, y * r, -d / 2, x * r, y * r, d / 2);
+    bark.n.push(x, y, 0, x, y, 0);
+    bark.g.push(a * r, -d / 2, a * r, d / 2);
+    bark.i.push(b, b + 1, e + 1, b, e + 1, e);
+    cut.p.push(x * r, y * r, d / 2, x * r, y * r, -d / 2);
+    cut.n.push(0, 0, 1, 0, 0, -1);
+    cut.g.push(x * r, y * r, x * r, y * r);
+    if (i > 1) cut.i.push(0, b, b - 2, 1, b - 1, b + 1);
+  }
+  k.emit(bark, { ...o, kind: 'wood', color: mix('bark', 'weathered', 0.3), snow: 0 });
+  k.emit(cut, { ...o, kind: 'wood', color: mix('board', 'canvasDark', 0.35), snow: 0 });
 }
 
 // ---- light ------------------------------------------------------------------------------------------------
@@ -364,7 +434,7 @@ export function feast(
         child = R() < kids,
         t = R() * 60,
         move = moves[floor(R() * moves.length)];
-      if (there && (k.d || (n + seed) % 2)) soul(k, { at: [x, 0, s * 0.15], h: s > 0 ? PI : 0, seed: seed * 100 + n, as, scale: child ? 0.78 : 1, rank: n === fine ? 2 : (n * 3 + seed) % better < 1 ? 0.5 : 0, lap: false, move, t, o: { h: child ? BENCH / 0.78 : BENCH, seed: R() }, ...barehanded(seed * 100 + n, as), ...look }); // prettier-ignore
+      if (there && (k.d || (n + seed) % 2)) soul(k, { at: [x, 0, s * 0.15], h: s > 0 ? PI : 0, seed: seed * 100 + n, as, scale: child ? 0.78 : 1, rank: n === fine ? 2 : (n * 3 + seed) % better < 1 ? 0.5 : 0, dines: true, move, t, o: { h: child ? BENCH / 0.78 : BENCH, seed: R() }, ...barehanded(seed * 100 + n, as), ...look }); // prettier-ignore
       if (dish && k.d) k.at([x, TABLE + 0.002, s * 0.05], [0, s > 0 ? 0 : PI, 0], () => dish(k, n, rng(`dish:${seed}:${n}`), there));
     }
   if (spread && k.d) k.at([0, TABLE + 0.002, 0], null, () => spread(k, rng(`spread:${seed}`)));

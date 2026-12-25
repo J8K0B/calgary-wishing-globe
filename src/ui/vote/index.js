@@ -248,7 +248,7 @@ export function installVote(ctx) {
       paper.show('', {
         text: {
           title: 'Twelve doors',
-          line: 'Behind every one of them is something the Dome could be. Open one, and look what happens in the globe.',
+          line: 'Right now the Flames are on the ice. Behind every door is something else the Dome could be. Open one, and look what happens in the globe.',
         },
       });
       paint();

@@ -1,6 +1,6 @@
 // A proper dinner. White tables on a dark polished floor, one candle on each, a wagon wheel full of light above them, and the city in brass and glass round the edge.
 //
-// Floor plan, seen from the doors: in the middle a table for two, round it six more, then eight. The kitchen at the far end with its one flame, the piano on the left.
+// Floor plan, seen from the doors: in the middle a table for two, round it six more, then seven. The kitchen at the far end with its one flame, the piano on the left.
 // It snows a little, from the rafters, and never reaches the floor.
 import { TAU, clamp, rng } from '../../../core/random.js';
 import { css } from '../../../core/palette.js';
@@ -9,7 +9,8 @@ import { Y, bake, mix, rounds, slab, spot } from './kitchen/craft.js';
 import { BENCH, TABLE, bead, bottle, candle, chair, disc, flame, prism } from './kitchen/pantry.js';
 import { faced, owned, put, soul } from './kitchen/people.js';
 import { Things } from './kitchen/things.js';
-import { bow, eat, gaze, keys, lean, serve, stir, toast } from './kitchen/moves.js';
+import { Way } from './kitchen/ways.js';
+import { arm, bow, eat, gaze, keys, lean, serve, smooth, stir, toast } from './kitchen/moves.js';
 
 const { sin, cos, PI, abs, max, min, floor } = Math;
 const RIM = 1.555; // where the city stands
@@ -194,7 +195,7 @@ export default {
         put(cast, 2, PIANO.x + sin(p) * 0.115, PIANO.z + cos(p) * 0.115, p + PI, keys, played, own[2]);
         put(cast, 3, STOVE.x, STOVE.z - 0.07, 0, stir, t, own[3]);
         put(cast, 4, -0.2, STOVE.z - 0.03, 0.1, 'work', t * 0.7, own[4]);
-        for (let i = 0; i < 4; i++) round(cast, 5 + i, i, t, own[5 + i]);
+        for (let i = 0; i < 4; i++) serves(cast, 5 + i, t + APART[i] * ROUND.long, own[5 + i]);
         things.update();
       },
       dispose: () => things.dispose(),
@@ -204,63 +205,35 @@ export default {
 
 /** Up to 1 and back within so many seconds. */
 const rise = (t, long) => (t < long ? sin((t / long) * PI) : 0);
-/** A waiter goes from the kitchen between the tables, stops, bows, and goes back. Every one has his own way. */
-const WAYS = [
-  [[-0.12, -1.02], [-0.3, -0.72], [-0.36, -0.2], [-0.32, 0.3], [-0.05, 0.62], [0.28, 0.36], [0.34, -0.2], [0.24, -0.76], [0.05, -1.02]], // prettier-ignore
-  [[0.16, -1.02], [0.5, -0.94], [0.88, -0.55], [0.92, -0.02], [0.86, 0.46], [0.5, 0.92], [0.12, 0.98], [0.3, 0.62], [0.36, 0], [0.3, -0.7]], // prettier-ignore
-  [[-0.24, -1.02], [-0.52, -0.93], [-0.9, -0.52], [-0.93, 0.0], [-0.72, 0.42], [-0.36, 0.42], [-0.34, -0.1], [-0.34, -0.7]], // prettier-ignore
-  [[0.28, -1.04], [0.66, -0.86], [0.92, -0.42], [0.9, 0.2], [0.72, 0.66], [0.3, 0.92], [-0.2, 0.98], [-0.42, 0.86], [-0.1, 0.62], [0.32, 0.3], [0.34, -0.3], [0.28, -0.8]], // prettier-ignore
-];
-function round(cast, i, n, t, o) {
-  const line = WAYS[n],
-    m = line.length,
-    speed = 0.17,
-    stop = 3.2;
-  // the way in time: every leg takes as long as it is, and at two of the corners he stands
-  let whole = 0;
-  const legs = (line.legs ??= line.map((a, j) => {
-    const b = line[(j + 1) % m];
-    return Math.hypot(b[0] - a[0], b[1] - a[1]) / speed + (halts(j, m) ? stop : 0);
-  }));
-  for (const l of legs) whole += l;
-  let q = (t + n * 13.7) % whole,
-    j = 0;
-  while (q > legs[j]) q -= legs[j++];
-  const a = line[j],
-    b = line[(j + 1) % m],
-    c = line[(j + 2) % m],
-    here = halts(j, m),
-    wait = here ? stop : 0,
-    u = clamp((q - wait) / (legs[j] - wait)),
-    way = Math.atan2(b[0] - a[0], b[1] - a[1]);
-  let next = Math.atan2(c[0] - b[0], c[1] - b[1]) - way;
-  next -= Math.round(next / TAU) * TAU;
-  const walks = here && q < wait ? 0 : 1,
-    turn = max(0, u - 0.82) / 0.18;
-  o.k = walks ? 1 : sin(clamp(q / stop) * PI);
-  put(
-    cast,
-    i,
-    a[0] + (b[0] - a[0]) * u,
-    a[1] + (b[1] - a[1]) * u,
-    way + (halts((j + 1) % m, m) ? 0 : next * turn * 0.5),
-    walks ? serve : offer,
-    walks ? t * 0.92 : t,
-    o,
-  );
+/** The waiters' round: from the kitchen to somebody's table and back, four times, each time to another part of the room. All four of them walk the same one. */
+const round = (r, ...at) => at.map((a) => [sin((a / 180) * PI) * r, cos((a / 180) * PI) * r]),
+  ROUND = new Way(
+    [
+      [-0.1, -0.99, 3.4, [-0.1, -1.3]],
+      [0.01, -0.86], [0.02, -0.66], [-0.05, -0.47], ...round(0.31, 215, 245, 275, 305, 335), [0.02, 0.33], [0.15, 0.36, 3.2, [0.31, 0.54]], ...round(0.31, 62, 92, 122), [0.13, -0.42], [0.08, -0.62], [0.11, -0.84],
+      [0.21, -0.99, 3.4, [0.21, -1.3]],
+      [0.36, -0.88], ...round(0.92, 142, 116, 90), [0.81, 0.42, 3.2, [1.02, 0.56]], ...round(0.89, 42, 22), [0.06, 0.83], [-0.02, 0.65], [-0.07, 0.46], ...round(0.31, 322, 285, 250, 215), [-0.08, -0.45], [-0.06, -0.64], [-0.08, -0.85],
+      [-0.18, -0.99, 3.4, [-0.18, -1.3]],
+      [-0.32, -0.87], ...round(0.92, 220, 245), [-0.93, 0, 3.2, [-1.16, 0.02]], ...round(0.92, 296, 318), ...round(0.88, 340), [-0.06, 0.84], [0.02, 0.65], [0.07, 0.46], ...round(0.31, 38, 75, 110, 145), [0.05, -0.46], [0.02, -0.64], [0.12, -0.86],
+      [0.28, -0.99, 3.4, [0.28, -1.3]],
+      [0.42, -0.86], ...round(0.83, 135, 110, 85, 58), ...round(0.86, 35, 12), [-0.14, 0.88], [-0.34, 0.86, 3.2, [-0.56, 1.02]], ...round(0.84, 319, 294, 268, 243), ...round(0.86, 222), [-0.32, -0.88],
+    ],
+    { pace: 0.17 },
+  ); // prettier-ignore
+// so far apart that no two of them meet where the round crosses itself: never nearer than .09
+const APART = [0, 0.197, 0.403, 0.598];
+/** At the kitchen he takes what is ready, at a table he bows. */
+function serves(cast, i, t, o) {
+  const p = ROUND.at(t, 0, 0.72);
+  o.k = p.stands < 0 ? p.k : p.stop % 2 ? sin(p.stands * PI) : 0;
+  o.w = p.stands < 0 ? 0 : smooth(min(p.stands, 1 - p.stands) * 3.4);
+  put(cast, i, p.x, p.z, p.h, p.stands < 0 ? serve : offer, p.stands < 0 ? p.step : t, o);
 }
-const halts = (j, m) => j === 0 || j === m >> 1;
-/** The other hand on his back, and a small bow, with the tray level. */
-function offer(b, t, { k = 0 }) {
-  serve(b, 0, { k: 0 });
+/** The other hand on his back, and a small bow, with the tray level. w: 0 the pose of serve(), 1 at the table. */
+function offer(b, t, { k = 0, w = 1 }) {
   bow(b, t, { k: 0.32 * k });
-  b.armR.rz = -0.22;
-  b.armR.rx = -0.42 + 0.27 * k;
-  b.armR.ry = -0.25;
-  b.foreR.rx = -2.0;
-  b.armL.rx = 0.35;
-  b.foreL.rx = -1.1;
-  b.armL.ry = 0.5;
+  arm(b, 'R', 0.22, 0.42 - 0.27 * k, 2, 0.25);
+  arm(b, 'L', 0.06, 0.1 - 0.45 * w, 0.5 + 0.6 * w, -0.5 + w);
 }
 
 // ---- the floor -----------------------------------------------------------------------------------------------------
@@ -292,19 +265,36 @@ function floorOf(k) {
 }
 
 // ---- the tables ------------------------------------------------------------------------------------------------------
-function table(k, t, i) {
-  const { w, n } = t,
-    seg = [8, 12, 30][k.d],
+/** A cloth takes the colour of the candle in the middle of it, and hangs down in folds. */
+function linen(k, w, i) {
+  const n = [8, 16, 30][k.d],
+    y = TABLE + 0.002,
     white = { kind: 'cloth', color: 'felt', snow: 0 },
-    drop = 0.12;
-  // the cloth falls in folds
+    raw = { p: [0, y, 0], n: [0, 1, 0], g: [0, 0], i: [] };
+  (k.d === 2 ? [0.34, 0.67, 1] : [1]).forEach((q, r) => {
+    for (let j = 0; j < n; j++) {
+      const a = (j / n) * TAU,
+        e = (j + 1) % n,
+        b = 1 + (r - 1) * n;
+      raw.p.push(sin(a) * w * q, y, cos(a) * w * q);
+      raw.n.push(0, 1, 0);
+      raw.g.push(sin(a) * w * q, cos(a) * w * q);
+      if (r) raw.i.push(b + j, b + n + j, b + n + e, b + j, b + n + e, b + e);
+      else raw.i.push(0, 1 + j, 1 + e);
+    }
+  });
+  k.emit(raw, { ...white, tint: (x, _, z) => mix('lantern', 'felt', min(1, 0.25 + (0.9 * Math.hypot(x, z)) / w)) });
   const fold = (u, v) => {
     const a = -u * TAU,
-      q = max(0, v - 0.5) * 2, // 0 on the table .. 1 at the hem
-      f = v < 0.5 ? v * 2 : 1 + q * (0.1 + 0.05 * sin(a * 8 + i) + 0.03 * sin(a * 5 + 2 * i));
-    return [sin(a) * w * f, TABLE + 0.002 - drop * q * (1 - 0.06 * sin(a * 4 + i)) - 0.002 * (v > 0.45), cos(a) * w * f];
+      wave = k.d === 2 ? sin(a * 8 + i) : cos(a * 8), // out and in again from one corner to the next
+      f = 1 + v * (0.1 + 0.05 * wave + 0.03 * sin(a * 5 + 2 * i));
+    return [sin(a) * w * f, y - 0.12 * v * (1 - 0.06 * sin(a * 4 + i)), cos(a) * w * f];
   };
-  k.sheet(fold, seg, k.d === 2 ? 6 : 2, { exact: true, ...white });
+  k.sheet(fold, n, k.d === 2 ? 3 : 1, { exact: true, ...white });
+}
+function table(k, t, i) {
+  const { w, n } = t;
+  linen(k, w, i);
   for (let j = 0; j < n; j++) {
     const a = (j / n) * TAU,
       x = sin(a),
@@ -316,13 +306,22 @@ function table(k, t, i) {
       if (i === 0) return; // those two move
       const one = R(),
         child = R() < 0.08;
-      if (k.d || (j + i) % 2) soul(k, { seed: 3000 + i * 11 + j, as: 'plain', top: R() < 0.6 ? 'coat' : 'shirt', topColor: EVENING[floor(R() * EVENING.length)], legColor: R() < 0.5 ? 'ink' : 'night', scarf: '', rank: R() < 0.4 ? 0.5 : 0, move: one < 0.55 ? eat : one < 0.75 ? toast : 'sit', t: R() * 50, o: { h: BENCH, seed: R() }, scale: child ? 0.8 : 1, ...(one >= 0.55 && one < 0.75 ? { carry: { foreR: glassInHand } } : {}) }); // prettier-ignore
+      if (k.d || (j + i) % 2) soul(k, { seed: 3000 + i * 11 + j, as: 'plain', top: R() < 0.6 ? 'coat' : 'shirt', topColor: EVENING[floor(R() * EVENING.length)], legColor: R() < 0.5 ? 'ink' : 'night', scarf: '', rank: R() < 0.4 ? 0.5 : 0, dines: true, move: one < 0.55 ? eat : one < 0.75 ? toast : 'sit', t: R() * 50, o: { h: BENCH, seed: R() }, scale: child ? 0.8 : 1, ...(one >= 0.55 && one < 0.75 ? { carry: { foreR: glassInHand } } : {}) }); // prettier-ignore
     });
     if (!k.d) continue;
     // what is laid before them
     k.at([x * (w - 0.045), TABLE + 0.003, z * (w - 0.045)], [0, a, 0], () => {
-      disc(k, 0.031, k.d === 2 ? 14 : 7, { at: [0, 0.001, 0], kind: 'paint', color: 'paper', rough: 0.25 });
-      if (k.d < 2) return;
+      if (k.d < 2) {
+        // a gold rim, and something dark in the middle
+        disc(k, 0.035, 8, { at: [0, 0.001, 0], kind: 'paint', color: mix('gold', 'amber', 0.4) });
+        disc(k, 0.0265, 6, { at: [0, 0.0022, 0], kind: 'paint', color: 'paper' });
+        return void disc(k, 0.0135, 4, {
+          at: [0, 0.0034, 0],
+          kind: 'paint',
+          color: ['oxblood', 'ember', 'moss', 'leatherDark'][floor(dish() * 4)],
+        });
+      }
+      disc(k, 0.031, 14, { at: [0, 0.001, 0], kind: 'paint', color: 'paper', rough: 0.25 });
       k.lathe([[0.031, 0.001], [0.033, 0.0035], [0.022, 0.0015]], { seg: 14, kind: 'metal', color: 'gold', snow: 0 }); // prettier-ignore
       if (dish() < 0.75) course(k, dish);
       for (const s of [-1, 1])
@@ -332,8 +331,8 @@ function table(k, t, i) {
   }
   // the light in the middle
   k.at([0, TABLE + 0.002, 0], null, () => {
+    if (k.d < 2) return flame(k, [0, 0.02, 0], 0.0115); // from the desk only the light of it is to be seen
     candle(k, { h: i ? 0.036 : 0.05, r: 0.0065 });
-    if (k.d < 2) return;
     if (i === 0) rose(k);
     else if (i % 3 === 0) k.at([0.034, 0, 0.018], null, () => bottle(k, { color: 'pine', h: 0.074, r: 0.0105, cap: 'oxblood' }));
     else for (let j = 0; j < 5; j++) bead(k, 0.0075, { at: [0.018 * sin(j * 1.3), 0.008, 0.018 * cos(j * 1.3)], kind: 'leaf', color: j % 2 ? 'pineLight' : 'pine', snow: 0 }); // prettier-ignore
@@ -444,10 +443,17 @@ function piano(k) {
   slab(k, 0.32, 0.022, 0.07, { at: [0, 0.148, 0.13], ...white });
   k.box(0.27, 0.003, 0.045, { at: [0, 0.1605, 0.135], kind: 'paint', color: 'paper', rough: 0.3, bevel: 0, snow: 0 });
   if (k.d === 2) for (let i = 0; i < 24; i++) if (![2, 6].includes(i % 7)) k.box(0.0055, 0.004, 0.026, { at: [-0.128 + i * 0.0111, 0.1635, 0.126], ...white, color: 'ink', bevel: 0 }); // prettier-ignore
-  if (k.d) k.box(0.16, 0.075, 0.004, { at: [0, 0.225, 0.052], rot: [-0.25, 0, 0], ...white, bevel: 0 });
+  if (k.d) k.box(0.13, 0.072, 0.004, { at: [0.04, 0.223, 0.052], rot: [-0.25, 0, 0], ...white, bevel: 0 }); // on the right, on the left the lid comes down
   if (k.d === 2)
     for (const s of [-1, 1])
-      k.box(0.05, 0.062, 0.002, { at: [s * 0.027, 0.226, 0.057], rot: [-0.25, 0, 0], kind: 'paper', color: 'paper', bevel: 0, snow: 0 });
+      k.box(0.05, 0.062, 0.002, {
+        at: [0.04 + s * 0.027, 0.224, 0.057],
+        rot: [-0.25, 0, 0],
+        kind: 'paper',
+        color: 'paper',
+        bevel: 0,
+        snow: 0,
+      });
   k.at([0.115, 0.186, 0.06], null, () => candle(k, { h: 0.04, r: 0.006 }));
   // the stool
   k.box(0.14, 0.018, 0.075, { at: [0, 0.101, 0.225], kind: 'leather', color: 'oxblood', bevel: 0.005, snow: 0 });
@@ -522,7 +528,9 @@ function city(k, ctx) {
     if (abs(a) < 0.1 || abs(a - TAU) < 0.1) continue; // the way in
     if (abs(a - 2.62) < 0.035) continue; // here stands the tower
     k.at([sin(a) * RIM, Y + 0.02 + h / 2, cos(a) * RIM], [0, a, 0], () => {
-      k.box(w, h, d, { kind: 'skin', color: mix('night', 'ink', 0.5), rough: 0.3, bevel: 0, snow: 0 });
+      const dark = { kind: 'skin', color: mix('night', 'ink', 0.5), rough: 0.3, snow: 0 };
+      if (k.d) walls(k, w / 2, h / 2, d / 2, dark);
+      else k.box(w, h, d, { ...dark, bevel: 0 });
       if (!k.d)
         return void k.quad(w * 0.6, h * 0.7, {
           at: [0, 0, -d / 2 - 0.001],
@@ -551,6 +559,13 @@ function city(k, ctx) {
     k.lathe([[0.029, 0.316], [0.024, 0.325], [0.006, 0.331], [0.005, 0.352], [0, 0.356]], { seg: 14, kind: 'lacquer', color: 'signal', snow: 0 }); // prettier-ignore
     flame(k, [0, 0.354, 0], 0.0045, 'ember');
   });
+}
+
+/** Two sides and a roof. The front and the back are windows, and nobody looks from below. */
+function walls(k, x, y, z, o) {
+  const raw = { p: [], n: [], g: new Array(24).fill(0), i: [] };
+  for (const [n, q] of [[[1, 0, 0], [x, -y, z, x, -y, -z, x, y, -z, x, y, z]], [[-1, 0, 0], [-x, -y, -z, -x, -y, z, -x, y, z, -x, y, -z]], [[0, 1, 0], [-x, y, z, x, y, z, x, y, -z, -x, y, -z]]]) { const e = raw.p.length / 3; raw.p.push(...q); raw.n.push(...n, ...n, ...n, ...n); raw.i.push(e, e + 1, e + 2, e, e + 2, e + 3); } // prettier-ignore
+  k.emit(raw, o);
 }
 
 // ---- in their hands --------------------------------------------------------------------------------------------------------------------------

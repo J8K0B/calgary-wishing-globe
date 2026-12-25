@@ -2,6 +2,7 @@
 //
 //   the ripple     one set takes the place of another in a ring that runs outward from the middle: before it the old one folds flat, behind it the new one pops up
 //   stage light    six lamps of its own for every set. Sun and sky do not reach in here, and a concert in the light of an ice rink is none
+//   the floor      ice and pale boards throw the light back from below, onto faces and the fronts of jerseys (`shine` of a set)
 //   contact        what stands close together, and close to the floor, is a little darker there (plan.js). No lamp in here throws a shadow
 //   gloss          ice and varnished boards mirror the lamps in the rafters
 //   the many       a crowd on the floor that dances to the beat (throng.js), and what flies about: ice from a skate, sand, paper (spray.js), instances of the same material
@@ -78,6 +79,7 @@ uniform vec4 uSpotAt[${LAMPS}];  // xyz, 1/(reach*reach)
 uniform vec4 uSpotTo[${LAMPS}];  // the way it looks, and the cosine of the rim of its cone
 uniform vec4 uSpotCol[${LAMPS}]; // rgb, and how hard that rim is
 uniform sampler2D uPlanS;        // r: how high things stand here, g: and round here, b: feet
+uniform vec4 uBack;              // the colour of what the floor throws back
 float gHeld = 1.;
 /** How open a place is: 1 in the middle of an empty floor. */
 float contact(vec3 p, vec3 n){
@@ -146,8 +148,8 @@ export function atHome(mat, o) {
     g = put(
       g,
       'reflectedLight.directDiffuse += material.diffuseContribution * houseLight(p, nB);',
-      /* glsl */ `vec3 pL = p, nL = nB; if (p.y < ${Y} - .004) { pL.y = ${f(2 * (GROUND + FLOOR.y))} - p.y; nL.y = -nL.y; } // what stands on its head in the ice has the light of its twin
-          float held = contact(pL, vec3(n.x, nL.y < 0. ? -abs(n.y) : abs(n.y), n.z)); vec3 lamp = houseLight(pL, nL)*held, shine = vec3(0.), stage = vec3(0.);
+      /* glsl */ `vec3 pL = p, nL = nB; float up = n.y; if (p.y < ${Y} - .004) { pL.y = ${f(2 * (GROUND + FLOOR.y))} - p.y; nL.y = -nL.y; up = -up; } // what stands on its head in the ice has the light of its twin
+          float held = contact(pL, vec3(n.x, nL.y < 0. ? -abs(n.y) : abs(n.y), n.z)); vec3 lamp = (houseLight(pL, nL) + uBack.rgb*uHouse.rgb*uHouse.a*(.5 - .5*up)*exp2(-1.6*max(0., pL.y - ${Y})))*held, shine = vec3(0.), stage = vec3(0.);
           stageLight(pL, nL, v, s, held, stage, shine);
           if (s.rough < .5 && n.y > .8) shine += rafters(p, reflect(-v, normalize(mix(n, nB, .35))), s.rough)*uHouse.a*(.10 + .90*pow(1. - clamp(dot(n, v), 0., 1.), 4.))*(1. - s.rough*1.9)*held*2.4;
           reflectedLight.directDiffuse += material.diffuseContribution * (lamp + stage);
@@ -161,7 +163,7 @@ export function atHome(mat, o) {
 /** The numbers of one set. */
 export function own(plan) {
   const many = () => ({ value: Array.from({ length: LAMPS }, () => new Vector4()) });
-  return { uRing: { value: new Vector4(0, 9, 0, 0) }, uBeat: { value: new Vector4() }, uSpotAt: many(), uSpotTo: many(), uSpotCol: many(), uPlanS: { value: plan } };
+  return { uRing: { value: new Vector4(0, 9, 0, 0) }, uBeat: { value: new Vector4() }, uSpotAt: many(), uSpotTo: many(), uSpotCol: many(), uPlanS: { value: plan }, uBack: { value: new Vector4() } };
 }
 
 /** The materials of one set, in place of ctx.mat. u: the shared uniforms, as this set sees them. */

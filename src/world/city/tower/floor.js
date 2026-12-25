@@ -1,13 +1,17 @@
 // The glass floor. Up the outside of the Tower as in a lift of glass, until the Dome lies below like a saddle on a fence, then back onto the pane, and then one
 // makes the mistake everybody makes and looks down: two boots, nothing, and far below the street and the train.
+// The deck is as low as it has to be for the Tower to look right from outside, so the pane one stands on is a stage of its own, just outside the brim. It is there
+// only while somebody is on it.
 import { Vector3 } from 'three';
 import { READ } from '../../../core/ink.js';
 import { css } from '../../../core/palette.js';
 import { clamp, lerp, smoothstep } from '../../../core/random.js';
-import { BAY, Y } from './shape.js';
+import { LEDGE, Y } from './shape.js';
 
 const { sin, cos, PI, atan } = Math,
   D = 4,
+  /** The pane: half its width, from where to where it reaches, and how high the frame round it is. */
+  BAY = { half: 0.17, from: 0.47, to: 0.8, h: 0.29 },
   EYE = Y.deck + 0.222;
 /** t, the eye (x, y, z on the Tower), how far one looks up, how wide, what is sharp, and the iris. */
 const KEYS = [
@@ -62,7 +66,25 @@ function boot(k, s) {
   });
 }
 
+/** Beams and a door sill: the glass itself is not there, which is also what everybody feels who steps on it. */
+function frame(k) {
+  const { half, from, to, h } = BAY,
+    beam = (a, b, r = 0.007) => k.tube([a, b], r, { straight: true, seg: 4, kind: 'lacquer', color: 'canvas', snow: 0.5 });
+  for (const s of [-1, 1]) {
+    beam([s * half, 0, from], [s * half, 0, to]);
+    beam([s * half, h, from], [s * half, h, to]);
+    beam([s * half, 0, to], [s * half, h, to], 0.006);
+    beam([s * half, 0.1, from + 0.02], [s * half, 0.1, to], 0.0035);
+  }
+  beam([-half, 0, to], [half, 0, to]);
+  beam([-half, h, to], [half, h, to]);
+  beam([-half, 0, from + 0.02], [half, 0, from + 0.02]);
+  beam([-half, 0.1, to], [half, 0.1, to], 0.0035);
+}
+
 export function makeFloor(ctx, h) {
+  const bay = h.mesh('bay', frame, { at: [0, Y.deck, 0], cast: false });
+  bay.visible = false;
   const boots = [-1, 1].map((s) => {
     const m = h.mesh(`boot${s}`, (k) => boot(k, s), { cast: false });
     m.visible = false;
@@ -127,7 +149,7 @@ export function makeFloor(ctx, h) {
   }
   const show = (on) => {
     for (const b of boots) b.visible = on;
-    plate.visible = on;
+    plate.visible = bay.visible = on;
   };
   /** They come onto the pane the way everybody does: a little, and a little more. */
   function shuffle(t) {
@@ -172,7 +194,7 @@ export function makeFloor(ctx, h) {
       done: end,
     });
     const whole = await me.done;
-    if (whole) await ctx.rig.flyTo({ at: h.world([0, 3.9, 0]).toArray(), dist: 3.4, az: h.at.h + 0.35, el: 0.16, seconds: 2.8 });
+    if (whole) await ctx.rig.flyTo({ at: h.world([0, 4.1, 0]).toArray(), dist: 3, az: h.at.h + 0.35, el: 0.16, seconds: 2.8 });
     return whole;
   }
   /** Whoever wants it calm is up there at once, stands still, and has time. */
@@ -189,7 +211,7 @@ export function makeFloor(ctx, h) {
     // the flight stopped a step before the pane, where there is room: the last step is slow
     ctx.rig.pilot.take({ length: 10, side: 'in', snug: true, t: 0, end: p, at: (t, out) => pose(14, out), done: end });
     const whole = await me.done;
-    if (whole) await ctx.rig.flyTo({ at: h.world([0, 3.9, 0]).toArray(), dist: 3.4, az: h.at.h + 0.35, el: 0.16 });
+    if (whole) await ctx.rig.flyTo({ at: h.world([0, 4.1, 0]).toArray(), dist: 3, az: h.at.h + 0.35, el: 0.16 });
     return whole;
   }
   function seen(me) {
@@ -201,11 +223,11 @@ export function makeFloor(ctx, h) {
     id: 'glass-floor',
     name: 'The glass floor',
     meaning: 'Part of the deck has a floor of glass. It holds. Everybody still walks on it as if it were asleep.',
-    at: [0, Y.deck + 0.1, BAY.to],
-    r: 0.2,
+    at: [0, Y.deck + 0.05, LEDGE.to],
+    r: 0.15,
     order: 10,
     hidden: true,
-    focus: { dist: 1.5, el: 0.05 },
+    focus: { dist: 1.3, el: 0.05 },
     act: go,
   });
   ctx.eggs.define('glass-floor', go);

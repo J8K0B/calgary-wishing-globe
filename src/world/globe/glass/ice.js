@@ -3,7 +3,7 @@ import { R, VIEW } from '../../../core/layout.js';
 import { clamp, smoothstep, TAU, rng } from '../../../core/random.js';
 import { FrostMap, GROWN, FROST_HALF } from './frost.js';
 
-// When the frost comes and goes: the opening pane that grows while the world is built, the thaw, and the snow woman's breath.
+// When the frost comes and goes: the opening pane that grows while the world is built, the thaw, and frost that somebody calls for (creep).
 //   uFrost  x ice left 1..0   y growing time   z the dawn behind it   w progress of the world        uCreep  xyz from where, w how far
 export class Ice {
   constructor(ctx, uniforms, wet) {

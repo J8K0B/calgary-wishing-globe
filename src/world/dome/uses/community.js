@@ -12,10 +12,12 @@ import { TABLE, bead, cells, crate, disc, festoon, prism, stool } from './kitche
 import { CHAIR, bag, balloon, cane, floss, flowers, headscarf, join, stroller, turban, wheelchair } from './kitchen/neighbours.js';
 import { faced, guest, owned, put, soul } from './kitchen/people.js';
 import { Things } from './kitchen/things.js';
-import { choir, conduct, now, point, pushes, tiptoe, waltz } from './kitchen/moves.js';
+import { choir, conduct, cross, looks, now, point, pushes, smooth, tiptoe, waltz } from './kitchen/moves.js';
+import { Way, ring } from './kitchen/ways.js';
+import { MOVES } from '../../people/moves.js';
 import { Spray } from './lib/spray.js';
 
-const { sin, cos, PI, max, floor, hypot } = Math;
+const { sin, cos, PI, abs, max, floor, hypot } = Math;
 const DANCE = 0.78, // how far the rugs reach
   RING = 1.27, // where the stalls stand
   AWNING = 0.36, // how high their awnings are over the floor
@@ -241,7 +243,6 @@ export default {
       things = new Things(ctx, h, 'community', [mitten, planets]),
       lava = new Spray(ctx, h, { most: 60, shape: 'spark' });
     for (let i = 0; i < 8; i++) own[i].lead = i % 2 && i !== 7 ? -1 : 1;
-    own[9].k = own[10].k = own[15].k = 0.7;
     own[18].up = 0.9;
     h.spot({ at: [0, Y + 0.95, 0], color: 'lantern', power: 0.75, reach: 0.9 });
     const stage = h.spot({
@@ -337,26 +338,17 @@ export default {
         put(cast, 8, 0, -0.86, PI, conduct, beats, own[8], Y + 0.035);
         // the walk between the stalls and the rugs
         for (let i = 0; i < 8; i++) {
-          const w = i % 3 === 2 ? -1 : 1, // some prefer to go the other way
-            a = w * t * (0.05 + 0.008 * sin(i * 5)) + (i / 8) * TAU + 0.3 * sin(i * 7),
-            r = 0.93 + 0.045 * w + 0.015 * sin(t * 0.21 + i),
-            small = i === 2 || i === 4 || i === 7;
-          put(
-            cast,
-            9 + i,
-            sin(a) * r,
-            cos(a) * r * 0.985,
-            a + (w * PI) / 2,
-            i === 0 || i === 6 ? pushes : i === 1 ? hobble : 'walk',
-            t * (small ? 1.25 : 0.95) + i,
-            own[9 + i],
-            Y,
-            small ? 0.7 : 1,
-          );
+          const [way, after, gait, size] = STROLL[i],
+            p = way.at(t + after * way.long, 0, STEP.get(gait) * size),
+            o = own[9 + i];
+          o.k = p.k;
+          o.u = p.stands;
+          put(cast, 9 + i, p.x, p.z, p.h, gait, p.step, o, Y, size);
         }
         const [fx, fz, fh] = FAIR,
           back = clamp((t - burst) * 3) * clamp((burst + 3.4 - t) * 1.2);
-        put(cast, 17, VOLCANO.x - 0.085, VOLCANO.z + 0.1 + 0.05 * back, PI - 0.5, back > 0.1 ? 'cheer' : tiptoe, t, own[17], Y, 0.7);
+        own[17].w = smooth(back);
+        put(cast, 17, VOLCANO.x - 0.085, VOLCANO.z + 0.1 + 0.05 * back, PI - 0.5, hails, t, own[17], Y, 0.7);
         put(cast, 18, fx - sin(fh) * 0.12 - 0.02, fz - cos(fh) * 0.12, fh, point, t, own[18]);
         // the mitten waves at whoever goes by
         const w = clamp((t - waved) * 4) * clamp((waved + 2.8 - t) * 2),
@@ -389,6 +381,21 @@ export default {
     };
   },
 };
+// Between the stalls and the rugs there are two lanes, one for each direction. Both make room for the back of the conductor. Outside one stops at the stalls, inside
+// to hear the choir and to watch the dancers
+const aside = (r, by) => (a) => r - by * smooth(1 - abs(a - PI) / 0.95),
+  OUTSIDE = new Way(ring(aside(0.952, 0.222), [[0.98, 4.4, 1], [1.84, 4.8, 1], [4.42, 4.2, 1], [5.33, 5, 1]]), { pace: 0.095 }), // prettier-ignore
+  INSIDE = new Way(ring(aside(0.85, 0.215), [[0.5, 5, -1], [PI, 6.5, 1]], -1), { pace: 0.085 }),
+  gait = (move) => (b, t, o) => {
+    move(b, t, o);
+    looks(b, o.u);
+  },
+  strolls = gait(MOVES.walk),
+  hails = (b, t, o) => cross(b, t, tiptoe, MOVES.cheer, o.w, o),
+  wheels = gait(pushes),
+  canes = gait(hobble),
+  STEP = new Map([[strolls, 1], [wheels, 0.8], [canes, 0.352]]), // prettier-ignore
+  STROLL = [[OUTSIDE, 0, wheels, 1], [OUTSIDE, 0.17, canes, 1], [INSIDE, 0, strolls, 0.7], [OUTSIDE, 0.33, strolls, 1], [OUTSIDE, 0.48, strolls, 0.7], [INSIDE, 0.46, strolls, 1], [OUTSIDE, 0.67, wheels, 1], [OUTSIDE, 0.83, strolls, 0.7]]; // prettier-ignore
 /** From 0 to 1 and back while u goes from 0 to 1. */
 const swing = (u) => (u > 0 && u < 1 ? sin(u * PI) : 0);
 /** Not everybody dresses alike. */

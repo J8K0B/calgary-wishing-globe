@@ -4,7 +4,7 @@ import { OF, BRASS, STEEL, madeOf } from './stuff.js';
 import { onSheet } from './print.js';
 import { TAU, smoothstep } from '../../../core/random.js';
 
-// Where nobody looks: a round of bare turned wood with the paper label of the shop, the number of this globe struck into it with steel punches, a grille for the
+// Where nobody looks: a round of bare turned wood with the paper label of the shop, the number of this globe struck into it with steel punches and a brand burnt in, a grille for the
 // music, green felt held by five screws, and a token for the wheel that somebody taped there for later.
 export const BOARD = -7.66;
 export const LABEL = [0, 0.3], //  middle, x and z. Seen from below, +z is up
@@ -12,7 +12,7 @@ export const LABEL = [0, 0.3], //  middle, x and z. Seen from below, +z is up
 const W = 3.5,
   H = (W * 640) / 1024;
 const WOOD = 0x8a5a34,
-  FELT = 0x2b7a50;
+  FELT = 0x2a6a49;
 
 function board(k) {
   const o = { seg: 96, crease: 0.5, phase: 0, rough: 0.6 },
@@ -84,6 +84,18 @@ function number(k) {
   }); // prettier-ignore
 }
 
+/** The brand of the maker, burnt in beside it. */
+function brand(k) {
+  const w = 0.74,
+    h = (w * 150) / 180;
+  k.at(
+    [LABEL[0] - 1.42, BOARD - 0.004, LABEL[1] - H / 2 - 1.06],
+    [0, 0.12, 0],
+    () =>
+    k.sheet((u, v) => [(u - 0.5) * w, 0, (v - 0.5) * h], 2, 2, { exact: true, kind: OF.board, color: WOOD, rough: 0.6, phase: 0, t: (x, y, z) => onSheet('anvil', 0.5 + x / w, 0.5 + z / h) }), // prettier-ignore
+  );
+}
+
 function token(k) {
   const R = 0.46,
     [x0, z0] = COIN,
@@ -110,7 +122,7 @@ function token(k) {
 
 export function buildUnder(ctx, material) {
   const k = new RoomKit({ detail: 2, name: 'under' });
-  for (const part of [board, screws, grille, label, number, token]) part(k);
+  for (const part of [board, screws, grille, label, number, brand, token]) part(k);
   const mesh = new Mesh(k.build(), material);
   mesh.name = 'under';
   madeOf(material, mesh);

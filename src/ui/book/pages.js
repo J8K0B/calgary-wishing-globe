@@ -1,303 +1,252 @@
-import { h, s, ja, bdi, kern } from '../dom.js';
-import { whenText } from '../when.js';
+import { h, s, bdi } from '../dom.js';
 import { CATALOG, GROUPS } from '../../eggs/catalog.js';
-import { hashString, makeRng } from '../../core/random.js';
-import { FORTUNE, HOUSE, NAMED, ON_SEAL, REWARDS, SEEN, THREADS, VOW } from './words.js';
+import { initialOf, pathOf, readsOf, strokesOf, WEIGHT } from './brands.js';
 
-// What is written in the book. Every page has a picture (drawn by art.js) and words; on a wide screen both share one page,
-// on a phone they face each other. All words are text in the document, the pictures carry a description.
-const SHAPE_WORDS = {
-  round: 'a circle',
-  gourd: 'a gourd',
-  square: 'a square',
-  cloud: 'a cloud',
-  coin: 'a coin with a hole',
-  fan: 'an open fan',
-  hexagon: 'a hexagon',
-  blossom: 'a blossom',
-  bell: 'a bell',
-  hat: 'a hat',
-  flame: 'a flame',
-  leaf: 'a leaf',
-  lantern: 'a lantern',
-  flake: 'a snowflake',
-  umbrella: 'an umbrella',
-  whirl: 'a whirl',
-  ball: 'a ball',
-  bamboo: 'a stalk of bamboo',
-  star: 'a star',
-  sail: 'a sail',
-  bowl: 'a bowl',
-  ghost: 'a little ghost',
-};
-// the day stays with its month
-const long = (ms) => new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }).format(ms).replace(' ', '\u00a0');
+// What is written in the Brand Book. Every secret has a picture, a brand and words; on a wide screen they share one page, on a phone they face each other.
+// All words are text in the document. The pictures carry a description.
+const ZONE = 'America/Edmonton';
+const nice = (ms, o) => new Intl.DateTimeFormat('en-CA', { timeZone: ZONE, ...o }).format(ms);
+/** The day stays with its month. */
+export const longDay = (ms) => nice(ms, { month: 'long', day: 'numeric', year: 'numeric' }).replace(' ', '\u00a0');
+const shortDay = (ms) => nice(ms, { month: 'short', day: 'numeric', year: 'numeric' });
 const some = (n, one, many = `${one}s`) => `${n === 1 ? 'one' : n} ${n === 1 ? one : many}`;
 const cap = (t) => t[0].toUpperCase() + t.slice(1);
+export const whenFound = (ctx, id) => ctx.eggs.when?.get(id) ?? ctx.clock.now();
 
 /** The pages in order. */
 export function listPages(ctx) {
   const f = ctx.memory.get('fortune'),
-    day = ctx.clock.dayKey(),
     out = [
       { kind: 'owner', key: 'owner' },
-      { kind: 'threads', key: 'threads' },
+      { kind: 'legend', key: 'legend' },
     ];
-  if (f && f.day === day && (f.text || f.rank)) out.push({ kind: 'fortune', key: 'fortune', fortune: f });
+  if (f && f.day === ctx.clock.dayKey() && f.text) out.push({ kind: 'fortune', key: 'fortune', fortune: f });
   for (const e of CATALOG) out.push({ kind: 'egg', key: e.id, id: e.id, e, found: ctx.eggs.found.has(e.id) });
-  out.push({ kind: 'vow', key: 'vow' });
+  out.push({ kind: 'last', key: 'last', full: ctx.eggs.found.size >= CATALOG.length });
   return out;
 }
-export const whenFound = (ctx, id) => ctx.eggs.when?.get(id) ?? ctx.clock.now();
-const groupOf = (e) => GROUPS.find((g) => g.id === e.group);
+/** What the pages are called where one can choose between them, and when they are announced. */
+export const NAMES = { owner: 'First page', legend: 'How to read a brand', fortune: 'Today’s fortune', last: 'Last page' };
 
-/** One sentence for the picture of a page. */
-export function describe(ctx, item) {
-  if (item.kind === 'egg') {
-    const e = item.e,
-      [reading, meaning] = ON_SEAL[e.id];
-    return item.found
-      ? `Brushed over red seals: ${e.seal}, ${reading}, ${meaning}. Dated ${long(whenFound(ctx, e.id))}.`
-      : `An empty page. A stamp in the shape of ${SHAPE_WORDS[e.shape] || 'a seal'} has left its mark in the paper, without ink.`;
-  }
-  if (item.kind === 'owner') return `The name ${ctx.owner?.firstName || ''} by brush, with a red name seal.`;
-  if (item.kind === 'threads')
-    return `${THREADS.brush.text}, ${THREADS.brush.reading}, ${THREADS.brush.meaning}, by brush over a red seal, tied round with red thread.`;
-  if (item.kind === 'fortune') return `Today’s fortune by brush, over a red seal of the fortune box.`;
-  return ctx.eggs.found.size >= CATALOG.length
-    ? `${VOW.text}, ${VOW.reading}, ${VOW.meaning}: in gold over the largest seal in the book.`
-    : 'An empty place for one last, large, round stamp.';
-}
+const letterOfOwner = (ctx) => initialOf(ctx.owner?.firstName) || 'C';
+export const readsFor = (ctx, e) => readsOf(e, letterOfOwner(ctx));
 
 /** The words of a page. small: there is only half a page for them. */
 export function words(ctx, item, small = false) {
-  const box = h('div', { class: 'leaf-words' });
-  box.append(...{ owner, threads, fortune, egg, vow }[item.kind](ctx, item, small).flat(3).filter(Boolean));
-  return box;
+  return h('div', { class: 'leaf-words' }, { owner, legend, fortune, egg, last }[item.kind](ctx, item, small));
 }
 
-const SHORT = { sheep: 'Sheep', shrine: 'Shrine', yokai: 'Yokai', legend: 'Legends', glass: 'The globe' };
+const SHORT = { stampede: 'Stampede', dome: 'The Dome', games: '1988', calgary: 'Calgary', globe: 'The globe' };
 function egg(ctx, { e, found }, small) {
-  const g = groupOf(e),
+  const g = GROUPS.find((x) => x.id === e.group),
     all = CATALOG.filter((x) => x.group === e.group),
     no = h('p', { class: 'leaf-no', text: `${small ? SHORT[g.id] : g.title}, ${all.indexOf(e) + 1} of ${all.length}` });
   if (!found) return [no, h('p', { class: 'leaf-riddle', text: e.riddle }), h('p', { class: 'leaf-foot', text: 'Not found yet.' })];
-  const [reading, meaning] = ON_SEAL[e.id],
-    same = !NAMED[e.id]; // one word, at most in two spellings
   return [
     no,
-    kern(h('h3', { class: 'title leaf-title', id: `leaf-${e.id}`, text: e.title })),
-    h('p', { class: 'leaf-name' }, ja(e.jp, e.reading), h('span', { text: `, ${same ? meaning : NAMED[e.id]}` })),
+    h('h3', { class: 'title leaf-title', id: `leaf-${e.id}`, text: e.title }),
+    h('p', { class: 'leaf-reads' }, h('span', { class: 'vh', text: 'The brand reads ' }), readsFor(ctx, e)),
     h('p', { class: 'leaf-story', text: e.story }),
-    h(
-      'p',
-      { class: 'leaf-foot' },
-      same ? null : ['Written on the page: ', ja(e.seal, reading), `, ${meaning}. `],
-      `Found on ${long(whenFound(ctx, e.id))}.`,
-    ),
+    h('p', { class: 'leaf-day hand', text: longDay(whenFound(ctx, e.id)) }),
   ];
 }
 
+const REWARDS = [
+  { id: 'pin', days: 2, name: 'a pin' },
+  { id: 'mitts', days: 3, name: 'red mitts' },
+  { id: 'leather', days: 5, name: 'a new hide for the base' },
+  { id: 'stub', days: 7, name: 'a golden ticket stub' },
+  { id: 'buckle', days: 10, name: 'a trophy buckle' },
+  { id: 'fireworks', days: 14, name: 'fireworks' },
+];
+/** What days in a row have brought, from ctx.memory 'rewards': a list of ids (or of { id }), or an object with ids as keys. */
+export function earned(ctx) {
+  const m = ctx.memory.get('rewards'),
+    ids = new Set(
+      (Array.isArray(m) ? m : Object.keys(m || {}).filter((k) => m[k])).map((x) => (typeof x === 'object' ? x?.id : x)).map(String),
+    );
+  return REWARDS.filter((g) => ids.has(g.id) || ids.has(String(g.days)));
+}
 function owner(ctx, item, small) {
   const o = ctx.owner || {},
     mine = o.mine !== false,
-    m = ctx.memory,
     v = ctx.visits || {},
     n = mine ? ctx.eggs.found.size : (o.stampCount ?? 0),
-    coins = Number(m.get('coins', 0)) || 0;
-  const row = (k, ...d) => h('div', {}, h('dt', { text: k }), h('dd', {}, d)),
-    brief = (ms) => new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }).format(ms),
-    out = [
-      h('p', { class: 'leaf-no', text: mine ? 'This book belongs to' : 'You are looking into the book of' }),
-      h('h3', { class: 'title leaf-title' }, bdi(o.firstName || 'you')),
-    ];
-  const since = o.since ? new Date(o.since) : null;
-  out.push(
+    row = (k, d) => h('div', {}, h('dt', { text: k }), h('dd', { text: d })),
+    since = o.since ? new Date(o.since) : null,
+    gifts = mine ? earned(ctx) : [];
+  const out = [
+    h('h3', { class: 'leaf-no', id: 'leaf-owner', text: mine ? 'The tally so far' : 'You are looking into this book' }),
     h(
       'dl',
       { class: 'leaf-list' },
-      since && !Number.isNaN(+since) ? row(small ? 'Since' : 'First visit', (small ? brief : long)(+since)) : null,
-      row('Found', `${n} of ${CATALOG.length}`),
-      mine && v.count
-        ? row(
-            'Visits',
-            String(v.count),
-            v.streak > 1 && !small ? h('span', { class: 'leaf-more', text: `, ${v.streak} days in a row` }) : null,
-          )
-        : null,
-      mine && v.streak > 1 && small ? row('In a row', `${v.streak} days`) : null,
-      mine && coins ? row('Coins given', String(coins)) : null,
+      row('Brands', `${n} of ${CATALOG.length}`),
+      since && !Number.isNaN(+since) ? row('Since', (small ? shortDay : longDay)(+since)) : null,
+      mine && v.count ? row('Visits', String(v.count)) : null,
+      mine && v.streak > 1 ? row('In a row', `${v.streak} days`) : null,
     ),
-  );
+  ];
   if (!mine) {
     const here = ctx.eggs.found.size;
     out.push(
       h('p', {
         class: 'leaf-foot',
         text: here
-          ? `What you have found yourself today, ${some(here, 'secret')}, is stamped on the pages that follow, until you leave.`
-          : 'Secrets you find while you look around are stamped on the pages that follow, until you leave.',
+          ? `What you have found yourself today, ${some(here, 'secret')}, is branded on the pages that follow until you leave.`
+          : 'Secrets you find while you look around are branded on the pages that follow until you leave.',
       }),
     );
     return out;
   }
-  const got = earned(ctx);
-  if (got.length)
-    out.push(
-      h('p', { class: 'leaf-sub', text: 'For coming back' }),
-      h(
-        'ul',
-        { class: 'leaf-gifts' },
-        got.map((g) => h('li', {}, h('span', { class: 'gift', 'data-gift': g.id, 'aria-hidden': 'true' }), h('span', { text: g.name }))),
-      ),
-    );
+  if (gifts.length) out.push(h('p', { class: 'leaf-foot', text: `For coming back: ${gifts.map((g) => g.name).join(', ')}.` }));
   out.push(
     h('p', {
       class: 'leaf-foot',
       text: ctx.visitor?.guest
-        ? 'You are a guest: this book is forgotten when the tab is closed.'
-        : 'As in Japan, the next page lies to the left.',
+        ? 'You are a guest, so this book is forgotten when the tab is closed.'
+        : n === 0
+          ? 'Forty-two secrets are hidden in the globe. Each one leaves its brand in here.'
+          : n >= CATALOG.length
+            ? 'That is all of them. Have a look at the last page.'
+            : 'A page without a brand has a riddle on it.',
     }),
   );
   return out;
 }
-/** What is written on every page beside its own characters. */
-export const legend = () =>
+/** The plate at the front, with the owner's name. */
+export const plate = (ctx) =>
   h(
-    'p',
-    { class: 'index-legend' },
-    'Above the date of each page: ',
-    ja(SEEN.shrine.text, SEEN.shrine.reading),
-    `, ${SEEN.shrine.meaning}, or `,
-    ja(SEEN.other.text, SEEN.other.reading),
-    `, ${SEEN.other.meaning}. The small square seal: `,
-    ja(HOUSE.text, HOUSE.reading),
-    `, ${HOUSE.meaning}.`,
+    'div',
+    { class: 'leaf-plate' },
+    h('span', { class: 'plate-line', text: ctx.owner?.mine === false ? 'This is the brand book of' : 'This brand book belongs to' }),
+    h('span', { class: 'plate-name hand' }, bdi(ctx.owner?.firstName || 'you')),
+    s(
+      'svg',
+      { class: 'plate-mark', viewBox: '-52 -52 104 104', 'aria-hidden': 'true' },
+      s('path', { d: pathOf(strokesOf('one-line')), 'stroke-width': WEIGHT }),
+    ),
+    h('span', { class: 'plate-line', text: 'Calgary, Alberta' }),
   );
-/** What days in a row have brought, from ctx.memory 'rewards': a list of ids (or of { id }), or an object with ids as keys. */
-export function earned(ctx) {
-  const m = ctx.memory.get('rewards'),
-    ids = new Set((Array.isArray(m) ? m : Object.keys(m || {}).filter((k) => m[k])).map((x) => (typeof x === 'object' ? x?.id : x)));
-  return REWARDS.filter((g) => ids.has(g.id) || ids.has(g.days) || ids.has(String(g.days)));
-}
 
-/** Notices that have been opened, newest first. */
-export const opened = (ctx) =>
-  (ctx.me?.notices || []).filter((n) => n.seenAt).sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt));
-function threads(ctx) {
-  const all = opened(ctx),
-    waiting = (ctx.me?.notices || []).some((n) => !n.seenAt),
-    head = [
-      h('p', { class: 'leaf-no' }, ja(THREADS.brush.text, THREADS.brush.reading), `, ${THREADS.brush.meaning}`),
-      h('h3', { class: 'title leaf-title', text: 'Threads' }),
-    ];
-  if (!all.length)
-    return [
-      ...head,
-      h('p', {
-        class: 'leaf-story',
-        text: waiting
-          ? 'A note is waiting for you at the shrine. Once you have read it, its thread is tied in here.'
-          : ctx.clock.turned
-            ? 'No wish has met yours yet. New ones are hung up every day, and a thread can be tied at any time.'
-            : 'When two people wish for the same thing, or for each other, a red thread is tied between their plaques.',
-      }),
-      ctx.clock.turned || waiting
-        ? null
-        : h('p', {
-            class: 'leaf-foot',
-            text: `${whenText(ctx.clock).replace(/,$/, '')}, everyone learns whose wish met their own. Come back then.`,
-          }),
-    ];
-  return [
-    ...head,
-    h(
-      'ul',
-      { class: 'leaf-threads' },
-      all.map((n) =>
-        h(
-          'li',
-          { 'data-kind': n.kind },
-          h('p', { dir: 'auto', text: n.text }),
-          h('p', { class: 'leaf-foot', text: long(new Date(n.createdAt)) }),
-        ),
-      ),
+const SIGNS = [
+  ['Lazy', 'It lies down.', 'red-light'],
+  ['Rocking', 'It stands on a rocker.', 'c-of-red'],
+  ['Flying', 'It has wings.', 'night-herd'],
+  ['Tumbling', 'It is falling over.', 'eight-seconds'],
+  ['Walking', 'It has feet.', 'magpie'],
+  ['Bar', 'A straight line.', 'spring-of-89'],
+  ['Box', 'Four walls round it.', 'glass-floor'],
+  ['Rafter', 'A roof over it.', 'under-the-roof'],
+];
+export const sign = (strokes, size = 40) =>
+  s(
+    'svg',
+    { class: 'sign', viewBox: '-52 -52 104 104', width: size, height: size, 'aria-hidden': 'true' },
+    s('path', { d: pathOf(strokes), 'stroke-width': WEIGHT }),
+  );
+/** The list of signs; on a phone the picture page takes the first half of it. */
+export const signs = (from = 0, to = SIGNS.length) =>
+  h(
+    'dl',
+    { class: 'leaf-signs' },
+    SIGNS.slice(from, to).map(([name, text, id]) =>
+      h('div', {}, h('dt', {}, sign(strokesOf(id)), h('b', { text: name })), h('dd', { text })),
     ),
+  );
+function legend(ctx, item, small) {
+  return [
+    h('h3', { class: small ? 'vh' : 'title leaf-title', id: 'leaf-legend', text: 'How to read a brand' }),
+    small
+      ? null
+      : h('p', {
+          class: 'leaf-story',
+          text: 'Every ranch has its mark, and every mark can be read aloud. From the left, from the top, and from the outside in.',
+        }),
+    signs(small ? 4 : 0),
   ];
 }
-/** Red thread from one note to the next, with a bow at each. Drawn when the list has its size. */
-export function tie(ul) {
-  if (!ul.isConnected || ul.querySelector('svg')) return;
-  const li = [...ul.children],
-    H = ul.scrollHeight,
-    r = makeRng(hashString(`thread:${li.length}`)),
-    X = 13;
-  if (!H) return;
-  const knots = li.map((x) => x.offsetTop + 13),
-    svg = s('svg', { class: 'thread', width: 30, height: H, viewBox: `0 0 30 ${H}`, 'aria-hidden': 'true' });
-  let d = `M${X} -6`,
-    y0 = -6;
-  const run = (y) => {
-    const l = (y - y0) / 2.4,
-      a = r.range(3, 7) * r.sign();
-    d += ` C${X + a} ${y0 + l} ${X - a} ${y - l} ${X} ${y}`;
-    y0 = y;
-  };
-  for (const y of knots) run(y);
-  run(H + 4);
-  svg.append(s('path', { d, class: 'thread-under' }), s('path', { d }), s('path', { d, class: 'thread-light' }));
-  for (const y of knots) {
-    const k = r.range(0.92, 1.1),
-      t = r.range(-14, 14);
-    svg.append(
-      s(
-        'g',
-        { transform: `translate(${X} ${y}) rotate(${t}) scale(${k})` },
-        ['M0 0C-4 -8 -12 -8 -11 -2C-10 3 -4 2 0 0', 'M0 0C4 -8 12 -8 11 -2C10 3 4 2 0 0', 'M0 0C-2 5 -5 8 -8 11', 'M0 0C2 5 4 9 8 12'].map(
-          (p) => [s('path', { d: p }), s('path', { d: p, class: 'thread-light' })],
-        ),
-        s('ellipse', { cx: 0, cy: 0, rx: 2.6, ry: 2.2 }),
-      ),
-    );
-  }
-  ul.prepend(svg);
-}
-
 function fortune(ctx, { fortune: f }) {
-  const jp = /[\u3400-\u9fff]/.test(f.rank || '') ? f.rank.match(/[\u3400-\u9fff]+/)[0] : null,
-    rank = (f.rank || '').replace(/[\u3400-\u9fff（）()]+/g, '').trim();
   return [
-    h('p', { class: 'leaf-no' }, 'Today’s fortune, ', ja(FORTUNE.word.text, FORTUNE.word.reading)),
-    h(
-      'h3',
-      { class: 'title leaf-title' },
-      jp ? h('span', { class: 'ja', lang: 'ja', text: `${jp} ` }) : null,
-      cap(rank || (jp ? '' : 'Your fortune')) || '',
-    ),
-    h('p', { class: 'leaf-story', text: f.text || '' }),
-    h('p', { class: 'leaf-foot', text: `${long(ctx.clock.now())}. The box holds a new one tomorrow.` }),
+    h('p', { class: 'leaf-no', text: 'From the midway' }),
+    h('h3', { class: 'title leaf-title', id: 'leaf-fortune', text: 'Today’s fortune' }),
+    f.rank ? h('p', { class: 'leaf-reads', text: cap(String(f.rank)) }) : null,
+    h('p', { class: 'leaf-story', text: f.text }),
+    h('p', { class: 'leaf-foot', text: 'There is a new one tomorrow.' }),
   ];
 }
-
-function vow(ctx) {
-  const all = ctx.eggs.found.size >= CATALOG.length,
-    left = CATALOG.length - ctx.eggs.found.size;
-  if (!all)
+function last(ctx, { full }) {
+  const left = CATALOG.length - ctx.eggs.found.size,
+    own = ctx.eggs.own;
+  if (!full)
     return [
-      h('p', { class: 'leaf-no', text: 'The last page' }),
+      h('h3', { class: 'leaf-no', id: 'leaf-last', text: 'The last page' }),
+      h('p', { class: 'leaf-riddle', text: 'This hide is kept for a brand of your own.' }),
       h('p', {
-        class: 'leaf-riddle',
-        text: 'Pilgrims who have been to every temple on the road are given one more stamp. This is the place for yours.',
+        class: 'leaf-foot',
+        text: `${cap(some(left, 'page'))} before this one ${left === 1 ? 'is' : 'are'} still waiting for the iron.`,
       }),
-      h('p', { class: 'leaf-foot', text: `${cap(some(left, 'page'))} before this one ${left === 1 ? 'is' : 'are'} still white.` }),
     ];
   return [
-    h('p', { class: 'leaf-no', text: 'The last page' }),
-    h('h3', { class: 'title leaf-title', text: 'The Vow Fulfilled' }),
-    h('p', { class: 'leaf-name' }, ja(VOW.text, VOW.reading), `, ${VOW.meaning}`),
+    h('h3', { class: 'title leaf-title', id: 'leaf-last', text: own ? own.reads : 'A Brand of Your Own' }),
     h('p', {
       class: 'leaf-story',
-      text: `${cap(some(CATALOG.length, 'door'))} in one small globe, and you have been through every one. Thank you for looking so closely.`,
+      text: own
+        ? 'This one is yours. It goes on your ballot stub and on your card.'
+        : 'Forty-two secrets, and you have found every one. Thank you for looking so closely. Now pick your iron.',
     }),
   ];
 }
+
+/** One sentence for the picture of a page. */
+export function describe(ctx, item) {
+  if (item.kind !== 'egg') return '';
+  const reads = readsFor(ctx, item.e);
+  return item.found
+    ? `A small print of ${ABOUT[item.id] || item.e.title}. Beside it, burned into leather, the brand ${reads}.`
+    : 'An empty place for a picture, and a piece of leather with a brand sketched on it in chalk.';
+}
+/** What the prints show. */
+export const ABOUT = {
+  'white-hat': 'a great white hat with the sun behind it',
+  pancakes: 'a pancake in the air over a tall stack of others',
+  'half-mile': 'a chuckwagon behind two galloping horses',
+  'eight-seconds': 'a rider on a bucking horse in front of a large number eight',
+  'midway-wheel': 'a big wheel at night',
+  'fancy-roper': 'a roper who has caught a snowstorm in his loop',
+  'elbow-camp': 'two rivers that meet, and three plain tipis beside them',
+  'night-herd': 'horses that run through the clouds at night',
+  'under-the-roof': 'the ice and the seats under one hanging roof',
+  'c-of-red': 'a crowd in red with its arms up, and a burning C above it',
+  'red-light': 'a red light over a goal, and the puck in the net',
+  'the-hound': 'a white dog on the stairs, whose tongue reaches three steps down',
+  'spring-of-89': 'a banner with the number eighty-nine under the roof, and a tall cup',
+  moustache: 'a very large moustache in an oval frame',
+  'high-water': 'rows of seats, the lower ones under water',
+  'sun-in-the-saddle': 'the evening sun, exactly in the dip of the roof',
+  'second-life': 'the Dome with flags, stars and a heart over it',
+  'hidy-and-howdy': 'two white bears in hats, waving',
+  'tower-flame': 'a flame on top of the Calgary Tower',
+  'four-from-jamaica': 'a bobsled with four people in a curve of ice',
+  'the-eagle': 'a ski jumper with thick glasses, high in the air',
+  'figure-eight': 'a skate and the eight it has cut into the ice',
+  'your-brick': 'a wall of bricks, and one of them has a name on it',
+  'eighty-eight': 'a runner with a torch in front of a large eighty-eight',
+  'snow-with-ears': 'a white jackrabbit in the snow',
+  magpie: 'a magpie with a sandwich',
+  chinook: 'an arch of cloud over the mountains and a bright sky below it',
+  'three-sisters': 'three peaks, from the smallest to the tallest',
+  'glass-floor': 'two boots on glass, and the streets far below',
+  'bow-trout': 'a trout under a hole in the ice',
+  'coast-line': 'a large dinosaur on a beach, beside a sign that says sold',
+  aurora: 'northern lights over the mountains',
+  'first-sunrise': 'mountains in pink light, and the city still in the dark',
+  'ride-the-wind': 'a train that runs past two windmills',
+  'globe-in-globe': 'a snow globe with a snow globe in it, and one in that',
+  'makers-mark': 'an anvil and a hammer',
+  breath: 'a finger that draws a smile on a fogged window',
+  windshield: 'a windshield with a star in it, and the road beyond',
+  'say-the-word': 'somebody with both arms in the air and a very loud word',
+  'bull-on-the-buckle': 'a bull on a belt buckle, with steam from his nose',
+  'one-line': 'the roof of the Dome, drawn in one line by a finger',
+  'names-in-the-hat': 'a white hat, tickets that fly into it, and a clock at midnight',
+};

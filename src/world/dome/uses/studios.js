@@ -12,7 +12,9 @@ import { bead, disc, flame, prism, stool, strew } from './kitchen/pantry.js';
 import { bag, cane, headscarf, turban } from './kitchen/neighbours.js';
 import { faced, guest, owned, put } from './kitchen/people.js';
 import { Things } from './kitchen/things.js';
-import { bow, film, hammer, lean, now, paint, point, pushes, stitch, throws, toast, weld } from './kitchen/moves.js';
+import { bow, cross, film, hammer, lean, looks, now, paint, point, pushes, smooth, stitch, throws, toast, weld } from './kitchen/moves.js';
+import { Way, ring } from './kitchen/ways.js';
+import { MOVES } from '../../people/moves.js';
 import { Spray } from './lib/spray.js';
 
 const { sin, cos, PI, abs, min, floor, hypot } = Math;
@@ -247,7 +249,7 @@ export default {
       at: inside(PAINTER, 0, 0.32, 0.27),
       r: 0.14,
       order: 60,
-      focus: { dist: 1.05, az: 0, el: 0.3 },
+      focus: { aim: toWorld([0.05, Y + 0.24, 1.15]), dist: 1.4, az: 0.31, el: 0.38 }, // with her in it
       act() {
         looked = time;
         h.play('pen', { at: [0, 0, MID], gain: 0.4, rate: 0.8, caption: 'a brush on canvas' });
@@ -295,15 +297,8 @@ export default {
         // asked about it, she steps back and has a look herself
         const q = t - looked,
           away = q < 6 ? smooth(q * 0.9) * smooth((6 - q) * 0.9) : 0;
-        busy(
-          0,
-          PAINTER,
-          0.2 + 0.03 * away,
-          -0.17 * away,
-          -0.55 + 0.25 * away,
-          away > 0.02 && away < 0.98 ? 'walk' : paint,
-          away > 0.02 ? (away < 0.98 ? (q < 3 ? -q : q) * 1.05 : 2) : t,
-        );
+        own[0].away = away;
+        busy(0, PAINTER, 0.2 + 0.03 * away, -0.17 * away, -0.55 + 0.25 * away, steps, t);
         busy(1, SADDLER, -0.17, 0.02, 1.35, stitch, t);
         busy(2, POTTER, 0, 0.0, 0, throws, t);
         busy(3, FORGE, 0.035, -0.01, -1.3, weld, t);
@@ -311,13 +306,15 @@ export default {
         busy(5, LUTHIER, 0.02, -0.24, 0, planes, t);
         // the film: he waits, and when somebody calls he does what he has come for
         const on = t - action;
-        busy(6, FILM, 0.02, -0.16, 0, on < 5 ? hats : waits, on < 5 ? on : t);
-        const roll = 0.36 * sin(t * 0.067) + 0.1 * sin(t * 0.171 + 1),
+        own[6].on = on;
+        busy(6, FILM, 0.02, -0.16, 0, acts, t);
+        const roll = 0.07 + 0.28 * sin(t * 0.067) + 0.08 * sin(t * 0.171 + 1),
           speed = 0.36 * 0.067 * cos(t * 0.067) + 0.1 * 0.171 * cos(t * 0.171 + 1);
         busy(7, FILM, roll, 0.47, PI, film, t);
         own[8].k = clamp(abs(speed) * 30);
         busy(8, FILM, roll + 0.25, 0.43, -PI / 2, pushes, roll * 5);
-        busy(9, FILM, -0.36, 0.52, PI - 0.6, on < 1.2 ? 'cheer' : 'stand', t);
+        own[9].w = smooth(on * 5) * smooth((1.6 - on) * 4);
+        busy(9, FILM, -0.46, 0.52, PI - 0.6, calls, t);
         inside(FILM, roll, 0, 0.33, p);
         things.put(1, p[0], Y, p[2], 0, 0.06 * sin(t * 0.21), 0);
         // the cactus
@@ -341,20 +338,12 @@ export default {
         );
         // on the street
         for (let i = 0; i < 5; i++) {
-          const w = i % 2 ? -1 : 1,
-            stop = now(t, 23 + 3 * i, 9, i * 7), // now and then somebody stays and looks into a workshop
-            a = lap(i, t) * w + (i / 5) * TAU,
-            r = 0.42 + 0.045 * w;
-          put(
-            cast,
-            10 + i,
-            sin(a) * r,
-            cos(a) * r,
-            a + ((w * PI) / 2) * (1 - smooth(stop * 2.2)),
-            stop > 0.12 ? 'stand' : 'walk',
-            stop > 0.12 ? t : t * 0.86 + i,
-            own[10 + i],
-          );
+          const [way, after, gait, stride] = STROLL[i],
+            p = way.at(t + after * way.long, 0, stride),
+            o = own[10 + i];
+          o.k = p.k;
+          o.u = p.stands;
+          put(cast, 10 + i, p.x, p.z, p.h, gait, p.step, o);
         }
         // it burns for a while, and then he looks at it. The light breathes, it never flickers
         const burns = clamp(sin(t * 0.41) * 3 + 1.7);
@@ -382,22 +371,24 @@ export default {
     };
   },
 };
-const smooth = (u) => ((u = clamp(u)), u * u * (3 - 2 * u));
-/** How far number i has come, given that he stops (see `stop`): walking at a steady pace, less what he has stood. */
-function lap(i, t) {
-  const every = 23 + 3 * i,
-    long = 9,
-    q = (t + i * 7) / every,
-    n = floor(q),
-    f = (q - n) * every;
-  // he stands while the swing of now() is above 0.12: from here to there
-  const from = (Math.asin(Math.sqrt(0.12)) / PI) * long,
-    to = long - from,
-    stood = clamp((f - from) / (to - from)) * (to - from);
-  return ((n * (every - (to - from)) + f - stood) * 0.155) / 0.42;
-}
+// Two rings round the stove, one for each direction. On the outer one people stop before every workshop, on the inner one they also stop to warm their hands
+const OUTSIDE = new Way(ring(0.468, [[PAINTER, 4.6, 1], [POTTER, 5, 1], [LUTHIER, 4.2, 1], [FILM, 5.6, 1], [FORGE + TAU, 4.6, 1], [SADDLER + TAU, 4.4, 1]]), { pace: 0.1 }), // prettier-ignore
+  INSIDE = new Way(ring(0.372, [[0.45, 6, -1], [1.75, 5, 1], [2.75, 6.4, -1], [4.0, 5, 1], [5.45, 6, -1]], -1), { pace: 0.08 }), // prettier-ignore
+  strolls = (b, t, o) => {
+    MOVES.walk(b, t, o);
+    looks(b, o.u);
+  },
+  STROLL = [[OUTSIDE, 0, strolls, 1], [INSIDE, 0, strolls, 1], [OUTSIDE, 0.31, strolls, 1], [INSIDE, 0.46, strolls, 1], [OUTSIDE, 0.64, strolls, 1]]; // prettier-ignore
 
 // ---- moves that only this lot needs ---------------------------------------------------------------------------------------
+/** She paints. Then she takes two steps back, looks, and comes again. */
+const PACE = { k: 0 };
+function steps(b, t, o) {
+  PACE.k = 4 * o.away * (1 - o.away);
+  cross(b, t, paint, MOVES.walk, smooth(o.away * 4), o, PACE, -0.5 * o.away);
+}
+const acts = (b, t, o) => cross(b, t, waits, hats, smooth(o.on * 4) * smooth((5 - o.on) * 3), o, o, o.on);
+const calls = (b, t, o) => cross(b, t, MOVES.stand, MOVES.cheer, o.w, o);
 /** Hands on his hips, his weight on one leg, a look at the sky, a look at his boots. */
 function waits(b, t = 0) {
   b.hips.x = 0.006;
@@ -604,7 +595,7 @@ function onlookers(k) {
       move: toast,
       t: i,
       o: { h: 0.105, seed: i / 7, k: i % 3 === 1 ? 0.8 : 0 },
-      rank: 0.5,
+      rank: 0.75,
       carry: { foreR: cup },
     }),
   );
@@ -620,7 +611,7 @@ function onlookers(k) {
   ];
   eyes.forEach(([a, x, z, turn, own], i) => {
     const q = inside(a, x, 0, z);
-    guest(k, { at: [q[0], q[2]], h: a + PI + turn, seed: 1301 + i * 9, t: i * 2, rank: 0.5, ...own });
+    guest(k, { at: [q[0], q[2]], h: a + PI + turn, seed: 1301 + i * 9, t: i * 2, rank: 0.75, ...own });
   });
 }
 

@@ -111,8 +111,9 @@ export function rounds(k, r0, r1, { cell = 0.09, y = 0, tint = null, seg = null,
     }
   k.emit(raw, { snow: 0, ...o, tint: tint ? (x, _, z) => tint(x, z, Math.hypot(x, z), Math.atan2(x, z)) : undefined });
 }
-/** A flat patch of any outline [[x, z], ...] round its middle: rugs, mats, lines on a court. Rings: how many steps from the middle outward. */
-export function patch(k, outline, { y = 0.002, rings = 1, mid = null, ...o } = {}) {
+/** A flat patch of any outline [[x, z], ...] round its middle: rugs, mats, lines on a court. Rings: how many steps from the middle outward. uv(x, z): where a
+ *  point lies in the ink, for one that is printed. */
+export function patch(k, outline, { y = 0.002, rings = 1, mid = null, uv = null, ...o } = {}) {
   const n = outline.length,
     c = mid ?? [outline.reduce((s, p) => s + p[0], 0) / n, outline.reduce((s, p) => s + p[1], 0) / n],
     m = k.d === 2 ? rings : 1,
@@ -137,6 +138,10 @@ export function patch(k, outline, { y = 0.002, rings = 1, mid = null, ...o } = {
       tri(a + j, b + j, b + e);
       tri(a + j, b + e, a + e);
     }
+  }
+  if (uv) {
+    raw.t = [];
+    for (let i = 0; i < raw.p.length; i += 3) raw.t.push(...uv(raw.p[i], raw.p[i + 2]));
   }
   k.emit(raw, { snow: 0, ...o });
 }

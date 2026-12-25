@@ -5,9 +5,9 @@
 //                                       d = (texture(t, k*.5/REACH + .5).r - .5)*2.*FAR, k in the units of the line, d < 0 inside
 import { DataTexture, LinearFilter, RGFormat, UnsignedByteType } from 'three';
 
-const { min, max, hypot, round } = Math;
+const { min, max, sqrt, round } = Math;
 /** A line out of curves: where it begins, then [two handles, end] or [end]. n: points for each curve. */
-function line([start, ...parts], n = 9) {
+function line([start, ...parts], n = 7) {
   const out = [start];
   let a = start;
   for (const p of parts) {
@@ -62,17 +62,21 @@ function distance(points, x, y) {
   let d = 1e9,
     inside = false;
   for (let i = 0, j = points.length - 1; i < points.length; j = i++) {
-    const [ax, ay] = points[i],
-      [bx, by] = points[j],
-      ex = bx - ax,
-      ey = by - ay,
-      t = max(0, min(1, ((x - ax) * ex + (y - ay) * ey) / (ex * ex + ey * ey || 1)));
-    d = min(d, hypot(x - ax - ex * t, y - ay - ey * t));
-    if (ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax) inside = !inside;
+    const a = points[i],
+      b = points[j],
+      ex = b[0] - a[0],
+      ey = b[1] - a[1],
+      px = x - a[0],
+      py = y - a[1],
+      t = max(0, min(1, (px * ex + py * ey) / (ex * ex + ey * ey || 1))),
+      dx = px - ex * t,
+      dy = py - ey * t;
+    d = min(d, dx * dx + dy * dy);
+    if (a[1] > y !== b[1] > y && x < (ex * py) / ey + a[0]) inside = !inside;
   }
-  return inside ? -d : d;
+  return inside ? -sqrt(d) : sqrt(d);
 }
-export function crests(n = 128) {
+export function crests(n = 96) {
   const data = new Uint8Array(n * n * 2),
     byte = (d) => round(255 * max(0, min(1, 0.5 + d / (2 * FAR))));
   for (let j = 0; j < n; j++)

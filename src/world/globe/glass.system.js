@@ -1,4 +1,4 @@
-import { Mesh, SphereGeometry, ShaderMaterial, FrontSide, Vector2, Vector3, Vector4 } from 'three';
+import { Mesh, SphereGeometry, ShaderMaterial, FrontSide, Vector2, Vector4 } from 'three';
 import { R } from '../../core/layout.js';
 import { smoothstep } from '../../core/random.js';
 import { extend } from '../../core/services.js';
@@ -127,16 +127,7 @@ export default {
       cracks,
     });
     ctx.eggs.define('breath', () => breath.show());
-    ctx.eggs.define('kintsugi', () => {
-      cracks.kept = null;
-      return cracks.break(
-        camera.position
-          .clone()
-          .normalize()
-          .add(new Vector3(0.12, 0.16, 0))
-          .normalize(),
-      );
-    });
+    ctx.eggs.define('windshield', () => cracks.show());
     const skin = new Skin(ctx, uniforms);
     // Slipping through the glass sends a ring over the picture (drawn by the post chain).
     let slip = -1;

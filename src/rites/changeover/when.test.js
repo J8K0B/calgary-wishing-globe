@@ -51,8 +51,8 @@ test('the wheel counts minutes, then tens, then every second', () => {
 });
 
 test('the scenes come in order', () => {
-  const { START, STIR, COUNT, LATE, GREET, MUSIC, HAT, TOSS, GOLD, AWAY, HOWL, SNOW, SHORT, END } = when,
-    all = [START, STIR, COUNT, LATE, -TEN, 0, GREET, MUSIC, HAT, TOSS, GOLD, AWAY, HOWL, SNOW, SHORT, END];
+  const { START, STIR, COUNT, LATE, GREET, MUSIC, YEAR, MORE, HAT, TOSS, GOLD, AWAY, HOWL, POST, SNOW, SHORT, END } = when,
+    all = [START, STIR, COUNT, LATE, -TEN, 0, GREET, MUSIC, YEAR, MORE, HAT, TOSS, GOLD, AWAY, HOWL, POST, SNOW, SHORT, END];
   assert.deepEqual(
     all,
     [...all].sort((a, b) => a - b),

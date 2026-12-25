@@ -112,7 +112,7 @@ export class Breath {
     this.ctx.bus.emit('glass:stroke', { points: h.points });
     if (h.len > 0.05 && !this.drawn++) this.ctx.discover('breath');
   }
-  /** Someone else's breath: the secret shown by itself. 未, the sheep of the zodiac, in five strokes. */
+  /** Someone else's breath: the secret shown by itself. A finger writes "hi", with a smile under it. */
   async show() {
     const { ctx } = this,
       // a slow machine takes several of these steps in one frame
@@ -123,23 +123,25 @@ export class Breath {
               this.demo = { t: s - this.over, done };
               this.over = 0;
             }),
-      k = 0.11,
-      mid = ctx.rig.project([0, 0.5, 0], {}), // the glass is not always in the middle of the screen
+      px = this.#px(),
+      H = ctx.engine.canvas.clientHeight || innerHeight,
+      k = 3.7 / px / H, // as large as the ball allows, on a phone too
+      mid = ctx.rig.project([0, 2, 0], {}), // the glass is not always in the middle of the screen, and most of the sky is above it
       X = (x) => clamp(mid.x / (ctx.engine.cssW || 1), 0.3, 0.7) + (x * k) / ctx.camera.aspect,
       Y = (y) => 1 - clamp(mid.y / (ctx.engine.cssH || 1), 0.3, 0.7) + y * k;
     const c = [X(0), Y(0)];
     ctx.audio.play('breath', { at: [0, 0, R] });
     for (let i = 1; i <= 16; i++) {
-      this.breathe(...c, i / 16, 3 + i * 0.26);
+      this.breathe(...c, i / 16, 3 + i * 0.58);
       await wait(0.06);
     }
     await wait(0.4);
     for (const [x0, y0, x1, y1, x2, y2] of [
-      [-0.52, 0.52, 0, 0.56, 0.52, 0.53],
-      [-0.85, 0.02, 0, 0.07, 0.86, 0.03],
-      [0, 1, 0.02, 0, 0, -1.05],
-      [-0.06, -0.02, -0.3, -0.42, -0.86, -0.78],
-      [0.06, -0.02, 0.34, -0.44, 0.92, -0.76],
+      [-0.66, 1.12, -0.7, 0.3, -0.67, -0.38],
+      [-0.67, 0.08, -0.08, 0.95, -0.04, -0.38],
+      [0.52, 0.48, 0.49, 0.1, 0.54, -0.38],
+      [0.52, 0.96, 0.53, 0.94, 0.54, 0.91],
+      [-0.72, -0.74, 0.02, -1.5, 0.78, -0.7],
     ]) {
       let u = X(x0),
         v = Y(y0);
@@ -148,7 +150,7 @@ export class Breath {
           q = 1 - t,
           nu = X(q * q * x0 + 2 * q * t * x1 + t * t * x2),
           nv = Y(q * q * y0 + 2 * q * t * y1 + t * t * y2);
-        this.wipe(u, v, nu, nv);
+        this.wipe(u, v, nu, nv, 0.8);
         u = nu;
         v = nv;
         await wait(0.028);

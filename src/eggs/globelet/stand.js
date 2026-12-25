@@ -7,12 +7,12 @@ import { STAND } from './place.js';
 // The little globe as one sees it in passing: a souvenir among souvenirs, with a walnut foot, a leather band and a buckle, and behind its glass a painted
 // Dome of a few dozen triangles. From nearer by portal.js puts the real thing in its place, and foot.js the real base.
 const { sin, cos, PI, abs } = Math;
-/** Outline of the foot in tenths of the glass, as profile.js in world/globe/base has it, simplified: [radius, height], with the substance of each run. */
+/** Outline of the foot in tenths of the glass, as shape.js in world/globe/base has it, simplified: [radius, height], with the substance of each run. */
 const FOOT = [
-  ['wood', 'walnut', [[11.1, -8.06], [11.2, -7.75], [10.9, -7.3], [10.55, -7.05]]], // prettier-ignore
-  ['leather', 'leather', [[10.55, -7.05], [10.2, -6.6], [10.02, -5.9], [10.05, -5.2], [10.25, -4.85]]], // prettier-ignore
-  ['wood', 'walnut', [[10.25, -4.85], [10.42, -4.6], [10.25, -4.3], [9.85, -4.16]]], // prettier-ignore
-  ['metal', 'brass', [[9.85, -4.16], [9.87, -4.02], [9.6, -3.92], [9.35, -3.7]]], // prettier-ignore
+  ['wood', 'walnut', [[11, -8.06], [10.94, -7.8], [11.14, -7.42], [10.74, -7.2], [10.64, -7.02], [10.45, -6.93]]], // prettier-ignore
+  ['leather', 'leather', [[10.45, -6.93], [10.52, -6.86], [10.45, -5.9], [10.3, -4.74], [10.2, -4.66]]], // prettier-ignore
+  ['wood', 'walnut', [[10.2, -4.66], [10.38, -4.5], [10.2, -4.24], [9.86, -4.18]]], // prettier-ignore
+  ['metal', 'brass', [[9.86, -4.18], [9.93, -4.05], [9.7, -3.95], [9.5, -3.88], [9.35, -3.72]]], // prettier-ignore
 ];
 
 function foot(k) {
@@ -28,6 +28,7 @@ function foot(k) {
     grain: 'x',
   });
   k.cyl(STAND.r - 0.004, STAND.r - 0.004, 0.002, { at: [0, -0.8095 * k.R - 0.001, 0], seg, kind: 'wool', color: 'oxblood', snow: 0 });
+  k.step = k.idx.n; // this much stays when the real base comes
   for (const [kind, color, line] of FOOT)
     k.lathe(
       line.map(([r, y]) => [(r * k.R) / 10, (y * k.R) / 10]),
@@ -36,13 +37,27 @@ function foot(k) {
   // the buckle, and a row of studs
   const at = (a, y, r) => [sin(a) * r * k.R, y * k.R, cos(a) * r * k.R],
     brass = { kind: 'metal', color: 'goldLeaf', snow: 0, rough: 0.26, glow: 0.02 };
-  k.cyl(0.215 * k.R, 0.2 * k.R, 0.03 * k.R, { at: at(0, -0.595, 1.025), rot: [PI / 2, 0, 0], scale: [1.32, 1, 0.8], seg: 24, ...brass, color: 'silver' }); // prettier-ignore
-  k.cyl(0.13 * k.R, 0.12 * k.R, 0.03 * k.R, { at: at(0, -0.595, 1.04), rot: [PI / 2, 0, 0], scale: [1.32, 1, 0.8], seg: 20, ...brass }); // prettier-ignore
+  // bent round the belt as buckle.js bends the real one, and everywhere a little lower, so that this one never shows through while they change places
+  const oval = (w, h, y, low, o) =>
+    k.sheet(
+      (u, v) => {
+        const q = 0.03 + 0.97 * v,
+          round = (f) => Math.sign(f) * abs(f) ** 0.74 * q,
+          X = round(cos(u * TAU)) * w,
+          Y = y - round(sin(u * TAU)) * h;
+        return at(X / 1.06, Y - 0.586, 1.0685 - 0.185 * Y - low + 0.01 * (1 - q ** 4));
+      },
+      28,
+      3,
+      { ...brass, exact: true, ...o },
+    );
+  oval(0.286, 0.143, 0, 0.004, { color: 'silver' });
+  oval(0.225, 0.045, -0.004, 0, {});
   if (!fine) return;
   for (let i = 0; i < 36; i++) {
     const a = (i + 0.5) * (TAU / 36);
     if (abs(cos(a) - 1) < 0.045) continue;
-    for (const y of [-0.5, -0.69]) k.ball(0.014 * k.R, { at: at(a, y, y === -0.5 ? 1.012 : 1.03), sub: 0, ...brass });
+    for (const y of [-0.5, -0.66]) k.ball(0.012 * k.R, { at: at(a, y, y === -0.5 ? 1.034 : 1.05), sub: 0, ...brass });
   }
 }
 
@@ -113,6 +128,7 @@ export class Stand {
           k.at(at, [0, h, 0], () => fn(k), scale);
           const g = k.build();
           g.boundingSphere = new Sphere(this.at.clone(), r * 1.6);
+          g.userData.step = k.step;
           return g;
         }),
         m = new Mesh(geo[0], ctx.mat.kit);
@@ -133,7 +149,8 @@ export class Stand {
       { foot, scene, glass } = this;
     if (d && d !== this.detail) for (const m of [foot, scene]) m.geometry = m.userData.geo[d - 1];
     this.detail = d;
-    foot.visible = d > 0 && !this.open;
+    foot.visible = d > 0;
+    foot.geometry.setDrawRange(0, this.open ? foot.geometry.userData.step : Infinity);
     scene.visible = d > 0 && this.whole;
     glass.show(d > 0 && this.whole);
     if (d) glass.update(dt);

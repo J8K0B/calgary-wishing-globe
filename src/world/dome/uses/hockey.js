@@ -1,20 +1,24 @@
-// The ice, which is what lies in the Dome when nobody has asked for anything else: red against blue, a referee, two benches, and now and then the machine.
+// The ice, which is what lies in the Dome when nobody has asked for anything else. It is June 5, 2004 on it: Flames and Lightning, game six of the final, two all in the
+// third period, and there it stays. Two benches, two officials, and now and then the machine.
 //
-//   lib/shinny.js   the game, as numbers           lib/rink.js      boards, glass, nets, ice
-//   lib/players.js  what they wear and how they skate
+//   lib/shinny.js   the game, as numbers                  lib/rink.js      boards, glass, nets, ice
+//   lib/players.js  what they wear and how they skate     lib/crest.js     the C and the bolt
 //
-// Secret `red-light`: whoever touches the ice gets a shot from there.
+// Secret `red-light`: whoever touches the ice sees the play everybody in this town can tell. Number 23 goes to the net, the puck goes in off his skate, and a pad kicks it
+// out again. That night no lamp went on. In here it does. After a while the board goes back to two all, and they play on.
 import { CatmullRomCurve3, Vector3 } from 'three';
-import { SHOW, fitText } from '../../../core/ink.js';
+import { READ, SHOW, fitText } from '../../../core/ink.js';
 import { css } from '../../../core/palette.js';
 import { rng, TAU } from '../../../core/random.js';
+import { DOME } from '../../../core/layout.js';
 import { FLOOR, INSIDE, RINK } from '../shape.js';
 import { mix, slab, spot } from './kitchen/craft.js';
 import { soul } from './kitchen/people.js';
 import { MOVES } from '../../people/moves.js';
+import { BOLT, FLAME, crests, trace } from './lib/crest.js';
 import { GOAL, Shinny } from './lib/shinny.js';
 import { DOOR, HIGH, Mirror, Wear, clear, flat, iceMaterial, rim, rink } from './lib/rink.js';
-import { benched, goalie, keeper, official, player, skater, still, whistler } from './lib/players.js';
+import { BOLT_BLUE, KITS, benched, goalie, keeper, official, player, skater, still, whistler } from './lib/players.js';
 import { Spray } from './lib/spray.js';
 import { arm, breathe, leg } from './lib/moves.js';
 import { crisp } from './lib/stage.js';
@@ -36,10 +40,14 @@ const ADS = [
     ['TWO SCARVES TRAVEL', 'oxblood', 'canvas'],
     ['WARM ENGINE BOOTS', 'felt', 'ember'],
   ],
-  NAMES = [
-    ['SINGH', 12], ['OKAFOR', 19], ['BOUCHARD', 88], ['LITTLE', 4], ['WOZNIAK', 27], ['MOON', 35], // prettier-ignore
-    ['LAROCQUE', 9], ['CHEN', 71], ['MACKAY', 16], ['IVERSEN', 55], ['REYES', 3], ['HUDAK', 30], // prettier-ignore
-  ];
+  /** Centre, left and right wing, left and right defence, goal: first the Flames, then the Lightning. */
+  NUMBERS = [22, 23, 12, 28, 21, 34, 4, 25, 26, 19, 13, 35],
+  /** The side each of them shoots from: 1 his blade is on his left. */
+  HANDS = [-1, 1, -1, 1, 1, 1, 1, -1, 1, 1, -1, 1],
+  CAPTAINS = [12, 25],
+  SITS = 77, //            whoever is in the penalty box
+  ALL = [2, 2]; //         and it is the third period
+const kit = (visitors) => (visitors ? KITS.lightning : KITS.flames);
 
 // ---- the machine -----------------------------------------------------------------------------------
 /** It faces +z and is measured like a thing in the street. The driver is somebody else (setup). */
@@ -132,15 +140,14 @@ function floorRound(k) {
 /** The home bench and the visitors' one: whoever is not on the ice, and the coaches behind them. */
 function benches(k) {
   for (const s of [-1, 1]) {
-    const color = s < 0 ? 'signal' : 'riverBlue',
-      trim = s < 0 ? 'amber' : 'felt';
+    const color = s < 0 ? 'signal' : BOLT_BLUE;
     slab(k, 0.075, 0.012, 0.6, { at: [-0.862, Y + 0.056, s * 0.37], kind: 'wood', color: 'board', snow: 0 });
     for (const z of [0.1, 0.37, 0.64]) k.box(0.06, 0.05, 0.012, { at: [-0.862, Y + 0.025, s * z], kind: 'metal', color: 'steel', snow: 0, bevel: 0 });
     slab(k, 0.022, 0.13, 0.64, { at: [-1.03, Y + 0.065, s * 0.37], kind: 'lacquer', color, snow: 0 });
     slab(k, 0.03, 0.008, 0.65, { at: [-1.03, Y + 0.133, s * 0.37], kind: 'lacquer', color: 'felt', snow: 0 });
     for (let i = 0; i < 4; i++)
       spot(k, -0.866, s * (0.16 + i * 0.137), PI / 2, () =>
-        soul(k, { ...still(player({ seed: 40 + i + s * 9, color, trim, hand: i % 2 ? 1 : -1 })), rank: 0.5, move: benched, t: i * 3.1, o: { h: 0.108, look: (i - 1.5) * -0.2 * s } }),
+        soul(k, { ...still(player({ seed: 40 + i + s * 9, kit: kit(s > 0), hand: i % 2 ? 1 : -1 })), rank: 0.5, move: benched, t: i * 3.1, o: { h: 0.108, look: (i - 1.5) * -0.2 * s } }),
       );
     // the coach has seen it coming
     spot(k, -0.965, s * 0.3, PI / 2, () =>
@@ -262,8 +269,7 @@ function littleOnes(k) {
     const a = 3.93 + i * 0.085,
       r = 1.29 + 0.03 * (i % 2);
     spot(k, sin(a) * r, cos(a) * r, a + PI + (i % 2 ? 0.2 : -0.25), () => {
-      const team = i % 2 ? ['riverBlue', 'felt'] : ['signal', 'amber'];
-      soul(k, { ...still(player({ seed: 150 + i, color: team[0], trim: team[1], hand: i % 3 ? 1 : -1, size: 1 })), scale: 0.62, rank: 0.5, move: skater, t: i * 0.3, o: { k: 0, look: 0.3, cheer: i === 3 ? 1 : 0 } });
+      soul(k, { ...still(player({ seed: 150 + i, kit: kit(i % 2), hand: i % 3 ? 1 : -1, size: 1 })), scale: 0.62, rank: 0.5, move: skater, t: i * 0.3, o: { k: 0, look: 0.3, cheer: i === 3 ? 1 : 0 } });
     });
   }
   spot(k, sin(4.02) * 1.47, cos(4.02) * 1.47, 4.02 + PI, () => soul(k, { seed: 162, as: 'plain', hat: 'cap', hatColor: 'signal', top: 'coat', topColor: 'signal', rank: 0.5, move: 'clap', t: 1.2 }));
@@ -337,6 +343,7 @@ const lamp = (s) => [s > 0 ? -0.12 : 0.1, Y + 0.258, s * 1.485];
 export default {
   id: 'hockey',
   crowd: 0.85,
+  shine: ['snow', 0.55],
   board: (live) => live?.board() ?? null,
   sound: [
     ['rink', 0.5],
@@ -356,19 +363,50 @@ export default {
         c.fillText(text, 168, 24);
       }),
     );
-    NAMES.forEach(([, n], i) =>
-      ink.region(`n${n}`, 56, 56, (c) => {
-        c.fillStyle = css('felt');
-        c.strokeStyle = css(i < 6 ? 'oxblood' : 'night');
-        c.lineWidth = 7;
+    // on the backs: white in black and yellow on the red ones, black in blue on the white ones
+    const digits = (id, text, size, lines) =>
+      ink.region(id, size, size, (c) => {
         c.lineJoin = 'round';
         c.textAlign = 'center';
         c.textBaseline = 'middle';
-        fitText(c, String(n), 46, 50, SHOW);
-        c.strokeText(String(n), 28, 31);
-        c.fillText(String(n), 28, 31);
-      }),
-    );
+        fitText(c, text, size * 0.76, size * 0.86, READ, 700);
+        for (const [tone, wide] of lines) {
+          c.strokeStyle = c.fillStyle = css(tone);
+          c.lineWidth = wide * size;
+          if (wide) c.strokeText(text, size / 2, size * 0.54);
+          else c.fillText(text, size / 2, size * 0.54);
+        }
+      });
+    [...NUMBERS, SITS].forEach((n, i) => digits(`n${n}`, String(n), 72, i > 5 && n !== SITS ? [[BOLT_BLUE, 0.13], ['ink', 0]] : [['amber', 0.17], ['ink', 0.11], ['felt', 0]])); // prettier-ignore
+    digits('captain0', 'C', 32, [['ink', 0.2], ['felt', 0]]); // prettier-ignore
+    digits('captain1', 'C', 32, [['ink', 0]]);
+    // and on the chests
+    ink.region('crest0', 128, 128, (c) => {
+      c.lineJoin = 'round';
+      trace(c, FLAME, 68, 64, 50);
+      for (const [tone, wide] of [['amber', 14], ['felt', 8], ['ink', 0]]) { // prettier-ignore
+        c.strokeStyle = c.fillStyle = css(tone);
+        c.lineWidth = wide;
+        if (wide) c.stroke();
+        else c.fill();
+      }
+    });
+    ink.region('crest1', 128, 128, (c) => {
+      c.lineJoin = 'round';
+      for (const [tone, r] of [['ink', 52], ['silver', 46]]) { // prettier-ignore
+        c.fillStyle = css(tone);
+        c.beginPath();
+        c.arc(64, 64, r, 0, TAU);
+        c.fill();
+      }
+      trace(c, BOLT, 63, 64, 58);
+      for (const [tone, wide] of [['ink', 14], ['felt', 7], [BOLT_BLUE, 0]]) { // prettier-ignore
+        c.strokeStyle = c.fillStyle = css(tone);
+        c.lineWidth = wide;
+        if (wide) c.stroke();
+        else c.fill();
+      }
+    });
     ink.region('machine', 208, 40, (c) => {
       c.fillStyle = css('signal');
       c.textAlign = 'center';
@@ -414,10 +452,11 @@ export default {
       });
 
     // ---- who is there ------------------------------------------------------------------------------
-    const people = NAMES.map(([, n], i) => {
-      const blue = i > 5,
-        o = { seed: 11 + i * 7, color: blue ? 'riverBlue' : 'signal', trim: blue ? 'felt' : 'amber', ink: ctx.ink.region(`n${n}`) };
-      return i % 6 === 5 ? keeper(o) : player({ ...o, hand: i % 3 === 1 ? -1 : 1, shaft: ['board', 'pineLight', 'ink'][i % 3] });
+    const people = NUMBERS.map((n, i) => {
+      const team = i > 5 ? 1 : 0,
+        o = { seed: 11 + i * 7, kit: kit(team), ink: ctx.ink.region(`n${n}`), crest: ctx.ink.region(`crest${team}`) };
+      if (i % 6 === 5) return keeper(o);
+      return player({ ...o, letter: CAPTAINS.includes(n) ? ctx.ink.region(`captain${team}`) : null, hand: HANDS[i], shaft: ['board', 'rawhide', 'ink'][i % 3] });
     });
     const PUCK = 14,
       MACHINE = 15,
@@ -456,62 +495,101 @@ export default {
         { like: LEAF },
         bulb,
         { like: BULB },
-        player({ seed: 77, color: 'signal', trim: 'amber', ink: ctx.ink.region('n12'), hand: 1 }),
+        player({ seed: 77, kit: KITS.flames, ink: ctx.ink.region(`n${SITS}`), crest: ctx.ink.region('crest0'), hand: 1 }),
       ],
       { faces: 4 },
     );
-    const mirror = new Mirror(h, cast);
-    const pane = h.mesh('ice', (k) => clear(k), { detail: 2, material: iceMaterial(ctx, wear) });
+    const mirror = new Mirror(h, cast),
+      mark = crests();
+    const pane = h.mesh('ice', (k) => clear(k), { detail: 2, material: iceMaterial(ctx, wear, mark) });
     pane.renderOrder = 3;
 
     // ---- the game ----------------------------------------------------------------------------------
-    const red = [1, -1].map((s) => h.spot({ at: lamp(s), to: [0, Y + 0.1, 0], color: 'neonRed', power: 0, angle: 0.5, soft: 0.6, reach: 1.6 }));
+    const red = [1, -1].map((s) => h.spot({ at: lamp(s), to: [0, Y + 0.1, 0], color: 'neonRed', power: 0, angle: 0.5, soft: 0.6, reach: 1.6 })),
+      eyes = h.spot({ at: [0.1, Y + 1.0, -0.5], to: [-0.03, Y, -GOAL], color: 'canvas', power: 0, angle: 0.3, soft: 0.7, reach: 2.4 }); // where everybody looks
     let glow = 0, //    seconds the red lamp still burns
       end = 1, //       at which end
-      shots = 0, //     asked for and not yet scored
-      trick = 0,
-      say = 0,
+      trick = 0, //     how often this visitor has asked for it
+      hatsIn = 0,
+      roar = 0, //      seconds they stay on their feet
+      dyed = false, //  the whole bowl wears red
+      later = false, // somebody has asked while the machine was on the ice
+      led = null, //    the camera, as we have left it
+      up = 0, //        seconds until it leans back
+      stare = 0,
+      say = 0, //       seconds until the board remembers why everybody is so happy
       quiet = 0;
-    const lines = () => [`RED  ${game.score[0]}`, `BLUE  ${game.score[1]}`];
-    const crowd = (k) => ctx.dome.crowd.cheer(k);
-    const game = new Shinny(random, {
-      stop(i) {
-        const p = game.p[i],
-          l = hypot(p.vx, p.vz) || 1;
-        spray.burst({ at: [p.x + (p.vx / l) * 0.03, Y + 0.004, p.z + (p.vz / l) * 0.03], n: ctx.calm ? 5 : 13, go: [(p.vx / l) * 0.55, 0.42, (p.vz / l) * 0.55], spread: 0.16, area: 0.022, color: 'snow', size: 0.0062, life: 0.5, fall: 2.4, drag: 1.2 }); // prettier-ignore
-        wear.mark(p.x, p.z, 60);
-        if (quiet <= 0) {
-          quiet = 0.7;
-          h.play('skate.stop', { at: [p.x, Y, p.z], gain: 0.35 });
-        }
-      },
-      hit(x, z, how) {
-        h.play(how === 'post' ? 'puck.post' : 'puck.hit', { at: [x, Y, z], gain: how === 'boards' ? 0.45 : how === 'post' ? 0.8 : 0.3 });
-      },
-      shot(i) {
-        h.play('puck.hit', { at: [game.p[i].x, Y, game.p[i].z], gain: 0.8 });
-      },
-      result(kind, team, i, asked) {
-        if (kind === 'goal') {
-          glow = 5.5;
-          end = team === 0 ? -1 : 1;
-          crowd(asked ? 1 : 0.7);
-          if (asked || team === 0) ctx.dome.horn();
-          ctx.dome.board(['GOAL!', NAMES[i][0], `NUMBER ${NAMES[i][1]}`], 5.5);
-          say = 5.6;
-          if (asked) {
-            shots = 0;
-            ctx.discover('red-light');
-            if (++trick % 3 === 0) hatTrick();
+    const lines = () => [`FLAMES  ${game.score[0]}`, `LIGHTNING  ${game.score[1]}`, '3RD'],
+      crowd = (k) => ctx.dome.crowd.cheer(k),
+      tell = (words, seconds) => ctx.dome.board(words, seconds), // and then it goes back to lines()
+      count = () => tell(['IT WAS IN', `FLAMES  ${game.score[0]}`, `LIGHTNING  ${game.score[1]}`], 40),
+      net = [-0.04, Y + 0.05, -GOAL + 0.04];
+    const game = new Shinny(
+      random,
+      {
+        stop(i) {
+          const p = game.p[i],
+            l = hypot(p.vx, p.vz) || 1;
+          spray.burst({ at: [p.x + (p.vx / l) * 0.03, Y + 0.004, p.z + (p.vz / l) * 0.03], n: ctx.calm ? 5 : 13, go: [(p.vx / l) * 0.55, 0.42, (p.vz / l) * 0.55], spread: 0.16, area: 0.022, color: 'snow', size: 0.0062, life: 0.5, fall: 2.4, drag: 1.2 }); // prettier-ignore
+          wear.mark(p.x, p.z, 60);
+          if (quiet <= 0) {
+            quiet = 0.7;
+            h.play('skate.stop', { at: [p.x, Y, p.z], gain: 0.35 });
           }
-        } else if (asked) {
-          shots++;
-          crowd(0.45);
-          ctx.dome.board([kind === 'post' ? 'OFF THE POST' : 'WHAT A SAVE', 'AGAIN!'], 3);
-          say = 3.1;
-        } else if (kind !== 'wide') crowd(0.25);
+        },
+        hit(x, z, how) {
+          h.play(how === 'post' ? 'puck.post' : 'puck.hit', { at: [x, Y, z], gain: { boards: 0.45, post: 0.8, skate: 0.6, pad: 0.7 }[how] ?? 0.3 });
+        },
+        shot(i) {
+          h.play('puck.hit', { at: [game.p[i].x, Y, game.p[i].z], gain: 0.8 });
+        },
+        tale(at) {
+          if (at === 'rush') {
+            tell(['GO', 'FLAMES', 'GO'], 6);
+            crowd(0.6);
+            h.play('crowd.cheer', { gain: 0.5 });
+          } else if (at === 'skate') {
+            // nobody breathes
+            tell([' '], 9);
+            h.dim(0.12, 0.35);
+            h.play('breath', { at: net, gain: 0.8 });
+          }
+        },
+        result(kind, team, i, asked) {
+          if (kind !== 'goal') {
+            // two all is two all: the goalies see to that
+            if (kind !== 'wide') crowd(0.25);
+            return;
+          }
+          glow = 9;
+          end = team === 0 ? -1 : 1;
+          roar = 11;
+          dyed = true;
+          h.dim(null, 0.25);
+          ctx.dome.crowd.wear('red');
+          ctx.dome.horn();
+          count();
+          h.play('crowd.cheer', { gain: 1 });
+          if (asked) ctx.discover('red-light');
+          if (++trick % 3 === 0) hatsIn = 5;
+          up = 2.4;
+        },
+        drop() {
+          if (!game.told) return;
+          fresh();
+          tell(['TELL IT', 'AGAIN'], 3);
+        },
       },
-    });
+      { goals: 0, score: ALL, hands: HANDS },
+    );
+    /** The clock goes back, and they play on. */
+    function fresh() {
+      game.told = false;
+      game.score = [...ALL];
+      glow = roar = 0;
+      if (dyed) ctx.dome.crowd.wear(null);
+      dyed = false;
+    }
     /** Three by the same visitor: then the hats come down. */
     function hatTrick() {
       const z = end * 0.85;
@@ -520,8 +598,21 @@ export default {
           r = 0.9 + 0.5 * random();
         hats.burst({ at: [sin(a) * r, Y + 0.75 + 0.3 * random(), z + cos(a) * r * 0.5], n: 1, go: [-sin(a) * r * 0.75, 0.35, -cos(a) * r * 0.4], spread: 0.2, color: ['felt', 'canvasDark', 'leather', 'signal'][i % 4], size: 0.036, life: 9, fall: 1.7, drag: 0.5, spin: 3, late: 1.4 }); // prettier-ignore
       }
-      ctx.dome.board(['HAT TRICK', 'MIND YOUR HATS'], 8);
-      say = 8.1;
+      tell(['HAT TRICK', 'MIND YOUR HATS'], 7);
+      say = 6.9;
+    }
+    /** Whoever has asked for it is taken to where one sees it: high enough to look over the goalie, at the white ice behind the line. */
+    function lean() {
+      const { rig } = ctx,
+        at = h.world(net).toArray();
+      if (!ctx.entered || rig.enabled === false || !(rig.distanceTo(at) > 1.6)) return;
+      h.look(net, { dist: 1.1, az: DOME.h - 0.03, el: 0.87, seconds: ctx.calm ? undefined : 2.6 });
+      led = rig.taken;
+    }
+    /** And then back, to where one sees the whole bowl and the board. Not if somebody has taken the camera meanwhile. */
+    function lift() {
+      if (led != null && ctx.rig.taken === led) h.look([0, 0.75, -0.3], { dist: 2.9, az: DOME.h - 0.05, el: 0.3, seconds: ctx.calm ? undefined : 3.2 });
+      led = null;
     }
 
     // ---- the machine -------------------------------------------------------------------------------
@@ -548,29 +639,30 @@ export default {
     }
 
     // ---- what one can touch ------------------------------------------------------------------------
-    const ask = (x, z) => {
+    const ask = () => {
       if (game.phase === 'break') {
+        later = true;
         if (drive.s >= 0) {
           drive.wave = 3;
           drive.rush = 3;
           h.play('chime', { at: [drive.x, Y + 0.1, drive.z], gain: 0.5 });
         }
-        return true;
+      } else if (game.tale || game.phase === 'goal') crowd(0.8);
+      else {
+        if (game.told) fresh();
+        if (game.tell()) lean();
       }
-      const roll = random(),
-        kind = shots >= 2 || roll < 0.42 + shots * 0.25 ? 'goal' : roll < 0.8 ? 'save' : 'post';
-      game.ask(x, z, kind);
       return true;
     };
     h.touch({
       id: 'dome-ice',
       name: 'The ice',
-      meaning: 'Red against blue, any night of the year. Touch the ice, and whoever is nearest takes the shot.',
+      meaning: 'Flames and Lightning, two all in the third. Touch the ice, and number 23 goes to the net.',
       at: [0, Y + 0.02, 0],
       r: 0.24,
       order: 43,
       focus: { dist: 3.3, el: 0.72 },
-      act: () => ask(0, 0),
+      act: ask,
     });
     h.touch({
       id: 'dome-sinner',
@@ -594,7 +686,7 @@ export default {
       order: 45,
       focus: { dist: 1.7, el: 0.5 },
       enabled: () => drive.s >= 0 && abs(drive.z) < RINK.z,
-      act: () => ask(0, 0),
+      act: ask,
     });
     h.touch({
       id: 'dome-cup',
@@ -642,12 +734,14 @@ export default {
           q.t = p.t;
           o.whistle += ((game.phase === 'stop' && game.clock < 1.6 && i === 12 ? 1 : 0) - (o.whistle ?? 0)) * 0.2;
           if (!(o.whistle >= 0)) o.whistle = 0;
+          o.point = (o.point ?? 0) + ((game.phase === 'goal' && game.clock > 0.5 && game.clock < 5 && i === 12 ? 1 : 0) - (o.point ?? 0)) * 0.2;
           q.lean = max(-0.3, min(0.3, -p.turn * p.speed * 0.12));
         } else if (p.role === 5) {
           q.move = goalie;
           q.t = t;
           o.drop = p.drop;
           o.glove = p.glove;
+          o.kick = p.kick;
           q.lean = max(-0.35, min(0.35, -(p.vx || 0) * 0.35 * cos(p.h)));
         } else {
           q.move = skater;
@@ -745,14 +839,40 @@ export default {
     return {
       game,
       drive,
+      tell: ask,
       board: lines,
       update(dt, t) {
-        game.step(dt * (ctx.calm ? 0.75 : 1));
+        // a slow machine gets the same game, in longer strides
+        for (let n = Math.ceil(dt / 0.05), i = 0; i < n; i++) game.step((dt / n) * (ctx.calm ? 0.75 : 1));
         rounds(dt);
         glow = max(0, glow - dt);
         quiet -= dt;
         sinner.up = max(0, sinner.up - dt);
-        if (say > 0 && (say -= dt) <= 0) ctx.dome.board(lines(), Infinity);
+        if (say > 0 && (say -= dt) <= 0 && game.told) count();
+        if (dyed && ctx.dome.crowd.level >= 1) {
+          // somebody else has filled the last seat, and dresses the bowl himself (the C of Red)
+          ctx.dome.crowd.wear(null);
+          dyed = false;
+        }
+        if (later && game.phase === 'play') {
+          later = false;
+          ask();
+        }
+        if (hatsIn > 0 && (hatsIn -= dt) <= 0) hatTrick();
+        if (up > 0 && (up -= dt) <= 0) lift();
+        if (roar > 0) {
+          // on their feet, all of them, and nobody sits down
+          if (floor(roar / 1.3) !== floor((roar - dt) / 1.3)) crowd(1);
+          roar -= dt;
+        }
+        const night = game.tale && game.tale.at !== 'rush' ? 1 : 0;
+        if (night || stare > 0.004) {
+          stare += (night - stare) * min(1, dt * 5);
+          eyes.set({ power: 1.5 * stare });
+        } else if (stare) {
+          stare = 0;
+          eyes.off();
+        }
         skaters(t);
         rest(t);
         lights(t);
@@ -770,10 +890,15 @@ export default {
         return ask(x, z);
       },
       leave() {
-        glow = 0;
+        game.tale = null;
+        later = false;
+        hatsIn = up = say = 0;
+        led = null;
+        fresh();
       },
       dispose() {
         wear.texture.dispose();
+        mark.dispose();
       },
     };
   },
@@ -792,4 +917,3 @@ function shrug(b, t, o) {
   arm(b, 'R', 0.55 + u, 0.5, 1.5, 0.9);
   b.head.rz = 0.2 * sin(t * 2.5);
 }
-export { GOAL };

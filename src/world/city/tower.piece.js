@@ -2,10 +2,10 @@
 import { Mesh } from 'three';
 import { extend } from '../../core/services.js';
 import { LAYER } from '../../core/layers.js';
-import { Y, build, flame, shaftAt } from './tower/shape.js';
+import { SLITS, Y, build, flame, shaftAt } from './tower/shape.js';
 import { makeFloor } from './tower/floor.js';
 
-const TOP = 4.82; // where the flame has its foot
+const TOP = Y.collar + 0.02; // where the flame has its foot
 
 /** Nights on which the flame burns by itself: the turn of the year, and the days of the Games of 1988. */
 const feast = ({ month, day }, hour) =>
@@ -26,10 +26,10 @@ export default {
     twin.layers.set(LAYER.REFLECT);
     h.group.add(twin);
 
-    h.solid({ type: 'cyl', at: [0, 0, 0], r: 0.24, h0: 0, h1: Y.neck });
-    h.solid({ type: 'cyl', at: [0, 0, 0], r: 0.52, h0: 3.72, h1: 4.62 });
-    h.solid({ type: 'box', at: [0.47, 0, -0.2], size: [0.66, 0.36, 0.48] });
-    h.lamp({ at: [0.55, 0.12, 0.15], color: 'amber', power: 0.6, radius: 0.6 }); // before the door
+    h.solid({ type: 'cyl', at: [0, 0, 0], r: 0.33, h0: 0, h1: 0.34 });
+    h.solid({ type: 'cyl', at: [0, 0, 0], r: 0.21, h0: 0.3, h1: Y.neck });
+    h.solid({ type: 'cyl', at: [0, 0, 0], r: 0.47, h0: Y.neck, h1: Y.roof });
+    h.lamp({ at: [0, 0.12, 0.42], color: 'amber', power: 0.55, radius: 0.6 }); // before the door
 
     // ---- the flame of 1988 ------------------------------------------------------------------------------------------------
     const fire = h.mesh('flame', flame, { at: [0, TOP, 0], cast: false, detail: 1 }),
@@ -50,21 +50,13 @@ export default {
       left = on ? seconds : 0;
       ctx.tower.burning = on;
     };
-    extend(ctx.tower, { at: h.world([0, 4.3, 0]).toArray(), flame: burn });
+    extend(ctx.tower, { at: h.world([0, 4.32, 0]).toArray(), flame: burn });
 
     // ---- the lift ------------------------------------------------------------------------------------------------------------
-    // a lit cabin on the shaft. From the desk it is a small light that climbs, stops, thinks about it, and comes down
-    const lift = h.mesh(
-      'lift',
-      (k) => {
-        k.box(0.056, 0.085, 0.034, { bevel: 0.008, kind: 'lacquer', color: 'canvas', snow: 0.3 });
-        k.box(0.044, 0.062, 0.037, { at: [0, 0.002, 0], kind: 'neon', color: 'lantern' });
-        for (const x of [-0.0075, 0.0075]) k.box(0.0025, 0.062, 0.0385, { at: [x, 0.002, 0], kind: 'metal', color: 'iron', snow: 0 });
-      },
-      { cast: false },
-    );
-    const LOW = 0.5,
-      HIGH = Y.neck - 0.12;
+    // it runs inside the shaft. What one sees of it is a light that goes from window to window, up, and after a while down again
+    const lift = h.mesh('lift', (k) => k.box(0.0175, 0.0535, 0.0125, { kind: 'neon', color: 'lantern' }), { cast: false, detail: 1 });
+    const LOW = 0.4,
+      HIGH = Y.neck - 0.1;
     let car = LOW,
       goal = HIGH,
       wait = 4,
@@ -78,10 +70,10 @@ export default {
       id: 'tower',
       name: 'The Calgary Tower',
       meaning: '191 metres tall, open since 1968. The restaurant is round, so every table has the window seat.',
-      at: [0, 3.95, 0],
-      r: 0.5,
+      at: [0, 4.17, 0],
+      r: 0.46,
       order: 8,
-      focus: { dist: 2.5, el: 0.16 },
+      focus: { dist: 2.1, el: 0.1 },
       act() {
         ctx.audio.play('lift', { at: h.world([0, 3.4, 0]).toArray(), gain: 0.5 });
         ride(car > 2 ? LOW : HIGH);
@@ -91,7 +83,7 @@ export default {
       id: 'tower-top',
       name: 'The cauldron on the Tower',
       meaning: 'During the Games of 1988 a flame burned up here day and night.',
-      at: [0, 4.85, 0],
+      at: [0, Y.collar + 0.06, 0],
       r: 0.2,
       order: 9,
       hidden: true,
@@ -129,7 +121,7 @@ export default {
         fire.visible = lit;
         if (lit) {
           const n = 0.06 * Math.sin(t * 7.3) + 0.05 * Math.sin(t * 11.9 + 1.7) + 0.03 * Math.sin(t * 19.3);
-          fire.scale.set(size * (1 - n * 0.4), size * (1 + n), size * (1 - n * 0.4));
+          fire.scale.set(size * 0.84 * (1 - n * 0.4), size * 0.84 * (1 + n), size * 0.84 * (1 - n * 0.4));
           fire.rotation.y = t * 0.6;
           light ??= ctx.lights.glow();
           const e = size * (1.15 + 2.6 * n) * (0.4 + 0.6 * ctx.u.uNight.value); // the Rockies stand close behind it: enough to warm them, not to gild them
@@ -154,7 +146,14 @@ export default {
             goal = car > 2 ? LOW : HIGH;
           }
         }
-        lift.position.set(0, car, shaftAt(car) + 0.011);
+        let at = null;
+        for (const w of SLITS) if (Math.abs(w[0] - car) < 0.17) at = w;
+        lift.visible = !!at;
+        if (at) {
+          const r = shaftAt(at[0]) - 0.0012;
+          lift.position.set(Math.sin(at[1]) * r, at[0], Math.cos(at[1]) * r);
+          lift.rotation.y = at[1];
+        }
       },
       dispose() {
         floor.dispose();

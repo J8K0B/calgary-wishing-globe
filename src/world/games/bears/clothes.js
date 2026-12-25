@@ -4,6 +4,7 @@ import { clamp, lerp, smoothstep, TAU } from '../../../core/random.js';
 import { grid, strand } from '../../creatures/lib/sculpt.js';
 import { add, cross, lay as put, mix3, norm, pad, pose, rgb, turned } from '../../creatures/lib/parts.js';
 import { HAT_AT, WAIST, trunk } from './anatomy.js';
+import { PINS, ink } from './ink.js';
 
 // What they wear. Hidy: a felt hat with a wild rose of Alberta on it, a blue vest, a wide blue skirt with a white ruffle under it, a rose kerchief. Howdy: a very big hat with
 // the pins of 1988 on its band, a leather vest lined with fleece, a blue bandana with dots, a belt with a brass buckle.
@@ -25,18 +26,27 @@ const ROSE = 0xe5809c,
   BLUE = 0x2c5486,
   SADDLE = mixColor('leather', 'leatherDark', 0.42);
 
+const HATS = {
+  hidy: { rx: 0.0635, rz: 0.066, high: 0.061, brim: 0.061, curl: 0.026, color: 'felt', band: BLUE, tilt: [-0.14, 0, -0.07] },
+  howdy: { rx: 0.0675, rz: 0.071, high: 0.094, brim: 0.086, curl: 0.038, color: mixColor('leather', 'rawhide', 0.3), band: 'leatherDark', tilt: [-0.12, 0, 0.06] }, // prettier-ignore
+};
+/** Where a paw takes hold of that hat: the edge of the brim at one side, measured from the bone of the hat. */
+export function rim(who, side) {
+  const p = worn(HATS[who].tilt)(shapeOf(HATS[who]).brim(side * 1.35, 0.93));
+  return p.map((q, i) => q - HAT_AT[i]);
+}
 export function dress(ctx, k, B, { she, M, bodyAt, r }) {
   const form = trunk(B, she),
     /** A place on the body under the clothes: a the way round from the front, y the height, lift how far off the skin. */
     on = (a, y, lift) => form.cast([0, y, 0], [sin(a), 0, cos(a)], lift, 0.3);
   if (she) {
-    hat(k, B, { rx: 0.0635, rz: 0.066, high: 0.061, brim: 0.061, curl: 0.026, color: 'felt', band: BLUE, tilt: [-0.14, 0, -0.07] });
+    hat(k, B, HATS.hidy);
     rose(k, B, r);
     vest(k, B, on, bodyAt, { open: 0.3, low: 0.205, color: BLUE, hem: 'felt', she });
     skirt(ctx, k, B, on);
     kerchief(k, B, form, M, r);
   } else {
-    hat(k, B, { rx: 0.0675, rz: 0.071, high: 0.094, brim: 0.086, curl: 0.038, color: mixColor('leather', 'rawhide', 0.3), band: 'leatherDark', tilt: [-0.12, 0, 0.06] }); // prettier-ignore
+    hat(k, B, HATS.howdy);
     pins(ctx, k, B);
     vest(k, B, on, bodyAt, { open: 0.52, low: 0.176, color: SADDLE, hem: null, she });
     belt(k, B, (a, y, lift) => M.body.cast([0, y, 0], [sin(a), 0, cos(a)], lift, 0.3), bodyAt);
@@ -143,8 +153,8 @@ function hat(k, B, o) {
 /** The wild rose of Alberta: five petals with a notch, and gold in the middle. */
 function rose(k, B, r) {
   const { d } = k,
-    H = shapeOf({ rx: 0.0635, rz: 0.066, high: 0.061, brim: 0.061, curl: 0.026 }),
-    to = worn([-0.14, 0, -0.07]),
+    H = shapeOf(HATS.hidy),
+    to = worn(HATS.hidy.tilt),
     a0 = 0.66,
     at = to(H.side(a0, 0.24, 0.0062)),
     Z = norm(add(add(at, to([0, 0.012, 0]), -1), [0.004, 0.012, 0.01])),
@@ -209,88 +219,8 @@ function rose(k, B, r) {
 }
 
 // ---- the pins of 1988 ------------------------------------------------------------------------------
-/** Eight small pictures, side by side: everybody traded pins that winter. */
-const PINS = 8;
-function pinInk(ctx) {
-  return ctx.ink.region('bears:pins', PINS * 44, 44, (c, { h }) => {
-    const disc = (i, color, draw) => {
-      c.save();
-      c.translate((i + 0.5) * h, h / 2);
-      c.fillStyle = css(color);
-      c.beginPath();
-      c.arc(0, 0, h * 0.47, 0, TAU);
-      c.fill();
-      c.scale(h / 44, h / 44);
-      draw();
-      c.restore();
-    };
-    const fill = (color, ...p) => {
-        c.fillStyle = css(color);
-        c.beginPath();
-        for (const [x, y] of p) c.lineTo(x, y);
-        c.closePath();
-        c.fill();
-      },
-      star = (color, n, R, q) => fill(color, ...Array.from({ length: n * 2 }, (_, i) => [sin((i * PI) / n) * (i % 2 ? q : R), -cos((i * PI) / n) * (i % 2 ? q : R)])); // prettier-ignore
-    disc(0, 'riverBlue', () => {
-      fill('felt', [-17, 11], [-7, -9], [-2, 0], [5, -13], [17, 11]);
-      fill('sky', [5, -13], [9, -4], [5, -1], [2, -6]);
-    });
-    disc(1, 'felt', () => {
-      // the saddle of the Dome
-      c.strokeStyle = css('signal');
-      c.lineWidth = 5;
-      c.beginPath();
-      c.moveTo(-15, -7);
-      c.quadraticCurveTo(0, 9, 15, -7);
-      c.stroke();
-      c.fillStyle = css('riverBlue');
-      c.fillRect(-12, 7, 24, 5);
-    });
-    disc(2, 'signal', () => star('felt', 5, 15, 6.5));
-    disc(3, 'turquoise', () => {
-      c.strokeStyle = css('felt'); // a snowflake
-      c.lineWidth = 3;
-      for (let i = 0; i < 3; i++) {
-        c.beginPath();
-        c.moveTo(-sin((i * PI) / 3) * 14, cos((i * PI) / 3) * 14);
-        c.lineTo(sin((i * PI) / 3) * 14, -cos((i * PI) / 3) * 14);
-        c.stroke();
-      }
-    });
-    disc(4, 'amber', () => {
-      c.fillStyle = css('leatherDark'); // a hat
-      c.beginPath();
-      c.ellipse(0, 7, 15, 4.5, 0, 0, TAU);
-      c.fill();
-      c.fillRect(-7, -8, 14, 14);
-    });
-    disc(5, 'wine', () => {
-      c.fillStyle = css('felt'); // a heart
-      c.beginPath();
-      c.moveTo(0, 13);
-      c.bezierCurveTo(-20, -2, -10, -16, 0, -6);
-      c.bezierCurveTo(10, -16, 20, -2, 0, 13);
-      c.fill();
-    });
-    disc(6, 'goldLeaf', () => {
-      c.strokeStyle = css('ink'); // a skate
-      c.lineWidth = 3.4;
-      c.beginPath();
-      c.moveTo(-13, 9);
-      c.lineTo(11, 9);
-      c.quadraticCurveTo(15, 9, 14, 4);
-      c.stroke();
-      fill('ink', [-9, -12], [-1, -12], [1, -2], [10, 1], [10, 5], [-9, 5]);
-    });
-    disc(7, 'pineLight', () => {
-      c.fillStyle = css('felt'); // the paw of a bear
-      for (const [x, y, q] of [[0, 5, 7.5], [-10, -4, 3.6], [-3.6, -9, 3.8], [3.6, -9, 3.8], [10, -4, 3.6]]) c.beginPath(), c.arc(x, y, q, 0, TAU), c.fill(); // prettier-ignore
-    });
-  });
-}
 /** One pin, its back at `at`, facing Z. */
-function pin(k, bone, ink, i, at, Z, size) {
+function pin(k, bone, picture, i, at, Z, size) {
   const { d } = k,
     X = norm(cross([0, 1, 0], Z)),
     Y = cross(Z, X),
@@ -305,13 +235,13 @@ function pin(k, bone, ink, i, at, Z, size) {
     face.t.push((i + 0.5 + (q[0] / size) * 0.48) / PINS, 0.5 + (q[1] / size) * 0.48);
     if (j) face.i.push(0, j, j === n ? 1 : j + 1);
   }
-  lay(k, face, { kind: 'paint', color: 'felt', rough: 0.25, snow: 0, ink, bones: bone });
+  lay(k, face, { kind: 'paint', color: 'felt', rough: 0.25, snow: 0, ink: picture, bones: bone });
   if (d === 2)
     lay(k, strand(Array.from({ length: n + 1 }, (_, j) => add(add(add(at, X, cos((j / n) * TAU) * size), Y, sin((j / n) * TAU) * size), Z, 0.0008)), 0.001, 3, { tip: false }), { ...brass, color: 'goldLeaf', bones: bone }); // prettier-ignore
 }
 function pins(ctx, k, B) {
   if (!k.d) return;
-  const ink = pinInk(ctx),
+  const picture = ink(ctx, 'pins'),
     o = { rx: 0.0675, rz: 0.071, high: 0.094, brim: 0.086, curl: 0.038 },
     H = shapeOf(o),
     to = worn([-0.12, 0, 0.06]);
@@ -319,7 +249,7 @@ function pins(ctx, k, B) {
   for (const [i, a, t, q] of [[1, 0.08, 0.17, 0.0105], [0, 0.52, 0.2, 0.009], [5, -0.42, 0.16, 0.0085], [2, 0.93, 0.13, 0.0088], [6, -0.86, 0.19, 0.0095], [3, 0.3, 0.47, 0.0085], [7, -0.24, 0.43, 0.0088], [4, 0.74, 0.44, 0.0082]]) { // prettier-ignore
     const at = to(H.side(a, t, t < 0.3 ? 0.0042 : 0.0012)),
       Z = norm(add(at, to(H.side(a, t - 0.05, -0.02)), -1));
-    pin(k, B.hat, ink, i, at, Z, q);
+    pin(k, B.hat, picture, i, at, Z, q);
   }
 }
 
@@ -451,7 +381,7 @@ function skirt(ctx, k, B, on) {
     },
     n = [13, 39, 78][d],
     m = [2, 4, 6][d],
-    hem = ctx.ink.region('bears:hem', 512, 64, hemInk);
+    hem = ink(ctx, 'hem');
   const wrap = (fn, nu, nv, o = {}) => grid((u, v) => fn(u * TAU, clamp(v)), nu, nv, { wrap: true, uv: (u, v) => [v * 0.13, u * 0.85], ...o });
   const outer = wrap((a, v) => at(a, v, FOLD), n, m, { inside: (u, v, p) => [0, p[1] + 0.03, 0.011] });
   outer.t = [];
@@ -497,39 +427,6 @@ function skirt(ctx, k, B, on) {
     ),
     { ...felt('felt'), snow: 0.1, bones: [[B.belly, 0.4], [B.hips, 0.6]] }, // prettier-ignore
   );
-}
-/** Along the hem: a white zigzag, and between its teeth small wild roses. Three times round her. */
-function hemInk(c, { w, h }) {
-  const n = 16,
-    s = w / n;
-  c.lineJoin = 'round';
-  c.strokeStyle = css('felt');
-  c.lineWidth = h * 0.085;
-  c.beginPath();
-  for (let i = -1; i <= n * 2 + 1; i++) c.lineTo((i * s) / 2, h * (i % 2 ? 0.86 : 0.62));
-  c.stroke();
-  c.lineWidth = h * 0.04;
-  c.beginPath();
-  c.moveTo(0, h * 0.09);
-  c.lineTo(w, h * 0.09);
-  c.stroke();
-  for (let i = 0; i < n; i++) {
-    const x = (i + 0.5) * s,
-      y = h * 0.36,
-      big = i % 2 === 0;
-    c.fillStyle = big ? '#e88aa9' : css('felt');
-    for (let j = 0; j < 5; j++) {
-      const a = (j / 5) * TAU,
-        q = big ? h * 0.085 : h * 0.045;
-      c.beginPath();
-      c.arc(x + sin(a) * q, y - cos(a) * q, q * 0.92, 0, TAU);
-      c.fill();
-    }
-    c.fillStyle = css('goldLeaf');
-    c.beginPath();
-    c.arc(x, y, h * (big ? 0.045 : 0.028), 0, TAU);
-    c.fill();
-  }
 }
 
 // ---- round the neck --------------------------------------------------------------------------------
@@ -582,16 +479,7 @@ function kerchief(k, B, form, M, r) {
 function bandana(ctx, k, B, form, r) {
   const { d } = k,
     ring = roll(k, B, form, 'turquoise', 0.0096),
-    dots = ctx.ink.region('bears:dots', 128, 96, (c, { w, h }) => {
-      c.fillStyle = css('felt');
-      for (let j = 0; j < 7; j++)
-        for (let i = 0; i < 9; i++) {
-          c.beginPath();
-          c.arc(((i + (j % 2) / 2) * w) / 8.5, ((j + 0.55) * h) / 7, 3.4, 0, TAU);
-          c.fill();
-        }
-      c.fillRect(0, h * 0.955, w, h * 0.03);
-    }),
+    dots = ink(ctx, 'dots'),
     nu = [4, 8, 12][d],
     nv = [2, 4, 7][d],
     at = (u, v) => {

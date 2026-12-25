@@ -17,7 +17,7 @@ const HIDES = {
   saddle: [new Color(0.385, 0.158, 0.05), new Color(0.05, 0.0165, 0.0065), new Color(0.115, 0.036, 0.013), new Color(0.66, 0.54, 0.35)],
   black: [new Color(0.0205, 0.0175, 0.0165), new Color(0.0035, 0.003, 0.003), new Color(0.009, 0.0075, 0.007), new Color(0.6, 0.55, 0.44)],
   oxblood: [new Color(0.175, 0.0215, 0.0165), new Color(0.026, 0.0045, 0.004), new Color(0.05, 0.008, 0.006), new Color(0.66, 0.54, 0.35)],
-  turquoise: [new Color(0.035, 0.205, 0.195), new Color(0.0085, 0.04, 0.038), new Color(0.028, 0.026, 0.02), new Color(0.72, 0.63, 0.45)],
+  turquoise: [new Color(0.026, 0.178, 0.235), new Color(0.006, 0.034, 0.046), new Color(0.028, 0.026, 0.02), new Color(0.72, 0.63, 0.45)],
 };
 export const LEATHERS = Object.keys(HIDES);
 
@@ -239,7 +239,7 @@ export function leatherMaterial(ctx) {
       const { t } = turning, //   gathers speed, runs evenly, comes to rest
         e = 0.12,
         q = t < e ? (t * t) / (2 * e) : t > 1 - e ? 1 - e - ((1 - t) * (1 - t)) / (2 * e) : t - e / 2;
-      uniforms.uTurn.value = -(q / (1 - e)) * TAU;
+      uniforms.uTurn.value = (q / (1 - e)) * TAU; // the way the horses run
       if (t >= 1) {
         turning = null;
         uniforms.uTurn.value = 0;

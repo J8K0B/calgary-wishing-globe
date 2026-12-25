@@ -51,7 +51,7 @@ export default {
 
     // ---- where the rivers meet, on the side of the camp
     B(-3.3, 6.62, 0.03, [0.2, 0.15, 0.165], 3);
-    B(-3.04, 6.84, 0.06, [0.13, 0.1, 0.115], 8);
+    B(-3.04, 6.84, 0.06, [0.13, 0.1, 0.115], 8, { cuts: [0, 1, 4] });
     B(-3.55, 6.38, -0.01, [0.1, 0.07, 0.09], 11, { cuts: MID });
     B(-2.98, 6.62, -0.13, [0.08, 0.05, 0.07], 5, { cuts: MID, worn: 0.8 });
     // ---- the mouth of the Elbow, on the side of the plaza
@@ -70,7 +70,7 @@ export default {
     ])
       B(x, z, 0.02, [s * 1.15, s * 0.78, s], seed, { cuts: MID, worn: 0, tone: 0.95 });
     // ---- up the Elbow
-    B(-7.3, 4.36, 0.05, [0.15, 0.115, 0.13], 57);
+    B(-7.3, 4.36, 0.05, [0.15, 0.115, 0.13], 57, { cuts: [0, 1, 4] });
     B(-7.56, 4.18, 0, [0.08, 0.055, 0.07], 60, { cuts: MID, worn: 0.8 });
     B(-6.35, 5.6, 0.04, [0.13, 0.09, 0.11], 63, { cuts: MID });
     // ---- on the right, by the boat
@@ -112,7 +112,7 @@ export default {
         rock(k, [x, ground(x, z), z], round_, {
           seed: 100 + i,
           turn: i * 1.9,
-          cuts: s > 0.034 ? [-1, 1, 2] : s > 0.02 ? SMALL : [-1, -1, 0],
+          cuts: s > 0.034 ? [-1, s > 0.041 ? 1 : 0, 2] : s > 0.02 ? SMALL : [-1, -1, 0],
           tone,
           worn: 0.9,
           snow: s > 0.024 ? 1 : 0.5,

@@ -126,6 +126,12 @@
     width: calc(max(min(28rem, 46vw), min(22rem, 100vw - 1.2rem)) + var(--sr));
   }
 }
+/* a phone on its side: the words are to be seen, too */
+@media (orientation: landscape) and (max-height: 480px) {
+  .letter-slip .own-globe {
+    max-width: 8rem;
+  }
+}
 @media (orientation: portrait) {
   .letter-slip.slip.paper:not([data-keys] *, [data-large] *) {
     --room-for: calc(max(66dvh, min(84dvh, 31rem)) - var(--bar) - var(--sb) + 9px);

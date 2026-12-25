@@ -3,7 +3,7 @@ import { FROST_HALF, GROWN } from './frost.js';
 import { CRACK_HALF, CRACK_WIDE } from './cracks.js';
 
 // The inner face of the glass, for whoever stands inside. It exists only while there is something on the glass to see from there:
-// frost creeping over it in the snow woman's breath, or the day's seams of gold, dark against the sky.
+// frost creeping over it, or the crack of the day with its seam of silver, dark against the sky.
 const RAD = 9.62;
 export class Skin {
   constructor(ctx, glass) {
@@ -42,7 +42,7 @@ void main(){
   }
   if (uCrack.y > 0.) { vec3 C = uCrackFrame*N; vec2 at = onMap(C, ${CRACK_HALF}); if (C.z > .3 && max(abs(at.x-.5), abs(at.y-.5)) < .498) {
     vec4 k = texture2D(tCrack, at); float d = k.r*${(CRACK_WIDE * 10).toFixed(2)}, pw = max(fwidth(d), 1e-4), w = .010 + .024*sq(1.-k.g), g = clamp((w - d)/pw + .5, 0., 1.)*smoothstep(uCrack.y, uCrack.y-.03, k.g)*uCrack.z;
-    float tw = pow(.5 + .5*sin(k.g*21. + dot(rd, vec3(13.,11.,12.))), 4.); c = mix(c, vec3(1.,.60,.20)*(uSkyColor*(.26 + .30*tw) + uSunColor*(.03 + .14*tw) + .012), g); a = max(a, g*.95); } }
+    float tw = pow(.5 + .5*sin(k.g*21. + dot(rd, vec3(13.,11.,12.))), 4.); c = mix(c, vec3(.88,.92,1.)*(uSkyColor*(.24 + .34*tw) + uSunColor*(.04 + .16*tw) + .012), g); a = max(a, g*.95); } }
   if (a < .004) discard; gl_FragColor = vec4(c, a*show);
 }`,
     });

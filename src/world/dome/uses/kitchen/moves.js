@@ -31,6 +31,8 @@ export const now = (t, every, long, shift = 0) => {
   return q < long ? sin((q / long) * PI) ** 2 : 0;
 };
 const mixJ = (a, b, k) => a + (b - a) * k;
+/** From 0 to 1 without a start or an end that one notices. */
+export const smooth = (u) => ((u = max(0, min(1, u))), u * u * (3 - 2 * u));
 
 // ---- at the stove -------------------------------------------------------------------------------
 /** With a long-handled turner before the griddle. o.k: 0 waits, 1 the pancake flies. */
@@ -326,6 +328,15 @@ export function lean(b, t = 0, { seed = 0 } = {}) {
   b.chest.rx = 0.13;
   b.head.rx = -0.05;
 }
+/** Whoever has stopped on his way looks about him, to one side, to the other, and goes on. u: how far through it he is, 0..1, below 0 not at all (see Way.at). */
+export function looks(b, u) {
+  if (!(u > 0)) return;
+  const w = min(1, 5 * min(u, 1 - u));
+  b.head.ry += 0.55 * w * sin(u * TAU);
+  b.chest.ry += 0.16 * w * sin(u * TAU - 0.4);
+  b.head.rx += 0.1 * w;
+  b.hips.x += 0.005 * w * sin(u * TAU);
+}
 /** Hands on the bar of something with wheels, at a walk: a stroller, a cart, a dolly. */
 export function pushes(b, t = 0, { k = 1 } = {}) {
   MOVES.walk(b, t, { k: 0.8 * k });
@@ -350,12 +361,12 @@ const BODY = ['root', 'hips', 'chest', 'head', 'armL', 'foreL', 'armR', 'foreR',
   PARTS = ['x', 'y', 'z', 'rx', 'ry', 'rz'],
   held = new Float64Array(BODY.length * PARTS.length);
 /** On the way from one thing to another: nobody jumps from a pose into the next. k: 0 the first, 1 the second. */
-export function cross(b, t, from, to, k, o, p = o) {
+export function cross(b, t, from, to, k, o, p = o, s = t) {
   from(b, t, o);
   if (!(k > 0)) return;
   let i = 0;
   for (const j of BODY) for (const q of PARTS) { held[i++] = b[j][q]; b[j][q] = 0; } // prettier-ignore
-  to(b, t, p);
+  to(b, s, p);
   i = 0;
   for (const j of BODY) for (const q of PARTS) b[j][q] = mixJ(held[i++], b[j][q], k); // prettier-ignore
 }

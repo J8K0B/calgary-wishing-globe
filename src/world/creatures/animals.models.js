@@ -5,4 +5,9 @@ export default (at) => ({
     (m, k) => m.buildCoyote(k),
     { of: 'coyote' },
   ),
+  hare: at(
+    () => import('./beasts/hare.js'),
+    (m, k) => m.buildHare(k),
+    { of: 'rabbits' },
+  ),
 });

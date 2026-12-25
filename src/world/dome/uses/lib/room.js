@@ -18,15 +18,18 @@ const AT = Object.freeze({ x: DOME.x, y: GROUND, z: DOME.z, h: DOME.h }),
   TURN = new Quaternion().setFromRotationMatrix(MATRIX),
   MIDDLE = new Vector3(DOME.x, GROUND + FLOOR.y + 0.35, DOME.z),
   LIT = { value: 1 }, // the lamps of the hall burn all day
+  LAND = GROUND + 0.1, // the camera aims no lower than this, and stands no lower than AIR (core/camera)
+  AIR = GROUND + 0.21,
   _d = new Vector3();
 
 export class Room {
-  constructor(ctx, id, forge, { idea, stands }) {
+  constructor(ctx, id, forge, { idea, stands, dim }) {
     this.outer = ctx;
     this.id = id;
     this.forge = forge;
     this.stands = () => stands(this);
     this.idea = idea;
+    this.dim = (level, seconds) => dim(this, level, seconds);
     this.on = 0; //      0..1: how much of it stands
     this.way = 0; //     how far its ring has run, dir and long: which way and how fast (uses.system.js)
     this.dir = 1;
@@ -74,6 +77,12 @@ export class Room {
     return Object.create(ctx, {
       u: { value: u },
       mat: { value: mat },
+      // while the year turns, the board belongs to nobody else
+      dome: {
+        value: Object.create(ctx.dome, {
+          board: { value: (lines, seconds) => (ctx.ceremony?.busy && ctx.ceremony.id === 'changeover' ? undefined : ctx.dome.board(lines, seconds)) },
+        }),
+      },
       // room of its own for writing: the atlas of the world is for signs that are always there
       ink: { get: () => room.writing() },
       touch: { value: Object.create(ctx.touch, { add: { value: (t) => room.touch(t) } }) },
@@ -165,9 +174,30 @@ export class Room {
     const o = this.outer.touch.add(t),
       may = o.enabled;
     o.enabled = () => this.stands() && this.open && may();
-    if (!t.focus) o.focus = { dist: 3.4, el: 0.7 };
+    o.focus = this.sight(o, t.focus ?? { dist: 3.4, el: 0.7 });
     this.keep.touch.push(o);
     return o;
+  }
+  /** The floor lies lower than the land, and the camera never aims below the land. So it is told to aim at a point in the air, on the line from the eye to what is meant,
+   *  and to focus (`front`) beyond that. o: what is meant, focus: as for any touchable, and what comes out is one too. */
+  sight(o, focus) {
+    const { rig, camera } = this.outer,
+      see = (ctx) => {
+        const f = (typeof focus === 'function' ? focus(ctx) : focus) ?? {},
+          [x, y, z] = f.aim ?? o.at,
+          low = LAND - y,
+          dist = f.dist ?? 3;
+        see.front = f.front;
+        if (low <= 0) return f;
+        const az = f.az ?? rig.state?.az ?? 0,
+          el = Math.max(f.el ?? 0.6, Math.asin(Math.min(1, (AIR - y) / dist))),
+          k = low / Math.sin(el),
+          flat = k * Math.cos(el),
+          narrow = 1 / Math.sqrt(Math.min(1, camera.aspect || 1)); // by so much it steps back on a narrow screen
+        see.front = (f.front ?? 0) - k;
+        return { ...f, az, el, aim: [x + Math.sin(az) * flat, LAND, z + Math.cos(az) * flat], dist: Math.max(0.2, dist - k / narrow) };
+      };
+    return see;
   }
   lamp(l) {
     const it = this.outer.lights.add(l);
@@ -198,6 +228,13 @@ export class Room {
       dir,
       own: this.own,
       idea: this.idea,
+      dim: this.dim,
+      /** Take the visitor there: at a point of the building, dist, az, el and front as in the focus of a touchable, seconds for the flight. */
+      look: (at, { seconds, ...focus }) => {
+        const o = { at: world(at).toArray(), r: 0.1 };
+        o.focus = room.sight(o, focus);
+        return room.outer.rig.focusOn(o, { seconds });
+      },
       mesh: (name, fn, o = {}) => {
         const k = new Kit({ detail: o.detail ?? 1, name: `${this.id}:${name}` });
         fn(k);
@@ -242,6 +279,10 @@ export class Room {
   async build(load) {
     const def = (this.def = (await load()).default),
       h = (this.h = this.handle(def));
+    if (def.shine) {
+      const c = col(def.shine[0]);
+      this.own.uBack.value.set(c.r, c.g, c.b, 0).multiplyScalar(def.shine[1]);
+    }
     def.write?.(this.ctx, h);
     if (def.static) {
       const near = await this.forge.make(this, 1);

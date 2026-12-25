@@ -39,14 +39,14 @@ ${GLSL_LENS}
 #define RAD ${R.toFixed(1)}
 float sq(float x){ return x*x; }
 
-/** What the lower half of the ball mirrors: the brass collar that holds it, walnut with its red line, the desk in the lamplight. */
+/** What the lower half of the ball mirrors: the brass collar that holds it, the walnut round it, the desk in the lamplight. */
 vec3 below(vec3 P, vec3 L){
   if (L.y > -.03) return vec3(0.);
   vec3 h = P - L*((P.y + 3.75)/L.y); float r = length(h.xz); vec3 q = uRoom*vec3(h.x, 0., h.z)/max(r, .1);
   float warm = .5 + .5*q.x, cool = .5 - .5*q.x; vec3 light = uLampCol*(.25 + warm) + uWindowCol*(.12 + .35*cool);
-  vec3 gilt = vec3(.62,.40,.14)*light*(.5 + .5*sq(sin(r*9.))), lac = vec3(.012,.008,.009) + vec3(.30,.035,.018)*light*(smoothstep(.10,.03,abs(r-10.42)));
+  vec3 gilt = vec3(.62,.40,.14)*light*(.5 + .5*sq(sin(r*9.))), wood = vec3(.105,.047,.021)*light*(.7 + .5*smoothstep(9.85,10.2,r));
   h = P - L*((P.y + 8.1)/L.y); float far = length(h.xz); vec3 desk = vec3(.080,.043,.023)*light*exp(-max(far-11.,0.)*.055);
-  return mix(gilt, mix(lac, desk, smoothstep(10.9,11.1,r)), smoothstep(9.80,9.86,r));
+  return mix(gilt, mix(wood, desk, smoothstep(10.9,11.1,r)), smoothstep(9.80,9.86,r));
 }
 
 // ---- frost
@@ -108,7 +108,7 @@ vec3 fogged(vec3 c, vec2 u, float fog, vec3 N, float ci){
   float thick = 1. - exp(-fog*3.4); vec2 k = vec2(projectionMatrix[0][0], projectionMatrix[1][1])*(.16 + .75*thick)*.5/max(uDist - RAD*.6, 1.); float turn = 6.2832*fract(52.9829189*fract(dot(gl_FragCoord.xy, vec2(.06711056,.00583715)))); vec2 d = vec2(cos(turn), sin(turn)); vec3 s = c*1.5; float w = 1.5; // turned from pixel to pixel: the fine grain of a thousand droplets
   for (int i=0;i<12;i++) { d = mat2(-.7373689,.6754903,-.6754903,-.7373689)*d; s += under(u + d*k*sqrt((float(i)+.5)/12.)); w += 1.; }
   s /= w; vec3 Ln = uRoom*N; float win = max(dot(Ln, vec3(-.60,.62,.505)), 0.), lamp = max(dot(Ln, vec3(.87,.10,.48)), 0.);
-  vec3 milk = s*.46 + (uWindowCol*(.15 + .22*win) + uLampCol*(.045 + .07*lamp) + vec3(.016,.018,.023));
+  vec3 milk = s*.48 + (uWindowCol*(.19 + .26*win) + uLampCol*(.045 + .07*lamp) + vec3(.016,.018,.023));
   return mix(c, milk, thick*(.90 + .10*(1.-ci)));
 }
 /** A drop: a small strong lens that shows the scene upside down, dark round the edge, with the window in it. */
@@ -121,9 +121,9 @@ vec3 dropped(vec3 c, vec4 drop, vec2 u, vec3 rd, vec3 N, vec3 dawnlight){
   return mix(c, b, drop.a);
 }
 
-// ---- the wall itself: rings from a knock, cracks, gold, air. A shift of the picture along the glass is a vector in world units.
+// ---- the wall itself: rings from a knock, cracks, silver, air. A shift of the picture along the glass is a vector in world units.
 uniform float uPx, uRinging; uniform vec4 uRing[2], uBubble[3], uBubbleLook; // rings: xyz where, w age in seconds (< 0 none)   bubble: xyz where, w radius
-uniform sampler2D tCrack; uniform mat3 uCrackFrame; uniform vec4 uCrack; //     cracks have run to x, gold to y; z how plainly it shows, w flash
+uniform sampler2D tCrack; uniform mat3 uCrackFrame; uniform vec4 uCrack; //     cracks have run to x, silver to y; z how plainly it shows, w flash
 const vec3 WINDOW = vec3(-.688,.679,-.255), LAMP = vec3(.985,.165,.05);
 vec2 nudge(vec3 t){ return (mat3(viewMatrix)*t).xy*vec2(projectionMatrix[0][0], projectionMatrix[1][1])*.5/max(uDist - RAD*.5, 1.); }
 vec3 rings(vec3 N){ // xy shift, z light
@@ -144,19 +144,25 @@ vec3 seams(vec3 c, vec3 rd, vec3 P, vec3 N, float pw, float plain){
   vec3 W = WINDOW*uRoom, T = W - N*dot(N,W); float face = dot(seamOut, normalize(T)), w = .005 + .013*(1.-seamS);
   // the bare crack: a bright hair with a dark one beside it, and the broken face inside the wall shining on one side
   float bare = 1. - smoothstep(uCrack.y, uCrack.y - .03, seamS), hair = clamp((w - seamD)/pw + .5, 0., 1.)*on;
-  c *= 1. - .55*clamp((w*2.4 - seamD)/pw + .5, 0., 1.)*on*bare; vec3 silver = uWindowCol*(.42 + .75*face*face) + uLampCol*.22 + .05;
-  c += silver*hair*bare*.9 + uWindowCol*bare*on*max(face, 0.)*smoothstep(.26, .0, seamD)*(.10 + .06*sin(seamS*190. + seamD*40.)) + (uWindowCol + .25)*uCrack.w*exp(-sq(seamD/(w*1.5 + pw*.7)))*on*.8;
+  // the pit where the stone hit: crushed white in the middle, and round it the cone that has come loose, bright toward the window, dark away from it
+  vec3 C = uCrackFrame*N; float pit = length(C.xy)*RAD;
+  vec3 pitOut = normalize(N - vec3(uCrackFrame[0].z, uCrackFrame[1].z, uCrackFrame[2].z)*C.z + 1e-5);
+  if (pit < .5) { float side_ = dot(pitOut, normalize(T)), cone = clamp((.25 - pit)/pw + .5, 0., 1.)*bare*on, crush = clamp((.075 + .02*sin(atan(C.y, C.x)*5.) - pit)/pw + .5, 0., 1.)*bare*on;
+    c *= 1. - cone*(.18 + .40*smoothstep(-.1, -.9, side_))*smoothstep(.05, .24, pit); c += (uWindowCol*.62 + uLampCol*.1)*cone*(.12 + sq(max(side_, 0.)))*smoothstep(.04, .24, pit); c = mix(c, uWindowCol*.75 + uLampCol*.18 + .10, crush*.85); }
+  c *= 1. - (.62 - .22*face)*clamp((w*2.7 - seamD)/pw + .5, 0., 1.)*on*bare; vec3 bright = uWindowCol*(.42 + .75*face*face) + uLampCol*.22 + .05;
+  c = mix(c, bright, hair*bare*.9) + uWindowCol*bare*on*max(face, 0.)*smoothstep(.26, .0, seamD)*(.10 + .06*sin(seamS*190. + seamD*40.)) + (uWindowCol + .25)*uCrack.w*exp(-sq(seamD/(w*1.5 + pw*.7)))*on*.8;
   float run = 1. - bare; if (run <= 0.) return c;
-  // gold over red lacquer: a raised bead, a little uneven, that mirrors the room
-  float gw = (.019 + .036*sq(1.-seamS) + .085*exp(-sq(seamS/.032)))*(.88 + .15*sin(seamS*61. + sin(seamS*23.)*2.) + .08*sin(seamS*151. + 1.7))*(.35 + .65*run), // it pools at the blow, swells and thins like lacquer from a brush
-     g = clamp((gw - seamD)/pw + .5, 0., 1.)*on*run;
-  vec3 beat = vec3(sin(P.y*11.+P.z*7.), sin(P.z*12.-P.x*5.), sin(P.x*13.+P.y*8.)) + .6*vec3(sin(P.y*37.), sin(P.z*41.), sin(P.x*33.)), n = normalize(N + seamOut*min(seamD/gw, 1.)*.95 + .16*beat), L = reflect(rd, n), Ln = uRoom*n;
-  float win = max(dot(Ln, normalize(WINDOW + vec3(0.,0.,1.))), 0.), lamp = max(dot(Ln, normalize(LAMP + vec3(0.,0.,1.))), 0.); win = sq(sq(sq(win))); lamp = sq(sq(sq(lamp)));
-  vec3 gold = vec3(1.,.67,.24)*(roomLight(L, .12)*2.6 + uWindowCol*(.13 + .85*win) + uLampCol*(.17 + 1.05*lamp) + .045) + vec3(1.,.86,.55)*(uWindowCol*1.4*sq(sq(win)) + uLampCol*1.2*sq(sq(lamp)));
-  vec2 q = floor(vec2(atan(P.x, P.z)*170., P.y*17.)); float r = fract(sin(dot(q, vec2(127.1,311.7)))*43758.5453); gold += vec3(1.4,1.05,.55)*step(.93, r)*sq(sq(max(sin(uTime*(.5 + r*.6) + r*900. + dot(rd, vec3(70.,60.,70.))), 0.)))*.55; // grains of gold powder
-  c = mix(c, vec3(.17,.026,.012)*(uWindowCol*.3 + uLampCol*.5 + .1), clamp((gw*1.3 - seamD)/pw + .5, 0., 1.)*on*run*.7);
+  // silver, run in like solder: a round drop in the pit, and from it a thin raised bead that swells and thins as it is drawn along
+  float gw = (.024 + .016*sq(1.-seamS))*(1. + .13*sin(seamS*61. + sin(seamS*23.)*2.) + .07*sin(seamS*151. + 1.7))*(.35 + .65*run), drop = .118*run,
+     line = seamD - gw, ball = pit - drop, h = clamp(.5 + .5*(ball - line)/.045, 0., 1.), edge = mix(ball, line, h) - .045*h*(1.-h), g = clamp(.5 - edge/pw, 0., 1.)*on*run;
+  vec3 lean = mix(pitOut*min(pit/max(drop, .01), 1.), seamOut*min(seamD/gw, 1.), h), beat = vec3(sin(P.y*11.+P.z*7.), sin(P.z*12.-P.x*5.), sin(P.x*13.+P.y*8.)) + .6*vec3(sin(P.y*37.), sin(P.z*41.), sin(P.x*33.)),
+     n = normalize(N + lean*1.05 + .035*beat), L = reflect(rd, n), Ln = uRoom*n, Lr = uRoom*L;
+  float win = max(dot(Ln, normalize(WINDOW + vec3(0.,0.,1.))), 0.), lamp = max(dot(Ln, normalize(LAMP + vec3(0.,0.,1.))), 0.), above = smoothstep(-.12, .20, Lr.y); win = sq(sq(sq(win))); lamp = sq(sq(sq(lamp)));
+  vec3 shine = roomLight(L, .10)*2.0 + uWindowCol*(mix(.035, .27, above) + .45*win) + uLampCol*(mix(.035, .16, above) + .50*lamp) + .02; // the desk below is dark, the room above it light
+  vec3 silver = vec3(.88,.94,1.02)*mix(vec3(dot(shine, vec3(.3,.6,.1))), shine, .35) + (uWindowCol*2.2*sq(sq(win)) + uLampCol*1.3*sq(sq(lamp)));
+  c = mix(c, vec3(.030,.033,.040)*(uWindowCol*.6 + uLampCol*.4 + .2), clamp((gw*.45 - edge)/pw + .5, 0., 1.)*on*run*.75);
   float ahead = (seamS - uCrack.y + .012)*${(CRACK_LONG * R).toFixed(1)};
-  return mix(c, gold, g) + vec3(1.15,.62,.18)*exp(-(sq(ahead) + sq(seamD))/sq(.07 + pw))*plain; // and the drop of molten gold that runs ahead
+  return mix(c, silver, g) + vec3(1.05,1.02,1.)*exp(-(sq(ahead) + sq(seamD))/sq(.07 + pw))*plain; // and the molten drop that runs ahead
 }
 float airR, airSoft; vec3 airOut; // place inside the bubble: 0 middle .. 1 edge, and the way out
 void lookForAir(vec3 N){
@@ -191,7 +197,7 @@ void main(){
     float dq = abs(lensAt(b + aa) - q), w = max(dq*.42, min(uBend*.0036*smoothstep(.76,.95,b), dq*2.2)); // where the picture turns back it is stretched, and colours that parted as far as elsewhere would become four ghosts
     vec2 ua = toScreen(passing(hub, side, q - 1.5*w, uDist)) + off, ub = toScreen(passing(hub, side, q + 1.5*w, uDist)) + off;
     float span = length((ub - ua)*uFrame.zw*vec2(textureSize(tInterior, 0)));
-    if (span > 5.) { // squeezed so hard that four reads would miss most of it: a bamboo grove would turn into coloured noise
+    if (span > 5.) { // squeezed so hard that four reads would miss most of it: a row of spruces would turn into coloured noise
       float n = min(ceil(span*.6), 16.), part = mix(.34, .10, smoothstep(5., 16., span)); vec3 sum = vec3(0.), all = vec3(1e-4);
       for (float i = .5; i < n; i++) { float t = i/n; vec3 k = max(1. - abs(t - vec3(.5 + part, .5, .5 - part))/.5, 0.); sum += k*min(under(mix(ua, ub, t)), vec3(4.)); all += k; }
       c = sum/all;

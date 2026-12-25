@@ -13,14 +13,17 @@ export const START = -45, // everybody gathers
   LATE = -14, //             here it begins for those who missed it, and for a rehearsal
   GREET = 1.8,
   MUSIC = 4,
+  YEAR = 7.2, //             2027, written in the sky when the first rockets have burnt out
+  MORE = 9.6, //             and the second half of them
   HAT = 13, //               to the hat once more
   TOSS = 18, //              all ballots fly up
   GOLD = 22.6, //            one of them turns to gold, and hangs in the air for a breath
   AWAY = 27, //              it climbs away over the mountains
-  HOWL = 33, //              the coyote has it
-  SNOW = 38, //              golden snow, and home
-  END = 56,
-  SHORT = 46; //             the end for those who come when the holidays are long over
+  HOWL = 33, //              somebody howls down at the mailbox
+  POST = 37.4, //            the coyote has it
+  SNOW = 43, //              golden snow, and home
+  END = 61,
+  SHORT = 51; //             the end for those who come when the holidays are long over
 /** What the golden one does in that time, for ctx.hat.toss (see TOSS in world/plaza/hat.piece.js): the words, the camera and the paper have to keep together. */
 export const GOLDEN = {
   gold: 2.6, //              it leaves the hat,
@@ -28,7 +31,7 @@ export const GOLDEN = {
   rise: 3.2, //              goes on to its place above the roof, beside the flame of the Tower,
   hang: [1, 0.55, 3.3], //   (a tall picture has less room beside it: see show.js)
   hold: AWAY - TOSS - 5.8, // hangs there,
-  leave: HOWL - AWAY - 0.8, // and is gone just before the coyote says so
+  leave: HOWL - AWAY - 0.8, // and is gone just before the howl
 };
 export const LIVE = 120; //  seconds during which a tab that slept may still call it live
 

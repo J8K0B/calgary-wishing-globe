@@ -1,25 +1,29 @@
 import { extend } from '../core/services.js';
-import { SHOW } from '../core/ink.js';
 import { CATALOG, TOTAL, byId } from './catalog.js';
 
 // The record of secrets. Whoever owns a secret calls ctx.discover(id); this file remembers it, once.
 //
 //   event  egg:new { id, title, count, total }      only the first time
 //   ctx.eggs.found   Set of ids      ctx.eggs.when   Map id -> ms      ctx.eggs.total   42
-//   ctx.eggs.fresh   Set of ids whose page in the stamp book has not been stamped yet; ctx.eggs.stamped(id) when that is done
-//   await ctx.eggs.seal(id, canvasContext, size)    its red stamp, filling the square from 0, 0 to size, size (translate first)
+//   ctx.eggs.fresh   Set of ids whose page in the Brand Book the iron has not been to yet; ctx.eggs.branded(id) when that is done
+//   await ctx.eggs.brand(id, canvasContext, size)   its brand, burnt in and cold, filling the square from 0, 0 to size, size on whatever lies there
+//   ctx.eggs.own     the visitor's own brand, { style, letter, reads }, or null: somebody who has found all forty-two may choose one on the last page of
+//                    the book. brand('own', ...) draws it   ctx.eggs.keepOwn(style)   event  brand:own { reads }
 //   ?egg=<id>        plays that secret once the visitor has entered
 //
 // Finds are kept in the visitor's own globe through ctx.store.discover. When that fails they wait in this browser and are
 // sent again; in a friend's globe, and for guests, they last as long as the visit.
 const WAITING = 'eggs:waiting',
   FRESH = 'eggs:fresh',
+  OWN = 'brand:own',
   LATER = [20, 60, 180, 600]; // seconds
 
 export async function installEggs(ctx) {
   const { bus, eggs, memory, flags } = ctx,
-    own = ctx.owner?.mine !== false,
-    stamps = import('../ui/book/seal.js').catch(() => null);
+    own = ctx.owner?.mine !== false;
+  // what draws brands is fetched when the first one is wanted
+  let smith = null;
+  const iron = () => (smith ??= import('../ui/book/burn.js').catch(() => (smith = null)));
   const listed = (key) => new Set(own ? memory.get(key, []).filter((id) => byId[id]) : []),
     save = (key, set) => {
       if (!own) return;
@@ -38,22 +42,29 @@ export async function installEggs(ctx) {
     when,
     fresh,
     total: TOTAL,
-    stamped(id) {
+    branded(id) {
       if (fresh.delete(id)) save(FRESH, fresh);
     },
     get count() {
       return this.found.size;
     },
-    async seal(id, c, size) {
-      const e = byId[id],
-        s = await stamps;
-      if (!e || !s) return false;
-      try {
-        if (!document.fonts.check(`20px ${SHOW}`, e.seal)) await ctx.ink.loadGlyphs(e.seal, ['Sancreek']);
-      } catch {
-        /* drawn with the system's face */
-      }
-      s.drawStamp(c, { ...s.stampOf(e), x: size / 2, y: size / 2, size: size * 0.9 });
+    get own() {
+      const q = own && memory.get(OWN);
+      if (!q?.style) return null;
+      const letter = q.letter || '';
+      return { style: q.style, letter, reads: q.reads || letter };
+    },
+    keepOwn(style, letter, reads) {
+      memory.set(OWN, { style, letter, reads });
+      bus.emit('brand:own', { reads });
+    },
+    async brand(id, c, size) {
+      const m = await iron(),
+        mark = m?.markOf(ctx, id);
+      if (!mark || !c) return false;
+      const k = Math.max(1, Math.abs(c.getTransform?.().a || 1)), // as fine as the canvas is
+        px = await m.coldBrand(mark, Math.round(size * k), { seed: m.seedOf(ctx, id) });
+      c.drawImage(px, 0, 0, size, size);
       return true;
     },
   });

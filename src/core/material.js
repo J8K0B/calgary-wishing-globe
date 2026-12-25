@@ -335,6 +335,7 @@ export const KINDS = {
   tower: [27, 0.12, 0, 0.6], // curtain wall: panes 0.05 wide (g.x) and 0.075 high (g.y), windows lit one by one by uLamp; `aux` 0 many lit .. 1 none; colour = the glass
   neon: [28, 0.5, 0, 0], //   tubes, bulbs and sign faces: milky by day, burning in its own colour by uLamp; `aux` 0 steady .. 1 flickers
   leather: [29, 0.55, 0, 0.3], //pebbled hide, worn smooth where it bulges
+  flood: [30, 0.55, 0, 0.5], // smooth panels with lamps at their feet: themselves by day, by uLamp lit in their own colour; `aux` 0 bright .. 1 dark, best as a function
 };
 
 const KIT_VERT_PARS = /* glsl */ `
@@ -565,6 +566,11 @@ void kitSurface(inout Surf s, int kind, vec2 g, vec3 q, vec3 n, vec3 v, float sd
   case 29: { // leather
     float t = vnoise(q*7. + sd*5.), a = lodf(.005); vec3 w = worley(q*380.);
     s.albedo *= (.84 + .30*t)*mix(1., .90 + .13*smoothstep(0.,.5,w.y - w.x), a); s.height = .00035*smoothstep(0.,.45,w.y - w.x)*a; s.rough += .16*(t - .5) + .06*(1. - a); s.sss = .1;
+  } break;
+  case 30: { // floodlit panels
+    float t = vnoise(q*5.+sd*3.);
+    s.albedo *= .93+.10*t; s.height = .0005*vnoise(q*60.)*lodf(.016);
+    s.emissive += s.albedo*uLamp*(1. - vAux)*(1. - vAux)*2.1;
   } break;
   default: { float t = vnoise(q*5.+sd*3.); s.albedo *= .93+.14*t; s.height = .0008*vnoise(q*60.)*lodf(.016); }
   }

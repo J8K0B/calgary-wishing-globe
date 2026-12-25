@@ -4,6 +4,8 @@ import { Act, Arm, Puppet } from '../../creatures/lib/puppet.js';
 import { Looks, puppet, puppetSkin } from '../../creatures/lib/skin.js';
 import { ARM, BONES, HEAD } from './anatomy.js';
 import { BEAR_SURFACE } from './look.js';
+import { rim } from './clothes.js';
+import { settle } from './ink.js';
 import { build } from './model.js';
 
 // One of the two: a body that breathes, blinks, waddles and looks about, two paws that know a handful of gestures, and a hat that can be taken off.
@@ -62,10 +64,15 @@ const HANDS = {
     a.to(0.156 + 0.008 * sin(w * 7), 0.386, 0.03, 0.12 + 0.12 * sin(w * 7), 1, 0.05, -1, 0.1, 0.1, 12);
     a.out(1, -0.3, 0.2);
   },
-  /** Held before the chest, as one does when bowing. */
-  hatHeart(a) {
-    a.to(0.075, 0.235, 0.098, -0.75, 0.35, 0.25, -0.2, 0, -1, 9);
-    a.out(1, -0.4, 0);
+  /** Swept aside with the hat in it. */
+  sweep(a) {
+    a.to(0.196, 0.238, 0.062, 0.93, 0.12, 0.34, 0, -0.3, 1, 9);
+    a.out(0.4, -1, -0.3);
+  },
+  /** From there back up, round the outside: the brim is wide, and so is the face. */
+  hatOut(a) {
+    a.to(0.236, 0.332, 0.0, 0.8, 0.6, 0.02, -0.5, 0.55, 0.65, 11);
+    a.out(0.6, -0.8, -0.2);
   },
   shy(a) {
     a.to(0.056, 0.296, 0.114, -0.75, 0.55, 0.1, -0.2, 0.1, -1, 11);
@@ -108,8 +115,8 @@ const HANDS = {
     a.out(o.out[0], o.out[1], o.out[2]);
   },
 };
-const RAISED = { wave: 1, up: 1, brim: 1, hatUp: 1, shy: 0.4, clap: 0.35, wide: 0.6, row: 0.6 },
-  LARGE = { wave: 1.14, up: 1.16, brim: 1.24, hatUp: 1.3, shy: 1.06, hatHeart: 1.08, reach: 1.12 }; // short arms grow a little when they want something
+const RAISED = { sweep: 0.5, wave: 1, up: 1, brim: 1, hatUp: 1, hatOut: 0.8, shy: 0.4, clap: 0.35, wide: 0.6, row: 0.6 },
+  LARGE = { sweep: 1.16, wave: 1.14, up: 1.16, brim: 1.24, hatUp: 1.3, hatOut: 1.24, shy: 1.06, reach: 1.12 }; // short arms grow a little when they want something
 
 export class Bear {
   constructor(ctx, who, { scale = 1, seed = 1 } = {}) {
@@ -120,6 +127,10 @@ export class Bear {
     this.r = makeRng(seed);
     this.looks = new Looks();
     this.skin = puppetSkin(ctx, this.looks, { name: 'bears', wears: WEARS, surface: BEAR_SURFACE });
+    for (const d of [0, 1]) {
+      const g = ctx.works?.take(who, d);
+      if (g) ctx.works.shelf.set(`${who}:${d}`, settle(ctx, g)); // and back for the rig
+    }
     this.a = puppet(ctx, { name: who, bones: BONES, build: (k, B) => build(ctx, k, B, who), lod: [2.7, 7], shadowDetail: 1 }, this.skin, { scale });
     this.root = this.a.root;
     this.root.rotation.order = 'YXZ';
@@ -146,20 +157,22 @@ export class Bear {
     // where it is, and how it stands
     this.x = this.z = this.h = this.goalH = 0;
     this.y = this.vy = this.vh = this.v = this.phase = this.stride = 0;
-    this.lie = this.lying = this.sweep = this.lean = this.tip = 0; // lying: 0 stands, 1 on its back; tip: leans forward
+    this.lie = this.lying = this.sweep = this.lean = this.tip = this.air = 0; // lying: 0 stands, 1 on its back; tip: leans forward
+    this.ground = -3.16;
+    this.size = [1, 1]; // of the arms
     this.to = this.led = null;
     this.steps = true; // leaves prints
     // its face
     this.look = null;
     this.eye = { yaw: 0, pitch: 0, ex: 0, ey: 0, dx: 0, dy: 0, next: 1, amt: 1 };
-    this.mood = { grin: 0.15, open: 0, wide: 0, squint: 0, brow: 0, tilt: 0, nod: 0 };
+    this.mood = { grin: 0.15, open: 0, wide: 0, squint: 0, brow: 0, tilt: 0, nod: 0, shut: 0 };
     this.now = { ...this.mood };
     this.blink = { next: 1 + 3 * this.r(), t: 1 };
     this.talking = 0;
     this.puffs = 3 + 4 * this.r();
     this.near = 99;
     // the hat: k 0 on the head .. 1 where `on` holds it
-    this.hat = { k: 0, to: 0, on: null, grip: new Matrix4(), hop: 0, quick: 9 };
+    this.hat = { k: 0, to: 0, on: null, grip: new Matrix4(), slip: new Vector3(), hop: 0, quick: 9 };
   }
   // ---- what a script may ask for
   put(x, z, h) {
@@ -170,14 +183,24 @@ export class Bear {
   }
   *walk(x, z, { speed = 0.23, back = false, h = null } = {}) {
     this.to = { x, z, speed, back };
-    let left = 14;
-    yield () => !this.to || (left -= 1 / 60) < 0;
+    const from = this.t;
+    yield () => !this.to || this.t - from > 14;
     this.to = null;
     if (h != null) yield* this.turn(h);
   }
   *turn(h) {
     this.goalH = h;
     yield () => abs(angleDelta(this.h, this.goalH)) < 0.07;
+  }
+  /** For so many seconds, every frame: fn(how much of it is over). */
+  *over(seconds, fn) {
+    const from = this.t;
+    for (;;) {
+      const u = clamp((this.t - from) / seconds);
+      fn(u);
+      if (u >= 1) return;
+      yield;
+    }
   }
   /** Toward a point in the world. */
   face(x, z) {
@@ -219,6 +242,9 @@ export class Bear {
     hat.grip.copy(on.matrixWorld).invert().multiply(a.bones.hat.matrixWorld);
     hat.k = hat.to = 1;
     hat.quick = 60;
+    // the brim slides into the paw
+    v1.set(...rim(this.who, i ? -1 : 1)).applyMatrix4(hat.grip);
+    hat.slip.set(i ? 0.01 : -0.01, -0.034, 0.012).sub(v1);
   }
   /** It hops to that place of the model at rest and stays with its bone. */
   hatTo(bone, x, y, z, rx = 0, quick = 5) {
@@ -226,6 +252,7 @@ export class Bear {
       r = BONES[bone][1];
     hat.on = a.bones[bone];
     hat.grip.makeRotationX(rx).setPosition(x - r[0], y - r[1], z - r[2]);
+    hat.slip.set(0, 0, 0);
     hat.k = 0;
     hat.to = 1;
     hat.hop = 0.09;
@@ -310,18 +337,14 @@ export class Bear {
     }
     this.carry(dt);
     a.update(ctx.camera);
-    if (this.lods !== a.lods.length) this.lods = a.lods.length;
     this.puffs -= dt;
     if (this.puffs < 0 && this.near < 3.4) {
       // one sees that it is cold
       this.puffs = r() * 5 + (this.talking > 0 ? 0.7 : 3.4);
-      v1.set(0, 0.342, 0.128).applyMatrix4(a.bones.head.matrixWorld);
-      v1.set(0, 0.03, 0.14).applyMatrix4(a.bones.head.matrixWorld);
-      ctx.vapour.puff({ at: [v1.x, v1.y, v1.z], count: 3, size: 0.034, spread: 0.07, color: 'snow', seconds: 1.5, opacity: 0.2 });
+      v1.set(0.03, 0.002, 0.17).applyMatrix4(a.bones.head.matrixWorld);
+      ctx.vapour.puff({ at: [v1.x, v1.y, v1.z], count: 3, size: 0.045, spread: 0.1, color: 'snow', seconds: 1.7, opacity: 0.12 });
     }
   }
-  size = [1, 1];
-  air = 0;
   travel(dt) {
     const { to, led, ctx } = this;
     let turn = angleDelta(this.h, this.goalH),
@@ -377,7 +400,6 @@ export class Bear {
     this.lie = damp(this.lie, this.lying, 60, dt);
     this.ground = (led?.y ?? ctx.terrain.heightAt(this.x, this.z)) + (this.skating ? 0.012 * this.scale : 0);
   }
-  ground = -3.16;
   print(s) {
     const c = cos(this.h),
       n = sin(this.h),
@@ -395,7 +417,7 @@ export class Bear {
       fwd = 0.13 * sin(f * 2) * st,
       flat = this.lie;
     if (this.she) {
-      p.aim('skirtF', 'rx', -spin - fall + fwd * 0.5 - 0.05 * st + 0.4 * this.tip - flat * 0.1);
+      p.aim('skirtF', 'rx', -spin - fall + fwd * 0.5 - 0.05 * st + 0.4 * this.tip + flat * 0.42); // on her back it lies over her knees
       p.aim('skirtB', 'rx', spin + fall + fwd * 0.5 + 0.05 * st + 0.7 * this.tip - flat * 0.55);
       p.aim('skirtL', 'rz', spin + fall + sw + flat * 0.3);
       p.aim('skirtR', 'rz', -spin - fall + sw - flat * 0.3);
@@ -454,7 +476,7 @@ export class Bear {
         close = this.wink === i ? 1 : shut;
       p.aim(`eye${s}`, 'ry', ex - 0.13 * q);
       p.aim(`eye${s}`, 'rx', -ey);
-      p.aim(`lid${s}`, 'rx', lerp(0.5 * sq - 0.24 * now.wide - 0.25 * ey, 1.16, close));
+      p.aim(`lid${s}`, 'rx', lerp(0.5 * sq - 0.24 * now.wide - 0.25 * ey - 0.08, 1.16, close));
       p.aim(`under${s}`, 'rx', -0.44 * sq - 0.24 * joy + 0.16 * now.wide - 0.1 * close - 0.22 * ey);
       p.aim(`cheek${s}`, 'x', 0.0035 * now.grin * q);
       p.aim(`cheek${s}`, 'y', 0.0072 * now.grin - 0.003 * max(0, -now.grin));
@@ -482,6 +504,11 @@ export class Bear {
     }
     hat.k = hat.to ? min(1, hat.k + (1.02 - hat.k * 0.3) * hat.quick * 0.5 * dt) : max(0, hat.k - (0.3 + hat.k) * hat.quick * 0.5 * dt);
     if (!hat.on) return;
+    if (hat.to && hat.slip.lengthSq() > 1e-9) {
+      const q = 1 - Math.exp(-9 * dt);
+      for (let i = 0; i < 3; i++) hat.grip.elements[12 + i] += hat.slip.getComponent(i) * q;
+      hat.slip.multiplyScalar(1 - q);
+    }
     a.bones.hips.updateMatrixWorld(true);
     m1.multiplyMatrices(hat.on.matrixWorld, hat.grip);
     m2.copy(a.bones.head.matrixWorld).invert().multiply(m1).decompose(v1, q1, v2);

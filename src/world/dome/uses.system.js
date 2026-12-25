@@ -6,6 +6,7 @@
 //     id: 'music',
 //     house: .15,                        // the light over the seats while it stands: ctx.dome.house()      crowd: .9  how full the seats are
 //     board: ['SOLD OUT', 'TONIGHT'],    // what the board over the middle says, or a function of what setup() has returned       rise: true  the board goes up, out of the way
+//     shine: ['snow', .5],               // what the floor throws back of the light over it: ice does, dark boards do not
 //     sound: [['crowd.murmur', .4]],     // loops that are heard while it stands, and how loud
 //     lod: [2.4, 9],                     // as for any piece
 //     write(ctx, h) {},                  // reserve what is written on it: ctx.ink is an atlas of this set alone, 1024 x 1024 (ink: 512 for another size)
@@ -21,6 +22,8 @@
 //   h.folk(people, { near, nose, faces })            uses/lib/cast.js
 //   h.spot({ at, to, color, power, angle, soft, reach }) -> { set, off }      one of six real lamps of this set (uses/lib/house.js): it lights floor, things and people
 //   h.play('drums', { at: [x, y, z], gain })         a sound from a point of the building
+//   h.dim(level, seconds)                            the light over the seats for a moment, 0..1; null: as it was
+//   h.look([x, y, z], { dist, az, el, seconds })     takes the visitor there. This and `focus` of a touchable know that the floor lies lower than the land
 //   h.mesh, h.touch, h.lamp, h.solid, h.world, h.dir, h.group       as for any piece
 //
 // `ctx` is not quite the one everybody else has. What a set makes with it (materials, touchables, lamps, loops, steam, listeners) comes and goes with the set and is
@@ -67,7 +70,11 @@ export default {
       if (!SETS[`./uses/${id}.js`]) return null;
       let r = rooms.get(id);
       if (!r) {
-        r = new Room(ctx, id, forge, { idea: () => words, stands: (q) => rings[0] === q && q.on > 0.9 && seen });
+        r = new Room(ctx, id, forge, {
+          idea: () => words,
+          stands: (q) => rings[0] === q && q.on > 0.9 && seen,
+          dim: (q, level, seconds = 0.5) => rings[0] === q && ctx.dome.house(level ?? (resting ? null : (q.def.house ?? 0.6)), seconds),
+        });
         rooms.set(id, r);
         r.ready = r.build(SETS[`./uses/${id}.js`]).catch((e) => {
           console.error(`[uses] "${id}" could not be built`, e);
@@ -302,8 +309,8 @@ export default {
       ctx.discover('second-life');
     });
     ctx.eggs.define('red-light', async () => {
-      await ctx.dome.show(AT_REST, { seconds: 40, by: 'egg' });
-      rooms.get(AT_REST)?.live?.game?.ask(0, 0, 'goal'); // hockey.js records it when the puck is in
+      await ctx.dome.show(AT_REST, { seconds: 45, by: 'egg' });
+      rooms.get(AT_REST)?.live?.tell(); // hockey.js records it when the lamp goes on
     });
     ctx.bus.on('panel', ({ id, open }) => {
       if (open && id === 'vote') prepare(USES[0].id, USES[1].id, ctx.dome.home);

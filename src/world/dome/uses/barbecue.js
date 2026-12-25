@@ -10,7 +10,9 @@ import { S, Y, bake, mix, rounds, slab, spot } from './kitchen/craft.js';
 import { barrel, bead, bottle, crate, disc, feast, festoon, logs, mug, prism, strew } from './kitchen/pantry.js';
 import { faced, guest, owned, put } from './kitchen/people.js';
 import { Things } from './kitchen/things.js';
-import { carve, eat, lean, now, plateful, roast, rummage, stir, toast } from './kitchen/moves.js';
+import { Way } from './kitchen/ways.js';
+import { MOVES } from '../../people/moves.js';
+import { carve, cross, eat, lean, looks, now, plateful, roast, rummage, smooth, stir, toast } from './kitchen/moves.js';
 
 const { sin, cos, PI, abs, max, min, floor } = Math;
 const BIG = { z: -1.13, y: 0.185, r: 0.105, half: 0.56 }, // the great smoker: where its barrel lies, over the floor
@@ -240,23 +242,23 @@ export default {
         seep.set({ rate: 0.4 + 1.6 * max(0, open - 0.2) });
         const up = t - rung < 3.4 ? sin(min(1, (t - rung) / 3.4) * PI) : 0;
         own[0].k = 0.4 * up;
-        put(cast, 0, BLOCK.x, BLOCK.z - 0.1, 0, up > 0.05 ? 'cheer' : carve, t, own[0]);
+        own[0].w = smooth(up * 1.8);
+        put(cast, 0, BLOCK.x, BLOCK.z - 0.1, 0, carves, t, own[0]);
         put(cast, 1, LID.x + 0.2, BIG.z + 0.21, PI - 0.35, stir, t, own[1]);
         put(cast, 2, CORN.x + 0.12, CORN.z + 0.03, -1.25, stir, t * 0.8 + 4, own[2]);
         // he can take it, she is not so sure
-        const burns = t - hot < 5;
         own[3].k = now(t - hot, 1e9, 5);
-        put(cast, 3, DUEL.x - 0.075, DUEL.z, PI / 2, burns ? fanning : 'stand', t, own[3]);
-        put(cast, 4, DUEL.x + 0.085, DUEL.z + 0.01, -PI / 2, burns ? 'clap' : lean, t, own[4]);
+        own[3].w = own[4].w = smooth((t - hot) * 3) * smooth((5 - t + hot) * 2);
+        put(cast, 3, DUEL.x - 0.075, DUEL.z, PI / 2, burnt, t, own[3]);
+        put(cast, 4, DUEL.x + 0.085, DUEL.z + 0.01, -PI / 2, amused, t, own[4]);
         // from the block to a free place and back for more
         for (let i = 0; i < 4; i++) {
-          const q = (t * 0.021 * (1 + 0.13 * sin(i * 5)) + i / 4) % 1,
-            side = i % 2 ? 1 : -1,
-            z = BLOCK.z + 0.24 + (i % 2 ? 1.08 : 1.7) * (0.5 - 0.5 * cos(q * TAU)), // on the right the fire is in the way
-            x = side * (0.64 * clamp((z - BLOCK.z - 0.16) * 3)) + 0.05 * sin(q * TAU) + side * 0.03,
-            back = q > 0.5;
-          own[5 + i].k = 1;
-          put(cast, 5 + i, x + (back ? 0.035 : -0.035) * side, min(1.2, z), back ? PI : 0, plateful, t * 1.02 + i * 3, own[5 + i]);
+          const [way, after] = CARRY[i],
+            p = way.at(t + after * way.long, 0, 0.8),
+            o = own[5 + i];
+          o.k = p.k;
+          o.u = p.stands;
+          put(cast, 5 + i, p.x, p.z, p.h, brings, p.k > 0.02 ? p.step : t, o);
         }
         put(cast, 9, TUB.x + 0.115, TUB.z - 0.02, -PI / 2, rummage, t, own[9]);
         for (let i = 0; i < 2; i++)
@@ -278,6 +280,38 @@ export default {
     };
   },
 };
+
+// ---- who fetches and carries -----------------------------------------------------------------------------------------
+// Two of them on each side: from their end of the block to a table and on, a word at the tub or at the small fire, and back for more
+const LEFT = new Way(
+    [
+      [-0.205, -0.605, 4.6, [-0.1, -0.74]],
+      [-0.27, -0.53], [-0.4, -0.44], [-0.51, -0.32], [-0.565, -0.15], [-0.57, 0.06],
+      [-0.57, 0.3, 5.2, [-0.3, 0.3]],
+      [-0.57, 0.55], [-0.575, 0.78], [-0.61, 0.93], [-0.665, 0.985],
+      [-0.72, 0.94, 5.6, [-0.98, 1]],
+      [-0.745, 0.75], [-0.745, 0.4], [-0.745, 0], [-0.73, -0.24], [-0.67, -0.42], [-0.55, -0.54], [-0.42, -0.6], [-0.3, -0.64],
+    ],
+    { pace: 0.088 },
+  ),
+  RIGHT = new Way(
+    [
+      [0.205, -0.605, 4.8, [0.1, -0.74]],
+      [0.29, -0.53], [0.4, -0.44], [0.51, -0.32], [0.565, -0.15], [0.575, 0.04],
+      [0.575, 0.24, 6, [0.3, 0.24]],
+      [0.575, 0.45], [0.6, 0.62],
+      [0.655, 0.69, 7.4, [0.66, 1.12]],
+      [0.715, 0.6], [0.74, 0.42], [0.74, 0.1], [0.73, -0.2], [0.68, -0.38], [0.57, -0.49], [0.43, -0.57], [0.31, -0.64],
+    ],
+    { pace: 0.078 },
+  ),
+  CARRY = [[LEFT, 0], [RIGHT, 0.2], [LEFT, 0.46], [RIGHT, 0.72]]; // prettier-ignore
+/** With both hands full. Where he stops he bends a little: one more here? */
+function brings(b, t, o) {
+  plateful(b, t, o);
+  looks(b, o.u);
+  if (o.u > 0) b.chest.rx += 0.2 * sin(o.u * PI);
+}
 
 // ---- the great smoker ---------------------------------------------------------------------------------------------
 const LID = { x: 0.0, half: 0.15 },
@@ -361,7 +395,13 @@ function dial(k) {
 function spoked(k, at, r, plain = false) {
   k.at(at, [PI / 2, 0, 0], () => {
     const red = { kind: 'lacquer', color: 'barn', snow: 0 };
-    if (k.d < 2 || plain) return void k.cyl(r, r, 0.012, { seg: [24, 20, 16][k.d], ...red }); // those at the back have only the wall to look at
+    if (plain || !k.d) return void k.cyl(r, r, 0.012, { seg: 16, ...red }); // those at the back have only the wall to look at
+    if (k.d === 1) {
+      // a flat ring and three laths across it, for whoever stands in front
+      k.lathe([[r, 0.006], [r * 0.74, 0.006]], { seg: 22, ...red }); // prettier-ignore
+      for (let i = 0; i < 3; i++) k.quad(r * 1.6, 0.013, { at: [0, 0.006, 0], rot: [-PI / 2, 0, (i / 3) * PI], ...red });
+      return;
+    }
     k.lathe([[r * 0.8, -0.007], [r, -0.007], [r, 0.007], [r * 0.8, 0.007], [r * 0.8, -0.007]], { seg: 16, ...red }); // prettier-ignore
     k.cyl(r * 0.24, r * 0.24, 0.018, { seg: 9, ...red });
     for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU; k.box(r * 0.64, 0.005, 0.008, { at: [cos(a) * r * 0.52, 0, sin(a) * r * 0.52], rot: [0, -a, 0], ...red, bevel: 0 }); } // prettier-ignore
@@ -436,7 +476,7 @@ function block(k) {
         k.box(0.085, 0.045, 0.1, { at: [-0.15 + i * 0.1, 0.0805, 0], kind: 'wood', color: 'board', bevel: 0, snow: 0 });
   });
   // whoever is next
-  [[-0.1, -0.44, 2.9, 0.75], [0.12, -0.47, -2.8, 0.5], [0.25, -0.36, -2.6, 0.5]].forEach(([x, z, h, rank], i) => guest(k, { at: [x, z], h, seed: 640 + i * 3, as: i ? 'winter' : 'western', move: plateful, o: { k: 0, seed: i / 3 }, rank, carry: { chest: loaded(false) } })); // prettier-ignore
+  [[-0.1, -0.44, 2.9, 0.75], [0.12, -0.47, -2.8, 0.5], [0.25, -0.36, -2.6, 0.5]].forEach(([x, z, h, rank], i) => guest(k, { at: [x, z], h, seed: 640 + i * 3, as: i ? 'winter' : 'western', move: plateful, arms: true, o: { k: 0, seed: i / 3 }, rank, carry: { chest: loaded(false) } })); // prettier-ignore
 }
 function ribs(k) {
   const m = { kind: 'leather', color: mix('barn', 'ink', 0.35), rough: 0.4, snow: 0 };
@@ -445,7 +485,13 @@ function ribs(k) {
 }
 /** One tray for everybody: paper, meat, corn, beans. */
 function tray(k, i, R, there) {
-  if (k.d === 1) return void (there && k.at([0, 0.002, 0], null, () => { disc(k, 0.036, 6, { kind: 'paper', color: i % 3 ? 'canvas' : 'signal' }); if (i % 2) disc(k, 0.019, 5, { at: [0, 0.008, 0], kind: 'paint', color: mix('barn', 'ink', 0.3) }); })); // prettier-ignore
+  if (k.d === 1) {
+    const lay = (w, d, y, color, x = 0) => k.quad(w, d, { at: [x, y, 0], rot: [-PI / 2, 0, 0.06], kind: 'paint', color, snow: 0 });
+    lay(0.085, 0.058, 0.002, 'steel');
+    lay(0.074, 0.048, 0.0034, i % 2 ? 'felt' : mix('signal', 'felt', 0.4));
+    if (there) lay(0.027, 0.028, 0.0048, mix('barn', 'ink', 0.2), -0.014);
+    return;
+  }
   k.box(0.085, 0.004, 0.058, { at: [0, 0.002, 0], kind: 'metal', color: 'steel', bevel: 0, snow: 0 });
   k.quad(0.074, 0.048, {
     at: [0, 0.0046, 0],
@@ -497,7 +543,7 @@ function sauces(k, ctx) {
         disc(k, 0.0118, 10, { at: [0, 0.03, 0], kind: 'paint', color: 'felt' });
       }); // a glass of milk, just in case // prettier-ignore
   });
-  guest(k, { at: [DUEL.x + 0.02, DUEL.z - 0.18], h: 0.1, seed: 700, as: 'winter', move: 'clap', t: 0.4, rank: 0.5 });
+  guest(k, { at: [DUEL.x + 0.02, DUEL.z - 0.18], h: 0.1, seed: 700, as: 'winter', move: 'clap', t: 0.4, rank: 0.5, arms: true });
   guest(k, { at: [DUEL.x + 0.2, DUEL.z + 0.14], h: -2.2, seed: 702, as: 'western', move: 'stand', t: 3, rank: 0 });
 }
 const BELL = { x: 0.33, z: -0.83 };
@@ -674,6 +720,9 @@ function loaded(full) {
     });
 }
 /** Both hands before an open mouth. */
+const carves = (b, t, o) => cross(b, t, carve, MOVES.cheer, o.w, o),
+  burnt = (b, t, o) => cross(b, t, MOVES.stand, fanning, o.w, o),
+  amused = (b, t, o) => cross(b, t, lean, MOVES.clap, o.w, o);
 function fanning(b, t, { k = 1 } = {}) {
   const w = 0.25 * sin(t * 13) * k;
   b.armL.rz = 0.2;

@@ -5,6 +5,7 @@ import { DataTexture, DetachedBindMode, DoubleSide, LinearFilter, Matrix4, RedFo
 import { GROUND } from '../../../../core/layout.js';
 import { col } from '../../../../core/palette.js';
 import { FLOOR, RINK } from '../../shape.js';
+import { FAR, REACH } from './crest.js';
 import { GOAL } from './shinny.js';
 
 const { sin, cos, PI, max, min, hypot, round, floor, ceil } = Math,
@@ -206,16 +207,17 @@ const tone = (name, by = 1) => {
   return `vec3(${(c.r * by).toFixed(4)}, ${(c.g * by).toFixed(4)}, ${(c.b * by).toFixed(4)})`;
 };
 const f = (x) => x.toFixed(4);
-export function iceMaterial(ctx, wear) {
+/** crest: the texture of crests() (crest.js), for the middle of the ice. */
+export function iceMaterial(ctx, wear, crest) {
   return ctx.mat.make({
     name: 'rink',
     params: { transparent: true, side: DoubleSide },
     depth: false,
-    uniforms: { uWear: { value: wear.texture } },
+    uniforms: { uWear: { value: wear.texture }, uCrest: { value: crest } },
     vertexPars: 'in vec2 aUv; in vec4 aMove; out vec2 vG2; out float vWhat;',
     vertexWorld: 'vG2 = aUv; vWhat = aMove.w;',
     fragPars: /* glsl */ `
-      uniform sampler2D uWear; in vec2 vG2; in float vWhat;
+      uniform sampler2D uWear, uCrest; in vec2 vG2; in float vWhat;
       float ln(float d, float w){ float e = max(gPx*.8, .0006); return (1. - smoothstep(w - e*.5, w + e, abs(d)))*min(1., w*2.4/e); }
       vec3 paint(vec2 k, vec3 c){
         vec2 a = abs(k); vec3 red = ${tone('signal', 1.05)}, blue = ${tone('riverBlue', 0.95)};
@@ -229,16 +231,12 @@ export function iceMaterial(ctx, wear) {
         vec2 g = vec2(k.x, ${f(GOAL)} - a.y); float r = length(g); // the crease
         if (g.y > 0.) { c = mix(c, ${tone('sky', 1.0)}, (1. - smoothstep(.148, .148 + gPx, r))*.75); c = mix(c, red, ln(r - .15, .0032)); }
         c = mix(c, red, ln(length(vec2(a.x - ${f(RINK.x)}, k.y)) - .13, .003)*step(0., k.x));
-        // our own mark: the line of the roof over a horseshoe, for luck
+        // in the middle the C that burns, for whoever looks from the doors
         float m = length(k);
         if (m < .27) {
-          vec3 w = vec3(.72, .81, .88); c = mix(c, w, 1. - smoothstep(.232, .232 + gPx, m)); c = mix(c, blue, ln(m - .235, .0052));
-          vec2 q = vec2(k.x, -k.y)/.2; vec2 s = q - vec2(0., -.10); s.x *= mix(1., 1.13, smoothstep(-.3, .6, s.y)); float R = length(s), px = gPx/.2, an = atan(abs(s.x), s.y);
-          float shoe = smoothstep(px, -px, abs(R - .56) - .145)*smoothstep(-px, px, (an - .60)*R), hole = 0.;
-          for (int i = 0; i < 4; i++) { float t = 1.02 + float(i)*.42; hole = max(hole, smoothstep(px, -px, length(vec2(abs(s.x), s.y) - .56*vec2(sin(t), cos(t))) - .036)); }
-          c = mix(c, red, shoe); c = mix(c, w, hole);
-          float roof = q.y - (.50 + .40*q.x*q.x); c = mix(c, ${tone('ink', 1.6)}, smoothstep(px, -px, abs(roof) - .075)*smoothstep(px, -px, abs(q.x) - .80));
-          c = mix(c, ${tone('amber')}, smoothstep(px, -px, abs(roof + .125) - .022)*smoothstep(px, -px, abs(q.x) - .77));
+          c = mix(c, vec3(.72, .81, .88), 1. - smoothstep(.232, .232 + gPx, m)); c = mix(c, blue, ln(m - .235, .0052));
+          vec2 q = (k*vec2(1., -1.) - vec2(.012, .010))/.172; float px = gPx/.172, d = (textureLod(uCrest, q*${f(0.5 / REACH)} + .5, 0.).r - .5)*${f(2 * FAR)};
+          c = mix(c, ${tone('ink', 1.6)}, smoothstep(px, -px, d - .088)); c = mix(c, ${tone('amber')}, smoothstep(px, -px, d - .050)); c = mix(c, red, smoothstep(px, -px, d));
         }
         return c;
       }

@@ -98,6 +98,31 @@ export function ear({ len, w, roll = [3.7, 1.9], thick = 0.09, bend = 0, back = 
   }
   return orient(o);
 }
+/** An ear is one closed skin. orient() asks every triangle by itself, and at the sharp rim some of them get it wrong; here all of them follow the majority. nu, nv: as given to ear(). */
+export function closed(raw, nu, nv) {
+  const M = nu * 2,
+    out = [];
+  for (let j = 0; j < nv; j++)
+    for (let i = 0; i < M; i++) {
+      const a = j * M + i,
+        b = j * M + ((i + 1) % M);
+      out.push(a, b, b + M, a, b + M, a + M);
+    }
+  const { p, n } = raw,
+    A = new Vector3(),
+    B = new Vector3(),
+    at = (v) => new Vector3(p[v * 3], p[v * 3 + 1], p[v * 3 + 2]);
+  let vote = 0;
+  for (let t = 0; t < out.length; t += 3) {
+    const o = at(out[t]);
+    A.copy(at(out[t + 1])).sub(o);
+    B.copy(at(out[t + 2])).sub(o);
+    A.cross(B);
+    for (let q = 0; q < 3; q++) vote += A.x * n[out[t + q] * 3] + A.y * n[out[t + q] * 3 + 1] + A.z * n[out[t + q] * 3 + 2];
+  }
+  if (vote < 0) for (let t = 0; t < out.length; t += 3) [out[t + 1], out[t + 2]] = [out[t + 2], out[t + 1]];
+  return { ...raw, i: out };
+}
 /** Turn raw arrays by a frame: X, Y, Z axes and an origin. mirror flips x first. */
 export function pose(raw, at, X, Y, Z, s = 1) {
   const o = { ...raw, p: [], n: [], i: raw.i.slice() };
