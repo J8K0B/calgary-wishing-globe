@@ -134,10 +134,10 @@ export async function installEggs(ctx) {
       keep();
       send();
     }
-    ctx.audio.play('stamp', { gain: 0.45, caption: 'a stamp comes down on paper' });
+    ctx.audio.play('brand', { gain: 0.45, caption: 'a hot iron on leather' });
     const tell = () =>
       ctx.say(
-        `${called.title ?? e.title}. ${called.jp ?? e.jp}, ${called.reading ?? e.reading}.${memory.once('eggs:first') ? ' It has a page in your stamp book now.' : ''}`,
+        `${called.title ?? e.title}. The brand reads ${called.reads ?? e.reads}.${memory.once('eggs:first') ? ' It has a page in your Brand Book now.' : ''}`,
         { kind: 'note' },
       );
     if (photo) held.push(tell);

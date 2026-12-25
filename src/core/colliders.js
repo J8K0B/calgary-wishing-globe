@@ -6,13 +6,20 @@ import { Vector3 } from 'three';
 //   { type: 'ball', at, r }
 // `moves: true` marks one that wanders (change `at` in place): the camera then asks here every frame. All others are baked into its
 // distance field (camera/field.js) once the world is built.
-const q = new Vector3();
+const q = new Vector3(),
+  three = (a) => a?.length === 3 && a.every?.(Number.isFinite) !== false,
+  whole = (c) => three(c.at) && (c.type === 'box' ? three(c.size) : (c.type === 'cyl' || c.type === 'ball') && Number.isFinite(c.r));
 
 export class Colliders {
   constructor() {
     this.list = [];
   }
   add(c) {
+    // the camera asks every solid in every frame: one that lacks its size would stop it for everybody
+    if (!whole(c)) {
+      console.error('[solid] left out, because it needs at and size (box) or r (cyl, ball):', JSON.stringify(c));
+      return () => {};
+    }
     this.list.push(c);
     return () => {
       this.list = this.list.filter((x) => x !== c);

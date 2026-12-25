@@ -73,7 +73,7 @@ export const ANCHORS = {
   dome: { x: DOME.x, z: DOME.z, h: DOME.h },
   doors: { x: 0.38, z: 3.2, h: 0.1 }, // the doors on the low side
   // the plaza before the doors
-  hat: { x: -0.7, z: 4.62, h: 0.06 }, // the great white hat that takes the ballots: 1.0 across, 0.52 tall
+  hat: { x: -0.7, z: 4.72, h: 0.06 }, // the great white hat that takes the ballots: 1.0 across, 0.52 tall
   marquee: { x: -2.4, z: 4.45, h: 0.18 }, // the sign with the countdown: 1.5 wide, 1.05 tall
   breakfast: { x: -3.75, z: 3.98, h: 0.38 }, // the chuckwagon with the griddle
   horse: { x: -4.72, z: 3.55, h: 0.6 }, // where the horse waits at the hitching rail
@@ -105,14 +105,14 @@ export const DOWNTOWN = { a0: 0.16, a1: 0.98, d0: 5.5, d1: 6.55 };
 /** The CTrain: out of a tunnel in the foothills, round the back of the Dome past the Tower and downtown, and into the ski hill. [x, z] */
 export const TRACK = [
   [-6.3, -4.75],
-  [-5.0, -4.55],
-  [-3.5, -4.7],
-  [-1.8, -5.45],
+  [-5.0, -4.6],
+  [-3.6, -4.95],
+  [-1.9, -5.62],
   [0, -5.78],
   [1.85, -5.44],
   [3.5, -4.42],
   [4.7, -2.95],
-  [5.6, -2.1],
+  [5.5, -2.25],
   [6.9, -1.75],
 ];
 
@@ -140,12 +140,12 @@ export const TRAILS = [
   { w: 0.15, pts: [[-1.05, 8.12], [0.2, 8.3], [1.6, 8.25], [3.0, 7.72], [4.1, 7.35], [5.1, 7.0]] }, // prettier-ignore
 ];
 /** The footbridge over the Elbow, on the third trail: [x, z] of both ends. */
-export const FOOTBRIDGE = { from: [-5.5, 4.75], to: [-5.44, 6.0] };
+export const FOOTBRIDGE = { from: [-5.5, 4.75], to: [-5.17, 5.96] };
 
 /** Street lamps along Olympic Way and the river, about 0.95 tall. */
 export const LAMPS = [
-  { x: -0.3, z: 3.42 },
-  { x: 1.05, z: 3.34 },
+  { x: -1.1, z: 3.55 }, // these two leave the word on the Dome free
+  { x: 1.9, z: 3.25 },
   { x: 1.75, z: 5.4 },
   { x: 3.35, z: 4.0 },
   { x: 4.6, z: 5.28 },
