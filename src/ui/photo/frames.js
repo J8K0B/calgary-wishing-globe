@@ -36,7 +36,7 @@ const POSTCARD = {
 /** What a card says, at the hour of the scene. */
 export function factsOf(ctx) {
   const { clock, owner, eggs } = ctx,
-    found = (owner.mine === false ? owner.stampCount : eggs?.found?.size) || 0;
+    found = (owner.mine === false ? owner.brandCount : eggs?.found?.size) || 0;
   return {
     name: owner.firstName,
     whose: `${owner.firstName}’s Saddledome`,

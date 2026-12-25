@@ -115,7 +115,7 @@ async function boot() {
   // the same announcements the app makes, for a made-up visitor (?owner=Name to change it, ?events=0 to skip)
   ctx.visitor = { firstName: q.get('owner') || 'Riley' };
   if (q.get('events') !== '0') {
-    ctx.setOwner({ firstName: q.get('owner') || 'Riley', since: ctx.clock.now(), mine: true, shareId: 'demo', stampCount: 0 });
+    ctx.setOwner({ firstName: q.get('owner') || 'Riley', since: ctx.clock.now(), mine: true, shareId: 'demo', brandCount: 0 });
     ctx.bus.emit('ready');
     ctx.entered = true;
     ctx.bus.emit('entered', { visitor: ctx.visitor, owner: ctx.owner });

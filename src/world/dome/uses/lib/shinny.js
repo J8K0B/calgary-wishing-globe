@@ -3,7 +3,7 @@
 //
 //   const game = new Shinny(random, { stop(i), hit(x, z, how), whistle(), shot(i), result(kind, team, i, asked), drop(), tale(at) }, { goals, score, hands });
 //                             goals: how many of the shots nobody has asked for go in, 0..1. hands: for each of the twelve, 1 his blade is on his left, -1 on his right
-//   game.step(dt)
+//   game.step(dt, drawn)      drawn: there has been a picture since the last step (true if nobody says)
 //   game.ask(x, z, kind)      somebody wants to see a shot from there: whoever is nearest gets the puck. kind: 'goal' 'save' 'post' 'wide'
 //   game.tell()               the play from June 5, 2004: HERO goes to the net, the puck goes in off his skate, a pad kicks it out again, and for a moment nobody breathes
 //                             (tale: 'rush' 'pass' 'skate' 'over' 'pad' 'hush'). Then it counts: result('goal', 0, HERO, true), and game.told until somebody sets it back
@@ -65,7 +65,7 @@ export class Shinny {
     this.on = on;
     this.goals = goals;
     this.score = [...score];
-    this.tale = null; // while the play of that night is on: { at, t, pace, from, x, z }
+    this.tale = null; // while the play of that night is on: { at, t, seen, pace, from, x, z }
     this.told = false;
     this.eye = { x: 0, z: 0 }; // what everybody watches from the bench
     this.time = 0; //    of play
@@ -509,7 +509,7 @@ export class Shinny {
     p.glove = max(0, p.glove - dt * 0.8);
     p.speed = 0;
   }
-  step(dt) {
+  step(dt, drawn = true) {
     dt = min(dt, 0.05);
     const { puck, p: all } = this;
     if (this.tale) dt *= this.pace(dt);
@@ -519,7 +519,7 @@ export class Shinny {
     for (const p of all) p.cheer = max(0, p.cheer - dt * 1.5);
     if (this.phase === 'play') {
       for (let i = 0; i < 12; i++) if (all[i].role !== 5) this.place(all[i]);
-      if (this.tale) this.telling(dt);
+      if (this.tale) this.telling(dt, drawn);
       else if (puck.who < 0) {
         // the two who are nearest go for it, or the one it is meant for
         const w = puck.wanted;
@@ -675,7 +675,7 @@ export class Shinny {
     this.wish = puck.shot = null;
     // whoever of the red ones is nearest to the right side of the net brings it, only not number 23
     const from = this.near(0, PASS[0], PASS[1], HERO);
-    this.tale = { at: 'rush', t: 0, pace: 1, from, x: 0, z: 0 };
+    this.tale = { at: 'rush', t: 0, seen: 0, pace: 1, from, x: 0, z: 0 };
     if (puck.who !== from) {
       const p = all[from],
         d = hypot(p.x - puck.x, p.z - puck.z);
@@ -695,13 +695,13 @@ export class Shinny {
     tale.t += dt;
     return (tale.pace += (want - tale.pace) * min(1, dt * 10));
   }
-  telling(dt) {
+  telling(dt, drawn) {
     const { puck, tale, p: all } = this,
       hero = all[HERO],
       from = all[tale.from],
       next = (at) => {
         tale.at = at;
-        tale.t = 0;
+        tale.t = tale.seen = 0;
         this.on.tale?.(at);
       },
       /** The puck goes on in a straight line, to a point, as fast as that. True once it is there. */
@@ -718,6 +718,7 @@ export class Shinny {
         puck.z += (dz / d) * l;
         return false;
       };
+    if (drawn) tale.seen++;
     // the others stay out of the picture
     if (tale.at !== 'hush')
       for (const p of all) if (p !== hero && p !== from && p.role !== 5 && p.tz < -0.45 && abs(p.tx) < 0.36) p.tx = p.x < 0 ? -0.4 : 0.4;
@@ -759,10 +760,10 @@ export class Shinny {
       puck.y = 0.036 * sin(PI * min(1, q * 0.94)) + 0.003;
       if (there) next('over');
     } else if (tale.at === 'over') {
-      // there it lies. Everybody can see it
+      // there it lies, and it waits until everybody has seen it, however few pictures a second there are
       [hero.tx, hero.tz] = CREASE;
       puck.y = max(0.001, puck.y - dt * 0.4);
-      if (tale.t > 0.55) {
+      if (tale.t > 0.55 && tale.seen > 2) {
         this.on.hit?.(puck.x, puck.z, 'pad');
         next('pad');
       }

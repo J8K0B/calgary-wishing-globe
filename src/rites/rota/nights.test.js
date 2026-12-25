@@ -24,7 +24,8 @@ test('all six in turn, and nobody two nights running, for twelve years', () => {
     assert.notEqual(id, last, `night ${i}`);
     last = id;
   });
-  for (let i = 0; i + 11 <= YEARS; i++) assert.equal(new Set(nights.slice(i, i + 11)).size, 6, `nobody waits longer than eleven nights (${i})`);
+  for (let i = 0; i + 11 <= YEARS; i++)
+    assert.equal(new Set(nights.slice(i, i + 11)).size, 6, `nobody waits longer than eleven nights (${i})`);
   assert.deepEqual(
     nights.slice(0, 60),
     Array.from({ length: 60 }, (_, i) => whose(FIRST + i)),

@@ -332,7 +332,7 @@ export class Ledger {
   /** Everything the globe tells a visitor about themselves. */
   me(visitorId) {
     const v = this.#visitor(visitorId),
-      stamps = this.#stamps(visitorId),
+      found = this.#brands(visitorId),
       friends = this.#friends(visitorId),
       ballot = this.#ballotOf.get(visitorId);
     return {
@@ -341,13 +341,13 @@ export class Ledger {
         firstName: v.first_name,
         since: v.created_at,
         shareId: v.share_id,
-        stampCount: Math.min(LIMITS.stamps, stamps.length),
+        brandCount: Math.min(LIMITS.brands, found.length),
         friends: friends.size,
         friendsVoted: [...friends].filter((id) => this.#ballotOf.has(id)).length,
       },
       ballot: ballot ? ballotOut(ballot) : null,
       outcome: this.#outcome(v),
-      discoveries: stamps.map((d) => ({ eggId: d.egg_id, foundAt: d.found_at })),
+      discoveries: found.map((d) => ({ eggId: d.egg_id, foundAt: d.found_at })),
     };
   }
 
@@ -572,7 +572,7 @@ export class Ledger {
       this.links.add({ visitor_id: visitorId, friend_id: friend.id, created_at: iso(this.now()) });
   }
 
-  #stamps(visitorId) {
+  #brands(visitorId) {
     return [...this.discoveries.rows.values()].filter((d) => d.visitor_id === visitorId);
   }
   /** A secret was found. Finding it twice changes nothing. */
@@ -580,7 +580,7 @@ export class Ledger {
     this.#visitor(visitorId);
     if (typeof eggId !== 'string' || eggId.length > LIMITS.egg || !/^[a-z0-9]+(?:[-_.:][a-z0-9]+)*$/i.test(eggId))
       throw new Problem(400, 'invalid-egg', 'That is not the name of a secret.');
-    if (this.discoveries.get(`${visitorId} ${eggId}`) || this.#stamps(visitorId).length >= LIMITS.eggs) return;
+    if (this.discoveries.get(`${visitorId} ${eggId}`) || this.#brands(visitorId).length >= LIMITS.eggs) return;
     this.discoveries.add({ visitor_id: visitorId, egg_id: eggId, found_at: iso(this.now()) });
   }
 
@@ -591,7 +591,7 @@ export class Ledger {
     return {
       firstName: v.first_name,
       since: v.created_at,
-      stampCount: Math.min(LIMITS.stamps, this.#stamps(v.id).length),
+      brandCount: Math.min(LIMITS.brands, this.#brands(v.id).length),
       voted: this.#ballotOf.has(v.id),
     };
   }

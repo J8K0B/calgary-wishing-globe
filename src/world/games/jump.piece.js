@@ -1,6 +1,7 @@
 // The ski jump over the plaza. Jumpers come and go; on the deck beside the run somebody in thick glasses waits for his turn.
 import { BOARD, JUDGES, boardInk, build } from './jump/build.js';
 import { Hill } from './jump/show.js';
+import { vantage } from './lib/vantage.js';
 
 export default {
   id: 'jump',
@@ -36,12 +37,14 @@ export default {
     });
     // whoever stands beside him goes ahead to the foot of the hill, sees him come, and is there to shake his hand. Unless they would rather look at something else
     let along = false;
+    const watch = (at, dist, az, el, seconds) =>
+      rig.focusOn(vantage(ctx, { at: h.world(at).toArray(), dist, az: h.at.h + az, el, who: (out) => out.set(...eagle.at(0.26)) }), { seconds });
     hill.onStart = async () => {
-      if (along) along = (await rig.flyTo({ at: h.world([0.04, -0.62, 1.62]), dist: 2.5, az: h.at.h - 0.15, el: 0.33, seconds: 3.1 })) !== false;
+      if (along) along = (await watch([0.04, -0.62, 1.62], 2.5, -0.15, 0.33, 3.1)) !== false;
     };
     hill.onLanding = (at) => ctx.discover('the-eagle', { at });
     hill.onStand = () => {
-      if (along) void rig.flyTo({ at: h.world([0.03, eagle.y + 0.19, 2.56]), dist: 1.3, az: h.at.h - 0.46, el: 0.44, seconds: 2.4, r: 0.2 });
+      if (along) void watch([0.03, eagle.y + 0.19, 2.56], 1.3, -0.46, 0.44, 2.4);
       along = false;
     };
     h.touch({

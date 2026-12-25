@@ -27,7 +27,7 @@ export async function scrap(c, name, x, y, size) {
   c.restore();
 }
 /** "12 of 42", of whoever the globe belongs to. */
-export const stampsOf = ({ owner, eggs }) => `${owner.mine ? eggs.count : owner.stampCount || 0} of ${eggs.total}`;
+export const brandsOf = ({ owner, eggs }) => `${owner.mine ? eggs.count : owner.brandCount || 0} of ${eggs.total}`;
 
 /** Two small tiles: fine tooth, and specks where the ink did not take. */
 let tooth = null,

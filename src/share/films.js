@@ -2,7 +2,7 @@ import { h } from '../ui/dom.js';
 import { SHOW, READ, fitText } from '../core/ink.js';
 import { possessive } from '../../shared/names.js';
 import { FILMS, left, shoot, turning } from './film.js';
-import { scrap, sheet, stampsOf } from './print.js';
+import { scrap, sheet, brandsOf } from './print.js';
 import { canPass, fileOf, passFile, plain, save } from './send.js';
 
 // The slip that shoots the film. While it runs the globe itself is the viewfinder; Stop gives it back at once.
@@ -224,7 +224,7 @@ async function signature(ctx, format) {
   fitText(c, whose, w * 0.52, 34, SHOW);
   c.fillText(whose, m + 90, H - m - 35);
   c.font = `400 21px ${READ}`;
-  c.fillText(stampsOf(ctx), m + 90, H - m - 6);
+  c.fillText(brandsOf(ctx), m + 90, H - m - 6);
   c.textAlign = 'right';
   c.fillText(plain(location.origin), w - m, H - m - 6);
   c.font = `400 34px ${SHOW}`;

@@ -206,13 +206,13 @@ export class Tongue {
       C.set(lip[0] + fx * 0.02 * S + s[0], lip[1] - 0.24 * S, lip[2] + fz * 0.02 * S + s[1]);
     }
     const drop = Math.max(0.02 * S, lip[1] - C.y),
-      a = Math.min(0.036 * S, drop * 0.5),
+      a = Math.min((floor ? 0.036 : 0.017) * S, drop * 0.5), // on the stairs it leaves the mouth in a bow, elsewhere it simply hangs
       p1x = lip[0] + T0.x * a,
       p1y = lip[1] + T0.y * a * 0.6,
       p1z = lip[2] + T0.z * a,
       back = floor ? 0.05 * S : 0,
       p2x = C.x - fx * back,
-      p2y = C.y + (floor ? 0.03 * S : drop * 0.55),
+      p2y = C.y + (floor ? 0.03 * S : drop * 0.8),
       p2z = C.z - fz * back;
     for (let i = 1; i <= 14; i++) {
       const u = i / 14,

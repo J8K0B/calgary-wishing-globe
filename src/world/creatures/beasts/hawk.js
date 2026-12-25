@@ -104,9 +104,9 @@ const plumage = (x, y, z, i, nx, ny) => {
     low = ss(0.25, -0.35, ny - 0.15 * ss(0.05, 0.075, z));
   let c = mix3(C.back, C.cream, low);
   const row = z * 210,
-    drop = Math.sin(row) * Math.sin(ax * 560 + (Math.floor(row / Math.PI) % 2) * 1.57),
+    drop = Math.sin(row) * Math.sin(ax * 400 + (Math.floor(row / Math.PI) % 2) * 1.57),
     belt = bump(z, -0.004, 0.021);
-  c = mix3(c, C.dark, low * (0.1 + 0.8 * belt) * ss(0.1, 0.7, drop));
+  c = mix3(c, C.dark, low * (0.42 * belt + (0.06 + 0.5 * belt) * ss(0, 0.6, drop)));
   if (z > 0.066) {
     c = mix3(c, C.head, 0.85 * ss(0.001, 0.0085, y));
     c = mix3(c, C.dark, 0.5 * ss(0.0165, 0.0205, y));
@@ -247,8 +247,8 @@ export function buildHawk(k) {
         lay(k, vane(p, [n[0] * 0.1, n[1] * 0.1, -1], n, 0.0215, round(0.0064), { segs: 2, cols: 2, both: false, camber: 0.22, lead: 0 }), {
           kind: 'leaf',
           bones: bones(...p),
-          paint: () => C.cream,
-          loft: () => 0.7,
+          paint: () => mix3(C.cream, C.dark, 0.62 * bump(z, 0.008, 0.02)),
+          loft: () => 0.45,
           aux: 2.0 / 12,
           rough: 0.7,
           phase: r(),
@@ -424,7 +424,7 @@ function wing(k, D, s, r, pick) {
       },
       paint: dye(raw, C.dark, C.under),
       shade: (x, y, z, v) => (raw.face[v] > 0 ? lerp(0.82, 1.05, raw.u[v]) : lerp(0.72, 1, raw.u[v])),
-      loft: (v) => (raw.face[v] > 0 ? 0.55 : 0.95),
+      loft: (v) => (raw.face[v] > 0 ? 0.3 : 0.5),
       aux: 6 / 12,
       phase: (f * 0.137) % 1,
     });
@@ -447,8 +447,8 @@ function wing(k, D, s, r, pick) {
       bones: arm(x, c),
       paint: dye(raw, C.back, C.under),
       shade: (a, b, d, v) => (raw.face[v] > 0 ? lerp(0.8, 1.05, raw.u[v]) : lerp(0.7, 1, raw.u[v])),
-      loft: (v) => (raw.face[v] > 0 ? 0.55 : 0.9),
-      aux: 5 / 12,
+      loft: (v) => (raw.face[v] > 0 ? 0.3 : 0.45),
+      aux: 6 / 12,
       phase: (i * 0.171 + 0.4) % 1,
     });
   }
@@ -608,7 +608,7 @@ function tail(k, D, r, pick) {
       bones: blend([B.tail, 1 - a], [t > 0 ? B.tailL : B.tailR, a]),
       paint: (x, y, z, v) => mix3(raw.face[v] > 0 ? C.tail : C.tailUnder, C.dark, D === 2 ? 0.8 * bump(raw.u[v], 6 / 7, 0.05) : 0),
       shade: (x, y, z, v) => lerp(0.8, 1.05, raw.u[v]),
-      loft: () => 0.95,
+      loft: () => 0.1,
       aux: 4 / 12,
       rough: 0.66,
       phase: 0.31,

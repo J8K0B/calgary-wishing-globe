@@ -183,7 +183,7 @@ The lamp of ballot `n` is number `(n - 1) % RIM_LAMPS`. When all of them burn, f
 | Event | Payload | Meaning |
 |---|---|---|
 | `progress`, `world:built` | 0..1, - | the world is being built; it stands |
-| `owner` | `{ firstName, since, mine, shareId, stampCount }` | whose globe this is. Everything that shows a name repaints |
+| `owner` | `{ firstName, since, mine, shareId, brandCount }` | whose globe this is. Everything that shows a name repaints |
 | `ready`, `entered` | -, `{ visitor, owner }` | everything is painted; the frost has melted |
 | `detailed` | - | macro geometry is complete |
 | `quality` | `{ tier, step, settings }` | the governor changed something |
@@ -324,11 +324,11 @@ await store.letterRead()                      // the New Year letter has been op
 await store.claim({ fullName, contact, inside, plaque, answer, shown })              // the winner says where the globe goes, and what should be in it. -> { outcome }
 await store.discover(eggId)
 await store.link(shareId)                     // this visitor opened that share link
-await store.globe(shareId)                    // -> { firstName, since, stampCount, voted }
+await store.globe(shareId)                    // -> { firstName, since, brandCount, voted }
 await store.stats()                           // -> { voterCount, visitorCount, closesAt, closed, results: null | [{ use, votes }], winner: null | { firstName } }
 await store.erase()                           // deletes the visitor everywhere, and this browser's memory of them
 await store.leave()                           // signs out on this device; the hat check opens the globe again
-// visitor { id, firstName, since, shareId, stampCount, friends, friendsVoted }      ballot null | { number, use, idea, why, flag, castAt, changedAt }
+// visitor { id, firstName, since, shareId, brandCount, friends, friendsVoted }      ballot null | { number, use, idea, why, flag, castAt, changedAt }
 // outcome null | { at, drawn, voters, results: [{ use, votes }], you: 'won' | 'voted' | 'missed', winner: null | { firstName }, readAt, claim: null | { question, sentAt, inside, plaque, shown } }
 // failures throw StoreError { code, message }: 'invalid-name' 'invalid-use' 'invalid-idea' 'invalid-why' 'closed' 'not-yours' 'wrong-answer' 'invalid-full-name' 'invalid-contact'
 //   'invalid-inside' 'invalid-plaque' 'not-found' 'rate-limited' 'offline' 'unauthorized'. Their messages are written to be shown

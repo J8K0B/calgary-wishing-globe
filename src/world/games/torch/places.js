@@ -52,7 +52,7 @@ const spread = (fit, n) => Array.from({ length: n }, (_, i) => fit[floor(((i + 0
 
 /**
  * All of them in the order in which they are lit: { x, z, s: how far along the walk the runner is then, stand: [x, z, heading] of whoever lights it,
- * leap: he cannot reach this one, a spark has to do it }.
+ * leap: he cannot reach this one, a spark has to do it. In the run the spark comes from the torch that many places before, 0: from his own }.
  */
 export function places(walk) {
   const plaza = [];
@@ -96,9 +96,9 @@ export function places(walk) {
   );
   along.sort((a, b) => a.s - b.s);
 
-  const from = ([sx, sz], list, s, step) => list.map(([x, z], i) => ({ x, z, s: s + i * step, leap: true, stand: [sx, sz, atan2(x - sx, z - sz)] })),
-    ring = from(out(P, 0.12, 0.74), plaza.map((p) => out(P, ...p)), PLAZA, 0.11), // there he overlooks the whole plaza
-    last = from(out(D, 0, 0.6), doors, TO - 0.55, 0.05),
+  const from = ([sx, sz], list, s, step, by) => list.map(([x, z], i) => ({ x, z, s: s + i * step, leap: i < by ? 0 : by, stand: [sx, sz, atan2(x - sx, z - sz)] })),
+    ring = from(out(P, 0.12, 0.74), plaza.map((p) => out(P, ...p)), PLAZA, 0.11, 1), // there he overlooks the whole plaza
+    last = from(out(D, 0, 0.6), doors, TO - 0.55, 0.05, 2),
     at = along.findIndex((p) => p.s > PLAZA);
   return [...along.slice(0, at), ...ring, ...along.slice(at), ...last];
 }

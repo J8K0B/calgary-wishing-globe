@@ -122,7 +122,7 @@ void plantSurface(inout Surf s, int kind, vec2 g, vec3 q, inout vec3 n, vec3 v, 
     vec3 grey = s.albedo*(.74 + .5*wv)*mix(.86, .13 + 1.05*ridge, a)*mix(1., .74 + .5*f.x, b)*(1. - .30*cut*ridge*a), smoothSkin = s.albedo*(.88 + .22*wv);
     s.albedo = mix(smoothSkin, grey, old);
     float scar = smoothstep(.70, .80, vnoise(vec3(g.x*70., g.y*14., sd*9.)))*a*aux; s.albedo *= 1. - .45*scar; // old leaf scars on the young wood
-    float where = smoothstep(.50, .78, vnoise(q*7. + sd*6.)), li = smoothstep(.60, .70, vnoise(q*vec3(46.,34.,46.) + sd*3.)*.7 + .30*f.x + .24*where - .16)*where*smoothstep(-.6, .5, dot(n, vec3(-.35,.25,.90)))*(.35 + .65*old);
+    float where = smoothstep(.56, .84, vnoise(q*7. + sd*6.)), li = smoothstep(.60, .70, vnoise(q*vec3(46.,34.,46.) + sd*3.)*.7 + .30*f.x + .24*where - .16)*where*smoothstep(-.6, .5, dot(n, vec3(-.35,.25,.90)))*(.35 + .65*old);
     s.albedo = mix(s.albedo, vec3(.46,.24,.045)*(.6 + .7*f.x), mix(.16*where*old, li*.66, a)); // orange lichen in small crusts, as on every poplar by the river
     s.rough = mix(.66, .95, old);
     s.dg += (6.*t*(1.-t)/.36)*sign(rd)*2.*r.yz*vec2(6.,30.)*.0085*a*old; s.dq += f.yzw*vec3(170.,60.,170.)*.0007*b*old;

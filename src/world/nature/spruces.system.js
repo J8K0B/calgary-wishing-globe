@@ -1,10 +1,11 @@
 import { CatmullRomCurve3, Vector3 } from 'three';
 import { SPRUCES } from '../../core/layout.js';
-import { TAU, clamp, lerp, rng } from '../../core/random.js';
+import { TAU, clamp, damp, lerp, rng } from '../../core/random.js';
 import { nextFrame } from '../../core/context.js';
 import { groveOf } from './lib/grove.js';
 import { poke } from './lib/live.js';
 import { Bough } from './lib/bough.js';
+import { treeMaterial } from './lib/substance.js';
 import { spruceSpray } from './lib/tufts.js';
 import { glassAt, keepInside, lumps, mix, put, sweep } from './lib/shape.js';
 import { drift } from './lib/small.js';
@@ -225,6 +226,22 @@ export default {
       },
     });
     grove.commit();
-    return { trees: this.trees };
+    // whoever shakes the globe shakes the trees: the boughs stand green for a moment, and whiten again as the snow comes down
+    const { uShed } = treeMaterial(ctx).live;
+    let thrown = 0;
+    const off = ctx.bus.on('shake', ({ strength = 1 } = {}) => {
+      thrown = Math.max(thrown, clamp(strength));
+    });
+    return {
+      trees: this.trees,
+      update(dt) {
+        if (!thrown && !uShed.value) return;
+        const to = 0.85 * thrown;
+        uShed.value = damp(uShed.value, to, to > uShed.value ? 3.5 : 0.25, dt);
+        thrown = Math.max(0, thrown - dt / 22);
+        if (!thrown && uShed.value < 0.004) uShed.value = 0;
+      },
+      dispose: off,
+    };
   },
 };

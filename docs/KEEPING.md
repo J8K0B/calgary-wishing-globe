@@ -165,7 +165,7 @@ POST   /api/letter            {}                      -> 204          the New Ye
 POST   /api/claim             {fullName, contact, inside, plaque, answer, shown}  -> {outcome}
 POST   /api/discoveries       {eggId}                 -> 204
 POST   /api/links             {shareId}               -> 204
-GET    /api/globes/:shareId                           -> {firstName, since, stampCount, voted}
+GET    /api/globes/:shareId                           -> {firstName, since, brandCount, voted}
 GET    /api/stats                                     -> {voterCount, visitorCount, closesAt, closed, results, winner}
 GET    /api/health                                    -> {ok, version}
 ```

@@ -1,4 +1,5 @@
 // The last bend of the bobsled run and its finish. At the start four men warm their hands and wait until somebody gives their sled a push.
+import { vantage } from './lib/vantage.js';
 import { FIRE, GATE, HUT, build, deckAt } from './sled/build.js';
 import { LINE, OUT, TOP, slice, wall, way } from './sled/shape.js';
 import { Run } from './sled/show.js';
@@ -36,12 +37,13 @@ export default {
     let along = false;
     const track = (s, up) => {
         const q = way(s, {});
-        return h.world([q.x, run.track.floor(s) + up, q.z]);
+        return h.world([q.x, run.track.floor(s) + up, q.z]).toArray();
       },
+      who = (out) => run.heart(out),
       views = {
-        off: () => ({ at: track(OUT - 0.95, 0.12), dist: 1.95, az: -0.12, el: 0.62, seconds: 2.3, r: 0.1 }),
-        down: () => ({ at: track(OUT + 0.3, 0.16), dist: 1.72, az: 0.03, el: 0.27, seconds: 2.2, r: 0.1 }),
-        walk: () => ({ at: track(LINE + 0.06, 0.24), dist: 1.42, az: -0.04, el: 0.17, seconds: 7.5, r: 0.06 }),
+        off: [{ at: track(OUT - 0.95, 0.12), dist: 1.95, az: -0.12, el: 0.62, who }, 2.3],
+        down: [{ at: track(OUT + 0.3, 0.16), dist: 1.72, room: 1.8, az: 0.03, el: 0.27, who }, 2.2],
+        walk: [{ at: track(LINE + 0.06, 0.24), dist: 1.42, room: 1.5, az: -0.04, el: 0.17, who }, 7.5],
       },
       push = (near) => {
         if (run.busy || run.gone) return null;
@@ -50,7 +52,9 @@ export default {
       };
     run.on = async (what) => {
       if (what === 'home') ctx.discover('four-from-jamaica', { at: track(LINE + 0.3, 0.3) });
-      if (along && views[what]) along = (await rig.flyTo(views[what]())) !== false;
+      if (!along || !views[what]) return;
+      const [view, seconds] = views[what];
+      along = (await rig.focusOn(vantage(ctx, view), { seconds })) !== false;
     };
     h.touch({
       id: 'sled-fire',

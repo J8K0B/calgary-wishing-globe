@@ -70,7 +70,7 @@ function owner(ctx, item, small) {
   const o = ctx.owner || {},
     mine = o.mine !== false,
     v = ctx.visits || {},
-    n = mine ? ctx.eggs.found.size : (o.stampCount ?? 0),
+    n = mine ? ctx.eggs.found.size : (o.brandCount ?? 0),
     row = (k, d) => h('div', {}, h('dt', { text: k }), h('dd', { text: d })),
     since = o.since ? new Date(o.since) : null,
     gifts = mine ? earned(ctx) : [];

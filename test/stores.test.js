@@ -210,7 +210,7 @@ test('both stores tell the same story, word for word', async (t) => {
     shown: true,
   });
   assert.deepEqual(find('Sam looks', 1).outcome.winner, { firstName: 'Riley' });
-  assert.deepEqual(find('globe'), { firstName: 'Riley', since: new Date(CHANGEOVER - 10 * DAY).toISOString(), stampCount: 1, voted: true });
+  assert.deepEqual(find('globe'), { firstName: 'Riley', since: new Date(CHANGEOVER - 10 * DAY).toISOString(), brandCount: 1, voted: true });
   assert.deepEqual(Object.keys(find('session')).sort(), ['firstName', 'hatCheck', 'shareId', 'since', 'visitorId']);
   assert.match(find('hat check of nobody'), /not-found/);
   assert.equal(find('next visit'), '<id of Riley>');

@@ -137,7 +137,7 @@ export class ApiStore {
       firstName: tidyName(firstName),
       since: new Date(this.ctx.clock.now()).toISOString(),
       shareId,
-      stampCount: 0,
+      brandCount: 0,
       friends: 0,
       friendsVoted: 0,
     };

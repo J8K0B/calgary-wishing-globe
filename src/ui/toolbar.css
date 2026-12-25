@@ -178,6 +178,13 @@
     display: none;
   }
 }
+/* A long slip reaches up into this corner unless the window is taller than that: there the ticket makes way, or it would lie on the button that closes the slip. */
+@media (orientation: landscape) and (max-height: 54rem) {
+  .shell[data-panel] .back {
+    translate: 110% 0;
+    visibility: hidden;
+  }
+}
 /* On a low screen the strip fills the right edge. There it hangs from the upper one beside it, and like the hat check it makes way for an open slip. */
 @media (orientation: landscape) and (max-height: 540px) {
   .back {

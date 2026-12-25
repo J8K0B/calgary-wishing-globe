@@ -26,7 +26,7 @@ export const LIMITS = {
   contact: 120, //   an email address or a phone number
   egg: 40, //        letters in the id of a secret
   eggs: 200, //      secrets one visitor can record
-  stamps: 42, //     and so many there are to find: nobody is ever said to have more (src/eggs/catalog.js)
+  brands: 42, //     and so many there are to find: nobody is ever said to have more (src/eggs/catalog.js)
 };
 
 /** Whoever is drawn has so many days to answer. After that the keeper may draw another name (npm run draw). The page /draw says so too. */

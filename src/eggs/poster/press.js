@@ -149,8 +149,7 @@ void main(){
   vec3 rim = 1. - smoothstep(vec3(.55), vec3(1.), S); // the ink is squeezed to the edge of a letter and lies thicker there
   vec3 body = 1. - salt*.62*(1.-rim*.6) - worn*.55*(1.-rim*.4) - hair*.40;
   vec3 letters = T*clamp(body,0.,1.), heavy = 1. + rim*.22 + press_*.28;
-  float dent = textureLod(tType, q + vec2(-1.,1.)*1.3*unit*px, max(fine-1.2,0.)).r + textureLod(tType, q + vec2(-1.,1.)*1.3*unit*px, max(fine-1.2,0.)).g
-             - textureLod(tType, q - vec2(-1.,1.)*1.3*unit*px, max(fine-1.2,0.)).r - textureLod(tType, q - vec2(-1.,1.)*1.3*unit*px, max(fine-1.2,0.)).g;
+  vec2 e = vec2(-1.,1.)*1.3*unit*px; float blunt = max(fine-1.2, 0.); vec2 dent = textureLod(tType, q + e, blunt).rg - textureLod(tType, q - e, blunt).rg;
 
   // ---- the picture
   vec2 s = (q - pic.xy)*pic.z, ps = px*pic.z; // a place in it, and one pixel of the sheet
@@ -165,7 +164,7 @@ void main(){
     // red: what is red, brick and leather. Blue: everything cool, and the shade of everything else. Yellow: what is lit. Black: the depth
     float dr = 1.-cr.x, db = 1.-cb.x, dk = 1.-ck.x, rr = redness(cr), rb = redness(cb), rk = redness(ck);
     float warmB = smoothstep(.012,.07, cb.z), coldB = smoothstep(.012,-.045, cb.z);
-    plateR = rr*(.42 + 1.15*dr) + (1.-rr)*smoothstep(.004,.045, cr.y)*(.16 + .5*dr);
+    plateR = rr*(.42 + 1.15*dr) + (1.-rr)*smoothstep(.022,.060, cr.y)*(.14 + .42*dr);
     plateB = (1.-rb)*(coldB*(.06 + 1.25*db) + (1.-coldB)*db*mix(1.05,.72,warmB)) + rb*smoothstep(.42,.86,db)*.72;
     plateG = smoothstep(.012,.060, ck.z)*(1. - .35*smoothstep(.45,.9,dk));
     plateK = smoothstep(.60,.98, dk)*.95*(1.-sky*.7);
@@ -195,7 +194,7 @@ void main(){
   col *= mix(vec3(1.), pow(red/stock, vec3(max(mix(thin, heavy.r, T.r),.3))), clamp(max(plateR*(1.-salt*.5), letters.r),0.,1.)*on.y);
   col *= mix(vec3(1.), pow(blue/stock, vec3(max(mix(thin, heavy.g, T.g),.3))), clamp(max(plateB*(1.-salt*.5), letters.g),0.,1.)*on.z);
   col = mix(col, col*.022 + black*(.85+.5*pap.r), clamp(max(plateK*(1.-salt*.4), letters.b),0.,1.)*on.w);
-  col *= 1. + clamp(dent,-1.,1.)*.055; // the letters are pressed into the paper
+  col *= 1. + clamp(dent.r*on.y + dent.g*on.z, -1., 1.)*.055; // the letters are pressed into the paper
 
   // the cylinder itself, wet with the ink of its plate
   for (int i=0;i<4;i++) {

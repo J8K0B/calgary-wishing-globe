@@ -12,15 +12,15 @@ import { Lens } from '../creatures/lib/puppet.js';
 // The rope is in roper.js, everybody at the infield in rodeo-show.js, the snow in snow/snow.system.js (whirl, funnel).
 const TURNS = 2.5,
   EASY = 1.6,
-  LONG = 21,
+  LONG = 21.5,
   // when what happens, in seconds
   JUMP = 2.4,
   WIND = 6.4,
   THROW = 7.7,
   PULL = 9.3,
-  WALK = 12.4,
-  AWAY = 14.3,
-  BOW = 15.6;
+  WALK = 12,
+  AWAY = 14.8,
+  BOW = 16.1;
 const { sin, abs, max, PI } = Math;
 
 export default {
@@ -56,7 +56,6 @@ export default {
       calls = false, //   it still wants to come, as soon as the hand is off the glass
       settle = null,
       iris = 1,
-      hum = null,
       lamp = null;
     const lens = new Lens(ctx),
       sharp = [0, 0, 0];
@@ -74,7 +73,7 @@ export default {
         ? ctx.rig.flyTo({ at: world(-0.3, 0.75, 0.05), dist: 4.3 * back, az: h + 0.42, el: 0.1 })
         : ctx.rig.play([
             { at: world(-0.46, 0.34, 0.2), dist: 1.95 * back, az: h + 0.34, el: 0.11, seconds: clamp(left, 1.3, 2.4), hold: max(0.1, WIND - 0.3 - max(JUMP, T)) },
-            { at: world(-0.2, 0.86, 0), dist: 4.1 * back ** 0.7, az: h + 0.3, el: 0.075, seconds: 1.9, hold: WALK - THROW - 0.7 },
+            { at: world(-0.2, 0.84, 0), dist: 4.1 * back ** 0.7, az: h + 0.3, el: 0.13, seconds: 1.9, hold: WALK - THROW - 0.7 },
             { at: world(-0.72, 0.52, 0.2), dist: 2.9 * back, az: h + 0.66, el: 0.13, seconds: 1.9, hold: LONG - AWAY - 0.8 },
           ]); // prettier-ignore
       mine = ctx.rig.taken;
@@ -102,7 +101,6 @@ export default {
       if (fly) watch();
       ctx.audio.prepare('rope', 'crowd.cheer', 'applause', 'whoop', 'crowd.murmur');
       ctx.audio.play('rope', { at: here, gain: 0.8, caption: 'A rope sings in the air' });
-      hum = ctx.audio.loop('rope', { at: here, gain: 0 });
       return true;
     }
     let raised = false;
@@ -113,8 +111,6 @@ export default {
       life.beat = 0;
       roper.caught = roper.lift = roper.power = roper.joy = 0;
       roper.do('flat');
-      hum?.stop();
-      hum = null;
       calls = false;
       ctx.ceremony.end('fancy-roper');
       if (mine != null && ctx.rig.taken === mine) ctx.rig.homeIf(mine);
@@ -148,6 +144,7 @@ export default {
         { audio } = ctx,
         far = ctx.view.inside ? 1 : 1.35; // seen from the desk it has to be larger
       if (past(1.2)) roper.do('over', 99);
+      if (past(3.4) || past(6.2)) audio.play('rope', { at: here, gain: 0.8, rate: T < 5 ? 1.1 : 0.9, caption: '' });
       if (past(JUMP)) {
         roper.do('skip', 99);
         audio.play('crowd.murmur', { at: seats, gain: 0.5, caption: '' });
@@ -192,9 +189,9 @@ export default {
           h = lerp(0.86, lerp(0.36, 0.42, walk), down);
         if (thrown > 0) {
           const wide = measure(h);
-          roper.sky.x = waist.x;
-          roper.sky.y = waist.y;
-          roper.sky.z = waist.z;
+          // snow is slower than what turns it, and the loop lies round the snow
+          const late = T < PULL ? 1 : 1 - Math.exp(-5 * dt);
+          for (const c of ['x', 'y', 'z']) roper.sky[c] += (waist[c] - roper.sky[c]) * late;
           roper.sky.r = wide * lerp(1.25, 1.02, smoothstep(PULL - 0.2, PULL + 0.5, T)) + 0.05;
         }
         roper.caught = thrown;
@@ -227,7 +224,6 @@ export default {
         ctx.say?.('Caught it, showed it round, and let it go over the grandstand.', { seconds: 6 });
       }
       roper.joy = smoothstep(BOW, BOW + 0.4, T) * (1 - smoothstep(BOW + 3, BOW + 3.5, T));
-      hum?.set({ gain: 0.45 * smoothstep(0, 1.5, T) * (1 - smoothstep(THROW, THROW + 0.4, T)), rate: 1 - 0.25 * roper.power });
       // ---- has anybody seen it?
       if ((tick -= dt) < 0) {
         tick = 0.1;
@@ -302,7 +298,6 @@ export default {
       dispose() {
         off?.();
         lamp?.off();
-        hum?.stop();
         lens.dispose();
       },
     };

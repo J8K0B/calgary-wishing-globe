@@ -104,6 +104,12 @@ export class Run {
     const e = this.sm.elements;
     return this.at(V.set(e[12], e[13], e[14]), up);
   }
+  /** Between the four, as high as their faces: what the lens looks at. */
+  heart(out) {
+    out.set(0, 0, 0);
+    for (const m of this.men) out.add(m.sit ? V.set(0, 0.2, SEATS[m.i]).applyMatrix4(this.sm) : V.set(m.x, m.y + 0.33, m.z));
+    return this.h.world([out.x / 4, out.y / 4, out.z / 4], out);
+  }
   /** Is somebody looking at this place? */
   watched(p) {
     const { rig } = this.ctx;

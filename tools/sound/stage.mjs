@@ -337,8 +337,9 @@ const strike = async (name, at) => {
   street = [3, GROUND + 0.4, 5],
   stand = ([x, y, z]) => camera.matrixWorld.elements.splice(12, 3, x, y, z);
 stand([1, GROUND + 0.5, 5]);
-assert.equal((await strike('clap', inside)).to, s.mixer.hall, 'the Dome does not answer');
-assert.equal((await strike('clap', street)).to, s.mixer.snow);
+// (never assert.equal on nodes: it would write down everything that hangs on them)
+assert((await strike('clap', inside)).to === s.mixer.hall, 'the Dome does not answer');
+assert((await strike('clap', street)).to === s.mixer.snow, 'the street sounds like a hall');
 const walled = await strike('puck.hit', inside),
   windy = s.air.n.out.value;
 w.open = 1;
@@ -347,7 +348,7 @@ w.open = 0;
 assert(open.cut > 3 * walled.cut, 'a wall keeps nothing back');
 stand([DOME.x + 1, GROUND + 0.6, DOME.z + 1]);
 await pass(1);
-assert.equal((await strike('paper', null)).to, s.mixer.hall, 'one stands in the hall, and it is not there');
+assert((await strike('paper', null)).to === s.mixer.hall, 'one stands in the hall, and it is not there');
 assert((await strike('puck.hit', inside)).cut > 3 * walled.cut);
 assert(s.air.n.out.value < 0.4 * windy, 'the wind blows through the roof');
 stand([0, 0, 8]);

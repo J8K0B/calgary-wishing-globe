@@ -17,13 +17,13 @@ import {
   GLSL3,
 } from 'three';
 
-// Sixteen snow crystals (雪華 sekka, "snow flowers"), drawn in a shader from the symmetry of ice.
+// Sixteen snow crystals, drawn in a shader from the symmetry of ice.
 //
 // Ice grows in sixths: every arm is a copy of the first, and each arm mirrors itself. So a picture of half an arm, a
 // 30 degree wedge, is the whole crystal at twelve times the sharpness. All straight edges run along the facets of the
 // hexagonal lattice, branches leave the arm at exactly 60 degrees, tips are 120 degrees wide. Within those laws the
 // table below follows the shapes of the snow crystal chart: dendrites, ferns, twelve-armed twins, stars, plates,
-// sectored plates, skeletons, needles, and the capped column that Japanese observers call tsuzumi (鼓) after the hand drum.
+// sectored plates, skeletons, needles, and the capped column, which looks like a spool for thread.
 //
 // The atlas holds, per design: slope of the relief (r, g), distance to the edge (b), bright ribs (a).
 const TILE = [512, 256],
@@ -32,7 +32,7 @@ const TILE = [512, 256],
 
 // [plate radius, growth rings, notch between the arms, rib to the corner]  [arm length, half width at the root, at the tip, plate at the tip]
 // [branches on each side, first one at, room inside, room outside]        [half width of a branch, side branches per unit, dice, kind]
-// kinds: 0 six arms, 1 twelve arms, 2 open skeleton, 3 needles, 4 drum. The first eight may be irregular, arm by arm.
+// kinds: 0 six arms, 1 twelve arms, 2 open skeleton, 3 needles, 4 spool. The first eight may be irregular, arm by arm.
 const DESIGNS = [
   // stellar dendrite
   [
@@ -139,7 +139,7 @@ const DESIGNS = [
     [0, 0, 0, 0],
     [0, 0, 0, 3],
   ],
-  // drum
+  // spool
   [
     [0, 0, 0, 0],
     [0.6, 0.17, 0.17, 0.46],

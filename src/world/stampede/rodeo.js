@@ -2,7 +2,7 @@ import { TAU, noise3, rng } from '../../core/random.js';
 import { READ, SHOW, fitText } from '../../core/ink.js';
 import { css } from '../../core/palette.js';
 import { bale, bar, barrel, block, cap, heap, icicles, part, planks, post, rope } from './lib/parts.js';
-import { bulbs, lantern, lights, sign, written } from './lib/lights.js';
+import { bead, lantern, lights, sign, written } from './lib/lights.js';
 import { bunting, pennant } from './lib/canvas.js';
 
 // What the infield is built of. +z is the front, where the visitor looks in from; the chutes stand at the back with the announcer over them.
@@ -23,6 +23,9 @@ const N = 16,
   WOOD = { kind: 'wood', color: 'cedarwood', grain: 'x' };
 /** A place on the fence. */
 export const edge = (t, out = 0) => [sin(t) * (OVAL.a + out), cos(t) * (OVAL.b + out)];
+/** A post. From the desk it is a stick with three sides. */
+const pole = (k, x, z, y0, y1, r, o) =>
+  k.d ? post(k, x, z, y0, y1, r, o) : bar(k, [x, y0, z], [x, y1, z], r * 1.15, { sides: 3, kind: 'wood', ...o });
 /** Is it inside? Less than 1 is, and by how much. */
 export const inside = (x, z) => hypot(x / OVAL.a, z / OVAL.b);
 
@@ -92,7 +95,7 @@ export function fence(k, ground) {
     if (i === 8) continue; // behind the middle chute there is no post
     const [x, z] = at(i),
       y = ground(x, z);
-    post(k, x, z, y - 0.02, y + 0.222, 0.0125, { round: k.d > 0, color: 'weathered' });
+    pole(k, x, z, y - 0.02, y + 0.222, 0.0125, { round: true, color: 'weathered' });
     if (k.d === 2) heap(k, x, z, 0.05, 0.05, 0.02, ground, { tris: [10, 3] });
   }
   for (let i = 0; i < N; i++) {
@@ -107,7 +110,7 @@ export function fence(k, ground) {
       [0.127, 'board'],
       [0.192, 'cedarwood'],
     ]) {
-      // prettier-ignore
+      if (!k.d && c === 'board') continue;
       const jig = (noise3(i * 3.3, y * 20) - 0.5) * 0.008;
       if (!k.d) bar(k, [ax, ay + y, az], [bx, by + y, bz], 0.0115, { ...WOOD, color: c });
       else block(k, hypot(bx - ax, bz - az) + 0.02, 0.021, 0.011, { at: [(ax + bx) / 2, (ay + by) / 2 + y + jig, (az + bz) / 2], rot: [0, turn, atan2(by - ay, hypot(bx - ax, bz - az)) + jig * 0.6], ...WOOD, color: c, bevel: 0.003, wob: 0.0012 }); // prettier-ignore
@@ -122,12 +125,15 @@ export function fence(k, ground) {
 export function chuteGate(k, number) {
   const w = CHUTE.wide - 0.022,
     h = CHUTE.high - 0.03;
-  for (const y of [0.03, 0.095, 0.16, 0.225, h])
-    block(k, w, k.d ? 0.017 : 0.024, 0.012, { at: [w / 2, y, 0], ...WOOD, color: 'board', bevel: 0.003 });
-  for (const x of [0.012, w - 0.012])
-    block(k, 0.02, h + 0.02, 0.014, { at: [x, h / 2 + 0.012, 0.002], ...WOOD, color: 'cedarwood', grain: 'y', bevel: 0.003 });
+  for (const y of k.d ? [0.03, 0.095, 0.16, 0.225, h] : [0.08, h - 0.03])
+    block(k, w, k.d ? 0.017 : 0.045, 0.012, { at: [w / 2, y, 0], ...WOOD, color: 'board', bevel: 0.003 });
+  if (k.d)
+    for (const x of [0.012, w - 0.012])
+      block(k, 0.02, h + 0.02, 0.014, { at: [x, h / 2 + 0.012, 0.002], ...WOOD, color: 'cedarwood', grain: 'y', bevel: 0.003 });
   if (k.d) bar(k, [0.02, 0.04, 0.009], [w - 0.02, h - 0.02, 0.009], 0.005, { ...WOOD, color: 'cedarwood' });
-  block(k, 0.066, 0.075, 0.006, { at: [w / 2, 0.165, 0.014], kind: 'paint', color: 'canvas', ink: number, bevel: 0.0015, snow: 0 });
+  const board = { at: [w / 2, 0.165, 0.014], kind: 'paint', color: 'canvas', ink: number, snow: 0 };
+  if (k.d) block(k, 0.066, 0.075, 0.006, { ...board, bevel: 0.0015 });
+  else k.quad(0.075, 0.085, board);
   if (k.d) {
     k.tube([[w - 0.02, 0.24, 0.012], [w + 0.012, 0.24, 0.016]], 0.0042, { straight: true, seg: 6, kind: 'metal', color: 'iron', snow: 0 }); // prettier-ignore
     for (const y of [0.06, 0.24]) k.cyl(0.006, 0.006, 0.03, { at: [0.002, y, 0], seg: 8, kind: 'metal', color: 'iron', snow: 0 });
@@ -141,9 +147,9 @@ export function chutes(k, I, ground, { gate = true } = {}) {
     long = z - back;
   k.at([0, y0, 0], null, () => {
     for (const x of X) {
-      for (const [zz, h] of [[z, high + 0.03], [(z + back) / 2, high], [back, high + 0.17]]) post(k, x, zz, -0.03, h, 0.0115, { color: 'cedarwood' }); // prettier-ignore
-      for (const y of k.d ? [0.04, 0.1, 0.16, 0.22, 0.28] : [0.09, 0.24])
-        block(k, 0.011, k.d ? 0.02 : 0.06, long, { at: [x, y, (z + back) / 2], ...WOOD, color: 'board', grain: 'z', bevel: 0.003 });
+      for (const [zz, h] of [[z, high + 0.03], [(z + back) / 2, high], [back, high + 0.17]]) if (k.d || zz !== (z + back) / 2) pole(k, x, zz, -0.03, h, 0.0115, { color: 'cedarwood' }); // prettier-ignore
+      for (const y of k.d ? [0.04, 0.1, 0.16, 0.22, 0.28] : [0.17])
+        block(k, 0.011, k.d ? 0.02 : 0.16, long, { at: [x, y, (z + back) / 2], ...WOOD, color: 'board', grain: 'z', bevel: 0.003 });
     }
     for (const y of k.d ? [0.05, 0.12, 0.19, 0.26] : [0.16])
       block(k, wide * 3, k.d ? 0.024 : 0.2, 0.011, { at: [0, y, back], ...WOOD, color: 'weathered', bevel: 0.003 });
@@ -171,7 +177,7 @@ export function booth(k, I, ground) {
     f = z + d / 2,
     paint = { kind: 'paint', color: 'turquoise', grain: 'x' };
   k.at([0, y0, 0], null, () => {
-    for (const s of [-1, 1]) for (const zz of [f - 0.014, z - d / 2 + 0.014]) post(k, s * x, zz, zz > z ? 0.28 : -0.03, roof, 0.0125, { color: 'canvas', kind: 'paint' }); // prettier-ignore
+    for (const s of [-1, 1]) for (const zz of [f - 0.014, z - d / 2 + 0.014]) pole(k, s * x, zz, zz > z ? 0.28 : -0.03, roof, 0.0125, { color: 'canvas', kind: 'paint' }); // prettier-ignore
     block(k, w + 0.03, 0.016, d + 0.03, { at: [0, floor, z], ...WOOD, color: 'weathered', bevel: 0.003 });
     // walls to the elbow in front and at the sides, up to the roof behind
     planks(k, {
@@ -199,9 +205,10 @@ export function booth(k, I, ground) {
     });
     block(k, w + 0.02, 0.012, 0.045, { at: [0, floor + 0.15, f + 0.004], ...WOOD, color: 'board', bevel: 0.003 });
     // the dial
-    k.at([DIAL.at[0], DIAL.at[1], DIAL.at[2]], [PI / 2, 0, 0], () => {
-      k.cyl(DIAL.r + 0.007, DIAL.r + 0.007, 0.014, { seg: 30, bevel: 0.003, kind: 'metal', color: 'brass', rough: 0.35, snow: 0 });
-    });
+    if (k.d)
+      k.at([DIAL.at[0], DIAL.at[1], DIAL.at[2]], [PI / 2, 0, 0], () => {
+        k.cyl(DIAL.r + 0.007, DIAL.r + 0.007, 0.014, { seg: 30, bevel: 0.003, kind: 'metal', color: 'brass', rough: 0.35, snow: 0 });
+      });
     k.at([DIAL.at[0], DIAL.at[1], DIAL.at[2] + 0.0082], null, () =>
       k.quad(DIAL.r * 2, DIAL.r * 2, { kind: 'paint', color: 'brass', metal: 0, ink: I.clock, snow: 0, glow: 0.05 }),
     );
@@ -224,7 +231,7 @@ export function booth(k, I, ground) {
     });
     for (const s of [-1, 1]) {
       if (k.d) bar(k, [s * 0.2, roof + 0.03, f - 0.04], [s * 0.2, roof + 0.13, f + 0.008], 0.0045, { color: 'iron' });
-      post(k, s * (w / 2 + 0.01), z - d / 2 + 0.03, roof - 0.05, roof + 0.4, 0.0055, { round: true, color: 'canvas', kind: 'paint' });
+      pole(k, s * (w / 2 + 0.01), z - d / 2 + 0.03, roof - 0.05, roof + 0.4, 0.0055, { round: true, color: 'canvas', kind: 'paint' });
       pennant(k, [s * (w / 2 + 0.01), roof + 0.37, z - d / 2 + 0.03], {
         rot: [0, 0.35, 0],
         long: 0.2,
@@ -333,9 +340,9 @@ export function gateway(k, I, ground) {
     high = 0.56;
   k.at([x, y, z], [0, turn, 0], () => {
     for (const s of [-1, 1]) {
-      post(k, s * w, 0, -0.03, high, 0.016, { round: true, color: 'cedarwood', wob: 0.002 });
+      pole(k, s * w, 0, -0.03, high, 0.016, { round: true, color: 'cedarwood', wob: 0.002 });
       cap(k, [s * w, high, 0], 0.016, 0.016, 0.014);
-      heap(k, s * w, 0, 0.07, 0.06, 0.026, (px, pz) => 0);
+      if (k.d) heap(k, s * w, 0, 0.07, 0.06, 0.026, () => 0);
       if (k.d) lantern(k, [s * (w - 0.052), high - 0.2, 0.012], 0.06);
     }
     k.cyl(0.014, 0.013, w * 2 + 0.14, {
@@ -379,7 +386,7 @@ export function yard(k, ground) {
   bale(k, put(0.62, -0.57), [0, 0.6, 0], 0.2, 0.09, 0.11, 7);
   k.at([0.55, ground(0.55, -0.63) + 0.088, -0.625], [0, 0.05, 0], () => bale(k, [0, 0, 0], null, 0.2, 0.09, 0.11, 4));
   bale(k, put(-0.53, -0.63), [0, 0.45, 0], 0.2, 0.09, 0.11, 9);
-  barrel(k, put(-0.41, -0.9), 0.05, 0.13, { color: 'walnut', seed: 2 });
+  if (k.d) barrel(k, put(-0.41, -0.9), 0.05, 0.13, { color: 'walnut', seed: 2 });
   if (k.d) rope(k, [[-0.41 + 0.052, 0.1 + ground(-0.41, -0.9), -0.88], [-0.36, 0.05 + ground(-0.36, -0.86), -0.86], [-0.33, 0.012 + ground(-0.33, -0.83), -0.82]], 0.004); // prettier-ignore
   // the clown's barrel: open above, painted by himself
   const [bx, bz] = BARREL;
@@ -396,7 +403,7 @@ export function yard(k, ground) {
         snow: 0.2,
         rough: 0.5,
       });
-    k.lathe([[R(1), 0.155], [R(1) - 0.004, 0.158], [R(1) - 0.009, 0.154], [R(1) - 0.012, 0.1], [0, 0.1]], { seg: 20, kind: 'paint', color: 'walnut', snow: 0 }); // prettier-ignore
+    if (k.d) k.lathe([[R(1), 0.155], [R(1) - 0.004, 0.158], [R(1) - 0.009, 0.154], [R(1) - 0.012, 0.1], [0, 0.1]], { seg: 20, kind: 'paint', color: 'walnut', snow: 0 }); // prettier-ignore
     if (k.d) for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU; k.at([sin(a) * (R(0.5) + 0.0006), 0.0775, cos(a) * (R(0.5) + 0.0006)], [0, a, 0], () => k.extrude(Array.from({ length: 10 }, (_, j) => { const e = (j / 10) * TAU, r = j % 2 ? 0.0062 : 0.0145; return [-sin(e) * r, cos(e) * r]; }), 0.0018, { kind: 'paint', color: 'canvas', snow: 0 })); } // prettier-ignore
   });
   // two poles with the evening lights, strung to the booth
@@ -405,16 +412,17 @@ export function yard(k, ground) {
     const [x, z] = edge(t, 0.015),
       y = ground(x, z),
       s = Math.sign(x);
-    post(k, x, z, y - 0.03, y + 0.86, 0.0115, { round: true, color: 'weathered' });
+    pole(k, x, z, y - 0.03, y + 0.86, 0.0115, { round: true, color: 'weathered' });
     k.at([x, y + 0.85, z], [0, atan2(-x, -z), 0], () => {
       if (k.d) block(k, 0.12, 0.012, 0.012, { ...WOOD, color: 'weathered', bevel: 0.002 });
       for (const e of [-1, 1])
         k.at([e * 0.043, -0.014, 0.014], [-0.55, 0, 0], () => {
+          if (!k.d) return void bead(k, [0, 0, 0], 0.026);
           k.lathe([[0.029, -0.011], [0.0255, 0.001], [0.0115, 0.013], [0.0085, 0.02], [0.0001, 0.022]], { seg: 14, kind: 'metal', color: 'pine', snow: 0.5 }); // prettier-ignore
           k.ball(0.0145, { at: [0, -0.006, 0], sub: 1, kind: 'neon', color: 'lantern', snow: 0 });
         });
     });
-    lights(k, [x, y + 0.83, z], [s * 0.3, y1 - 0.01, BOOTH.z + 0.18], { n: 12, sag: 0.1, r: 0.0095, colors: ['lantern'] });
+    lights(k, [x, y + 0.83, z], [s * 0.3, y1 - 0.01, BOOTH.z + 0.18], { n: k.d ? 12 : 5, sag: 0.1, r: 0.0095, colors: ['lantern'] });
   }
 }
 export const CLOWN = {

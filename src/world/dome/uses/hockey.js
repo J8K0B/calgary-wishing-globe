@@ -732,6 +732,7 @@ export default {
       led = null, //    the camera, as we have left it
       up = 0, //        seconds until it leans back
       stare = 0,
+      picture = 0, //   the last one we know of
       say = 0, //       seconds until the board remembers why everybody is so happy
       quiet = 0;
     const lines = () => [`FLAMES  ${game.score[0]}`, `LIGHTNING  ${game.score[1]}`, '3RD'],
@@ -1081,7 +1082,11 @@ export default {
       board: lines,
       update(dt, t) {
         // a slow machine gets the same game, in longer strides
-        for (let n = Math.ceil(dt / 0.05), i = 0; i < n; i++) game.step((dt / n) * (ctx.calm ? 0.75 : 1));
+        const { frame } = ctx.engine;
+        for (let n = Math.ceil(dt / 0.05), i = 0; i < n; i++) {
+          game.step((dt / n) * (ctx.calm ? 0.75 : 1), frame !== picture);
+          picture = frame;
+        }
         rounds(dt);
         glow = max(0, glow - dt);
         quiet -= dt;

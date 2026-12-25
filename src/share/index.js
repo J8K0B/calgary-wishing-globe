@@ -151,10 +151,10 @@ function friend(ctx) {
   const strip = ui.root.querySelector('.visiting'),
     p = strip?.querySelector('p');
   if (!p) return;
-  if (Number.isFinite(owner.stampCount)) {
+  if (Number.isFinite(owner.brandCount)) {
     const since = new Date(owner.since),
       when = Number.isNaN(+since) ? '' : `, since ${since.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}`;
-    p.after(h('p', { class: 'visiting-count small' }, h('b', { text: `${owner.stampCount} of ${eggs.total}` }), ` stamps${when}`));
+    p.after(h('p', { class: 'visiting-count small' }, h('b', { text: `${owner.brandCount} of ${eggs.total}` }), ` stamps${when}`));
   }
   const cv = h('canvas', { width: 108, height: 108, class: 'visiting-seal', 'aria-hidden': 'true' });
   strip.append(cv);

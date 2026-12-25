@@ -282,8 +282,8 @@ test('the server runs on nothing but Node and what the image holds: server/ and 
 
 // ---------------------------------------------------------------- the page and its rules
 
-test('nobody is said to have more stamps than there are secrets', () => {
-  assert.equal(LIMITS.stamps, CATALOG.length);
+test('nobody is said to have more brands than there are secrets', () => {
+  assert.equal(LIMITS.brands, CATALOG.length);
   assert.ok(CATALOG.every(({ id }) => id.length <= LIMITS.egg));
 });
 

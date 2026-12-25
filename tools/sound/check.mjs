@@ -166,13 +166,15 @@ function character() {
   if (level(horn, 3.6, 3.9) > level(horn, 2.6, 2.9) - 6) fault('goal.horn', 'does not stop');
   if (level(horn, 3.6, 3.9) < level(horn, 2.6, 2.9) - 34) fault('goal.horn', 'gets no answer from the hall');
 
-  // the flame on the Tower: a hiss, then a whump that is felt, then a roar that settles
+  // the flame on the Tower: a hiss, then a whump that is felt (as much below 90 Hz as in the middle, not only a roar), and then it settles
   const flame = open('flame'),
-    deep = band(flame, 30, 160),
+    deep = band(flame, 28, 90),
+    mid = band(flame, 160, 800),
     air = band(flame, 1800, 9000);
-  if (level(air, 0.15, 0.4) < level(deep, 0.15, 0.4)) fault('flame', 'does not begin with a hiss');
-  if (level(deep, 0.5, 0.8) < level(deep, 0.15, 0.4) + 15) fault('flame', 'does not go whump');
-  if (level(flame, 1.9, 2.3) > level(flame, 0.5, 0.8) - 6) fault('flame', 'does not settle');
+  if (level(air, 0.15, 0.4) < level(mid, 0.15, 0.4)) fault('flame', 'does not begin with a hiss');
+  if (level(flame, 0.56, 0.76) < level(flame, 0.15, 0.4) + 12) fault('flame', 'does not catch');
+  if (level(deep, 0.56, 0.76) < level(mid, 0.56, 0.76) - 5) fault('flame', 'does not go whump');
+  if (level(flame, 1.9, 2.3) > level(flame, 0.56, 0.76) - 6) fault('flame', 'does not settle');
 
   // the lift goes up
   const lift = open('lift'),

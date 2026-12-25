@@ -26,7 +26,7 @@ test('a visit from beginning to end', async (t) => {
   const { token, visitorId, shareId } = made.body,
     my = (method, path, body) => g.call(method, path, { token, body });
   assert.deepEqual((await my('GET', 'me')).body, {
-    visitor: { id: visitorId, firstName: 'Riley', since: now, shareId, stampCount: 0, friends: 0, friendsVoted: 0 },
+    visitor: { id: visitorId, firstName: 'Riley', since: now, shareId, brandCount: 0, friends: 0, friendsVoted: 0 },
     ballot: null,
     outcome: null,
     discoveries: [],
@@ -67,7 +67,7 @@ test('a visit from beginning to end', async (t) => {
   for (const eggId of ['', 'x'.repeat(100), '<script>', null, 7])
     assert.deepEqual(code(await my('POST', 'discoveries', { eggId })), [400, 'invalid-egg']);
 
-  assert.deepEqual((await g.call('GET', `globes/${shareId}`)).body, { firstName: 'Riley', since: now, stampCount: 2, voted: true });
+  assert.deepEqual((await g.call('GET', `globes/${shareId}`)).body, { firstName: 'Riley', since: now, brandCount: 2, voted: true });
   assert.deepEqual(code(await g.call('GET', 'globes/nothere')), [404, 'not-found']);
   assert.deepEqual((await g.call('GET', 'stats')).body, {
     voterCount: 1,

@@ -74,7 +74,7 @@ export function createContext(canvas, { replace = false } = {}) {
   ctx.wobble = { x: 0, z: 0, y: 0 };
   /** Which way is down inside the globe, a unit vector. Written each frame by the camera rig from the wobble and the tilt of the phone; snow falls along it, the bubble flees it. */
   ctx.gravity = new Vector3(0, -1, 0);
-  /** Whose globe this is: { firstName, since: epoch ms, mine: bool, shareId, stampCount }. Announced as 'owner'. */
+  /** Whose globe this is: { firstName, since: epoch ms, mine: bool, shareId, brandCount }. Announced as 'owner'. */
   ctx.owner = null;
   ctx.setOwner = (o) => {
     ctx.owner = o;

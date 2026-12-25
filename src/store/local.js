@@ -258,7 +258,7 @@ export class LocalStore {
       const id = String(shareId),
         [key] = id.split('.'),
         far = !l.byShare(key) && unseal(id);
-      return far ? { ...far, stampCount: null, voted: null } : l.globe(key);
+      return far ? { ...far, brandCount: null, voted: null } : l.globe(key);
     });
   }
   stats() {

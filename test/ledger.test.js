@@ -129,7 +129,7 @@ test('until the year turns nothing tells how the vote stands, and afterwards eve
   });
   for (const said of [ledger.stats(), ledger.globe(sam.share_id), ledger.me(mei.id)])
     assert.doesNotMatch(JSON.stringify(said), new RegExp(USES.map((u) => `"${u.id}"`).join('|')));
-  assert.deepEqual(ledger.globe(sam.share_id), { firstName: 'Sam', since: sam.created_at, stampCount: 0, voted: true });
+  assert.deepEqual(ledger.globe(sam.share_id), { firstName: 'Sam', since: sam.created_at, brandCount: 0, voted: true });
   clock.time = CHANGEOVER;
   const { results, closed } = ledger.stats();
   assert.equal(closed, true);
@@ -444,7 +444,7 @@ test('a secret is found once, and nobody has more brands than there are', () => 
     );
   for (let i = 0; i < LIMITS.eggs + 20; i++) ledger.discover(riley.id, `egg-${i}`);
   assert.equal(ledger.discoveries.rows.size, LIMITS.eggs);
-  assert.equal(ledger.me(riley.id).visitor.stampCount, LIMITS.stamps);
+  assert.equal(ledger.me(riley.id).visitor.brandCount, LIMITS.brands);
 });
 
 // ---------------------------------------------------------------- what people make of the files

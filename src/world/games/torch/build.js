@@ -62,3 +62,20 @@ export function carried(k, b) {
     if (k.d) tongue(k, 0.064, 0.013, { at: [0.009, 0, 0.004], rot: [0.12, 0, -0.32], phase: 0.6, ...b });
   });
 }
+
+/** What a white suit needs so that one sees it is one: a band across the chest, and a stripe down each leg. */
+const band = (k, b) => {
+  const round = (y, r, high, color) => k.cyl(r, r, high, { at: [0, y, 0], scale: [1.16, 1, 0.85], seg: [12, 17, 17][k.d], open: true, kind: 'cloth', color, snow: 0, ...b }); // prettier-ignore
+  round(0.267, 0.0456, 0.022, 'signal');
+  if (k.d) round(0.249, 0.0447, 0.005, 'turquoise');
+};
+const stripe = (s, y0, y1, r0, r1) => (k, b) =>
+  k.tube([[s * (0.0255 + r0), y0, 0.001], [s * (0.0255 + r1), y1, 0.001]], 0.0036, { straight: true, steps: 1, seg: 5, kind: 'cloth', color: 'signal', snow: 0, ...b }); // prettier-ignore
+export const SUIT = {
+  foreR: carried,
+  chest: band,
+  legL: stripe(1, 0.188, 0.098, 0.0216, 0.0152),
+  legR: stripe(-1, 0.188, 0.098, 0.0216, 0.0152),
+  shinL: stripe(1, 0.104, 0.046, 0.0155, 0.0138),
+  shinR: stripe(-1, 0.104, 0.046, 0.0155, 0.0138),
+};

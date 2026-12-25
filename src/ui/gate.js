@@ -373,7 +373,7 @@ export function createGate(ctx, root, live) {
     since: time(v.since, ctx.clock.now()),
     mine: true,
     shareId: v.shareId ?? ctx.store?.session?.shareId ?? null,
-    stampCount: v.stampCount ?? 0,
+    brandCount: v.brandCount ?? 0,
   });
   const fresh = (visitor) => ({ visitor, ballot: null, outcome: null, discoveries: [] });
 
@@ -398,7 +398,7 @@ export function createGate(ctx, root, live) {
       console.warn('[ui] opening from memory:', e.message);
     }
     return store.session
-      ? { ...fresh({ id: ses.visitorId, firstName: ses.firstName, since: ses.since, shareId: ses.shareId, stampCount: 0 }), offline: true }
+      ? { ...fresh({ id: ses.visitorId, firstName: ses.firstName, since: ses.since, shareId: ses.shareId, brandCount: 0 }), offline: true }
       : null;
   }
 
@@ -422,7 +422,7 @@ export function createGate(ctx, root, live) {
     if (flags.guest != null) {
       const r = checkFirstName(flags.guest),
         firstName = r.ok ? r.value : 'Guest';
-      let visitor = { id: null, firstName, since: ctx.clock.now(), shareId: null, stampCount: 0 };
+      let visitor = { id: null, firstName, since: ctx.clock.now(), shareId: null, brandCount: 0 };
       try {
         visitor = (await store.guest(firstName)).visitor;
       } catch (e) {
@@ -459,7 +459,7 @@ export function createGate(ctx, root, live) {
             since: time(g.since, ctx.clock.now()),
             mine: false,
             shareId: flags.globe,
-            stampCount: g.stampCount ?? 0,
+            brandCount: g.brandCount ?? 0,
           },
           how: 'friend',
           gift: to,

@@ -188,8 +188,8 @@ export function set(w, h, { name, below = 0 }) {
     y += 14;
     const top = y;
     // from the foot up
-    let b = foot - M - 24;
-    const bar = 58;
+    let b = foot - M - 38;
+    const bar = 56;
     add(RED);
     c.beginPath();
     c.rect(x0, b - bar, wide, bar);
@@ -227,7 +227,7 @@ export function set(w, h, { name, below = 0 }) {
     const top = y + high + 34;
     rule(x0, x1, top - 14, 5, BLUE);
     rule(x0, x1, top - 6, 2, RED);
-    const b = foot - M - 18;
+    const b = foot - M - 20;
     bed = [x0 - 10, top, wide + 20, b - top];
     const space = Math.min((b - top) * 1.12, wide * 0.52), // for the picture
       room = Math.min(430, (wide - space) / 2 - 26),
