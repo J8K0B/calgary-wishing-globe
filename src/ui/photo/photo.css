@@ -1,0 +1,678 @@
+/* Photo mode: the frame, what is printed around it, and a strip of tickets at the lower edge with everything a photographer decides. */
+.photo {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.34s;
+  color: var(--ink);
+  outline: none;
+}
+.photo.on {
+  opacity: 1;
+}
+.photo > * {
+  transition: opacity 0.3s;
+}
+.photo[data-bare] > :not(.photo-hint) {
+  opacity: 0;
+  pointer-events: none;
+  visibility: hidden;
+  transition:
+    opacity 0.3s,
+    visibility 0.3s;
+}
+
+.photo-frame {
+  position: absolute;
+  box-sizing: border-box;
+  box-shadow: 0 0 0 200vmax rgb(13 10 9 / 0.86);
+  transition:
+    left 0.4s var(--ease),
+    top 0.4s var(--ease),
+    width 0.4s var(--ease),
+    height 0.4s var(--ease),
+    box-shadow 0.3s;
+}
+.photo-frame[data-free] {
+  box-shadow: 0 0 0 200vmax rgb(13 10 9 / 0);
+}
+.photo[data-card] .photo-frame {
+  transition: none;
+} /* a card lies where it lies, and its picture with it */
+/* the thirds */
+.photo-frame::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: 0.2;
+  background:
+    linear-gradient(
+      90deg,
+      #0000 calc(33.333% - 0.5px),
+      #fff 0 calc(33.333% + 0.5px),
+      #0000 0 calc(66.666% - 0.5px),
+      #fff 0 calc(66.666% + 0.5px),
+      #0000 0
+    ),
+    linear-gradient(
+      #0000 calc(33.333% - 0.5px),
+      #fff 0 calc(33.333% + 0.5px),
+      #0000 0 calc(66.666% - 0.5px),
+      #fff 0 calc(66.666% + 0.5px),
+      #0000 0
+    );
+}
+.photo-frame[data-free]::before,
+.photo[data-card] .photo-frame::before {
+  opacity: 0;
+}
+.photo-frame i {
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  border: solid var(--paper);
+  border-width: 3px 0 0 3px;
+  left: -1px;
+  top: -1px;
+  filter: drop-shadow(0 0 2px rgb(0 0 0 / 0.7));
+}
+.photo[data-card] .photo-frame i {
+  display: none;
+}
+.photo-frame i:nth-child(2) {
+  left: auto;
+  right: -1px;
+  transform: rotate(90deg);
+}
+.photo-frame i:nth-child(3) {
+  left: auto;
+  top: auto;
+  right: -1px;
+  bottom: -1px;
+  transform: rotate(180deg);
+}
+.photo-frame i:nth-child(4) {
+  top: auto;
+  bottom: -1px;
+  transform: rotate(270deg);
+}
+.photo-frame[data-free] i {
+  margin: calc(14px + var(--st)) calc(14px + var(--sr)) 14px calc(14px + var(--sl));
+}
+.photo-frame[data-free] i:nth-child(n + 3) {
+  margin-bottom: calc(var(--strip-h, 60px) + 14px);
+}
+.photo-frame::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--room);
+  opacity: 0;
+}
+.photo-frame.blink::after {
+  animation: blink 0.34s ease-out;
+}
+@keyframes blink {
+  30% {
+    opacity: 0.55;
+  }
+}
+.photo-card {
+  position: absolute;
+  filter: drop-shadow(0 6px 18px rgb(6 4 3 / 0.5));
+}
+.photo-focus {
+  position: absolute;
+  width: 58px;
+  height: 58px;
+  margin: -29px 0 0 -29px;
+  border-radius: 50%;
+  opacity: 0;
+  box-shadow:
+    inset 0 0 0 2.5px var(--paper),
+    inset 0 0 0 4px rgb(38 23 15 / 0.6),
+    0 0 0 1.5px rgb(38 23 15 / 0.5);
+}
+.photo-horizon {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 0;
+  border-top: 2px dashed var(--paper);
+  opacity: 0;
+  filter: drop-shadow(0 0 2px rgb(0 0 0 / 0.8));
+}
+.photo[data-tool='level']:not([data-bare]) .photo-horizon {
+  opacity: 0.75;
+}
+.photo[data-tool='level'][data-level]:not([data-bare]) .photo-horizon {
+  border-top: 3px solid var(--paper);
+  opacity: 1;
+}
+.photo-hint {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--strip-h, 60px) + 16px);
+  transform: translateX(-50%);
+  margin: 0;
+  width: max-content;
+  max-width: min(88vw, 30rem);
+  box-sizing: border-box;
+  padding: 0.4rem 1rem 0.45rem;
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  color: var(--ink);
+  background: var(--paper);
+  box-shadow: 0 2px 10px rgb(6 4 3 / 0.45);
+  opacity: 0;
+  transition: opacity 0.35s;
+}
+.photo-hint.on {
+  opacity: 1;
+}
+.photo-hint:empty {
+  display: none;
+}
+
+/* the strip. Named together with .photo, so that it weighs more than .paper whichever file is read first */
+.photo .photo-strip {
+  position: absolute;
+  bottom: 0;
+  pointer-events: auto;
+  box-sizing: border-box;
+  display: grid;
+  align-items: center;
+  --light: linear-gradient(100deg, rgb(52 34 14 / 0.05), rgb(52 34 14 / 0.14));
+}
+.photo-key {
+  min-width: 44px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  color: var(--ink-soft);
+  position: relative;
+}
+.photo-key:hover {
+  color: var(--ink);
+}
+.photo-key:focus-visible,
+.photo-pick:focus-visible {
+  outline-offset: -3px;
+  box-shadow: none;
+}
+.photo-leave {
+  grid-area: leave;
+}
+.photo-bare {
+  grid-area: bare;
+}
+.photo-tabs {
+  grid-area: tabs;
+  display: flex;
+}
+.photo-tab {
+  flex: 1;
+  place-content: center;
+  gap: 2px;
+}
+.photo-tab[aria-pressed='true'] {
+  color: var(--ink);
+}
+/* what is open, and what is chosen, has a heavy line of ink */
+.photo-tab[aria-pressed='true']::after,
+.photo-pick[aria-pressed='true']::after {
+  content: '';
+  position: absolute;
+  left: 14%;
+  right: 14%;
+  bottom: 0;
+  height: 3px;
+  background: var(--ink);
+}
+.photo-tab-name {
+  font-size: 0.75rem;
+  line-height: 1;
+  white-space: nowrap;
+}
+.photo-ctl {
+  grid-area: ctl;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-width: 0;
+  height: 48px;
+}
+.photo-choice {
+  display: flex;
+  flex: 1;
+  justify-content: space-between;
+  gap: 0.2rem;
+  min-width: 0;
+  overflow: auto hidden;
+  scrollbar-width: none;
+}
+.photo-choice::-webkit-scrollbar {
+  display: none;
+}
+.photo-pick {
+  min-height: 44px;
+  min-width: 44px;
+  flex: none;
+  padding: 0 0.5rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  font-size: 0.9375rem;
+  color: var(--ink-soft);
+  white-space: nowrap;
+  position: relative;
+}
+.photo-pick:hover {
+  color: var(--ink);
+}
+.photo-pick[aria-pressed='true'] {
+  color: var(--ink);
+  font-weight: 600;
+}
+.photo-pick[aria-pressed='true']::after {
+  left: 0.5rem;
+  right: 0.5rem;
+  bottom: 7px;
+}
+.pick-frame {
+  width: 20px;
+  height: 16px;
+  border: 1.8px solid currentColor;
+  box-sizing: border-box;
+}
+.pick-frame[data-a='4:5'] {
+  width: 15px;
+  height: 19px;
+}
+.pick-frame[data-a='9:16'] {
+  width: 11.5px;
+  height: 20px;
+}
+.pick-frame[data-a='1:1'] {
+  width: 17px;
+  height: 17px;
+}
+/* a stub to the right */
+.pick-frame[data-a='ticket'] {
+  width: 25px;
+  height: 15px;
+  border-radius: 3.5px;
+  background: linear-gradient(90deg, #0000 63%, currentColor 0 71%, #0000 0);
+}
+/* a line of letters over the lower part of the picture */
+.pick-frame[data-a='postcard'] {
+  width: 23px;
+  height: 16px;
+  background: linear-gradient(currentColor 0 0) 50% 78% / 62% 24% no-repeat;
+}
+.photo-value {
+  min-width: 4.4rem;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.9375rem;
+  text-align: end;
+  white-space: nowrap;
+}
+.photo-now {
+  font-size: 0.9375rem;
+  min-width: 2.6rem;
+}
+
+/* a slider: a rule, and a slug of type that is pushed along it */
+.photo-range {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  margin: 0;
+  background: none;
+  cursor: pointer;
+  --slug: linear-gradient(90deg, #0000 6px, var(--paper) 0 8px, #0000 0) var(--ink);
+  --track: linear-gradient(90deg, var(--ink) calc(var(--v) * 100%), var(--hair) 0);
+}
+.photo-range::-webkit-slider-runnable-track {
+  height: 3px;
+  background: var(--track);
+}
+.photo-range::-moz-range-track {
+  height: 3px;
+  background: var(--track);
+}
+.photo-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px;
+  height: 26px;
+  margin-top: -11.5px;
+  border: 0;
+  border-radius: 2px;
+  background: var(--slug);
+  box-shadow: 0 0 0 2px var(--paper);
+}
+.photo-range::-moz-range-thumb {
+  width: 14px;
+  height: 26px;
+  border-radius: 2px;
+  border: 0;
+  background: var(--slug);
+  box-shadow: 0 0 0 2px var(--paper);
+}
+/* the colours of a day at the end of December; the mark is the hour it is */
+.photo-range.sky {
+  --track:
+    linear-gradient(90deg, #0000 calc(var(--now) * 100% - 1.5px), var(--red) 0 calc(var(--now) * 100% + 1.5px), #0000 0),
+    linear-gradient(
+      90deg,
+      #131a34,
+      #1b2750 26%,
+      #5b4a77 32%,
+      #d98a6c 35.6%,
+      #f2c48e 38%,
+      #9cc3de 44%,
+      #84b2d8 55%,
+      #a3c5dc 62%,
+      #f0b06c 67.6%,
+      #c9655a 70%,
+      #57426f 73.5%,
+      #1a254d 79%,
+      #131a34
+    );
+}
+.photo-range.sky::-webkit-slider-runnable-track {
+  height: 14px;
+  box-shadow: 0 0 0 1.5px var(--ink);
+}
+.photo-range.sky::-moz-range-track {
+  height: 14px;
+  box-shadow: 0 0 0 1.5px var(--ink);
+}
+.photo-range.sky::-webkit-slider-thumb {
+  margin-top: -6px;
+}
+
+/* a spirit level: a tube with one bubble */
+.photo-spirit {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 22px;
+  border-radius: 11px;
+  overflow: hidden;
+  background: #d9cf8f;
+  box-shadow: inset 0 0 0 2px var(--ink);
+  margin: 0 4px;
+}
+.photo-spirit i {
+  position: absolute;
+  left: calc(50% - 17px);
+  width: 34px;
+  top: 0;
+  bottom: 0;
+  box-sizing: border-box;
+  border: solid var(--ink);
+  border-width: 0 2px;
+}
+.photo-spirit b {
+  position: absolute;
+  inset: 0;
+}
+.photo-spirit b::after {
+  content: '';
+  position: absolute;
+  left: calc(50% - 12px);
+  top: 4.5px;
+  width: 24px;
+  height: 13px;
+  border-radius: 7px;
+  background: #fbf4e4;
+  box-shadow: 0 0 0 1.5px var(--ink);
+}
+
+/* the one that matters */
+.photo-shutter {
+  grid-area: shut;
+}
+.photo-shutter i {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--red);
+  box-shadow:
+    0 0 0 2.5px var(--paper),
+    0 0 0 5px var(--ink);
+  transition: transform 0.14s;
+}
+.photo-shutter:hover i {
+  background: var(--red-press);
+}
+.photo-shutter:active i,
+.photo-shutter.busy i {
+  transform: scale(0.86);
+}
+.photo-shutter.busy i {
+  animation: busy 1.4s ease-in-out infinite alternate;
+}
+@keyframes busy {
+  to {
+    opacity: 0.55;
+  }
+}
+
+/* the print */
+.photo-print {
+  position: absolute;
+  margin: 0;
+  right: calc(1.4rem + var(--sr));
+  bottom: calc(var(--strip-h, 60px) + 18px);
+  width: 148px;
+  pointer-events: auto;
+  transform: rotate(-2.2deg);
+  animation: print-in 0.8s var(--ease) both;
+  filter: drop-shadow(0 6px 14px rgb(6 4 3 / 0.5));
+}
+.photo-print[data-wide] {
+  width: 196px;
+}
+.print-sheet {
+  background: #fbf6ea;
+  padding: 7px 7px 8px;
+}
+.print-sheet img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.print-acts {
+  display: flex;
+  justify-content: center;
+  gap: 1.1rem;
+  background: #fbf6ea;
+  font-size: 0.9375rem;
+}
+.print-close {
+  position: absolute;
+  right: -16px;
+  top: -16px;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+}
+.print-close svg {
+  background: var(--paper);
+  border-radius: 50%;
+  padding: 4px;
+  box-shadow: 0 0 0 1.5px var(--ink);
+}
+@keyframes print-in {
+  from {
+    opacity: 0;
+    transform: translateY(46px) rotate(3deg);
+  }
+}
+.photo-print.going {
+  opacity: 0;
+  transform: translateY(20px) rotate(-2.2deg);
+  transition:
+    opacity 0.35s,
+    transform 0.35s;
+  animation: none;
+}
+
+@media (orientation: landscape) {
+  .photo .photo-strip {
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(70rem, calc(100% - 1.2rem - var(--sl) - var(--sr)));
+    grid-template: 'leave tabs ctl bare shut' 54px / auto auto minmax(0, 1fr) auto auto;
+    column-gap: 0.9rem;
+    padding: 0.3rem 1.1rem calc(0.15rem + var(--sb));
+  }
+  .photo-tab {
+    min-width: 54px;
+  }
+  .photo-ctl {
+    max-width: 33rem;
+    justify-self: end;
+    width: 100%;
+  }
+}
+@media (orientation: landscape) and (max-width: 1060px) {
+  .photo .photo-strip {
+    column-gap: 0.4rem;
+    padding-inline: 0.5rem;
+    width: calc(100% - var(--sl) - var(--sr));
+  }
+  .photo-tab {
+    min-width: 44px;
+  }
+  .photo-pick {
+    padding: 0 0.3rem;
+    min-width: 40px;
+    font-size: 0.875rem;
+  }
+  .photo-pick[aria-pressed='true']::after {
+    left: 0.3rem;
+    right: 0.3rem;
+  }
+  .pick-frame {
+    display: none;
+  }
+  .photo-now {
+    min-width: 0;
+  }
+}
+@media (orientation: portrait) {
+  .photo .photo-strip {
+    left: 0;
+    right: 0;
+    grid-template: 'ctl ctl bare' 50px 'leave tabs shut' 54px / 44px minmax(0, 1fr) 56px;
+    padding: 0.2rem calc(0.35rem + var(--sr)) calc(0.2rem + var(--sb)) calc(0.35rem + var(--sl));
+  }
+  .photo .photo-strip.paper {
+    --l: var(--none);
+    --r: var(--none);
+  }
+  .photo-ctl {
+    padding-inline-start: 0.55rem;
+  }
+  .photo-tab {
+    min-width: 0;
+  }
+  .photo-print {
+    right: 1.1rem;
+    width: 104px;
+  }
+  .photo-print[data-wide] {
+    width: 148px;
+  }
+  .photo-pick {
+    padding: 0 0.35rem;
+  }
+  .photo-pick[aria-pressed='true']::after {
+    left: 0.35rem;
+    right: 0.35rem;
+  }
+  .photo:has(.photo-print) .photo-hint {
+    left: calc(1rem + var(--sl));
+    transform: none;
+    max-width: calc(100% - 104px - 3.4rem);
+  }
+  .photo:has([data-wide]) .photo-hint {
+    max-width: calc(100% - 148px - 3.4rem);
+  } /* beside the print, not under it */
+}
+@media (orientation: portrait) and (max-width: 560px) {
+  .pick-frame {
+    display: none;
+  }
+}
+[data-large] .photo-tab-name {
+  display: none;
+}
+/* a narrow phone, and a small one on its side: the words of a row share all of it, or the last one hangs over the edge */
+@media (max-width: 400px), (orientation: landscape) and (max-width: 720px) {
+  .photo-choice {
+    gap: 0;
+  }
+  .photo-pick {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 0 0.15rem;
+    font-size: 0.875rem;
+  }
+  .photo-pick[aria-pressed='true']::after {
+    left: 0.15rem;
+    right: 0.15rem;
+  }
+}
+@media (max-width: 340px), (orientation: landscape) and (max-width: 720px) {
+  .photo-pick {
+    font-size: 0.8125rem;
+  }
+}
+@media (max-width: 370px) {
+  .photo-tab-name {
+    display: none;
+  }
+  .photo-ctl {
+    gap: 0.4rem;
+  }
+}
+.calm .photo-frame {
+  transition: none;
+}
+@media (forced-colors: active) {
+  .photo-strip,
+  .photo-hint,
+  .print-sheet {
+    border: 1px solid CanvasText;
+    background: Canvas;
+  }
+  .photo-shutter i,
+  .photo-spirit,
+  .photo-spirit b::after {
+    border: 2px solid ButtonText;
+  }
+  .photo-shutter i {
+    background: ButtonText;
+  }
+  .photo-frame i {
+    forced-color-adjust: none;
+  } /* they lie on the picture, not on a page */
+  .photo-tab[aria-pressed='true']::after,
+  .photo-pick[aria-pressed='true']::after {
+    background: Highlight;
+  }
+}

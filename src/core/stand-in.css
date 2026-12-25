@@ -1,0 +1,247 @@
+/* The globe before it can be drawn. A browser needs a moment, on a slow machine many, to prepare the programs of the real picture; until
+   then these gradients stand in for it: the same desk, the same light, and the ball in the same place and of the same size, so that the
+   real one can fade in over it (.lit, set by main.js) without anything moving. No file is loaded and no script has to run for it.
+
+   1em is the radius of the ball, --globe-x --globe-y its middle. They follow from the lens (camera/pose.js: lensFor) and from where the
+   camera waits (camera.system.js: arrival); main.js corrects them if it stands elsewhere, in a film or a still for example.
+   The light in the room is that of the visitor's hour: night, unless main.js sets data-light to "day" or "dusk".
+   Everything set on the root is called --globe-… or --room-…: the interface keeps measures and colours of its own there. */
+:root {
+  --globe-vh: 100vh;
+  --globe-tall: 0;
+  --globe-lens: min(
+    var(--globe-vh) / 0.3153,
+    100vw / 0.2575
+  ); /* half the height of the picture, divided by the tangent of half the angle it shows */
+  --globe-r: calc((0.0964 + 0.0007 * var(--globe-tall)) * var(--globe-lens));
+  --globe-x: 50vw;
+  --globe-y: calc(var(--globe-vh) / 2 - (0.0057 + 0.0124 * var(--globe-tall)) * var(--globe-lens));
+  --room-pane: #3c4a76;
+  --room-lamp: #dcbd8c;
+  --room-glow: rgb(196 146 84 / 0.5);
+  --room-wall: #33323f;
+  --room-wall-low: #1f1c22;
+  --room-desk: #6e3c2e;
+  --room-desk-low: #1d1014;
+  --room-sheet: #7d6c60;
+  --room-stamp: #5e1420;
+  --room-sun: #0000;
+}
+@supports (height: 100dvh) {
+  :root {
+    --globe-vh: 100dvh;
+  }
+}
+@supports (opacity: tan(atan2(1px, 2px))) {
+  @media (max-aspect-ratio: 1/1) {
+    :root {
+      --globe-tall: clamp(0, 2 - 2 * tan(atan2(100vw, var(--globe-vh))), 1);
+    }
+  }
+} /* on tall screens the globe sits a little higher */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --globe-r: calc((0.1117 + 0.0007 * var(--globe-tall)) * var(--globe-lens));
+    --globe-y: calc(var(--globe-vh) / 2 - (0.0067 + 0.0147 * var(--globe-tall)) * var(--globe-lens));
+  }
+} /* the camera waits where it will stay */
+:root[data-light='day'] {
+  --room-pane: #a9b3c4;
+  --room-lamp: #846c53;
+  --room-glow: rgb(120 92 62 / 0.14);
+  --room-wall: #5a5653;
+  --room-wall-low: #2b2829;
+  --room-desk: #5b3a30;
+  --room-desk-low: #100e15;
+  --room-sheet: #c8bfaa;
+  --room-stamp: #b3181e;
+  --room-sun: rgb(190 124 84 / 0.62);
+}
+:root[data-light='dusk'] {
+  --room-pane: #a07a76;
+  --room-lamp: #cfa671;
+  --room-glow: rgb(176 126 74 / 0.34);
+  --room-wall: #52443e;
+  --room-wall-low: #241c1e;
+  --room-desk: #6f412f;
+  --room-desk-low: #1b1014;
+  --room-sheet: #8d7a64;
+  --room-stamp: #7d1a20;
+}
+
+html:not(.settled, .plainly) body {
+  background: none;
+}
+html:not(.settled, .plainly)::before,
+html:not(.settled, .plainly)::after,
+html:not(.settled, .plainly) body::before,
+html:not(.settled, .plainly, .failed) body::after {
+  content: '';
+  position: fixed;
+  z-index: -1;
+  font-size: var(--globe-r);
+  pointer-events: none;
+  animation: stand-in 0.4s ease-out both;
+}
+@keyframes stand-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* the room: the window far out of focus, the lamp, the wall, the desk */
+html:not(.settled, .plainly)::before {
+  inset: 0;
+  --wx: calc(var(--globe-x) - 1.835em);
+  --wy: calc(var(--globe-y) - 1em);
+  --lx: calc(var(--globe-x) + 1.85em);
+  --ly: calc(var(--globe-y) - 0.965em);
+  --pw: 0.39em;
+  --ph: 0.62em;
+  --foot: color-mix(in srgb, var(--room-wall) 44%, var(--room-wall-low));
+  --pane: color-mix(in srgb, var(--room-pane) 80%, #0000);
+  --bar: linear-gradient(#0000, color-mix(in srgb, var(--room-wall) 34%, #0000), #0000);
+  background:
+    radial-gradient(120vmax 96vmax at 50% 44%, #0000 40%, rgb(5 5 11 / 0.74)),
+    radial-gradient(circle 0.375em at var(--lx) var(--ly), color-mix(in srgb, var(--room-lamp) 94%, #000), var(--room-lamp) 80%, #0000),
+    radial-gradient(
+      circle 0.17em at calc(var(--lx) - 0.58em) calc(var(--ly) - 0.3em),
+      color-mix(in srgb, var(--room-lamp) 24%, #0000) 66%,
+      #0000
+    ),
+    radial-gradient(
+      circle 0.15em at calc(var(--lx) - 0.4em) calc(var(--ly) - 0.44em),
+      color-mix(in srgb, var(--room-lamp) 15%, #0000) 66%,
+      #0000
+    ),
+    radial-gradient(
+      circle 0.18em at calc(var(--lx) + 0.5em) calc(var(--ly) - 0.6em),
+      color-mix(in srgb, var(--room-lamp) 22%, #0000) 66%,
+      #0000
+    ),
+    radial-gradient(circle 2.5em at var(--lx) var(--ly), var(--room-glow), #0000),
+    linear-gradient(var(--room-wall) 2px, #0000) calc(var(--wx) - var(--pw)) calc(var(--wy) - var(--ph) - 2px) / calc(2 * var(--pw))
+      calc(0.18em + 2px) no-repeat,
+    linear-gradient(#0000, var(--foot) 0.18em) calc(var(--wx) - var(--pw)) calc(var(--wy) + var(--ph) - 0.18em) / calc(2 * var(--pw))
+      calc(0.18em + 2px) no-repeat,
+    var(--bar) calc(var(--wx) - var(--pw)) calc(var(--wy) - var(--ph) * 0.29 - 0.07em) / calc(2 * var(--pw)) 0.14em no-repeat,
+    var(--bar) calc(var(--wx) - var(--pw)) calc(var(--wy) + var(--ph) * 0.29 - 0.07em) / calc(2 * var(--pw)) 0.14em no-repeat,
+    linear-gradient(
+        90deg,
+        #0000,
+        var(--pane) 0.18em calc(50% - 0.08em),
+        color-mix(in srgb, var(--pane) 64%, #0000) 50%,
+        var(--pane) calc(50% + 0.08em) calc(100% - 0.18em),
+        #0000
+      )
+      calc(var(--wx) - var(--pw)) calc(var(--wy) - var(--ph)) / calc(2 * var(--pw)) calc(2 * var(--ph)) no-repeat,
+    conic-gradient(from 149deg at calc(var(--globe-x) - 0.7em) 1.06em, #0000, var(--room-sun) 5deg 158deg, #0000 172deg) 0 100% / 100%
+      calc(var(--globe-vh) - var(--globe-y) - 0.2em) no-repeat,
+    linear-gradient(102deg, #0000 calc(50% + 1.42em), rgb(8 5 9 / 0.6) calc(50% + 1.425em) calc(50% + 1.45em), #0000 calc(50% + 1.46em)) 0
+      100% / 100% calc(var(--globe-vh) - var(--globe-y) - 0.02em) no-repeat,
+    linear-gradient(68deg, #0000 calc(50% - 1.1em), rgb(8 5 9 / 0.5) calc(50% - 1.095em) calc(50% - 1.075em), #0000 calc(50% - 1.065em)) 0
+      100% / 100% calc(var(--globe-vh) - var(--globe-y) - 0.02em) no-repeat,
+    linear-gradient(
+        var(--room-desk-low),
+        var(--room-desk) 30%,
+        color-mix(in srgb, var(--room-desk) 70%, var(--room-desk-low)) 58%,
+        var(--room-desk-low)
+      )
+      0 100% / 100% calc(var(--globe-vh) - var(--globe-y) + 0.02em) no-repeat,
+    linear-gradient(
+      var(--room-wall),
+      color-mix(in srgb, var(--room-wall) 92%, var(--room-wall-low)) calc(var(--globe-y) - 0.7em),
+      var(--room-wall-low) calc(var(--globe-y) - 0.02em)
+    );
+}
+/* the ball: a warm light low behind the Saddledome, which sits before the Rockies, all of it out of focus, as glass/shader.js paints it behind the ice.
+   Over it the first needles of the frost, and the rim */
+html:not(.settled, .plainly) body::before {
+  --ice: rgb(240 246 255 / 0.13);
+  --dim: rgb(24 40 92 / 0.1);
+  left: calc(var(--globe-x) - 1em);
+  top: calc(var(--globe-y) - 1em);
+  width: 2em;
+  height: 2em;
+  border-radius: 50%;
+  background:
+    radial-gradient(
+      closest-side,
+      #0000 95.6%,
+      rgb(214 190 160 / 0.45) 97.4%,
+      rgb(40 34 50 / 0.6) 98.4%,
+      rgb(196 186 190 / 0.7) 99.4%,
+      #0000
+    ),
+    radial-gradient(closest-side, #0000 70%, rgb(24 26 48 / 0.42) 97%),
+    radial-gradient(0.34em 0.4em at 0.42em 0.5em, rgb(206 216 240 / 0.28), #0000),
+    repeating-conic-gradient(from 12deg at 0.42em 0.24em, var(--ice) 0 1.3deg, #0000 2.8deg 9deg, var(--dim) 11deg, #0000 13.8deg),
+    repeating-conic-gradient(from 3deg at 1.76em 0.4em, var(--ice) 0 1.4deg, #0000 3deg 10deg, var(--dim) 12deg, #0000 15deg),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-1 -1 2 2'%3E%3Cdefs%3E%3CradialGradient id='s' gradientUnits='userSpaceOnUse' cx='0' cy='0' r='1' gradientTransform='translate(-.02 -.03)scale(1.6 1)'%3E%3Cstop offset='0' stop-color='%23fad9aa'/%3E%3Cstop offset='.12' stop-color='%23f7d19b'/%3E%3Cstop offset='.22' stop-color='%23f3c283'/%3E%3Cstop offset='.32' stop-color='%23eeb265'/%3E%3Cstop offset='.42' stop-color='%23e7a456'/%3E%3Cstop offset='.52' stop-color='%23d7905a'/%3E%3Cstop offset='.62' stop-color='%23aa6e5c'/%3E%3Cstop offset='.72' stop-color='%235d4657'/%3E%3Cstop offset='.82' stop-color='%23313554'/%3E%3Cstop offset='1' stop-color='%23262b45'/%3E%3C/radialGradient%3E%3ClinearGradient id='h'%3E%3Cstop stop-color='%237d4e46'/%3E%3Cstop offset='.45' stop-color='%23a57357'/%3E%3Cstop offset='1' stop-color='%23764a42'/%3E%3C/linearGradient%3E%3Cfilter id='b'%3E%3CfeGaussianBlur stdDeviation='.013'/%3E%3C/filter%3E%3C/defs%3E%3Cpath fill='url(%23s)' d='M-1-1H1V1H-1Z'/%3E%3Cg filter='url(%23b)'%3E%3Cpath fill='%2384545a' opacity='.5' d='M-1 1L-1 .069L-.96 .056L-.92 .079L-.88 .103L-.84 .137L-.8 .117L-.76 .105L-.72 .047L-.68 .068L-.64 .05L-.6 .047L-.56 .047L-.52 .075L-.48 .095L-.44 .169L-.4 .191L-.36 .224L-.32 .201L-.28 .206L-.24 .218L-.2 .249L-.16 .222L-.12 .209L-.08 .144L-.04 .193L0 .232L.04 .28L.08 .267L.12 .269L.16 .238L.2 .273L.24 .251L.28 .241L.32 .174L.36 .126L.4 .093L.44 .088L.48 .067L.52 .091L.56 .068L.6 .101L.64 .121L.68 .154L.72 .132L.76 .118L.8 .066L.84 .088L.88 .064L.92 .05L.96 -.013L1 -.039L1 1Z'/%3E%3Cpath fill='%238c5338' d='M-1 .325H1V1H-1Z'/%3E%3Cpath fill='url(%23h)' d='M-.54 .005Q-.047 .235 .446 .005L.412 .3H-.5Z'/%3E%3Cpath fill='none' stroke='%23b5372a' stroke-width='.03' d='M-.54 .014Q-.047 .244 .446 .014'/%3E%3Cpath fill='%23d59f6b' d='M-.5 .298H.412V.385H-.5Z'/%3E%3Cpath fill='%236f4230' d='M-.5 .385H.412L.4 .8H-.49Z'/%3E%3C/g%3E%3C/svg%3E")
+      0 0 / 100% 100%;
+}
+/* what it stands on: a brass rope, turned walnut, the belt of saddle leather with its stitches, studs and pictures, the buckle, and the shadow on the
+   desk. The outlines are those of world/globe/base/shape.js, seen from where the camera waits */
+html:not(.settled, .plainly, .failed) body::after {
+  left: calc(var(--globe-x) - 1.6em);
+  top: calc(var(--globe-y) + 0.1em);
+  width: 3.2em;
+  height: 1.5em;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 150'%3E%3Cdefs%3E%3ClinearGradient id='w'%3E%3Cstop stop-color='%236e4028'/%3E%3Cstop offset='.12' stop-color='%235e341d'/%3E%3Cstop offset='.3' stop-color='%234a2719'/%3E%3Cstop offset='.48' stop-color='%233a1c12'/%3E%3Cstop offset='.72' stop-color='%2334180f'/%3E%3Cstop offset='.9' stop-color='%234a2618'/%3E%3Cstop offset='1' stop-color='%236b3a22'/%3E%3C/linearGradient%3E%3ClinearGradient id='l'%3E%3Cstop stop-color='%236a3a1b'/%3E%3Cstop offset='.1' stop-color='%238d5123'/%3E%3Cstop offset='.4' stop-color='%238a481e'/%3E%3Cstop offset='.6' stop-color='%237a3b19'/%3E%3Cstop offset='.76' stop-color='%235f2d14'/%3E%3Cstop offset='.9' stop-color='%234b2310'/%3E%3Cstop offset='1' stop-color='%235d3016'/%3E%3C/linearGradient%3E%3ClinearGradient id='b'%3E%3Cstop stop-color='%23b98c56'/%3E%3Cstop offset='.2' stop-color='%239a7044'/%3E%3Cstop offset='.42' stop-color='%238a5a2e'/%3E%3Cstop offset='.6' stop-color='%239c6a3a'/%3E%3Cstop offset='.8' stop-color='%23c89350'/%3E%3Cstop offset='1' stop-color='%238d6234'/%3E%3C/linearGradient%3E%3CradialGradient id='d'%3E%3Cstop offset='.5' stop-color='%2305050b' stop-opacity='.86'/%3E%3Cstop offset='1' stop-color='%2305050b' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cellipse cx='162' cy='82' rx='150' ry='58' fill='url(%23d)'/%3E%3Cellipse cx='160' cy='72' rx='106' ry='42.5' fill='%23120806'/%3E%3Cellipse cx='160' cy='68.7' rx='106.5' ry='42' fill='url(%23w)' opacity='.75'/%3E%3Cellipse cx='160' cy='66.1' rx='107.5' ry='41.9' fill='url(%23w)' stroke='%237d4a2c' stroke-width='.5'/%3E%3Cellipse cx='160' cy='64' rx='104.8' ry='40.5' fill='%232b140c'/%3E%3Cellipse cx='160' cy='62' rx='103.2' ry='39.5' fill='url(%23w)' stroke='%231b0c08' stroke-width='.6'/%3E%3Cellipse cx='160' cy='60.7' rx='101.4' ry='38.6' fill='%23180a07'/%3E%3Cellipse cx='160' cy='60.5' rx='101.6' ry='38.6' fill='url(%23l)'/%3E%3Cpath fill='url(%23l)' d='M59.5 39.9H260.5L261.6 60.5H58.4Z'/%3E%3Cpath fill='%23210e0b' stroke='%23b06a33' stroke-width='.8' d='M134 94.9A101.5 38.2 0 0 0 194.6 93.9L194.3 75.4A100.8 35 0 0 1 134.2 76.3ZM62.9 69.2A101.5 38.2 0 0 0 93.9 86.9L94.4 69.1A100.8 35 0 0 1 63.7 52.8Z'/%3E%3Cg fill='none' stroke='%23dfbf86' stroke-width='.7' stroke-dasharray='2.2 1.3' opacity='.55'%3E%3Cellipse cx='160' cy='41.4' rx='100.8' ry='34.8'/%3E%3Cellipse cx='160' cy='59' rx='101.7' ry='38.4'/%3E%3C/g%3E%3Cg transform='matrix(11.61 -.43 .01 11.09 164.5 86.9)'%3E%3Cpath fill='%23b2682f' transform='translate(1.15 -.05)' d='M-1.2 .1C-1 -.2-.8-.24-.62-.2-.3-.3 0-.17.22-.24L.5-.62.6-.72.7-.6.93-.36.84-.24.6-.3C.52-.12.48 0 .4.08L.74.2.95.46.84.48.6.3.24.2C-.1.25-.35.22-.5.16L-.74.34-1.12.5-1.16.38-.86.22-.84 0C-1 0-1.1.02-1.2.1Z'/%3E%3Cpath fill='%23cbb491' transform='translate(-1 .05)' d='M-1.2 .1C-1 -.2-.8-.24-.62-.2-.3-.3 0-.17.22-.24L.5-.62.6-.72.7-.6.93-.36.84-.24.6-.3C.52-.12.48 0 .4.08L.74.2.95.46.84.48.6.3.24.2C-.1.25-.35.22-.5.16L-.74.34-1.12.5-1.16.38-.86.22-.84 0C-1 0-1.1.02-1.2.1Z'/%3E%3Cpath fill='%2396542a' d='M-2.6.5C-1.5.3-.5.55.5.4S2 .3 2.6.42V.8H-2.6Z'/%3E%3C/g%3E%3Cg transform='matrix(6.42 3.2 -.26 10.25 75 70.2)'%3E%3Ccircle cx='.55' cy='-.1' r='.56' fill='none' stroke='%23cda97a' stroke-width='.13' stroke-dasharray='.2 .09'/%3E%3Cpath fill='%23cbb491' d='M1.2.7 1.75-.3 2.3.7ZM-1.3.7-.8-.1-.3.7Z'/%3E%3C/g%3E%3Cpath d='M134.1 76.5h0M133.9 95h0M194.4 75.6h0M194.7 94h0M94.2 69.2h0M93.6 87h0' stroke='%23e0b064' stroke-width='3' stroke-linecap='round'/%3E%3Cellipse cx='160' cy='39.2' rx='99.2' ry='33.9' fill='%23150906'/%3E%3Cellipse cx='160' cy='37.9' rx='101.4' ry='34.4' fill='url(%23w)' stroke='%238a5a36' stroke-width='.4'/%3E%3Cellipse cx='160' cy='34.9' rx='97.6' ry='32.6' fill='%231d0d08'/%3E%3Cellipse cx='160' cy='33.4' rx='97' ry='32.1' fill='url(%23b)'/%3E%3Cellipse cx='160' cy='33.4' rx='97' ry='32.1' fill='none' stroke='%233a1f0e' stroke-width='2.3' stroke-dasharray='.8 1.5' opacity='.6'/%3E%3Cellipse cx='160' cy='32.3' rx='94.8' ry='31.3' fill='%234a2c14'/%3E%3Cellipse cx='160' cy='31.9' rx='94' ry='30.9' fill='url(%23b)'/%3E%3Cellipse cx='160' cy='30.3' rx='91.6' ry='29.9' fill='%232a170d'/%3E%3Cg transform='matrix(6.88 -3.1 .24 10.47 235.5 74.7)'%3E%3Crect x='-3' y='-1.45' width='6' height='3.1' rx='2.3' ry='1.5' fill='%230d0503' opacity='.6'/%3E%3Crect x='-2.9' y='-1.38' width='5.8' height='2.76' rx='2.05' ry='1.25' fill='%234e4030' stroke='%23b8a988' stroke-width='.24' stroke-linecap='round' stroke-dasharray='0 .27'/%3E%3Crect x='-2.48' y='-1.07' width='4.96' height='2.14' rx='1.75' ry='1' fill='%231d1510' stroke='%23b58c4a' stroke-width='.11'/%3E%3Cpath fill='%23cd9444' d='M-2.12-.08Q0 .22 2.12-.08V.55Q0 .85-2.12.55ZM-1.5.72Q0 .92 1.5.72V1.02Q0 1.2-1.5 1.02ZM-1.05-.9Q-.5-.62-.22-.7L0-.78.22-.7Q.5-.62 1.05-.9.75-.42.3-.42L.14.02H-.14L-.3-.42Q-.75-.42-1.05-.9Z'/%3E%3Cpath d='M-.85.33H.85' stroke='%232a160a' stroke-width='.3' opacity='.85'/%3E%3Cpath d='M-1.1.98H1.1' stroke='%232a160a' stroke-width='.12' opacity='.7'/%3E%3C/g%3E%3C/svg%3E")
+    0 0 / 100% 100%;
+  --near: linear-gradient(#0000 0.24em, #000 0.33em);
+  --hole: radial-gradient(0.905em 0.295em at 1.6em 0.301em, #0000 98%, #000);
+  -webkit-mask: var(--near), var(--hole);
+  -webkit-mask-composite: source-in;
+  mask: var(--near), var(--hole);
+  mask-composite: intersect;
+}
+/* an envelope, stamped, with somebody's handwriting */
+html:not(.settled, .plainly)::after {
+  left: calc(var(--globe-x) - 2.42em);
+  top: calc(var(--globe-y) + 0.81em);
+  width: 0.94em;
+  height: 0.86em;
+  clip-path: polygon(0 9%, 73% 0, 100% 78%, 3% 100%);
+  --line: linear-gradient(97deg, #0000 26%, rgb(34 38 58 / 0.62) 27% 62%, #0000 63%);
+  background:
+    linear-gradient(97deg, #0000 58%, var(--room-stamp) 59% 70%, #0000 71%) 0 0.12em / 100% 0.16em no-repeat,
+    var(--line) 0 0.4em / 100% 0.022em no-repeat,
+    var(--line) 0.02em 0.49em / 84% 0.022em no-repeat,
+    var(--line) 0.03em 0.58em / 92% 0.022em no-repeat,
+    linear-gradient(100deg, var(--room-sheet), color-mix(in srgb, var(--room-sheet) 88%, #000));
+}
+@media (max-aspect-ratio: 9/10) {
+  html:not(.settled, .plainly)::before {
+    --wx: calc(var(--globe-x) - 0.81em);
+    --wy: calc(var(--globe-y) - 2.17em);
+    --lx: calc(var(--globe-x) + 0.823em);
+    --ly: calc(var(--globe-y) - 1.881em);
+    --pw: 0.43em;
+    --ph: 0.68em;
+    --foot: color-mix(in srgb, var(--room-wall) 95%, var(--room-wall-low));
+  }
+  html:not(.settled, .plainly)::after {
+    left: calc(var(--globe-x) - 1.72em);
+    top: calc(var(--globe-y) + 1.42em);
+    width: 1.34em;
+    height: 1.42em;
+    filter: blur(0.01em);
+    clip-path: polygon(0 5%, 41% 0, 99% 75%, 0 100%);
+    --line: linear-gradient(105deg, #0000 8%, rgb(34 38 58 / 0.62) 9% 52%, #0000 53%);
+    background:
+      linear-gradient(105deg, #0000 34%, var(--room-stamp) 35% 50%, #0000 51%) 0 0.16em / 96% 0.24em no-repeat,
+      var(--line) 0 0.62em / 100% 0.03em no-repeat,
+      var(--line) 0 0.76em / 112% 0.03em no-repeat,
+      var(--line) 0 0.9em / 96% 0.03em no-repeat,
+      linear-gradient(120deg, var(--room-sheet), color-mix(in srgb, var(--room-sheet) 88%, #000));
+  }
+}
+@media (forced-colors: active) {
+  html::before,
+  html::after,
+  body::before,
+  html:not(.failed) body::after {
+    display: none !important;
+  }
+}

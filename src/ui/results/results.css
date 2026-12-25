@@ -1,0 +1,94 @@
+/* The count, set in wood type. One colour for every bar, red for one's own line, and the number at the end of each. */
+.results {
+  display: grid;
+  gap: 0.15rem;
+}
+.result {
+  display: grid;
+  width: 100%;
+  grid-template: 'cut name' auto 'cut bar' auto / 2.1rem 1fr;
+  column-gap: 0.7rem;
+  row-gap: 0.22rem;
+  align-items: center;
+  padding: 0.38rem 0;
+  position: relative;
+  --bar-ink: var(--denim);
+}
+.bare .result {
+  grid-template: 'cut name' 2.2rem / 2.1rem 1fr;
+  padding-block: 0.1rem;
+}
+.result-cut {
+  grid-area: cut;
+  justify-self: center;
+  color: var(--ink);
+}
+.result-name {
+  grid-area: name;
+  line-height: 1.2;
+}
+.result-bar {
+  grid-area: bar;
+  --room: calc(100% - 3.4rem);
+  width: max(2px, calc(var(--room) * var(--share)));
+  height: 12px;
+  background: var(--bar-ink);
+  border-radius: 0 4px 4px 0;
+  mask: var(--worn, var(--all)) 30px 60px / 256px;
+  transform-origin: 0 50%;
+  animation: result-grow 0.8s var(--ease) backwards;
+}
+.result-votes {
+  grid-area: bar;
+  justify-self: start;
+  margin-left: calc((100% - 3.4rem) * var(--share) + 0.5rem);
+  font: 600 0.9375rem/1 var(--read);
+}
+.results:not(.bare) > li:first-child .result-name {
+  font: 400 1.5rem/1.1 var(--show);
+}
+.results > li:first-child .result-bar {
+  height: 18px;
+}
+.result.yours {
+  --bar-ink: var(--red);
+}
+.result-yours {
+  white-space: nowrap;
+  margin-left: 0.55rem;
+  font: 600 0.8125rem/1.2 var(--read);
+  color: var(--ink-soft);
+}
+.result-yours .mark {
+  font-size: 0.75rem;
+  color: var(--red);
+  border-color: currentColor;
+}
+.result:hover .result-name,
+.result[aria-pressed='true'] .result-name {
+  text-decoration: underline;
+  text-decoration-color: var(--red);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 0.2em;
+}
+@keyframes result-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+@media (orientation: landscape) {
+  .results-slip.slip {
+    width: calc(max(min(30rem, 46vw), min(22rem, 100vw - 1.2rem)) + var(--sr));
+  }
+}
+@media (orientation: portrait) {
+  .results-slip.slip.paper:not([data-keys] *, [data-large] *) {
+    --room-for: calc(max(57dvh, min(80dvh, 29rem)) - var(--bar) - var(--sb) + 9px);
+  }
+}
+@media (forced-colors: active) {
+  .result-bar {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+}

@@ -1,0 +1,243 @@
+/* Slips: handbills torn off a pad. Portrait screens: from the bottom edge, together with the toolbar never higher than 46 percent of the screen. A phone's browser
+   with its bars out leaves less height than that needs: there up to 24rem, or 60 percent; the camera moves the globe up into what is left.
+   Landscape screens: from the right edge. Neither reaches the middle of the glass. The edge toward the globe is the torn one. */
+.slips {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  display: flex;
+  overflow: hidden;
+}
+.slip {
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  outline: none;
+  --light: linear-gradient(200deg, rgb(255 251 240 / 0.4), rgb(255 251 240 / 0) 42%, rgb(84 52 18 / 0.12));
+}
+.slip.leaving {
+  position: absolute;
+} /* it slides away where it lay, and the next sheet has the whole width at once */
+.slip-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  flex: none;
+  position: relative;
+  touch-action: none;
+}
+.slip-head {
+  padding-bottom: 0.7rem;
+}
+.slip-head::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 6px;
+  background: var(--rule);
+  mask: var(--worn, var(--all)) 40px 90px / 256px;
+}
+.slip-name {
+  flex: 1;
+  min-width: 0;
+  padding-top: 0.7rem;
+}
+.slip-head h2 {
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.slip-head .kicker {
+  margin-bottom: 0.3rem;
+}
+.slip-close {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  margin-inline-end: -0.75rem;
+  display: grid;
+  place-items: center;
+  color: var(--ink-soft);
+}
+.slip-close:hover {
+  color: var(--red);
+}
+.slip-body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  margin-inline: -0.5rem;
+  padding: 0.9rem 0.5rem 1.4rem;
+  scrollbar-width: thin;
+  scrollbar-color: rgb(38 23 15 / 0.35) #0000;
+  overflow-wrap: break-word;
+}
+.slip-body > * + * {
+  margin-top: 0.85rem;
+}
+.slip-body.scrolls {
+  mask-image: linear-gradient(#0000, #000 0.8rem, #000 calc(100% - 1.5rem), #0000);
+}
+.slip[data-tall] .slip-body {
+  padding-bottom: 0;
+}
+.slip[data-tall] .slip-body.scrolls {
+  padding-bottom: 1.4rem;
+}
+
+@media (orientation: portrait) {
+  .slips {
+    align-items: flex-end;
+    justify-content: center;
+    padding-bottom: calc(var(--bar) + var(--sb) - 9px);
+  }
+  .slip.paper {
+    width: 100%;
+    --room-for: calc(max(46vh, min(74vh, 25rem)) - var(--bar) - var(--sb) + 9px);
+    max-height: var(--room-for);
+    padding: 0 calc(1.25rem + var(--sr)) 0 calc(1.25rem + var(--sl));
+    --l: var(--none);
+    /* it hung on a nail: a slot through which one takes hold of it */
+    --cut: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 7'%3E%3Crect width='36' height='7' rx='3.5'/%3E%3C/svg%3E");
+    --cut-size: 36px 7px;
+    --cut-at: 50% 13px;
+  }
+  .slip[data-tall] {
+    height: var(--room-for);
+  }
+  .slip-head,
+  .slip-body {
+    width: 100%;
+    max-width: 38rem;
+    margin-inline: auto;
+  }
+  .slip-body {
+    box-sizing: content-box;
+    padding-inline: 0.5rem;
+    margin-inline: -0.5rem;
+    align-self: center;
+  }
+  .slip-name {
+    padding-top: 1.7rem;
+  }
+  .slip-close {
+    margin-top: 1rem;
+  }
+  .slip {
+    animation: slip-up 0.5s var(--ease);
+  }
+  .slip.still {
+    animation: none;
+  }
+  .slip.leaving {
+    animation: slip-down 0.26s cubic-bezier(0.5, 0, 0.9, 0.5) forwards;
+  }
+  /* above a phone's keyboard, which has covered the toolbar */
+  [data-keys] .slips {
+    padding-bottom: var(--kb);
+  }
+  [data-keys] .slip {
+    --room-for: min(46vh, calc((100vh - var(--kb)) * 0.64));
+  }
+  [data-large] .slip.paper {
+    --room-for: calc(74vh - var(--bar) - var(--sb));
+  } /* very large text needs the room more than the view does */
+  @supports (height: 1dvh) {
+    .slip.paper {
+      --room-for: calc(max(46dvh, min(74dvh, 25rem)) - var(--bar) - var(--sb) + 9px);
+    }
+    [data-large] .slip.paper {
+      --room-for: calc(74dvh - var(--bar) - var(--sb));
+    }
+    [data-keys] .slip.paper {
+      --room-for: min(46dvh, calc((100dvh - var(--kb)) * 0.64));
+    }
+  }
+}
+@media (orientation: landscape) {
+  .slips {
+    align-items: center;
+    justify-content: flex-end;
+  }
+  .slip {
+    width: calc(max(min(25rem, 43vw), min(22rem, 100vw - 1.2rem)) + var(--sr));
+    --room-for: min(100vh - 1.5rem, 46rem);
+    max-height: var(--room-for);
+    padding: 0.6rem calc(var(--bar) + var(--sr) + 0.75rem) 0.3rem 1.9rem;
+    transform-origin: 100% 50%;
+  }
+  .slip.paper {
+    --t: var(--none);
+  }
+  .slip[data-tall] {
+    height: var(--room-for);
+  }
+  .slip {
+    animation: slip-in 0.55s var(--ease);
+  }
+  .slip.still {
+    animation: none;
+  }
+  .slip.leaving {
+    animation: slip-out 0.28s cubic-bezier(0.5, 0, 0.9, 0.5) forwards;
+  }
+}
+@media (orientation: landscape) and (max-height: 480px) {
+  .slip-body > * + * {
+    margin-top: 0.5rem;
+  }
+  .slip-body {
+    padding-bottom: 0.9rem;
+    line-height: 1.5;
+  }
+  .slip-head {
+    margin-top: -0.25rem;
+    padding-bottom: 0.55rem;
+  }
+  /* a title of three lines would leave nothing of the sheet to look at */
+  .slip-head .title {
+    font-size: 1.3rem;
+  }
+}
+@keyframes slip-up {
+  from {
+    transform: translateY(104%);
+  }
+}
+@keyframes slip-down {
+  to {
+    transform: translateY(104%);
+  }
+}
+@keyframes slip-in {
+  from {
+    transform: translateX(104%) rotate(1.2deg);
+  }
+}
+@keyframes slip-out {
+  to {
+    transform: translateX(104%) rotate(0.8deg);
+  }
+}
+.slip.settling {
+  transition: transform 0.3s var(--ease);
+}
+.calm .slip {
+  animation: slip-fade 0.2s both !important;
+  animation-duration: 0.2s !important;
+}
+.calm .slip.still {
+  animation: none !important;
+}
+.calm .slip.leaving {
+  animation: slip-fade 0.16s reverse both !important;
+  animation-duration: 0.16s !important;
+}
+@keyframes slip-fade {
+  from {
+    opacity: 0;
+  }
+}

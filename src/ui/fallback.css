@@ -1,0 +1,99 @@
+/* The page for browsers without WebGL 2: one handbill with the Dome on it, and the ballot under it. */
+.plain {
+  position: absolute;
+  inset: 0;
+  pointer-events: auto;
+  overflow: auto;
+  display: grid;
+  justify-items: center;
+  align-items: start;
+  padding: 1.5rem max(1rem, var(--sr)) calc(1.5rem + var(--sb)) max(1rem, var(--sl));
+  box-sizing: border-box;
+}
+.plain-sheet {
+  width: 100%;
+  max-width: 36rem;
+  margin-block: auto;
+  padding: 2rem clamp(1.25rem, 6vw, 2.6rem) 2.2rem;
+  box-sizing: border-box;
+  animation: plain-in 0.8s var(--ease);
+}
+.plain-sheet > * + *,
+.plain-vote > * + *,
+.plain-vote form > * + *,
+.plain-count > * + * {
+  margin-top: 1rem;
+}
+.plain-sheet p {
+  text-wrap: pretty;
+}
+.plain-sheet h1 {
+  font-size: clamp(1.9rem, 8.4vw, 2.75rem);
+  text-align: center;
+}
+.plain .dome-cut {
+  max-width: none;
+}
+.plain .count {
+  font: 600 1.6rem/1.2 var(--read); /* in the show face 1d looks like Id */
+}
+.plain .count + p {
+  margin-top: 0.2rem;
+}
+.plain-vote {
+  padding-top: 1.2rem;
+  border-top: 1px solid var(--hair);
+}
+.plain-uses {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.plain-uses legend {
+  padding: 0 0 0.6rem;
+}
+.plain-uses label {
+  display: flex;
+  gap: 0.8rem;
+  padding: 0.6rem 0;
+  border-top: 1px solid var(--hair);
+  cursor: pointer;
+}
+.plain-uses .mark {
+  margin-top: 0.1em;
+}
+.plain-uses b,
+.plain-uses small {
+  display: block;
+}
+.plain-uses small {
+  font-size: 0.9375rem;
+  color: var(--ink-faint);
+}
+.plain-said {
+  color: var(--red);
+  font-weight: 600;
+}
+.plain-said:empty {
+  display: none;
+}
+.plain-count li {
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--hair);
+}
+.plain-count .bar {
+  display: block;
+  height: 0.5rem;
+  margin-top: 0.3rem;
+  background: var(--red);
+  transform: scaleX(var(--share));
+  transform-origin: 0 0;
+  mask: var(--worn, var(--all)) 0 0 / 256px;
+}
+@keyframes plain-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}

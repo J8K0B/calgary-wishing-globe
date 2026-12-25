@@ -1,0 +1,522 @@
+/* The ballot: twelve doors, an arena ticket, two lines to write on. The ticket is printed on pale blue stock, the winner's one on gold. */
+.vote-form > * + * {
+  margin-top: 0.7rem;
+}
+
+/* ---- twelve doors. A closed one shows its number, an open one the cut behind it, and the one that is lit is what stands in the Dome */
+.doors {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 5px;
+}
+.door {
+  position: relative;
+  height: 46px;
+  display: block;
+  cursor: pointer;
+}
+.door-in,
+.door-flap {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+.door-in {
+  --ground: #d9c39a;
+  background: var(--ground);
+  color: var(--ink-soft);
+  box-shadow:
+    inset 0 2px 5px rgb(60 34 10 / 0.42),
+    inset 0 0 0 1px rgb(60 34 10 / 0.3);
+  transition:
+    background 0.3s,
+    color 0.2s;
+}
+.door-flap {
+  background: linear-gradient(100deg, rgb(255 252 242 / 0.5), rgb(255 252 242 / 0) 60%), #ecdcba;
+  box-shadow:
+    inset 0 0 0 1px rgb(60 34 10 / 0.38),
+    0 1px 2px rgb(60 34 10 / 0.3);
+  font: 400 1.25rem/1 var(--show);
+  color: var(--ink);
+  transform-origin: 0 50%;
+  transform: perspective(260px) rotateY(0);
+  transition:
+    transform 0.55s cubic-bezier(0.3, 1.25, 0.5, 1),
+    color 0.15s 0.12s;
+}
+@media (hover: hover) {
+  .door:not(.open):hover .door-flap {
+    transform: perspective(260px) rotateY(-24deg);
+  }
+}
+.door.open .door-flap {
+  transform: perspective(260px) rotateY(-99deg);
+  color: #0000;
+}
+.door:has(:checked) .door-in {
+  --ground: #ffe7a8;
+  color: var(--ink);
+  box-shadow:
+    inset 0 0 0 2px var(--red),
+    0 0 10px 1px rgb(255 205 110 / 0.75);
+}
+.door :focus-visible ~ .door-in {
+  outline: 2px solid var(--red);
+  outline-offset: 2px;
+}
+.door :disabled ~ .door-flap {
+  opacity: 0.6;
+}
+
+/* ---- the ticket. --stub: how wide its stub is */
+.ballot {
+  --board: #c9d8d6;
+  --band: #28486b;
+  --paper: var(--board);
+  --stub: 6rem;
+  --cut: radial-gradient(circle, #000 2px, #0000 2.6px);
+  --cut-size: 9px 9px;
+  --cut-at: calc(var(--stub) - 4.5px) 0;
+  --cut-repeat: no-repeat round;
+  --light: linear-gradient(160deg, rgb(255 255 250 / 0.5), rgb(255 255 250 / 0) 55%, rgb(20 40 60 / 0.09));
+  display: grid;
+  grid-template-columns: var(--stub) 1fr;
+  min-height: 10rem;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+  transform: translateX(var(--pull, 0)) rotate(var(--lean, 0deg));
+  transition: transform 0.35s var(--ease);
+}
+.ballot.pulled {
+  transition: none;
+  cursor: grabbing;
+}
+.ballot.paper::after,
+.stub.paper::after {
+  inset: 3px;
+  box-shadow:
+    0 1px 3px 1px rgb(40 22 8 / 0.32),
+    0 4px 12px 1px rgb(40 22 8 / 0.2);
+}
+.stub {
+  position: relative;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  justify-items: center;
+  align-items: center;
+  padding: 0.55rem 0.55rem 0.5rem 1.5rem;
+  color: var(--band);
+}
+.stub-side {
+  position: absolute;
+  left: 0.52rem;
+  top: 0;
+  bottom: 0;
+  writing-mode: vertical-rl;
+  rotate: 180deg;
+  text-align: center;
+  font: 600 0.75rem/1 var(--read);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.stub-cut {
+  min-height: 48px;
+  color: var(--ink);
+}
+.stub-no {
+  font: 600 0.9375rem/1.2 var(--read);
+  color: var(--red);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.stub-no b {
+  display: inline-block;
+  font-weight: 600;
+}
+.stub-open {
+  width: 1.9em;
+  border-bottom: 1.5px dotted currentColor;
+}
+.ballot-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 0.5rem 0.95rem 0.6rem 0.8rem;
+}
+.ballot-band {
+  display: flex;
+  flex-wrap: wrap; /* large type on a narrow slip */
+  justify-content: space-between;
+  gap: 0 0.6rem;
+  font: 600 0.75rem/1.5rem var(--read);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #f4f0e2;
+  background: var(--band);
+  padding: 0 0.5rem;
+}
+.ballot-words {
+  flex: 1;
+  padding-top: 0.45rem;
+}
+.ballot-title {
+  font-size: 1.35rem;
+  line-height: 1.08;
+  text-wrap: balance;
+}
+.ballot-line {
+  margin-top: 0.25rem;
+  font-size: 0.9375rem;
+  line-height: 1.32;
+}
+.ballot-becomes {
+  margin-top: 0.3rem;
+  font-size: 0.9375rem;
+  line-height: 1.32;
+  font-style: italic;
+  color: var(--denim);
+  opacity: 0;
+  translate: 0 4px;
+}
+.ballot-becomes.there {
+  opacity: 1;
+  translate: 0 0;
+  transition:
+    opacity 0.5s,
+    translate 0.5s var(--ease);
+}
+.ballot.torn {
+  --cut: var(--none);
+}
+.ballot.torn .stub {
+  visibility: hidden;
+}
+.ballot.torn::before {
+  clip-path: inset(0 0 0 var(--stub));
+}
+.ballot.torn::after {
+  left: calc(var(--stub) + 2px);
+}
+
+/* the half one keeps */
+.ballot.kept {
+  --cut: var(--none);
+  --stub: 4.4rem;
+  min-height: 0;
+  cursor: default;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.kept-cut {
+  display: grid;
+  place-items: center;
+  padding-left: 0.6rem;
+}
+.kept .ballot-words {
+  padding-bottom: 0.2rem;
+}
+.kept-idea {
+  color: var(--denim);
+  overflow-wrap: anywhere;
+}
+.ballot.gold {
+  --board: #e7bf62;
+  --band: #7a3f12;
+}
+
+/* the stub in the air */
+.stub.loose {
+  --paper: #c9d8d6;
+  --band: #28486b;
+  position: fixed;
+  z-index: 9;
+  pointer-events: none;
+  transform-origin: 50% 50%;
+  will-change: transform;
+}
+/* on its way it passes behind whatever is opened meanwhile */
+.stub.loose.up {
+  z-index: 1;
+}
+
+/* ---- what is written by hand */
+.vote-form .field {
+  position: relative;
+}
+.vote-form .field-count {
+  position: absolute;
+  right: 0;
+  top: 0;
+  font-variant-numeric: tabular-nums;
+}
+.vote-form .field-count.over {
+  color: var(--red);
+  font-weight: 600;
+}
+.ballot .field {
+  margin-top: 0.2rem;
+}
+.ballot .field > label {
+  font-size: 0.875rem;
+}
+.vote-form textarea {
+  overflow: hidden auto;
+  max-height: 6.4rem;
+  scrollbar-width: thin;
+}
+.ballot textarea {
+  padding-top: 0;
+  font-size: 1.45rem;
+  color: var(--denim);
+}
+.vote-said {
+  font-weight: 600;
+  color: var(--red-press);
+}
+.vote-said:empty {
+  display: none;
+}
+
+/* ---- the red ticket between two arrows. They stay in sight while the rest goes by */
+.vote-foot {
+  flex: none;
+  padding: 0.2rem 0 0.75rem;
+}
+.vote-foot .vote-said {
+  padding-bottom: 0.45rem;
+}
+.vote-act {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+.vote-act .btn.red {
+  flex: 1 1 auto;
+}
+.door-step {
+  flex: none;
+  text-decoration: none;
+}
+.door-step:hover {
+  color: var(--red);
+}
+.door-step.before .icon {
+  scale: -1 1;
+}
+.vote-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.4rem;
+}
+.vote-print > * + * {
+  margin-top: 0.5rem;
+}
+
+.draw-slip section > * + * {
+  margin-top: 0.4rem;
+}
+
+/* under the sign in the corner (--under is measured), where nothing else hangs */
+.vote-skip {
+  position: absolute;
+  z-index: 3;
+  left: 0;
+  top: calc(var(--under, 6rem) + 0.55rem);
+  padding: 0 1.4rem 0 calc(1.1rem + var(--sl));
+  pointer-events: auto;
+  animation: slip-fade 0.4s both;
+}
+
+@media (orientation: landscape) {
+  .vote-slip.slip {
+    width: calc(max(min(30rem, 46vw), min(22rem, 100vw - 1.2rem)) + var(--sr));
+  }
+  .vote-slip:has(.vote-foot) .slip-body {
+    padding-bottom: 0.7rem;
+  }
+}
+/* a phone on its side: a smaller question and lower doors, so that there is room for the ticket itself */
+@media (orientation: landscape) and (max-height: 480px) {
+  .vote-slip .slip-head .title {
+    font-size: 1.15rem;
+  }
+  .vote-slip .slip-body {
+    padding-top: 0.55rem;
+  }
+  .doors {
+    gap: 4px;
+  }
+  .door {
+    height: 32px;
+  }
+  .door-flap {
+    font-size: 1rem;
+  }
+  .door-in .cut {
+    width: 22px;
+    height: 22px;
+  }
+  .ballot {
+    --stub: 4.9rem;
+    min-height: 8.4rem;
+  }
+  .stub {
+    padding-left: 1.25rem;
+  }
+  .ballot-main {
+    padding-inline: 0.55rem 0.6rem;
+  }
+  .ballot-band {
+    padding-inline: 0.4rem;
+    letter-spacing: 0.03em;
+  }
+  .vote-foot {
+    padding-bottom: 0.4rem;
+  }
+  .vote-act {
+    gap: 0;
+  }
+  .vote-act .btn.red {
+    padding-inline: 0.5rem;
+    font-size: 1rem;
+  }
+}
+/* On a phone the ticket lies right under the picture, the twelve doors in one row above it, and the red ticket stays in sight while the rest goes by. */
+@media (orientation: portrait) {
+  .vote-slip.slip.paper:is([data-view='write'], [data-view='change']):not([data-keys] *, [data-large] *) {
+    --room-for: calc(max(60dvh, min(80dvh, 29rem)) - var(--bar) - var(--sb) + 9px);
+  }
+  .vote-slip .title {
+    font-size: 1.4rem;
+  }
+  .vote-slip .ballot-title {
+    font-size: 1.25rem;
+  }
+  .vote-slip .slip-name {
+    padding-top: 1.35rem;
+  }
+  .vote-slip .slip-close {
+    margin-top: 0.8rem;
+  }
+  .vote-slip .slip-head {
+    padding-bottom: 0.55rem;
+  }
+  .vote-slip .slip-body {
+    padding-top: 0.7rem;
+  }
+  .doors {
+    grid-template-columns: repeat(12, 1fr);
+    gap: 2px;
+  }
+  .door {
+    height: 40px;
+  }
+  .door-flap {
+    font-size: 1.05rem;
+  }
+  .door-in .cut {
+    width: 22px;
+    height: 22px;
+  }
+  .ballot {
+    --stub: 5.1rem;
+    min-height: 9.6rem;
+  }
+  .stub {
+    padding-left: 1.3rem;
+  }
+  .stub-cut .cut {
+    width: 40px;
+    height: 40px;
+  }
+  .ballot-main {
+    padding-inline: 0.65rem 0.8rem;
+  }
+  .vote-slip:has(.vote-foot) .slip-body {
+    padding-bottom: 0.6rem;
+  }
+  .vote-foot {
+    width: 100%;
+    max-width: 38rem;
+    margin-inline: auto;
+    padding-bottom: 1.05rem;
+  }
+  .vote-act .btn.red {
+    padding-inline: 0.5rem;
+  }
+}
+/* the narrowest: the question on the ticket and the count beside it on one line */
+@media (orientation: portrait) and (max-width: 340px) {
+  .ballot .field > label {
+    font-size: 0.8125rem;
+  }
+  .ballot .field-count {
+    font-size: 0.75rem;
+  }
+}
+/* a short one: everything a little closer together, so that the question under the ticket is seen without scrolling and the picture keeps its room */
+@media (orientation: portrait) and (max-height: 760px) {
+  .vote-slip .slip-name {
+    padding-top: 1.2rem;
+  }
+  .vote-slip .slip-close {
+    margin-top: 0.65rem;
+  }
+  .vote-slip .slip-head {
+    padding-bottom: 0.4rem;
+  }
+  .vote-slip .slip-body {
+    padding-top: 0.5rem;
+  }
+  .vote-form > * + * {
+    margin-top: 0.5rem;
+  }
+  .ballot {
+    --stub: 4.7rem;
+    min-height: 8rem;
+  }
+  .ballot-main {
+    padding-block: 0.4rem;
+  }
+  .ballot-band {
+    line-height: 1.3rem;
+  }
+  .ballot-words {
+    padding-top: 0.3rem;
+  }
+  .ballot-line,
+  .ballot-becomes {
+    font-size: 0.875rem;
+    line-height: 1.28;
+  }
+  .ballot-becomes {
+    margin-top: 0.2rem;
+  }
+  .vote-foot {
+    padding-block: 0 0.9rem;
+  }
+}
+@media (forced-colors: active) {
+  .door-in,
+  .door-flap {
+    border: 1px solid CanvasText;
+  }
+  .door:has(:checked) .door-in {
+    outline: 3px solid Highlight;
+  }
+  .ballot-band {
+    border-bottom: 1px solid CanvasText;
+  }
+}
+.calm .door-flap,
+.calm .ballot,
+.calm .ballot-becomes {
+  transition: none;
+}

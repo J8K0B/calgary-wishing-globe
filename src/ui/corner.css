@@ -1,0 +1,177 @@
+/* The stub at the edge, and the note behind it. */
+.corner {
+  position: absolute;
+  z-index: 3;
+  top: calc(var(--st) + 0.85rem);
+  left: 0;
+  max-width: calc(100vw - 2.5rem);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.55rem;
+  pointer-events: none;
+}
+.corner-line,
+.visiting {
+  pointer-events: auto;
+  padding: 0.5rem 1.3rem 0.55rem calc(0.95rem + var(--sl));
+  --light: linear-gradient(90deg, rgb(52 34 14 / 0.14), rgb(52 34 14 / 0.04));
+}
+.corner-line {
+  display: grid;
+  min-height: 44px;
+  text-align: start;
+  line-height: 1.25;
+  transition: transform 0.3s var(--ease);
+}
+.corner-name {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 17rem;
+}
+.corner-name:empty {
+  display: none;
+}
+.corner-when {
+  font-size: 1.0625rem;
+  white-space: nowrap;
+}
+.corner-when b {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.corner-lamps {
+  font-size: 0.8125rem;
+  color: var(--ink-faint);
+}
+[data-large] .corner-when {
+  white-space: normal;
+} /* very large type: the line may break */
+.corner-line:hover .corner-when {
+  text-decoration: underline;
+  text-decoration-color: var(--red);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+}
+@media (hover: hover) {
+  .corner-line:hover {
+    transform: translateX(3px);
+  }
+}
+.visiting {
+  font-size: 0.9375rem;
+}
+.visiting .btn {
+  font-weight: 600;
+}
+@media (orientation: portrait) {
+  .visiting {
+    max-width: 21rem;
+  }
+}
+@media (orientation: landscape) and (max-width: 420px) {
+  .shell:has(.slip:not(.leaving)) .corner {
+    visibility: hidden;
+  }
+} /* a page magnified four times: the open slip needs all there is */
+
+/* the numbers of a show poster, and the Dome as the printer cut it */
+.turning {
+  display: grid;
+  gap: 0.6rem 1.1rem;
+}
+.turn {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 1.1rem;
+}
+.turn b {
+  display: block;
+  font: 400 2.75rem/1 var(--show);
+  font-variant-numeric: tabular-nums;
+  mask: var(--worn, var(--all)) 90px 0 / 256px;
+}
+.turn span {
+  font-size: 0.8125rem;
+  color: var(--ink-faint);
+}
+.dome-cut {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-width: 24rem;
+  mask: var(--worn, var(--all)) 10px 120px / 256px;
+}
+.dome-cut .ink {
+  fill: var(--ink);
+}
+.dome-cut .red {
+  fill: var(--red);
+}
+.dome-cut .bare {
+  fill: var(--cut-paper, var(--paper));
+}
+.dome-cut .edge {
+  stroke: var(--ink);
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+}
+.dome-cut .thin {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 0.8;
+}
+.dome-cut .lit {
+  fill: #fff4d2;
+}
+.remind {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.2rem 1rem;
+}
+@media (orientation: portrait) {
+  .turning:not(.done) {
+    grid-template-columns: auto minmax(0, 9rem);
+    justify-content: space-between;
+    align-items: center;
+  }
+  .turning.done .dome-cut {
+    max-width: 16rem;
+  }
+  .turn b {
+    font-size: 2.375rem;
+  }
+}
+@media (orientation: landscape) {
+  .turning .dome-cut {
+    order: -1;
+  }
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  .turning {
+    grid-template-columns: auto minmax(0, 7.5rem);
+    justify-content: space-between;
+    align-items: center;
+  }
+  .turning .dome-cut {
+    order: 1;
+  }
+  .turn {
+    flex-wrap: nowrap;
+    gap: 0.75rem;
+  }
+  .turn b {
+    font-size: 1.875rem;
+  }
+}
+@media (forced-colors: active) {
+  .dome-cut {
+    forced-color-adjust: none;
+    background: #f0e2c4;
+  }
+}

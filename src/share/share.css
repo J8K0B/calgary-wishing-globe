@@ -1,0 +1,546 @@
+/* The Share slip: four ways, a card, a parcel, a strip of film. */
+.share-back {
+  flex: none;
+  width: 44px;
+  height: 48px;
+  margin-inline-start: -0.75rem;
+  display: grid;
+  place-items: center;
+  color: var(--ink-soft);
+}
+.share-back .icon {
+  transform: scaleX(-1);
+}
+.share-back:hover {
+  color: var(--red);
+}
+@media (orientation: portrait) {
+  .share-back {
+    margin-top: 0.7rem;
+  }
+}
+.share-back + h2 {
+  margin-inline-start: -0.5rem;
+}
+.share .acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 1.1rem;
+  align-items: center;
+}
+.share .acts .btn {
+  min-height: 46px;
+}
+.share-url {
+  font-family: var(--read);
+  overflow-wrap: anywhere;
+  color: var(--ink-soft);
+  -webkit-user-select: all;
+  user-select: all;
+  border-bottom: 1px solid var(--hair);
+  padding-bottom: 0.15rem;
+}
+
+/* four ways */
+.ways {
+  display: grid;
+  grid-template-columns: 104px 1fr;
+  gap: 0 1.35rem;
+  align-items: center;
+}
+.ways.one {
+  display: block;
+}
+.way {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  width: 100%;
+  min-height: 54px;
+  padding: 0.3rem 0;
+  text-align: start;
+  position: relative;
+}
+.way .icon {
+  flex: none;
+}
+.way-list .way + .way,
+.ways.one .way + .way {
+  border-top: 1px solid var(--hair);
+}
+.way-text {
+  display: block;
+  min-width: 0;
+}
+.way-text b {
+  display: block;
+  font: 400 1.3rem/1.15 var(--show);
+  letter-spacing: -0.01em;
+}
+.way-text .small {
+  display: block;
+  color: var(--ink-faint);
+  line-height: 1.35;
+}
+.way:disabled {
+  opacity: 0.5;
+}
+.way:not(:disabled):hover b {
+  text-decoration: underline;
+  text-decoration-color: var(--red);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.22em;
+}
+.way-card {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.4rem;
+  padding: 0.35rem 0 0;
+}
+.way-live {
+  display: block;
+  width: 104px;
+  height: 130px;
+  box-shadow:
+    0 1px 2px rgb(40 24 10 / 0.4),
+    0 6px 14px rgb(40 24 10 / 0.24);
+  transform: rotate(-1.6deg);
+  transition: transform 0.35s var(--ease);
+}
+.way-card:hover .way-live,
+.way-card:focus-visible .way-live {
+  transform: rotate(0) translateY(-2px);
+}
+.way.done .way-text .small {
+  color: var(--ink);
+}
+.way.done .icon .accent {
+  animation: tied 0.5s var(--ease);
+}
+@keyframes tied {
+  from {
+    transform: scaleX(0.2);
+    transform-origin: 50% 50%;
+  }
+}
+.share-foot {
+  min-height: 2.9rem;
+  line-height: 1.5;
+}
+.share-foot > * + * {
+  margin-top: 0.3rem;
+}
+
+/* the card */
+.card-stage {
+  display: grid;
+  justify-items: center;
+  padding: 4px 4px 0;
+}
+.card-sheet {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  background: #f8efd9;
+  box-shadow:
+    0 1px 2px rgb(40 24 10 / 0.4),
+    0 7px 16px rgb(40 24 10 / 0.22);
+}
+.card-sheet[data-f='4:5'] {
+  max-width: min(100%, 36vh);
+}
+.card-sheet[data-f='9:16'] {
+  max-width: min(76%, 28vh);
+}
+.card-sheet img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  animation: print 0.5s var(--ease);
+  -webkit-touch-callout: default;
+}
+@keyframes print {
+  from {
+    opacity: 0.3;
+  }
+}
+.card-sheet.drying::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, rgb(248 239 217 / 0.4) 30%, rgb(255 252 244 / 0.85) 50%, rgb(248 239 217 / 0.4) 70%) 0 0 / 300% 100%;
+  animation: drying 1.6s linear infinite;
+}
+@keyframes drying {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -50% 0;
+  }
+}
+.film-picks.card-picks {
+  gap: 0 1.4rem;
+  flex-wrap: wrap;
+}
+.card-form > * + * {
+  margin-top: 0.35rem;
+}
+.card-form .row-choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.1rem;
+}
+.card-tell {
+  display: flex;
+}
+@media (orientation: portrait) {
+  .share[data-view='card'] .slip-body {
+    display: grid;
+    grid-template-columns: minmax(0, 11.5rem) minmax(0, 1fr);
+    gap: 0.5rem 1.2rem;
+    align-items: start;
+  }
+  .share[data-view='card'] .slip-body > * + * {
+    margin-top: 0;
+  }
+  .share[data-view='card'] :is(.card-note, .card-form) {
+    grid-column: 1 / -1;
+  }
+  .card-stage {
+    padding: 4px 0 6px 4px;
+  }
+  .card-sheet[data-f] {
+    max-width: 100%;
+  }
+  .card-sheet[data-f='9:16'] {
+    max-width: 9rem;
+  }
+  .film-picks.card-picks {
+    flex-flow: column;
+    margin-bottom: 0.3rem;
+  }
+  .card-picks .film-pick {
+    min-height: 44px;
+  }
+  .card-side .acts {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.2rem;
+  }
+  .card-side .acts .btn {
+    justify-content: flex-start;
+  }
+  .card-side .acts .btn.red {
+    justify-content: center;
+  }
+  [data-large] .share[data-view='card'] .slip-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+} /* very large type: everything under the card */
+
+/* a gift */
+.gift-ask > * + * {
+  margin-top: 0.7rem;
+}
+.gift-ask .no {
+  color: var(--red);
+}
+.gift-ask .btn {
+  gap: 0.6em;
+}
+.gift-ask .btn .accent {
+  fill: currentColor;
+}
+.gift-ask bdi {
+  font-weight: 600;
+}
+.gift-done {
+  display: flex;
+  gap: 1.3rem;
+  align-items: center;
+}
+.gift-done > div {
+  flex: 1;
+  min-width: 0;
+}
+.gift-done > div > * + * {
+  margin-top: 0.45rem;
+}
+.gift-for {
+  font: 400 1.35rem/1.25 var(--show);
+  outline: none;
+}
+.parcel {
+  flex: none;
+  overflow: visible;
+  filter: drop-shadow(0 3px 5px rgb(40 24 10 / 0.3));
+}
+.parcel-front {
+  fill: #c0935c;
+}
+.parcel-side {
+  fill: #d6ab74;
+}
+.parcel-fold {
+  fill: none;
+  stroke: rgb(84 52 18 / 0.35);
+  stroke-width: 1.2;
+}
+.parcel-cord {
+  fill: none;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 100;
+}
+.parcel-cord.white {
+  stroke: #fffaf0;
+  stroke-width: 5.6;
+}
+.parcel-cord.red {
+  stroke: var(--red);
+  stroke-width: 2.7;
+}
+.parcel-knot {
+  fill: var(--red);
+  stroke: #fffaf0;
+  stroke-width: 1.4;
+}
+.parcel-string {
+  fill: none;
+  stroke: #fffaf0;
+  stroke-width: 1.6;
+}
+.parcel-paper {
+  fill: #f8efd9;
+  stroke: rgb(84 52 18 / 0.3);
+  stroke-width: 0.8;
+}
+.parcel-tag {
+  rotate: -5deg;
+  transform-origin: 30px 104px;
+}
+.parcel-tag text {
+  font-family: var(--hand);
+  font-weight: 500;
+  fill: var(--ink);
+}
+.tying {
+  animation: wrapped 0.7s var(--ease);
+}
+@keyframes wrapped {
+  from {
+    transform: translateY(-14px) rotate(5deg);
+    opacity: 0;
+  }
+}
+.tying .parcel-cord {
+  animation: tie 0.7s 0.45s cubic-bezier(0.6, 0, 0.3, 1) backwards;
+}
+.tying .parcel-cord.bow {
+  animation-duration: 0.9s;
+  animation-delay: 1s;
+}
+.tying .parcel-knot {
+  animation: knot 0.3s 1.7s backwards;
+}
+@keyframes tie {
+  from {
+    stroke-dashoffset: 100;
+  }
+}
+@keyframes knot {
+  from {
+    opacity: 0;
+  }
+}
+.tying .parcel-tag {
+  animation: tag 0.7s 1.9s var(--ease) backwards;
+}
+@keyframes tag {
+  from {
+    opacity: 0;
+    transform: rotate(-38deg);
+  }
+}
+
+/* the film */
+#globe.filming {
+  object-fit: contain;
+  background: #0b0d14;
+}
+@media (orientation: portrait) {
+  #globe.filming {
+    object-position: 50% var(--film-y, 0px);
+  }
+}
+@media (orientation: landscape) {
+  #globe.filming {
+    width: calc(100% - min(25rem, 43vw));
+  }
+}
+.film-picks {
+  display: flex;
+  gap: 1.4rem;
+}
+.film-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 48px;
+  color: var(--ink-faint);
+}
+.film-shape {
+  width: 24px;
+  aspect-ratio: 4 / 5;
+  border: 1.5px solid currentColor;
+}
+.film-shape[data-f='9:16'] {
+  width: 18px;
+  aspect-ratio: 9 / 16;
+}
+.film-shape[data-f='3:2'] {
+  width: 30px;
+  aspect-ratio: 3 / 2;
+}
+.film-pick[aria-pressed='true'] {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--red);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.3em;
+}
+.film-pick[aria-pressed='true'] .film-shape {
+  border-color: var(--red);
+  background: rgb(171 33 39 / 0.14);
+}
+.film-bar {
+  height: 7px;
+  border-radius: 4px;
+  background: rgb(28 25 23 / 0.14);
+  overflow: hidden;
+  margin-block: 0.5rem;
+}
+.film-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--ink);
+  transform-origin: 0 50%;
+  transform: scaleX(var(--p, 0));
+  transition: transform 0.3s linear;
+}
+.film-frame {
+  background: #0b0d14;
+  box-shadow:
+    0 1px 2px rgb(40 24 10 / 0.4),
+    0 7px 16px rgb(40 24 10 / 0.22);
+  max-height: 46vh;
+  width: auto;
+}
+.film-frame video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+@media (orientation: portrait) {
+  .share[data-view='film'] .slip-body {
+    display: flex;
+    gap: 1.2rem;
+    align-items: flex-start;
+  }
+  .share[data-view='film'] .slip-body > * + * {
+    margin-top: 0;
+  }
+  .film-side {
+    flex: 1;
+    min-width: 0;
+  }
+  .film-frame {
+    height: 11.5rem;
+    flex: none;
+  }
+}
+@media (orientation: landscape) {
+  .film-frame {
+    max-width: 15rem;
+  }
+}
+@media (orientation: landscape) and (max-height: 480px) {
+  .film-frame {
+    max-width: 7.5rem;
+  }
+  .way-live {
+    width: 96px;
+    height: 120px;
+  }
+  .ways {
+    grid-template-columns: 96px 1fr;
+  }
+  .way {
+    min-height: 48px;
+  }
+  .card-sheet[data-f] {
+    max-width: 10rem;
+  }
+}
+
+/* in a friend's globe */
+.visiting-count {
+  color: var(--ink-soft);
+  margin-top: -0.1rem !important;
+}
+.visiting-count b {
+  font-weight: 600;
+}
+.visiting.branded {
+  padding-inline-end: 5.2rem;
+}
+.visiting-brand {
+  position: absolute;
+  right: 1.2rem;
+  top: 50%;
+  width: 56px;
+  height: 56px;
+  margin-top: -28px;
+}
+.visiting {
+  transition:
+    opacity 0.25s,
+    visibility 0.25s;
+}
+@media (orientation: portrait) {
+  .shell:has(.slip:not(.leaving)) .visiting {
+    opacity: 0;
+    visibility: hidden;
+  }
+} /* an open slip lifts the globe to where this strip hangs */
+@media (orientation: landscape) and (max-height: 480px) {
+  .visiting.branded {
+    padding-inline-end: 1.25rem;
+  }
+  .visiting-brand {
+    display: none;
+  }
+}
+.calm .way-live {
+  transform: none;
+}
+.calm .card-sheet.drying::after {
+  animation: none;
+}
+@media (forced-colors: active) {
+  .film-pick[aria-pressed='true'] .film-shape {
+    background: Highlight;
+  }
+  .film-bar {
+    border: 1px solid CanvasText;
+  }
+  .film-bar i {
+    background: Highlight;
+  }
+}

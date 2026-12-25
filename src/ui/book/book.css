@@ -1,0 +1,1079 @@
+/* The Brand Book: a tally book in carved leather that lies on its slip of paper.
+   --f width of one page   --h height   --rim of leather round the pages   --stack of page edges beside them */
+.slip.book {
+  --page: #f4e9d0;
+  --rule-blue: rgb(64 104 132 / 0.2);
+}
+/* the book scrolls by turning its pages. On a phone its bar stands beside the title, so it is placed on the slip and not on the body */
+.slip.book .slip-body,
+.slip.book .slip-body.scrolls {
+  position: static;
+  overflow: visible;
+  mask-image: none;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  margin: 0;
+}
+.slip.book .slip-body > * + * {
+  margin-top: 0;
+}
+.book-wrap {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  display: grid;
+  place-items: center;
+  place-content: center; /* on a phone the book is a little wider than its place */
+}
+.book-stage {
+  --w: calc(2 * var(--f, 0px) + 2 * var(--stack, 0px) + 2 * var(--rim, 0px));
+  position: relative;
+  width: var(--w);
+  height: calc(var(--h, 0px) + 2 * var(--rim, 0px));
+  perspective: calc(var(--f, 300px) * 5);
+  perspective-origin: 50% 40%;
+  flex: none;
+}
+.book-stage.thud {
+  animation: thud 0.24s ease-out;
+}
+@keyframes thud {
+  30% {
+    transform: translateY(1.5px) scale(0.9985);
+  }
+}
+
+/* ---- leather ---- */
+.book-board,
+.lid-out,
+.lid-in,
+.book-strap,
+.book-index {
+  background:
+    linear-gradient(118deg, rgb(255 226 180 / 0.2), rgb(0 0 0 / 0) 42%, rgb(30 10 0 / 0.3)),
+    var(--hide, linear-gradient(#7c4522, #653619)) 0 0 / 256px,
+    #7a4422;
+}
+.book-board {
+  position: absolute;
+  inset: 0;
+  border-radius: 9px;
+  box-shadow:
+    inset 0 0 0 1px rgb(40 16 4 / 0.55),
+    inset 0 1px 0 1px rgb(255 214 160 / 0.24),
+    0 1px 2px rgb(50 24 6 / 0.55),
+    0 7px 14px rgb(60 32 10 / 0.34),
+    0 16px 28px rgb(60 32 10 / 0.2);
+}
+.book-seam,
+.book-lace {
+  position: absolute;
+  overflow: visible;
+  pointer-events: none;
+  fill: none;
+}
+.book-seam {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.seam-groove {
+  stroke: rgb(40 16 4 / 0.5);
+  stroke-width: 2.6;
+}
+.seam-thread {
+  stroke: #ead7ad;
+  stroke-width: 1.5;
+  stroke-dasharray: 5.4 2.7;
+  stroke-linecap: round;
+}
+.book-stack {
+  position: absolute;
+  top: calc(var(--rim) + 1.5px);
+  bottom: calc(var(--rim) + 1.5px);
+  width: var(--stack);
+  background: repeating-linear-gradient(90deg, #c9b48a 0 1px, #f3e6c8 1px 2px, #dcc99f 2px 3px);
+  transition: transform 0.45s var(--ease);
+  box-shadow: 0 0 3px rgb(30 12 2 / 0.6);
+}
+.book-stack[data-side='r'] {
+  right: var(--rim);
+  transform-origin: 0 50%;
+  transform: scaleX(calc(0.2 + 0.8 * var(--n, 1)));
+}
+.book-stack[data-side='l'] {
+  left: var(--rim);
+  transform-origin: 100% 50%;
+  transform: scaleX(calc(0.2 + 0.8 * var(--n, 0)));
+}
+/* the lace that holds the leaves: rawhide, crossed over the gutter */
+.book-lace {
+  left: calc(50% - 15px);
+  top: var(--rim);
+  width: 30px;
+  height: var(--h);
+  transform: translateZ(1px);
+}
+.book-lace circle {
+  fill: rgb(48 24 8 / 0.75);
+}
+.book-lace path {
+  stroke: #a9713f;
+  stroke-width: 2.7;
+  stroke-linecap: round;
+}
+.book-lace .lace-shadow {
+  stroke: rgb(50 26 8 / 0.34);
+  transform: translate(0.6px, 1.7px);
+}
+.book-lace .lace-under {
+  stroke: #6d4120;
+  stroke-width: 3.7;
+}
+.book-lace .lace-light {
+  stroke: rgb(255 222 170 / 0.5);
+  stroke-width: 0.8;
+  transform: translate(-0.3px, -0.6px);
+}
+
+/* ---- pages: heavy cream paper with the lines of a tally book ---- */
+.book-pages {
+  position: absolute;
+  inset: var(--rim) calc(var(--rim) + var(--stack));
+  transform-style: preserve-3d;
+  touch-action: pan-y;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: opacity 0.15s;
+}
+.book-pages.moving {
+  cursor: grabbing;
+}
+.book-pages.fading {
+  opacity: 0;
+}
+.book-side,
+.book-leaf {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: var(--f);
+}
+.book-side[data-side='l'] {
+  left: 0;
+}
+.book-side[data-side='r'],
+.book-leaf {
+  left: 50%;
+}
+.book-leaf {
+  transform-origin: 0 50%;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+.leaf-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.leaf-face[data-side='l'] {
+  transform: rotateY(180deg);
+}
+.leaf-shade {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: calc(var(--s, 0) * 0.85);
+}
+.leaf-face[data-side='r'] .leaf-shade {
+  background: linear-gradient(90deg, rgb(64 38 12 / 0.5), rgb(84 52 20 / 0.16) 60%, rgb(255 248 226 / 0.2));
+}
+.leaf-face[data-side='l'] .leaf-shade {
+  background: linear-gradient(270deg, rgb(48 26 8 / 0.62), rgb(72 42 14 / 0.3) 70%, rgb(90 58 24 / 0.2));
+}
+.book-cast {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 46px;
+  left: 50%;
+  opacity: 0;
+  pointer-events: none;
+}
+.book-cast[data-side='r'] {
+  background: linear-gradient(90deg, rgb(52 28 8 / 0.5), rgb(52 28 8 / 0));
+}
+.book-cast[data-side='l'] {
+  margin-left: -46px;
+  background: linear-gradient(270deg, rgb(52 28 8 / 0.5), rgb(52 28 8 / 0));
+}
+.leaf {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  background:
+    var(--fold),
+    repeating-linear-gradient(#0000 0 calc(var(--line) - 1px), var(--rule-blue) calc(var(--line) - 1px) var(--line)) 0 var(--from, 0px),
+    var(--stock, var(--none)) var(--grain, 0 0) / 320px,
+    var(--page);
+  --line: 1.45rem;
+}
+.leaf[data-side='l'] {
+  --grain: -40px 90px;
+  --fold:
+    linear-gradient(
+      270deg,
+      rgb(74 44 14 / 0.42),
+      rgb(96 62 26 / 0.15) 14px,
+      rgb(120 84 42 / 0) 17%,
+      rgb(255 255 255 / 0) 84%,
+      rgb(255 252 240 / 0.34)
+    ),
+    linear-gradient(90deg, #0000 calc(100% - 27px), rgb(174 32 24 / 0.32) calc(100% - 27px) calc(100% - 26px), #0000 calc(100% - 26px));
+}
+.leaf[data-side='r'] {
+  --fold:
+    linear-gradient(
+      90deg,
+      rgb(74 44 14 / 0.46),
+      rgb(96 62 26 / 0.16) 14px,
+      rgb(120 84 42 / 0) 19%,
+      rgb(255 255 255 / 0) 86%,
+      rgb(255 252 240 / 0.3)
+    ),
+    linear-gradient(90deg, #0000 26px, rgb(174 32 24 / 0.32) 26px 27px, #0000 27px);
+}
+.leaf-number {
+  position: absolute;
+  bottom: 0.45rem;
+  font: 600 0.75rem/1 var(--read);
+  color: var(--ink-faint);
+  font-variant-numeric: tabular-nums;
+}
+.leaf[data-side='l'] .leaf-number {
+  left: 0.75rem;
+}
+.leaf[data-side='r'] .leaf-number {
+  right: 0.75rem;
+}
+
+/* the picture side */
+.leaf-art {
+  position: relative;
+  flex: none;
+  display: grid;
+  justify-items: center;
+  padding-top: 18px;
+}
+.leaf[data-side='l'] .leaf-art {
+  padding-right: 14px;
+}
+.leaf[data-side='r'] .leaf-art {
+  padding-left: 14px;
+}
+.leaf-card {
+  position: relative;
+  box-sizing: border-box;
+  transform: rotate(var(--turn, 0deg));
+}
+.leaf-card[data-empty='no'] {
+  background: linear-gradient(200deg, #fffaf0, #f8eedb);
+  box-shadow:
+    0 0 0 1px rgb(90 58 24 / 0.16),
+    0 1px 1px rgb(70 42 14 / 0.3),
+    0 4px 9px rgb(70 42 14 / 0.2);
+}
+.leaf-card canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transition: opacity 0.9s;
+}
+/* nothing here yet: four corners that wait for a picture */
+.leaf-card[data-empty=''] {
+  --c: rgb(110 78 40 / 0.62);
+  background:
+    linear-gradient(135deg, var(--c) 9px, #0000 9.6px) 0 0,
+    linear-gradient(225deg, var(--c) 9px, #0000 9.6px) 100% 0,
+    linear-gradient(45deg, var(--c) 9px, #0000 9.6px) 0 100%,
+    linear-gradient(315deg, var(--c) 9px, #0000 9.6px) 100% 100%,
+    rgb(120 84 42 / 0.07);
+  background-size:
+    18px 18px,
+    18px 18px,
+    18px 18px,
+    18px 18px,
+    auto;
+  background-repeat: no-repeat;
+  box-shadow: inset 0 0 0 1px rgb(110 78 40 / 0.16);
+}
+.leaf-patch {
+  position: relative;
+  z-index: 1;
+}
+.leaf-patch > canvas:not(.burn-over) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.burn-over {
+  position: absolute;
+  max-width: none;
+  pointer-events: none;
+  z-index: 3;
+}
+.leaf:has(.burn-over) {
+  overflow: visible;
+  z-index: 3;
+}
+[data-per='1'] .leaf-art[data-kind='egg'] .leaf-patch {
+  justify-self: end;
+  margin: -2.9rem 0.1rem 0 0;
+}
+[data-per='1'] .leaf[data-side='l'] .leaf-art[data-kind='egg'] .leaf-patch {
+  margin-right: 0;
+}
+[data-per='2'] .leaf-art {
+  font-size: 0.8125rem;
+  line-height: 1.14rem;
+  padding: 9px 13px 0 4px;
+  height: 100%;
+  box-sizing: border-box;
+  align-content: start;
+}
+[data-per='2'] .leaf-art[data-kind='egg'] .leaf-patch {
+  margin-top: -1.15rem;
+}
+/* the last page has both sides for itself: the hide on the left, the words and the irons on the right */
+.leaf .leaf-art[data-kind='last'] {
+  height: 100%;
+  box-sizing: border-box;
+  align-content: center;
+  gap: 0.7rem;
+  padding-top: 0;
+}
+.leaf-art[data-kind='last'] .leaf-title {
+  justify-self: center;
+  text-align: center;
+  padding: 0;
+}
+
+/* words */
+.leaf-words {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  box-sizing: border-box;
+  padding: 0.2rem 22px 1.5rem; /* the margins are paper: they do not grow with the letters */
+  font-size: 0.9375rem;
+  line-height: 1.45rem;
+  transition: opacity 0.7s;
+}
+.leaf[data-side='r'] .leaf-words {
+  padding-left: 37px;
+}
+.leaf[data-side='l'] .leaf-words {
+  padding-right: 37px;
+}
+.leaf-words::-webkit-scrollbar {
+  display: none;
+}
+.leaf-words.scrolls {
+  mask-image: linear-gradient(#000 calc(100% - 2.6rem), #0000 calc(100% - 1.1rem));
+}
+.leaf[data-new] .leaf-words,
+.leaf[data-new] .leaf-card canvas {
+  opacity: 0;
+}
+.leaf[data-new='hot'] .leaf-card canvas {
+  opacity: 0.35;
+}
+.leaf-words p {
+  text-wrap: pretty;
+}
+.leaf-no,
+.leaf-foot {
+  font-size: 0.8125rem;
+  color: var(--ink-faint);
+}
+.leaf-no {
+  font-weight: 400;
+}
+.leaf .leaf-title {
+  font-size: 1.5rem;
+  line-height: 1.2;
+  margin: 0;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.leaf-reads,
+.leaf-rank {
+  font-style: italic;
+  color: var(--ink-soft);
+}
+.leaf-reads::before {
+  content: 'Reads ';
+  content: 'Reads ' / '';
+}
+.leaf-story {
+  margin-top: 0.4rem;
+}
+.leaf-foot {
+  margin-top: 0.5rem;
+}
+.leaf-riddle {
+  font-size: 1.0625rem;
+  font-style: italic;
+  margin-top: 0.35rem;
+  color: var(--ink-soft);
+}
+.leaf-day {
+  font-size: 1.3rem;
+  line-height: 1.45rem;
+  color: #2b4c74;
+  margin-top: 0.5rem;
+}
+/* the first words stand beside the piece of leather, a riddle below it */
+[data-per='1'] .leaf[data-kind='egg'][data-found] .leaf-words {
+  margin-top: calc(2.8rem - var(--patch, 6rem));
+}
+[data-per='1'] .leaf[data-kind='egg'][data-found] .leaf-words::before {
+  content: '';
+  float: right;
+  width: calc(var(--patch, 6rem) - 0.7rem);
+  height: calc(var(--patch, 6rem) - 2.7rem);
+}
+[data-per='1'] .leaf[data-kind='egg'][data-found][data-side='l'] .leaf-words::before {
+  width: calc(var(--patch, 6rem) - 1.3rem);
+}
+.leaf .leaf-spare {
+  margin: auto;
+  transform: rotate(-4deg);
+  font-size: 1.6rem;
+  color: rgb(43 76 116 / 0.72);
+}
+.leaf-list {
+  margin: 0.2rem 0 0;
+}
+.leaf-list div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 0.6rem;
+}
+.leaf-list dt {
+  color: var(--ink-faint);
+}
+.leaf-list dd {
+  margin: 0 0 0 auto;
+  font-weight: 600;
+  text-align: right;
+}
+.leaf-plate {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  text-align: center;
+  gap: 0.35rem;
+  box-sizing: border-box;
+  width: calc(var(--f) - 58px);
+  padding: 1.5rem 0.8rem;
+  margin-top: 1.2rem;
+  background: #fbf3e2;
+  border: 1.5px solid var(--ink);
+  outline: 1px solid var(--ink);
+  outline-offset: -6px;
+  box-shadow: 0 1px 2px rgb(70 42 14 / 0.3);
+}
+.plate-line {
+  font-size: 0.8125rem;
+  line-height: 1.3;
+  color: var(--ink-soft);
+}
+.plate-name {
+  font-size: 2.3rem;
+  line-height: 1.05;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  color: #2b4c74;
+}
+.plate-mark {
+  width: 3.4rem;
+  height: 2.5rem;
+}
+.plate-mark path,
+.sign path {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.sign-letter {
+  font-family: var(--read);
+  font-weight: 600;
+  text-anchor: middle;
+  fill: currentColor;
+}
+[data-per='2'] .leaf-plate {
+  width: calc(var(--f) - 30px);
+  height: calc(var(--h) - 26px);
+  margin-top: 0;
+  padding: 0.8rem 0.6rem;
+}
+[data-per='2'] .plate-name {
+  font-size: 1.9rem;
+}
+.leaf-signs {
+  display: grid;
+  gap: 0.2rem;
+  margin: 0.55rem 0 0;
+}
+.leaf-signs div {
+  display: grid;
+  grid-template-columns: 7.4rem 1fr;
+  align-items: center;
+  gap: 0.5rem;
+}
+.leaf-signs dt {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.leaf-signs dd {
+  margin: 0;
+  color: var(--ink-soft);
+}
+.leaf-signs .sign {
+  width: 2.3rem;
+  height: 2.3rem;
+  flex: none;
+}
+/* the irons keep their place while the words over them change */
+.leaf-words:has(.leaf-irons) {
+  display: flex;
+  flex-direction: column;
+}
+.leaf-irons {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.3rem;
+  margin-top: auto;
+  padding-top: 0.5rem;
+}
+.iron-reads {
+  display: none;
+  font-size: 0.75rem;
+  line-height: 1.1;
+  text-align: center;
+}
+.leaf-irons button {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  min-height: 44px;
+  color: var(--ink);
+  background: rgb(120 84 42 / 0.1);
+  border-radius: 6px;
+}
+.leaf-irons button[aria-checked='true'] {
+  background: var(--leather);
+  color: var(--light-ink);
+}
+.leaf-irons button:hover {
+  box-shadow: inset 0 0 0 1.5px currentColor;
+}
+
+/* where two pages share one secret, everything is smaller */
+[data-per='2'] .leaf-words {
+  font-size: 0.8125rem;
+  line-height: 1.14rem;
+  padding: 0.55rem 11px 1.1rem 30px;
+}
+[data-per='2'] .leaf {
+  --line: 1.14rem;
+  --from: 0.4rem;
+}
+[data-per='2'] .leaf-story {
+  hyphens: auto;
+  -webkit-hyphens: auto;
+  hyphenate-limit-chars: 7 3 3;
+  margin-top: 0.25rem;
+}
+[data-per='2'] :is(.leaf-no, .leaf-foot) {
+  font-size: 0.75rem;
+}
+[data-per='2'] .leaf .leaf-title {
+  font-size: min(1.25rem, var(--f) * 0.125);
+  line-height: 1.14;
+}
+[data-per='2'] .leaf-riddle {
+  font-size: 0.9375rem;
+  line-height: 1.3;
+}
+[data-per='2'] .leaf-day {
+  font-size: 1.25rem;
+  line-height: 1.1;
+  margin-top: 0.3rem;
+}
+[data-per='2'] .leaf-list div {
+  border-bottom: 1px solid rgb(38 23 15 / 0.1);
+}
+[data-per='2'] .leaf-signs div {
+  grid-template-columns: 34px 1fr;
+  gap: 0 8px;
+}
+[data-per='2'] .leaf-signs dt {
+  display: contents;
+}
+[data-per='2'] .leaf-signs .sign {
+  width: 34px;
+  height: 34px;
+  grid-row: span 2;
+}
+[data-per='2'] .leaf-signs :is(b, dd) {
+  grid-column: 2;
+  line-height: 1.1rem;
+}
+[data-per='2'] .leaf-art[data-kind='legend'] .leaf-title {
+  justify-self: start;
+  padding-inline: 0.5rem 0;
+}
+[data-per='1'] .leaf[data-kind='last'] .leaf-words {
+  padding-top: 2.6rem;
+}
+[data-per='1'] .leaf-irons {
+  gap: 0.45rem;
+  margin-bottom: 1.6rem;
+}
+[data-per='1'] .leaf-irons button {
+  min-height: 80px;
+  gap: 0.3rem;
+}
+[data-per='1'] .iron-reads {
+  display: block;
+}
+[data-per='2'] .leaf-art .leaf-foot {
+  justify-self: start;
+  margin: 0.2rem 0 0;
+  padding-inline: 0.5rem 0;
+  line-height: 1.05rem;
+}
+[data-per='2'] .leaf-art .leaf-signs {
+  justify-self: start;
+  padding-inline: 0.5rem 0;
+}
+
+/* ---- the cover, for as long as it is closed ---- */
+.book-lid {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  right: 0;
+  transform-origin: 0 50%;
+  transform-style: preserve-3d;
+  transform: translateZ(6px);
+  display: none;
+}
+.opening .book-lid {
+  display: block;
+}
+.lid-out,
+.lid-in {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.lid-out {
+  border-radius: 3px 9px 9px 3px;
+  box-shadow: inset 0 0 0 1px rgb(40 16 4 / 0.5);
+}
+.lid-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  animation: lid-art 0.25s;
+}
+@keyframes lid-art {
+  from {
+    opacity: 0;
+  }
+}
+.lid-in {
+  transform: rotateY(180deg);
+  border-radius: 9px 0 0 9px;
+}
+.lid-in .leaf {
+  position: absolute;
+  right: 0;
+  top: var(--rim);
+  width: var(--f);
+  height: var(--h);
+}
+.book-strap {
+  position: absolute;
+  right: -3px;
+  top: 63%;
+  width: 31%;
+  height: 27px;
+  display: none;
+  border-radius: 14px 3px 3px 14px;
+  transform-origin: 100% 50%;
+  box-shadow:
+    inset 0 0 0 1px rgb(40 16 4 / 0.6),
+    inset 0 1.5px 0 rgb(255 214 160 / 0.3),
+    0 3px 5px rgb(20 6 0 / 0.55);
+}
+.strap-end {
+  position: absolute;
+  inset: 4px 4px 4px 7px;
+  border-block: 1.3px dashed rgb(234 215 173 / 0.85);
+}
+.strap-concho {
+  position: absolute;
+  left: -9px;
+  top: 50%;
+  width: 46px;
+  height: 46px;
+  margin-top: -23px;
+  filter: drop-shadow(0 2px 2px rgb(20 6 0 / 0.6));
+}
+.opening .book-strap {
+  display: block;
+  transform: translateZ(8px);
+}
+.opening .book-board {
+  clip-path: inset(-40px -60px -60px 50%);
+}
+.opening :is(.book-side[data-side='l'], .book-lace, .book-stack[data-side='l']) {
+  visibility: hidden;
+}
+/* the closed book lies in the middle, and moves over as it opens */
+.book-stage {
+  transition: translate 0.9s cubic-bezier(0.45, 0.05, 0.3, 1);
+}
+.opening.shut {
+  translate: -25% 0;
+  transition: none;
+  animation: book-lands 0.42s var(--ease);
+}
+@keyframes book-lands {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(1.03);
+  }
+}
+
+/* ---- all brands at a glance: a large hide with everything burned into it ---- */
+.book-index {
+  position: absolute;
+  inset: 2px 0 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  border-radius: 9px;
+  padding: 0.9rem 1rem 1.2rem;
+  background:
+    linear-gradient(118deg, rgb(255 236 200 / 0.24), rgb(0 0 0 / 0) 42%, rgb(70 30 0 / 0.2)),
+    var(--hide-tan, linear-gradient(#cc955e, #bd8650)) 0 0 / 256px,
+    #c58f58;
+  box-shadow:
+    inset 0 0 0 1px rgb(70 34 10 / 0.6),
+    inset 0 0 26px rgb(90 46 14 / 0.4),
+    0 6px 14px rgb(60 32 10 / 0.3);
+  scrollbar-width: thin;
+  scrollbar-color: rgb(60 28 8 / 0.5) #0000;
+  outline: 1.4px dashed rgb(255 240 208 / 0.75);
+  outline-offset: -6px;
+  animation: slip-fade 0.2s;
+}
+.book-index[hidden] {
+  display: none;
+}
+.index-own {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.book-index section {
+  margin-top: 1rem;
+}
+.book-index h3 {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.6rem;
+  color: #2a140a;
+  font-weight: 400;
+}
+.book-index h3 .title {
+  font-size: 1.3rem;
+  line-height: 1.2;
+}
+.index-n {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.book-index ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(52px, 1fr));
+  gap: 0.15rem;
+  margin-top: 0.35rem;
+}
+.index-brand {
+  width: 100%;
+  min-height: 52px;
+  display: grid;
+  justify-items: center;
+  border-radius: 8px;
+  padding: 0.2rem 0;
+  color: #2a140a;
+}
+.index-brand:hover {
+  background: rgb(255 232 190 / 0.26);
+}
+.index-mark {
+  display: block;
+}
+.index-mark canvas {
+  width: 100%;
+  height: 100%;
+  animation: lid-art 0.3s;
+}
+.index-mark .sign {
+  width: 100%;
+  height: 100%;
+  color: rgb(255 246 226 / 0.62);
+  transform: scale(0.84);
+}
+.index-mark .sign path {
+  stroke-dasharray: 0.1 9;
+  stroke-width: 6;
+}
+.index-reads {
+  display: none;
+  font-size: 0.75rem;
+  line-height: 1.15;
+  text-align: center;
+  font-weight: 600;
+}
+[data-per='1'] .book-index ul {
+  grid-template-columns: repeat(auto-fill, minmax(78px, 1fr));
+}
+[data-per='1'] .index-reads {
+  display: block;
+}
+.index-brand[data-new] .index-mark {
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--red);
+}
+
+/* ---- the bar under the book ---- */
+.book-nav {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem;
+  color: var(--ink-soft);
+}
+.book-key {
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+}
+@media (hover: hover) {
+  .book-key:hover:not(:disabled) {
+    color: var(--red);
+  }
+}
+.book-key:disabled {
+  opacity: 0.32;
+}
+.book-key[data-key='prev'] .icon {
+  transform: scaleX(-1);
+}
+.book-key[data-key='index'] {
+  grid-template-columns: repeat(3, 5px);
+  gap: 3px;
+  place-content: center;
+}
+.book-key[data-key='index'] i {
+  width: 5px;
+  height: 5px;
+  border-radius: 1px;
+  background: currentColor;
+}
+.book-key[aria-pressed='true'] {
+  color: var(--red);
+}
+.book-where {
+  min-width: 4.6rem;
+  text-align: center;
+  font-size: 0.875rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.book-hint {
+  position: absolute;
+  left: 0;
+  right: 3rem;
+  bottom: 0.9rem;
+  margin: 0;
+  font-size: 0.9375rem;
+  line-height: 1.3;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s;
+}
+.slip.book .slip-name {
+  transition: opacity 0.25s;
+}
+.hinting .book-hint {
+  opacity: 1;
+}
+.hinting .slip-name {
+  opacity: 0;
+}
+.book-ember {
+  fill: #ff7a1e;
+  stroke: var(--paper);
+  stroke-width: 1.6;
+}
+
+@media (orientation: portrait) {
+  /* the bar stands beside the title, so that the book has all the height there is */
+  .slip.book .slip-body,
+  .slip.book .slip-body.scrolls {
+    max-width: none;
+    padding: 0 0 13px; /* the slip hangs 9 pixels behind the bar */
+    width: 100%;
+    margin-top: -0.6rem; /* every line of height is a line of a story */
+  }
+  .slip.book .slip-head {
+    padding-bottom: 0.45rem;
+  }
+  /* the open book lies on this line, and the closed one would cut it in two */
+  .slip.book .slip-head::after {
+    content: none;
+  }
+  .slip.book .slip-name {
+    padding-top: 1.75rem;
+  }
+  /* as large as the bar beside it leaves room for */
+  .slip.book .slip-head .title {
+    white-space: nowrap;
+    font-size: min(1.375rem, (100vw - 8rem - 132px) / 5.4);
+  }
+  .book-nav {
+    position: absolute;
+    top: 1rem;
+    right: calc(1.25rem + var(--sr) + 2.1rem);
+    gap: 0;
+  }
+  .book-key {
+    width: 42px;
+  }
+  .book-where {
+    min-width: 3.4rem;
+    font-size: 0.8125rem;
+  }
+  .book-index {
+    inset: 0 -13px 4px;
+    padding-inline: 1.15rem;
+  }
+}
+@media (orientation: portrait) and (max-width: 380px) {
+  .book-key[data-key] {
+    width: 38px;
+  }
+  .book-where {
+    min-width: 3.4rem;
+  }
+}
+/* the narrowest: two short words, one under the other */
+@media (orientation: portrait) and (max-width: 340px) {
+  .slip.book .slip-head .title {
+    width: min-content;
+    white-space: normal;
+    overflow-wrap: normal;
+    font-size: 1.05rem;
+    line-height: 1;
+  }
+}
+@media (orientation: landscape) {
+  .slip.book {
+    width: calc(max(var(--book-w, 0px), min(22rem, 100vw - 1.2rem)) + var(--sr));
+  }
+  .slip.book .slip-head {
+    padding-bottom: 0.55rem;
+  }
+}
+@media (orientation: landscape) and (max-height: 480px) {
+  .book-nav {
+    position: absolute;
+    top: 0.45rem;
+    right: calc(var(--bar) + var(--sr) + 3.2rem);
+    gap: 0;
+  }
+  .book-key {
+    width: 42px;
+  }
+  .slip.book .slip-head .title {
+    white-space: nowrap;
+    font-size: 1.2rem;
+  }
+}
+/* with very large text the bar has a line of its own, and no word stands beside a piece of leather */
+@media (orientation: portrait) {
+  [data-large] .slip.book .slip-head .title {
+    font-size: 1.2rem;
+  }
+  [data-large] .book-nav {
+    position: static;
+    order: -1;
+  }
+}
+@media (orientation: landscape) and (max-height: 480px) {
+  [data-large] .slip.book .slip-head .title {
+    font-size: 1rem;
+  }
+  [data-large] .book-where {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+}
+[data-large] [data-per='1'] .leaf[data-kind='egg'][data-found] .leaf-words {
+  margin-top: 0.3rem;
+}
+[data-large] [data-per='1'] .leaf[data-kind='egg'][data-found] .leaf-words::before {
+  content: none;
+}
+[data-large] [data-per='1'] .leaf-signs div {
+  grid-template-columns: 1fr;
+  gap: 0;
+}
+[data-large] [data-per='1'] .leaf-signs dd {
+  padding-left: 2.9rem;
+}
+@media (prefers-reduced-transparency: reduce) {
+  .leaf {
+    --rule-blue: rgb(64 104 132 / 0.3);
+  }
+}

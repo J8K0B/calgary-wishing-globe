@@ -1,0 +1,215 @@
+/* A strip of tickets off the roll: along the bottom on portrait screens, on the right edge on landscape ones. All tickets have one size, so that the
+   holes punched into the strip lie between the buttons. --tools (toolbar.js): how many there are.  --n: how many in one row or column. */
+.tools {
+  position: absolute;
+  z-index: 3;
+  display: grid;
+  box-sizing: border-box;
+  --n: var(--tools, 7);
+}
+.tools.paper {
+  --light: linear-gradient(100deg, rgb(52 34 14 / 0.05), rgb(52 34 14 / 0.14));
+  --cut: radial-gradient(circle, #000 1.7px, #0000 2.2px);
+}
+.tool {
+  position: relative;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  align-content: center;
+  gap: 1px;
+  min-width: 44px;
+  min-height: 44px;
+  isolation: isolate;
+}
+.tool .icon {
+  transition: transform 0.18s var(--ease);
+}
+.tool:active .icon {
+  transform: scale(0.9) rotate(-3deg);
+}
+@media (hover: hover) {
+  .tool:hover .icon {
+    transform: translateY(-1px) rotate(-3deg);
+  }
+}
+.tool-name {
+  font-size: 0.75rem;
+  line-height: 1.1;
+  letter-spacing: 0.015em;
+  white-space: nowrap;
+  color: var(--ink-soft);
+}
+.tool:hover .tool-name {
+  color: var(--ink);
+}
+/* the one whose slip lies open has a red edge */
+.tool[aria-expanded='true']::after {
+  content: '';
+  position: absolute;
+  background: var(--red);
+}
+/* the red ticket: inverted, as if printed from the other block */
+.tool[data-red]::before {
+  content: '';
+  position: absolute;
+  inset: 4px 5px;
+  z-index: -1;
+  background: var(--red);
+  --q: #0000 5px, #000 5.7px;
+  mask:
+    var(--worn, var(--all)) 20px 90px / 256px intersect,
+    radial-gradient(circle at 0 0, var(--q)) 0 0 / 51% 51% no-repeat,
+    radial-gradient(circle at 100% 0, var(--q)) 100% 0 / 51% 51% no-repeat,
+    radial-gradient(circle at 0 100%, var(--q)) 0 100% / 51% 51% no-repeat,
+    radial-gradient(circle at 100% 100%, var(--q)) 100% 100% / 51% 51% no-repeat;
+}
+.tool[data-red]:hover::before {
+  background: var(--red-press);
+}
+.tool[data-red] :is(.icon, .tool-name) {
+  color: #fbf4e4;
+}
+.tool[data-red] .icon .accent {
+  fill: #fbf4e4;
+  stroke: var(--red);
+}
+.tool[data-red][aria-expanded='true']::after {
+  content: none;
+}
+.tool:focus-visible {
+  outline-offset: -4px;
+  box-shadow: none;
+}
+
+@media (orientation: portrait) {
+  .tools {
+    left: 0;
+    right: 0;
+    bottom: 0;
+    grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+    grid-auto-rows: minmax(3.7rem, auto);
+    padding-bottom: var(--sb);
+  }
+  .tools.paper {
+    --cut-size: calc(100% / var(--n)) 8px;
+    --cut-at: calc(50% / (var(--n) - 1)) 4px;
+    --cut-repeat: repeat round;
+  }
+  .tool[aria-expanded='true']::after {
+    inset: 0 12% auto;
+    height: 3px;
+  }
+  /* very large text: the names need the room, so the strip is folded once */
+  [data-large] .tools {
+    --n: 4;
+  }
+}
+@media (orientation: landscape) {
+  .tools {
+    --cell: min(3.6rem, (100vh - 12px) / var(--n));
+    right: 0;
+    top: 0;
+    bottom: 0;
+    margin-block: auto;
+    height: fit-content;
+    width: calc(max(60px, 3.75rem) + var(--sr));
+    padding-right: var(--sr);
+    grid-auto-rows: var(--cell);
+  }
+  @supports (height: 1dvh) {
+    .tools {
+      --cell: min(3.6rem, (100dvh - 12px) / var(--n));
+    }
+  }
+  .tools.paper {
+    --cut-size: 8px var(--cell);
+    --cut-at: 0 calc(var(--cell) / 2);
+    --cut-repeat: round repeat;
+  }
+  .tool[aria-expanded='true']::after {
+    inset: 12% auto 12% 0;
+    width: 3px;
+  }
+}
+/* A very low window has no height for the names. They are still read out. */
+@media (orientation: landscape) and (max-height: 320px) {
+  .tools {
+    --cell: 44px;
+  }
+  .tool-name {
+    display: none;
+  }
+}
+
+/* The way back out: a ticket in the upper corner, only while the camera is under the glass. */
+.back {
+  position: absolute;
+  z-index: 3;
+  right: 0;
+  top: calc(var(--st) + 0.85rem);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 48px;
+  padding: 0 calc(0.9rem + var(--sr)) 0 1.1rem;
+  font-weight: 600;
+  font-size: 0.9375rem;
+  --light: linear-gradient(100deg, rgb(52 34 14 / 0.05), rgb(52 34 14 / 0.14));
+  transition:
+    translate 0.5s var(--ease),
+    visibility 0.5s;
+}
+.back .icon {
+  transition: transform 0.18s var(--ease);
+}
+.back:hover .icon {
+  transform: translateX(-2px);
+}
+.back:not(.there) {
+  translate: 110% 0;
+  visibility: hidden;
+}
+@media (max-width: 540px) {
+  .back {
+    padding: 0 calc(0.6rem + var(--sr)) 0 0.9rem;
+  }
+  .back span {
+    display: none;
+  }
+}
+/* A long slip reaches up into this corner unless the window is taller than that: there the ticket makes way, or it would lie on the button that closes the slip. */
+@media (orientation: landscape) and (max-height: 54rem) {
+  .shell[data-panel] .back {
+    translate: 110% 0;
+    visibility: hidden;
+  }
+}
+/* On a low screen the strip fills the right edge. There it hangs from the upper one beside it, and like the hat check it makes way for an open slip. */
+@media (orientation: landscape) and (max-height: 540px) {
+  .back {
+    top: 0;
+    right: calc(var(--bar, 60px) + var(--sr) + 0.7rem);
+    min-height: calc(46px + var(--st));
+    padding: var(--st) 1rem 0;
+  }
+  .back.paper[data-edge] {
+    --l: var(--none);
+    --b: var(--perf-x);
+  }
+  .back:not(.there),
+  .shell[data-panel] .back {
+    translate: 0 -115%;
+    visibility: hidden;
+  }
+}
+
+@media (forced-colors: active) {
+  .tool[data-red] .icon {
+    color: ButtonText;
+  } /* an svg keeps the colour it is given, and this one was meant to stand on red */
+  .tool[data-red] .icon .accent {
+    fill: ButtonText;
+    stroke: ButtonFace;
+  }
+}

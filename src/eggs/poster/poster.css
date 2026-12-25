@@ -1,0 +1,33 @@
+/* The strip below the show poster, and what steps aside for it. */
+[data-poster] .corner {
+  visibility: hidden;
+}
+.poster-keys {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  display: flex;
+  justify-content: center;
+  gap: 0.8rem;
+  padding: 0.45rem 1.2rem calc(0.4rem + var(--sb));
+  pointer-events: auto;
+  transform: translate(-50%, 110%);
+  transition: transform 0.5s var(--ease);
+}
+.poster-keys.here {
+  transform: translate(-50%, 0);
+}
+.poster-keys .btn {
+  white-space: nowrap;
+}
+.poster-print.photo-print {
+  bottom: calc(76px + var(--sb));
+}
+html.calm .poster-keys {
+  transition: none;
+}
+@media (orientation: portrait) {
+  .poster-keys {
+    width: 100%;
+  }
+}

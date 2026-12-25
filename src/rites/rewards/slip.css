@@ -1,0 +1,187 @@
+/* For coming back: the card with fourteen places, what the days have brought, and four hides to choose from. */
+.rewards-slip .slip-body > * + * {
+  margin-top: 0.7rem;
+}
+.row-card {
+  display: block;
+  width: 100%;
+  height: auto;
+  color: var(--denim);
+  filter: drop-shadow(0 1px 2px rgb(38 23 15 / 0.35)) drop-shadow(0 5px 9px rgb(38 23 15 / 0.22));
+  rotate: -0.6deg;
+}
+.card-edge {
+  fill: #f7ecd4;
+}
+.card-line {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.2;
+  opacity: 0.75;
+}
+.card-title {
+  font: 400 23px/1 var(--show); /* the units of the drawing */
+  text-anchor: middle;
+  fill: currentColor;
+}
+.card-star {
+  fill: var(--red);
+}
+.place-ring {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-dasharray: 2.4 2.6;
+  opacity: 0.6;
+}
+.brings .place-ring {
+  stroke-dasharray: none;
+  opacity: 0.9;
+}
+.place-no {
+  font: 400 1.15rem/1 var(--show);
+  text-anchor: middle;
+  fill: currentColor;
+  opacity: 0.55;
+}
+.place-gift {
+  fill: currentColor;
+  opacity: 0.8;
+}
+.there .place-gift,
+.there .place-no {
+  opacity: 0.28;
+}
+.place-paw {
+  color: var(--red);
+  opacity: 0.74;
+  mix-blend-mode: multiply;
+}
+.today .place-paw {
+  opacity: 0.95;
+  animation: paw-down 0.5s 0.35s var(--ease) backwards;
+}
+@keyframes paw-down {
+  from {
+    opacity: 0;
+    transform: scale(1.7);
+  }
+}
+.calm .today .place-paw {
+  animation: none;
+}
+.gifts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.gifts > li {
+  display: grid;
+  grid-template-columns: 2.1rem 1fr auto;
+  gap: 0.15rem 0.8rem;
+  align-items: center;
+  padding: 0.65rem 0;
+  border-top: 1px solid var(--hair);
+}
+.gifts > li > svg {
+  width: 2.1rem;
+  height: 2.1rem;
+  color: var(--denim);
+  align-self: start;
+}
+.gift-text {
+  min-width: 0;
+}
+.gift-text:last-child {
+  grid-column: 2 / -1;
+}
+.gift-name {
+  display: block;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.gift-text small {
+  display: block;
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+  line-height: 1.35;
+  text-wrap: pretty;
+}
+/* the one thing here that is lit and not looked at: under its words, which need the room */
+.gift-act {
+  grid-column: 2 / -1;
+  justify-self: start;
+  margin: 0.35rem 0 0.2rem;
+}
+.gift-new {
+  display: inline-block;
+  white-space: nowrap;
+  margin-inline-start: 0.5rem;
+  padding: 0.02rem 0.4rem 0.08rem;
+  background: var(--red);
+  color: var(--light-ink);
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+}
+.hides {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.55rem;
+  margin: 0.45rem 0 0.1rem;
+  padding: 0;
+  border: 0;
+}
+.hide {
+  display: grid;
+  justify-items: center;
+  gap: 0.2rem;
+  min-width: 3.4rem;
+  min-height: 44px;
+  cursor: pointer;
+  font-size: 0.8125rem;
+}
+.hide-piece {
+  width: 3.1rem;
+  height: 2.1rem;
+  border-radius: 3px;
+  background:
+    radial-gradient(120% 90% at 30% 18%, rgb(255 240 214 / 0.34), rgb(255 240 214 / 0) 55%),
+    linear-gradient(rgb(0 0 0 / 0), rgb(0 0 0 / 0.26)), var(--hide-tone, #a5622c);
+  box-shadow:
+    inset 0 0 0 2px var(--hide-edge, #5a2f14),
+    inset 0 0 0 3.5px var(--hide-tone, #a5622c),
+    0 1px 2px rgb(38 23 15 / 0.45);
+  outline: 1.5px dashed rgb(240 226 196 / 0.7);
+  outline-offset: -6.5px;
+}
+.hide-piece[data-hide='black'] {
+  --hide-tone: #2a2524;
+  --hide-edge: #0d0b0a;
+}
+.hide-piece[data-hide='oxblood'] {
+  --hide-tone: #7a2620;
+  --hide-edge: #3b0f0c;
+}
+.hide-piece[data-hide='turquoise'] {
+  --hide-tone: #2b7488;
+  --hide-edge: #113f4b;
+}
+.hide-name {
+  border-bottom: 2px solid transparent;
+  line-height: 1.25;
+}
+.hide input:checked ~ .hide-name {
+  border-bottom-color: var(--red);
+  font-weight: 600;
+}
+.hide input:checked ~ .hide-piece {
+  translate: 0 -2px;
+  box-shadow:
+    inset 0 0 0 2px var(--hide-edge, #5a2f14),
+    inset 0 0 0 3.5px var(--hide-tone, #a5622c),
+    0 4px 7px rgb(38 23 15 / 0.5);
+}
+.hide input:focus-visible ~ .hide-name {
+  outline: 2px solid var(--denim);
+  outline-offset: 2px;
+}

@@ -1,0 +1,7 @@
+dist
+data
+docs
+public
+*.md
+*.html
+package-lock.json
