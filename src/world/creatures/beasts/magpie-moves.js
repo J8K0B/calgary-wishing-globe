@@ -94,7 +94,7 @@ export class MagpieBody {
       long,
       s: 0,
       v: 0.25,
-      speed,
+      speed: this.ctx.calm ? speed * 0.75 : speed,
       face,
       wait: 0.13,
       h: this.h,

@@ -108,6 +108,8 @@ test('what can be sent twice is tried again, and the last answer is kept for a b
   const limited = shaky([[429, { error: { code: 'rate-limited', message: 'x' } }]], signedIn());
   assert.equal(await failing(limited.store.me()), 'StoreError rate-limited');
   assert.equal(limited.calls.length, 1, 'who is asked to wait does not ask at once');
+  limited.storage.map.set('dome:me', JSON.stringify(ME));
+  assert.equal((await limited.store.me()).ballot.number, 7, 'and sees meanwhile what the server said last');
 });
 
 test('the claim is sent once, and what the browser keeps of it is only what the server tells', async () => {
@@ -139,6 +141,15 @@ test('leaving and erasing: this browser keeps nothing, and a deletion that did n
   net.answers = [[204]];
   await net.store.erase();
   assert.deepEqual([net.store.session, net.storage.map.size], [null, 0]);
+  // it did arrive, and only the answer was lost: whoever tries again hears so
+  const nobody = [refused, [404, { error: { code: 'not-found', message: 'no' } }]],
+    lost = shaky(['down'], signedIn());
+  assert.equal(await failing(lost.store.erase()), 'StoreError offline');
+  lost.answers = [...nobody];
+  assert.equal(await failing(lost.store.erase()), 'no failure');
+  assert.deepEqual([lost.store.session, lost.storage.map.size], [null, 0]);
+  const strange = shaky([...nobody], signedIn());
+  assert.equal(await failing(strange.store.erase()), 'StoreError unauthorized', 'nobody has asked for it before');
   const other = shaky([[200, ME]], signedIn());
   await other.store.me();
   other.calls.length = 0;
@@ -183,6 +194,9 @@ test('createStore: the server if it answers, this browser if not', async (t) => 
   assert.equal(await choose([200, '<!doctype html>']), 'local', 'a host that answers everything with the page');
   assert.equal(await choose([404, 'no']), 'local');
   assert.equal(await choose([200, '{"ok":false}']), 'local');
+  const wait = '{"error":{"code":"rate-limited","message":"Too many requests."}}';
+  assert.equal(await choose([429, wait]), 'api', 'a server that asks to wait is there, and a ballot kept in this browser would not count');
+  assert.equal(await choose([429, 'Slow down'], signedIn()), 'api', 'somebody in front of the server may say it in other words');
   assert.equal(await choose([200, '{"ok":true}'], makeStorage(), '?store=local'), 'local');
   assert.equal(await choose('down', signedIn()), 'api', 'somebody the server knows is not sent to an empty globe by a bad line');
   assert.equal(await choose([404, 'no'], signedIn()), 'local', 'but there is no server here');

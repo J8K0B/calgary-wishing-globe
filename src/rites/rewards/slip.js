@@ -98,7 +98,7 @@ export const slip = (ctx, api) => ({
       mitts: () => button('Look', () => api.look('mitts')),
       buckle: () => button('Look', () => api.look('buckle')),
       stub: () => button('Look', () => api.look('stub')),
-      fireworks: () => button('Light them', () => api.light(), 'red'),
+      fireworks: () => button('Light them', () => api.light(), 'red gift-act'),
     };
     el.append(
       h('p', { class: 'row-today', text: today({ streak: days, days: ctx.visits?.days ?? days }, api.best) }),

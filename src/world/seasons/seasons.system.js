@@ -10,11 +10,12 @@ export default {
   id: 'seasons',
   order: 58,
   async init(ctx) {
-    const { bus, clock, stage } = ctx;
+    const { bus, clock, stage, engine } = ctx;
     let kept = '',
       mod = null,
       h = null,
-      stands = false;
+      stands = false,
+      soon = 0;
     const tell = (words) => {
       if (words.name === ctx.season.name && words.id === ctx.season.id) return;
       Object.assign(ctx.season, words);
@@ -22,6 +23,7 @@ export default {
     };
     /** Everything into its box again. */
     function bare() {
+      clearTimeout(soon);
       if (!h) return;
       const { live } = h;
       stage.pieces.delete(h.id);
@@ -31,6 +33,15 @@ export default {
       for (const d in h.meshes) h.meshes[d].removeFromParent();
       for (const d in h.geos) h.geos[d].dispose();
       h = null;
+    }
+    /** A season that comes while somebody is here gets its finest detail in the next moment in which nobody turns the globe. The rest of the world has long had it. */
+    function finest() {
+      soon = setTimeout(() => {
+        if (!h || h.geos[2]) return;
+        if (engine.hold || ctx.ceremony?.busy || ctx.rig?.busy || ctx.rig?.idle < 1) return finest();
+        stage.detail(h, 2);
+        h.shown = null;
+      }, 1500);
     }
     /** One season goes, the next comes. */
     async function look() {
@@ -61,9 +72,13 @@ export default {
         }
       }
       if (stands && (h || had)) {
-        // the world has its shadows already, and gets them once more
-        stage.bakeProxy();
-        ctx.engine.shadowDirty = true;
+        // the shadow of all that stands still is one shape, made when the world was. Now it needs another one
+        if (engine.casters) engine.casters.build();
+        else {
+          stage.bakeProxy();
+          engine.shadowDirty = true;
+        }
+        if (h) finest();
       }
       tell(mod ? { ...mod.words(day), id } : NONE);
     }

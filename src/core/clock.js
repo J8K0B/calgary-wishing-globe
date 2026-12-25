@@ -43,11 +43,12 @@ export class Clock {
       this.held = null;
     }
   }
-  /** What a clock says that everybody goes by, the server's. On a device that runs a little fast or slow the year would turn before or after its turn,
-   *  and the letters would not be there yet. One that is wrong by more than ten minutes was set so on purpose, and is believed. */
+  /** What a clock says that everybody goes by, the server's. On a device that runs fast or slow the year would turn before or after its turn, and the
+   *  letters would not be there yet. Some are off by a whole hour: they have not heard that Alberta keeps its summer time, and somebody has put them
+   *  right by hand. One that is wrong by a day or more was set so on purpose, and is believed. */
   agree(ms) {
     const off = ms - Date.now();
-    if (!this.overridden && Math.abs(off) > 3000 && Math.abs(off) < 600e3) this.offset = off;
+    if (!this.overridden && Math.abs(off) > 3000 && Math.abs(off) < 864e5) this.offset = off;
   }
   date() {
     return new Date(this.now());

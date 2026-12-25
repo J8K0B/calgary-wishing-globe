@@ -106,7 +106,8 @@ void main(){
       float cov = (tpp > 1.2 ? sat(s.g*1.25) : smoothstep(-tpp*.6, tpp*.6, s.r))*cut;
       if (cov > .003) {
         if (tpp >= 1.2) g = slopeOf(tText, uv, e);
-        float near = smoothstep(2.6, .9, tpp), deep = sat(s.r*ts*16.); g /= max(length(g), tpp < 1.2 ? .03 : .35);
+        // by the size of things, not by texels: the ribbons share one sheet at different scales, and both lines have to turn from writing into grooves together
+        float near = smoothstep(2.6, .9, px/ts), deep = sat(s.r*ts*16.); g /= max(length(g), tpp < 1.2 ? .03 : .35);
         vec3 wall = normalize(N + (T*g.x + S*g.y)*1.05); // V-groove: one side meets the light, the other its own shadow
         vec3 inside = mix(vec3(.50,.29,.10), vec3(.030,.016,.008), smoothstep(.06, .62, deep)); // old polish and soot in the bottom of the cut
         // A pixel on the edge sees the face and the wall. Their lights are mixed, never their normals: halfway between them lies a normal that nothing here has, and it would catch the lamp in a row of white dots.

@@ -154,7 +154,7 @@ export const LAMPS = [
   { x: 7.4, z: 4.52 },
   { x: -1.55, z: 5.1 },
   { x: -3.2, z: 5.35 },
-  { x: 0.15, z: 7.95 },
+  { x: 1.72, z: 7.88 },
   { x: 3.75, z: 7.6 },
 ];
 
@@ -176,7 +176,7 @@ export const SPRUCES = [
 export const POPLARS = [
   { x: 4.35, z: 7.72, s: 1.1 },
   { x: -3.75, z: 7.0, s: 0.9 },
-  { x: -0.35, z: 8.65, s: 0.75 },
+  { x: -0.75, z: 8.65, s: 0.75 }, // this one and the last but one of the lamps leave the word on the Dome free, seen from the desk
   { x: 7.95, z: 4.18, s: 0.7 },
   { x: -8.3, z: 3.25, s: 0.8 },
 ];

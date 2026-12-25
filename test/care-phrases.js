@@ -911,7 +911,7 @@ I want you to be happy
 I wish you were here
 wish you were here
 I wish he were here
-To shoot a photo of Fuji at dawn
+To shoot a photo of the Dome at dawn
 Fewer deaths on the road
 For the dead to rest
 I hope the snow never melts
@@ -1565,7 +1565,7 @@ That everybody has enough to eat
 to end my subscription at last
 to end the year with a clean desk
 I can't live without cheese
-I can't take my eyes off Fuji
+I can't take my eyes off the Dome
 I'm dying to meet the Moomins
 to die laughing with my sisters again
 To live to be a hundred

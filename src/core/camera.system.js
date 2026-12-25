@@ -559,6 +559,7 @@ export default {
             });
           pilot.take(reel);
           whole = await ran;
+          reel.after();
         }
         touring = false;
         idle = 0;

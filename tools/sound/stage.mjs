@@ -328,7 +328,7 @@ for (const phrase of Object.keys(PHRASES)) {
   await later(5);
   while (s.larder.orders.size) await later(5);
   await later(5);
-  await pass(16);
+  await pass(6 + (PHRASES[phrase][1] - PHRASES[phrase][0]) * SONGS['musicbox.tune'].pace);
   assert(s.ac.started.length >= 3, `${phrase} is silent`);
   assert.equal(free(), all(), `${phrase} keeps its strip`);
 }

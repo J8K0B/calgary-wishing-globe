@@ -12,6 +12,7 @@ import { Looks, puppetSkin } from './lib/skin.js';
 const { PI, sin, cos, hypot, min, max, atan2 } = Math,
   NEAR = 8.5, //      from here on the ice can be seen through
   UP = PI / 2, //     upstream: the Bow comes from the right
+  EYE = 0.088, //     how far before its middle a trout looks out
   m4 = new Matrix4(),
   q4 = new Quaternion(),
   e3 = new Euler(0, 0, 0, 'YXZ'),
@@ -153,7 +154,7 @@ class Pool {
   wipe(x, z, first, wide = 1) {
     const { ctx, win } = this,
       far = ctx.camera.position.distanceTo(p3.set(x, WATER, z)),
-      R = clamp(0.036 * far, 0.05, 0.11) * wide,
+      R = clamp(0.045 * far, 0.05, 0.12) * wide,
       a = first || !this.last ? [x, z] : this.last,
       n = max(1, Math.ceil(hypot(x - a[0], z - a[1]) / (R * 0.4)));
     let took = 0;
@@ -186,16 +187,16 @@ class Pool {
       await pause(0.045);
     }
     this.last = null;
-    if (!this.visit) this.call(win.x, win.z);
+    if (!this.visit) this.call(win.x + 0.1, win.z);
   }
 
   // ---- the old one ----------------------------------------------------------------------------------------
+  /** It comes so that its eye is where the finger was. */
   call(x, z) {
     const { win, old: f } = this,
-      u = (x - win.x) / win.rx,
-      v = (z - win.z) / win.rz,
-      l = max(1, hypot(u, v) / 0.42); // all of it has to fit into the window
-    this.visit = { x: win.x + (u / l) * win.rx * 0.6, z: win.z + (v / l) * win.rz * 0.8, state: 'come', t: 0 };
+      l = max(1, hypot((x - win.x) / win.rx, (z - win.z) / win.rz) / 0.6), // and that has to be well inside the window
+      eye = [win.x + (x - win.x) / l, win.z + (z - win.z) / l];
+    this.visit = { eye, x: eye[0] - EYE * f.size, z: eye[1], state: 'come', t: 0 };
     f.x = f.home[0];
     f.z = f.home[1];
     f.h = UP + 0.15;
@@ -231,6 +232,16 @@ class Pool {
       depth = 0.062 - 0.012 * e;
       speed = 0.012 * sin(t * 0.9);
       mouth = 0.2 + 0.34 * max(0, sin(f.breath));
+      // whoever has made only a small hole gets help from below: it nudges the ice, and the snow slides off
+      if (g.t > 0.4 && g.t < 1.5) {
+        const [x, z] = g.eye,
+          took = ctx.river.rub({ x, z, r: lerp(0.06, 0.17, ss(0.4, 1.5, g.t)) });
+        if (!g.nudged && took > 0.05) {
+          g.nudged = true;
+          ctx.audio.play('ice.knock', { at: [x, WATER, z], gain: 0.2, rate: 0.7, caption: 'A nose against the ice' });
+          ctx.vapour.puff({ at: [x, WATER + 0.02, z], count: 7, size: 0.045, spread: 0.2, color: 'snow', seconds: 0.9, opacity: 0.4 });
+        }
+      }
       if (g.t > 1.5 && !g.met) {
         g.met = true;
         ctx.river.sing(f.x, f.z, 0.12);

@@ -59,7 +59,7 @@ class Horse {
       at: [A.x, 0, A.z],
       r: 0.3,
       order: 40,
-      focus: { dist: 1.35, az: -0.5, el: 0.12 },
+      focus: { dist: 1.1, az: 0.3, el: 0.1 },
       enabled: () => this.present && !this.roll,
       act: () => this.greet(),
     });

@@ -25,8 +25,14 @@ export function installFortune(ctx) {
       api.el.dataset.rank = s.gone ? 'gone' : s.rank;
       if (!s.drawn) {
         el.append(
-          h('p', { text: 'The old announcer on the midway has a card for you. He has called ten thousand rides, and he was right about most of them.' }),
-          h('p', {}, button('Pull the lever', () => rite.draw(), 'red')),
+          h('p', {
+            text: 'The old announcer on the midway has a card for you. He has called ten thousand rides, and he was right about most of them.',
+          }),
+          h(
+            'p',
+            {},
+            button('Pull the lever', () => rite.draw(), 'red'),
+          ),
         );
         return;
       }
@@ -82,7 +88,9 @@ export function installFortune(ctx) {
           : null,
         h('p', {
           class: 'small faint',
-          text: data?.again || (r.kick ? 'One a day. The next one is better, he has looked.' : 'One a day. It is kept in your Brand Book until midnight.'),
+          text:
+            data?.again ||
+            (r.kick ? 'One a day. The next one is better, he has looked.' : 'One a day. It is kept in your Brand Book until midnight.'),
         }),
       );
       const sheet = data?.sheet;

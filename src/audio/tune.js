@@ -160,6 +160,7 @@ export const PHRASES = {
   climb: [64, 96],
   end: [96, 124],
   echo: [124, 132, 'high'],
+  rest: [32, 132], //  all that follows the first line
   motto: [0, 5], // From this valley
 };
 /** The notes of a phrase. hands: 'right' (the melody) or 'both'. */

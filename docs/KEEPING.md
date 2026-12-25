@@ -55,7 +55,7 @@ Browsers want HTTPS before they allow the share sheet, the clipboard and the til
 - **The ballots can be read here before New Year.** The globe shows nobody how the vote stands, and the tools do not show you either. Whoever opens `ballots.csv` sees it all the same. `/draw` tells the voters so. If you would rather not know, leave the file closed.
 - To take a ballot out of the count and out of the hat, write `void` in its `status`. Write `active` to put it back.
 - `flag` is `care` when the words sound like somebody is in trouble, and `threat` when they would hurt somebody. The writer has already had a kind answer and the way to 9-8-8. A flag changes nothing: the ballot counts and can win. What to do about a threat is up to you.
-- A cell that would start a formula (`=`, `+`, `-`, `@`) carries a leading `'`. It is taken off when the file is read.
+- A cell that would start a formula (`=`, `+`, `-`, `@`) carries a leading `'`. So does what follows a comma, a semicolon or a line break inside a cell, for some spreadsheets begin a new cell there. It is taken off when the file is read.
 - With a spreadsheet, import the file as UTF-8 with all columns set to "text", open it afresh each time, and save it as CSV. If an old copy is saved over newer rows, the globe brings the newer ones back, once. If you meant to delete them, do it a second time.
 - A row that cannot be read costs its neighbours nothing. It is put aside as `<name>.unreadable-<time>.csv` for a week. If a whole file cannot be read when the server starts, the globe stays closed and the log says why. It opens by itself once the file is mended.
 

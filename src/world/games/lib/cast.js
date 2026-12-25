@@ -89,3 +89,17 @@ export class Cast {
   }
 }
 for (const m of ['put', 'hide', 'show', 'dispose']) Cast.prototype[m] = Folk.prototype[m];
+
+/** Fill in `put` for cast.put or folk.put, which happens every frame and should leave no garbage. w: { x, y, z } in the world. */
+export function stand(put, w, h, lean, move, t, scale, o) {
+  put.x = w.x;
+  put.y = w.y;
+  put.z = w.z;
+  put.h = h;
+  put.lean = lean;
+  put.move = move;
+  put.t = t;
+  put.scale = scale;
+  put.o = o;
+  return put;
+}

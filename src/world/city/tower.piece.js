@@ -51,7 +51,7 @@ export default {
       left = on ? seconds : 0;
       ctx.tower.burning = on;
     };
-    extend(ctx.tower, { at: h.world([0, 4.32, 0]).toArray(), flame: burn });
+    extend(ctx.tower, { at: h.world([0, 4.32, 0]).toArray(), flame: burn, kindle: () => kindle() });
 
     // The lighting. Somebody takes the lift with the torch in hand: one sees its light climb from window to window, then it runs once round the roof, and the gas
     // catches with a flare that the whole city sees. kindle() resolves when it burns. The windows stay lit for as long as the flame does.

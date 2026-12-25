@@ -128,6 +128,8 @@ export function createServices(ctx) {
       show: soon, //                 show(useId, { seconds = 60, idea, quick, by }): the roof clears and the Dome becomes that; resolves when it stands. seconds: Infinity stays until rest()
       rest: soon, //                 rest({ close = true }): home again, and the roof frosts over
       setHome(/* useId, { idea } */) {}, // after a vote, and when the visitor comes back
+      tell: () => false, //          the play from June 5, 2004, if the ice is down
+      prepare: soon, //              prepare(...useIds): builds them in idle time, so that they stand at once when they are shown
       // dome.system.js: the building
       house(/* 0..1 | null, seconds */) {}, // the light over seats and floor; null: as the hour has it
       board(/* lines (1 to 3 short strings) | null, seconds = 6 */) {}, // the board over the middle
@@ -164,7 +166,7 @@ export function createServices(ctx) {
     /** games/*: the winter of 1988 */
     bears: { at: [5, -2.9, 3.38], wave: soon, dance: soon, look: nothing }, // Hidy and Howdy
     /** city/*: the Calgary Tower and the CTrain */
-    tower: { at: [-0.1, 1.4, -6.2], flame(/* on, seconds */) {}, burning: false },
+    tower: { at: [-0.1, 1.4, -6.2], flame(/* on, seconds */) {}, kindle: soon, burning: false }, // kindle(): somebody carries a torch up; resolves when it burns
     train: { at: null, pass: soon, holiday(/* on */) {}, ride: soon },
     /** city/fireworks.system.js: rockets over the Dome. launch({ at, color, size, delay, shape }); show(seconds) */
     fireworks: { launch: nothing, show: soon },
@@ -305,7 +307,8 @@ export function createServices(ctx) {
       has(id) {
         return this.found.has(id);
       },
-      brand(/* id, canvasContext, size */) {}, // draw that secret's brand
+      brand(/* id, canvasContext, size */) {}, // that secret's brand, burnt in and cold, on whatever lies there: size x size from 0, 0. Resolves when it is drawn
+      own: null, // the visitor's own brand, { style, letter, reads }: who has found them all may choose one. brand('own', ...) draws it. event brand:own { reads }
       async trigger(id) {
         const f = this.force.get(id);
         if (!f) {

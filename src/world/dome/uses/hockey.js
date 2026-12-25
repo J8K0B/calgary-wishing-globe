@@ -728,7 +728,8 @@ export default {
       hatsIn = 0,
       roar = 0, //      seconds they stay on their feet
       dyed = false, //  the whole bowl wears red
-      later = false, // somebody has asked while the machine was on the ice
+      later = false, // somebody has asked while the ice was not free
+      last = 0, //      when somebody last looked in
       led = null, //    the camera, as we have left it
       up = 0, //        seconds until it leans back
       stare = 0,
@@ -824,7 +825,8 @@ export default {
     function lean() {
       const { rig } = ctx,
         at = h.world(net).toArray();
-      if (!ctx.entered || rig.enabled === false || !(rig.distanceTo(at) > 1.6)) return;
+      // whoever has the stage has the camera too, the film for one
+      if (!ctx.entered || ctx.ceremony.busy || rig.enabled === false || !(rig.distanceTo(at) > 1.6)) return;
       h.look(net, { dist: 1.1, az: DOME.h - 0.03, el: 0.87, seconds: ctx.calm ? undefined : 2.6 });
       led = rig.taken;
     }
@@ -836,7 +838,7 @@ export default {
     }
 
     // ---- the machine -------------------------------------------------------------------------------
-    const drive = { s: -1, x: 0, z: 0, h: 0, open: 0, wave: 0, rush: 0, v: 0 };
+    const drive = { s: -1, x: 0, z: 0, h: 0, open: 0, wave: 0, v: 0 };
     let next = 70; // seconds of play until it comes for the first time
     function rounds(dt) {
       if (game.phase === 'stop' && game.time > next && game.clock < 0.2 && drive.s < 0) game.pause();
@@ -844,9 +846,8 @@ export default {
       drive.open += ((working && (drive.s < 1.2 || drive.s > WAY.long - 1.2) ? 1 : 0) - drive.open) * min(1, dt * 3);
       if (working && game.empty && drive.s < 0) drive.s = 0;
       if (drive.s < 0) return;
-      drive.rush = max(0, drive.rush - dt);
       drive.wave = max(0, drive.wave - dt);
-      const v = (drive.s < 0.8 || drive.s > WAY.long - 0.9 ? 0.26 : 0.43) * (later ? 3 : drive.rush > 0 ? 1.8 : 1) * (ctx.calm ? 0.8 : 1);
+      const v = (drive.s < 0.8 || drive.s > WAY.long - 0.9 ? 0.26 : 0.43) * (later ? 3 : 1) * (ctx.calm ? 0.8 : 1);
       drive.v += (v - drive.v) * min(1, dt * 2.5);
       drive.s += dt * drive.v;
       WAY.at(drive.s, drive);
@@ -854,14 +855,34 @@ export default {
       game.eye.x = drive.x;
       game.eye.z = drive.z;
       if (drive.s >= WAY.long) {
-        drive.s = -1;
-        drive.v = 0;
-        next = game.time + 170;
+        parked();
         game.resume();
       }
     }
+    function parked() {
+      drive.s = -1;
+      drive.v = 0;
+      next = game.time + 170;
+    }
+    /** As if nothing had happened. */
+    function forget() {
+      hatsIn = up = say = 0;
+      led = null;
+      fresh();
+    }
+    /** Under a closed roof the picture stands still, but not the evening: the machine has done its work, and it is two all. */
+    function meanwhile() {
+      if (game.phase === 'break') {
+        parked();
+        wear.clean();
+      }
+      forget();
+      game.again();
+    }
 
     // ---- what one can touch ------------------------------------------------------------------------
+    /** Not all of them have to be back from the bench for it: a goalie in his net is enough. */
+    const ready = () => game.phase !== 'break' && hypot(game.p[11].x, game.p[11].z + GOAL) < 0.2;
     const ask = () => {
       if (game.phase === 'break') {
         later = true;
@@ -875,6 +896,7 @@ export default {
           game.resume();
         }
       } else if (game.tale || game.phase === 'goal') crowd(0.8);
+      else if (!ready()) later = true;
       else {
         if (game.told) fresh();
         if (game.tell()) lean();
@@ -913,7 +935,12 @@ export default {
       order: 45,
       focus: { dist: 1.7, el: 0.5 },
       enabled: () => drive.s >= 0 && abs(drive.z) < RINK.z,
-      act: ask,
+      // he lifts his hand and keeps his pace. Only for the game he hurries, see ask()
+      act() {
+        drive.wave = 3;
+        h.play('chime', { at: [drive.x, Y + 0.1, drive.z], gain: 0.5 });
+        ctx.dome.board(['SLOW', 'BUT SMOOTH'], 4);
+      },
     });
     h.touch({
       id: 'dome-cup',
@@ -1078,9 +1105,11 @@ export default {
     return {
       game,
       drive,
-      tell: ask,
+      tell: () => (ask(), !!game.tale),
       board: lines,
       update(dt, t) {
+        if (t - last > 8 && (game.phase === 'break' || game.phase === 'goal' || game.told)) meanwhile();
+        last = t;
         // a slow machine gets the same game, in longer strides
         const { frame } = ctx.engine;
         for (let n = Math.ceil(dt / 0.05), i = 0; i < n; i++) {
@@ -1097,8 +1126,7 @@ export default {
           ctx.dome.crowd.wear(null);
           dyed = false;
         }
-        // no need to line up for this one: a goalie in his net is enough
-        if (later && game.phase !== 'break' && hypot(game.p[11].x, game.p[11].z + GOAL) < 0.2) {
+        if (later && ready()) {
           later = false;
           ask();
         }
@@ -1136,9 +1164,7 @@ export default {
       leave() {
         game.tale = null;
         later = false;
-        hatsIn = up = say = 0;
-        led = null;
-        fresh();
+        forget();
       },
       dispose() {
         wear.texture.dispose();

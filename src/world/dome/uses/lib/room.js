@@ -47,7 +47,7 @@ export class Room {
     this.others = []; // things with a shader of their own, which cannot take part in the ripple
     this.off.push(
       ctx.bus.on('context:restored', () => {
-        this.linked = false;
+        this.linked = null;
         this.ink?.paintAll();
         if (this.active) this.rehearse();
       }),
@@ -182,20 +182,36 @@ export class Room {
     );
   }
   /** Its shaders. The engine leaves out of the picture whatever has none yet, and then the ice would come after the players. Behind the frost main.js sees to that. */
-  async link() {
-    const { engine, renderer, camera, scene, entered } = this.outer,
-      { h } = this;
-    if (this.linked || !entered || !engine.programs || engine.lost) return;
-    this.linked = true;
-    const all = [...Object.values(h.meshes), ...this.people.map((c) => c.bodies?.mesh).filter(Boolean)];
+  link() {
+    const { engine, entered } = this.outer;
+    if (entered && engine.programs && !engine.lost) this.linked ??= this.compile(); // whoever asks meanwhile waits for the same
+    return this.linked;
+  }
+  async compile() {
+    const { engine, renderer, camera, scene } = this.outer,
+      { h } = this,
+      all = [...Object.values(h.meshes), ...this.people.map((c) => c.bodies?.mesh).filter(Boolean)];
     h.group.traverse((o) => o.material && all.push(o));
-    await engine.alone(() => {
-      const was = renderer.getRenderTarget();
-      renderer.setRenderTarget((stamp ??= new WebGLRenderTarget(8, 8, { type: HalfFloatType }))); // for the screen itself they would be others
-      renderer.compile({ traverse: (f) => all.forEach(f), traverseVisible() {} }, camera, scene);
-      renderer.setRenderTarget(was);
-    });
-    await engine.programs.settled(PATIENCE);
+    try {
+      await engine.alone(() => {
+        if (this.gone) return;
+        const was = renderer.getRenderTarget();
+        renderer.setRenderTarget((stamp ??= new WebGLRenderTarget(8, 8, { type: HalfFloatType }))); // for the screen itself they would be others
+        try {
+          renderer.compile({ traverse: (f) => all.forEach(f), traverseVisible() {} }, camera, scene);
+        } finally {
+          renderer.setRenderTarget(was);
+        }
+      });
+      await engine.programs.settled(PATIENCE);
+      // each drawn once, unseen: only then has the graphics card really got it
+      await this.forge.jobs(
+        all.map((o) => () => this.gone || this.upload(o)),
+        true,
+      );
+    } catch (e) {
+      console.error(`[uses] the shaders of "${this.id}"`, e); // then they come with its first picture
+    }
   }
   /** Everything that has to be there before it comes up. What is there already costs nothing. */
   rehearse() {
@@ -389,7 +405,6 @@ export class Room {
     await this.rehearse(); // with what setup() has added
     if (this.gone) return null;
     this.stood = true;
-    for (const c of this.people) if (c.bodies) this.upload(c.bodies.mesh);
     return this;
   }
   upload(o) {

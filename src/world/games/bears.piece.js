@@ -83,13 +83,35 @@ export default {
         ctx.say('They are over on the plaza. Follow the thumps.', { fresh: 4 });
       },
     });
+    // the board leans against the bale (bears/place.js)
+    const board = h.world([0.525, 0.08, -0.088]).toArray();
+    let peek = 0;
+    h.touch({
+      id: 'bears-pins',
+      name: 'A board full of pins',
+      meaning: 'Hidy and Howdy trade pins with everybody who comes by, strangers first.',
+      at: [0.525, 0.08, -0.088],
+      r: 0.1,
+      order: 12,
+      focus: { dist: 0.78, az: h.at.h - 0.42, el: 0.34, clear: 0.7 },
+      act() {
+        ctx.audio.play('coin.land', { at: board, gain: 0.25, rate: 1.5, caption: 'A pin is pinned on' });
+        ctx.vapour.puff({ at: board, count: 5, size: 0.007, spread: 0.09, color: 'goldLeaf', seconds: 0.9, opacity: 0.8 });
+        if (duet.outing.on) return;
+        duet.told = board;
+        peek = 3;
+        ctx.say('Two of mine for one of yours.', { who: 'howdy', seconds: 3, fresh: 3 });
+      },
+    });
     const gone = h.mesh('away', (k) => away(k, ctx), { at: [0, GATE.high - 0.36, GATE.z + 0.036], cast: false });
     gone.visible = false;
     return {
       update(dt) {
         duet.update(dt);
-        for (const [i, b] of [hidy, howdy].entries()) {
-          const t = spots[i].at;
+        if (peek > 0 && (peek -= dt) <= 0 && duet.told === board) duet.told = null;
+        for (let i = 0; i < 2; i++) {
+          const b = i ? howdy : hidy,
+            t = spots[i].at;
           t[0] = b.x;
           t[1] = b.ground + (0.3 - 0.18 * b.lie) * b.scale;
           t[2] = b.z;

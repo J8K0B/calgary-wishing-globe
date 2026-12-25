@@ -86,7 +86,8 @@ If a slip of the pen leaves a row unreadable, the globe goes on with all the oth
 server starts, the globe stays closed and tells the log why. It opens by itself as soon as the file is mended.
 
 All times are UTC. The files are UTF-8 with commas. If your spreadsheet garbles the letters, import the file as UTF-8
-instead of opening it. A value that begins with = + - or @ is written with a ' in front, so that it cannot run as a formula.
+instead of opening it. A value that begins with = + - or @ is written with a ' in front, so that it cannot run as a formula. So
+is what follows a comma, a semicolon or a line break inside a value.
 `;
 
 const ANOTHER = 'For another name say: npm run draw -- --redraw "why"';
@@ -378,13 +379,15 @@ export class Store {
   /** The protocol as it stands on disk. The globe only ever adds to it: a line that somebody has taken out comes back. */
   #hear(rows) {
     const key = (l) => `${l.what} ${l.draw_id || Date.parse(l.closes_at)}`,
-      lines = rows.map((r) => ({
-        ...r,
-        at: readTime(r.at, ''),
-        what: trim(r.what).toLowerCase(),
-        draw_id: trim(r.draw_id),
-        closes_at: readTime(r.closes_at, ''),
-      })),
+      lines = rows
+        .map((r) => ({
+          ...r,
+          at: readTime(r.at, ''),
+          what: trim(r.what).toLowerCase(),
+          draw_id: trim(r.draw_id),
+          closes_at: readTime(r.closes_at, ''),
+        }))
+        .filter((l) => l.what !== 'drawn' || trim(l.id_hash) || trim(l.voters)), // the light went out in the middle of this line: nobody has heard of that draw
       here = new Set(lines.map(key)),
       lost = this.protocol.filter((l) => !here.has(key(l)));
     if (lost.length) {
@@ -477,7 +480,7 @@ export class Store {
       out.push(row);
     }
     for (const line of drawn) {
-      const passed = !!this.#line('passed', line.draw_id),
+      const passed = !!this.#line('passed', line.draw_id) || this.gone.has(line.id_hash), // the light may go out while a winner deletes everything
         row = out.find((r) => r.id === line.draw_id),
         v = row && row.visitor_id && hashId(this.salt, row.visitor_id) === line.id_hash ? null : this.#drawnBy(line);
       if (!row) {

@@ -10,6 +10,7 @@ const lost = () => new StoreError('offline', 'The globe’s keeper does not answ
 
 export class ApiStore {
   #inTab = null; // for a guest: a globe that ends with the tab
+  #erasing = false; // a deletion was sent, and no answer came
   constructor(
     ctx,
     {
@@ -34,8 +35,9 @@ export class ApiStore {
   async answers(ms) {
     const asked = Date.now();
     try {
-      const r = await this.#send('health', { cache: 'no-store' }, ms);
-      if (r.data?.ok !== true) return r.status < 500 ? 'no' : 'silent';
+      const r = await this.#send('health', { cache: 'no-store' }, ms),
+        busy = r.data?.error?.code === 'rate-limited'; // too many ask from this address just now, but the server is there
+      if (r.data?.ok !== true && !busy) return r.status < 500 && r.status !== 429 ? 'no' : 'silent';
       const then = Date.parse(r.date);
       if (Number.isFinite(then)) this.ctx.clock.agree?.(then + 500 + (Date.now() - asked) / 2); // the answer carries the second in which it was written
       return 'yes';
@@ -166,7 +168,7 @@ export class ApiStore {
     try {
       me = await this.#mine('GET', 'me');
     } catch (e) {
-      if (e.code !== 'offline') throw e;
+      if (e.code !== 'offline' && e.code !== 'rate-limited') throw e;
       me = this.#last();
       if (!me) throw e;
       return { ...me, offline: true };
@@ -214,7 +216,14 @@ export class ApiStore {
   }
   async erase() {
     if (this.#inTab) return this.#inTab.erase();
-    await this.#mine('DELETE', 'me');
+    try {
+      await this.#mine('DELETE', 'me');
+    } catch (e) {
+      // Nobody there knows this visitor any more: the deletion before this one has arrived, and only its answer was lost on the way.
+      const done = this.#erasing && e.code === 'unauthorized';
+      this.#erasing = e.code === 'offline';
+      if (!done) throw e;
+    }
     return this.#forget();
   }
   /** Signs out on this device. Everything stays, and the hat check brings it back. */

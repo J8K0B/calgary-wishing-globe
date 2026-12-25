@@ -501,12 +501,25 @@ export default {
       runDonuts(dt, t);
     };
     run(0, 0);
-    let near = 2;
+    let near = 2,
+      awake = 1;
+    /** The organ rests between two and seven in the morning, and the few who are still there keep their voices down. */
+    const hush = () => {
+      const now = ctx.clock.hours(),
+        up = now >= 2 && now < 7 ? 0.18 : now >= 23 || now < 9 ? 0.6 : 1;
+      if (up === awake) return;
+      awake = up;
+      calliope?.set?.({ gain: 0.32 * (up < 0.5 ? 0 : up) });
+      murmur?.set?.({ gain: 0.22 * up });
+      fry?.set?.({ gain: 0.12 * up });
+    };
+    hush();
     return {
       update(dt, t) {
         const d = h.hidden ? -1 : (h.shown ?? 0),
           on = d >= 1;
         theHour(dt);
+        hush();
         joy = max(0, joy - dt);
         hello = max(0, hello - dt);
         if (works.detail !== (on ? d : -1)) works.show(on ? d : -1);

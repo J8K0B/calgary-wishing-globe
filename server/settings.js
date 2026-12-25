@@ -38,13 +38,14 @@ function readLimit(value, name) {
 /** `given` wins over the environment, the environment over the defaults. */
 export function readSettings(given = {}, env = process.env) {
   const pick = (name, variable, fallback) => given[name] ?? (env[variable] || fallback);
-  const number = (name, variable, fallback) => {
+  const number = (name, variable, fallback, most = Infinity) => {
     const n = Number(pick(name, variable, fallback));
     if (!Number.isFinite(n) || n < 0) throw new Error(`${variable} is not a number.`);
+    if (n > most) throw new Error(`${variable} is ${n}, and there is nothing above ${most}.`);
     return n;
   };
   return {
-    port: number('port', 'PORT', 3000),
+    port: number('port', 'PORT', 3000, 65535),
     host: pick('host', 'HOST', undefined),
     dataDir: pick('dataDir', 'DATA_DIR', './data'),
     changeover: readInstant(pick('changeoverAt', 'CHANGEOVER_AT', CHANGEOVER_AT)),

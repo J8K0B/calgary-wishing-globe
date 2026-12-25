@@ -731,9 +731,9 @@ export class Duet {
     this.outing.update(dt);
     this.act.step(dt);
     if (!this.act.busy) this.free(dt, r);
-    for (const [i, b] of two.entries()) {
-      this.aim(b, i, cam);
-      b.update(dt);
+    for (let i = 0; i < 2; i++) {
+      this.aim(two[i], i, cam);
+      two[i].update(dt);
     }
   }
   /** Nothing is on: something may begin. */
@@ -765,11 +765,12 @@ export class Duet {
       this.play('joint', k < 0.4 ? this.whisper() : k < 0.65 ? this.yawn() : this.hum());
       return;
     }
-    for (const [i, b] of two.entries())
-      if (!b.act.busy && (b.pause -= dt) < 0) {
-        b.pause = 5 + 9 * r();
-        if (b.near < 9) b.act.run(this.small(b, i));
-      }
+    for (let i = 0; i < 2; i++) {
+      const b = two[i];
+      if (b.act.busy || (b.pause -= dt) >= 0) continue;
+      b.pause = 5 + 9 * r();
+      if (b.near < 9) b.act.run(this.small(b, i));
+    }
   }
   aim(b, i, cam) {
     const eye = this.eyes[i],

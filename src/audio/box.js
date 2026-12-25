@@ -21,8 +21,9 @@ export class Box {
   prepare() {
     this.larder.prepare([...teeth, '~works']);
   }
-  /** A whole song with its spring and wheels ('musicbox.tune', 'musicbox.auld'), or a phrase (see PHRASES in tune.js) from a distance, without them. */
-  async play(name, { at = null, gain = 1, rate = 1, phrase = null, delay = 0, side } = {}) {
+  /** A whole song with its spring and wheels ('musicbox.tune', 'musicbox.auld'), or a phrase (see PHRASES in tune.js) from a distance, without them:
+   *  the melody alone, or with hands: 'both' as it is on the comb. */
+  async play(name, { at = null, gain = 1, rate = 1, phrase = null, hands, delay = 0, side } = {}) {
     const { voices, larder } = this,
       spring = !phrase,
       song = SONGS[name] || SONGS['musicbox.tune'];
@@ -32,7 +33,7 @@ export class Box {
       spring,
       song,
       rate,
-      notes: spring ? song.notes : notesOf(PHRASES[phrase] ? phrase : 'motto', phrase === 'motto' ? 'both' : 'right'),
+      notes: spring ? song.notes : notesOf(PHRASES[phrase] ? phrase : 'motto', hands ?? (phrase === 'motto' ? 'both' : 'right')),
       i: 0,
       from: 0,
       last: new Map(),

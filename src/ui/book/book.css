@@ -353,11 +353,18 @@
 [data-per='2'] .leaf-art[data-kind='egg'] .leaf-patch {
   margin-top: -1.15rem;
 }
-[data-per='2'] .leaf-art[data-kind='last'] {
+/* the last page has both sides for itself: the hide on the left, the words and the irons on the right */
+.leaf .leaf-art[data-kind='last'] {
+  height: 100%;
+  box-sizing: border-box;
   align-content: center;
+  gap: 0.7rem;
+  padding-top: 0;
 }
-[data-per='1'] .leaf-art[data-kind='last'] {
-  padding-top: 2.2rem;
+.leaf-art[data-kind='last'] .leaf-title {
+  justify-self: center;
+  text-align: center;
+  padding: 0;
 }
 
 /* words */
@@ -368,16 +375,16 @@
   overscroll-behavior: contain;
   scrollbar-width: none;
   box-sizing: border-box;
-  padding: 0.2rem 1.4rem 1.5rem;
+  padding: 0.2rem 22px 1.5rem; /* the margins are paper: they do not grow with the letters */
   font-size: 0.9375rem;
   line-height: 1.45rem;
   transition: opacity 0.7s;
 }
 .leaf[data-side='r'] .leaf-words {
-  padding-left: 2.3rem;
+  padding-left: 37px;
 }
 .leaf[data-side='l'] .leaf-words {
-  padding-right: 2.3rem;
+  padding-right: 37px;
 }
 .leaf-words::-webkit-scrollbar {
   display: none;
@@ -410,7 +417,8 @@
   overflow-wrap: anywhere;
   text-wrap: balance;
 }
-.leaf-reads {
+.leaf-reads,
+.leaf-rank {
   font-style: italic;
   color: var(--ink-soft);
 }
@@ -438,13 +446,13 @@
 }
 /* the first words stand beside the piece of leather, a riddle below it */
 [data-per='1'] .leaf[data-kind='egg'][data-found] .leaf-words {
-  margin-top: calc(2.5rem - var(--patch, 6rem));
+  margin-top: calc(2.8rem - var(--patch, 6rem));
 }
 [data-per='1'] .leaf[data-kind='egg'][data-found] .leaf-words::before {
   content: '';
   float: right;
   width: calc(var(--patch, 6rem) - 0.7rem);
-  height: calc(var(--patch, 6rem) - 2.4rem);
+  height: calc(var(--patch, 6rem) - 2.7rem);
 }
 [data-per='1'] .leaf[data-kind='egg'][data-found][data-side='l'] .leaf-words::before {
   width: calc(var(--patch, 6rem) - 1.3rem);
@@ -460,14 +468,15 @@
 }
 .leaf-list div {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
-  gap: 0.6rem;
+  gap: 0 0.6rem;
 }
 .leaf-list dt {
   color: var(--ink-faint);
 }
 .leaf-list dd {
-  margin: 0;
+  margin: 0 0 0 auto;
   font-weight: 600;
   text-align: right;
 }
@@ -550,16 +559,30 @@
   height: 2.3rem;
   flex: none;
 }
+/* the irons keep their place while the words over them change */
+.leaf-words:has(.leaf-irons) {
+  display: flex;
+  flex-direction: column;
+}
 .leaf-irons {
+  flex: none;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.3rem;
-  margin-top: 0.7rem;
+  margin-top: auto;
+  padding-top: 0.5rem;
+}
+.iron-reads {
+  display: none;
+  font-size: 0.75rem;
+  line-height: 1.1;
+  text-align: center;
 }
 .leaf-irons button {
   display: grid;
   place-items: center;
-  min-height: 48px;
+  align-content: center;
+  min-height: 44px;
   color: var(--ink);
   background: rgb(120 84 42 / 0.1);
   border-radius: 6px;
@@ -576,7 +599,7 @@
 [data-per='2'] .leaf-words {
   font-size: 0.8125rem;
   line-height: 1.14rem;
-  padding: 0.55rem 0.7rem 1.1rem 1.85rem;
+  padding: 0.55rem 11px 1.1rem 30px;
 }
 [data-per='2'] .leaf {
   --line: 1.14rem;
@@ -592,7 +615,7 @@
   font-size: 0.75rem;
 }
 [data-per='2'] .leaf .leaf-title {
-  font-size: 1.25rem;
+  font-size: min(1.25rem, var(--f) * 0.125);
   line-height: 1.14;
 }
 [data-per='2'] .leaf-riddle {
@@ -608,24 +631,38 @@
   border-bottom: 1px solid rgb(38 23 15 / 0.1);
 }
 [data-per='2'] .leaf-signs div {
-  grid-template-columns: 2.1rem 1fr;
-  gap: 0 0.5rem;
+  grid-template-columns: 34px 1fr;
+  gap: 0 8px;
 }
 [data-per='2'] .leaf-signs dt {
   display: contents;
 }
 [data-per='2'] .leaf-signs .sign {
-  width: 2.1rem;
-  height: 2.1rem;
+  width: 34px;
+  height: 34px;
   grid-row: span 2;
 }
 [data-per='2'] .leaf-signs :is(b, dd) {
   grid-column: 2;
   line-height: 1.1rem;
 }
-[data-per='2'] .leaf-art .leaf-title {
+[data-per='2'] .leaf-art[data-kind='legend'] .leaf-title {
   justify-self: start;
   padding-inline: 0.5rem 0;
+}
+[data-per='1'] .leaf[data-kind='last'] .leaf-words {
+  padding-top: 2.6rem;
+}
+[data-per='1'] .leaf-irons {
+  gap: 0.45rem;
+  margin-bottom: 1.6rem;
+}
+[data-per='1'] .leaf-irons button {
+  min-height: 80px;
+  gap: 0.3rem;
+}
+[data-per='1'] .iron-reads {
+  display: block;
 }
 [data-per='2'] .leaf-art .leaf-foot {
   justify-self: start;
@@ -932,12 +969,17 @@
   .slip.book .slip-head {
     padding-bottom: 0.45rem;
   }
+  /* the open book lies on this line, and the closed one would cut it in two */
+  .slip.book .slip-head::after {
+    content: none;
+  }
   .slip.book .slip-name {
     padding-top: 1.75rem;
   }
+  /* as large as the bar beside it leaves room for */
   .slip.book .slip-head .title {
     white-space: nowrap;
-    font-size: 1.375rem;
+    font-size: min(1.375rem, (100vw - 8rem - 132px) / 5.4);
   }
   .book-nav {
     position: absolute;
@@ -978,7 +1020,47 @@
     position: absolute;
     top: 0.45rem;
     right: calc(var(--bar) + var(--sr) + 3.2rem);
+    gap: 0;
   }
+  .book-key {
+    width: 42px;
+  }
+  .slip.book .slip-head .title {
+    white-space: nowrap;
+    font-size: 1.2rem;
+  }
+}
+/* with very large text the bar has a line of its own, and no word stands beside a piece of leather */
+@media (orientation: portrait) {
+  [data-large] .slip.book .slip-head .title {
+    font-size: 1.2rem;
+  }
+  [data-large] .book-nav {
+    position: static;
+    order: -1;
+  }
+}
+@media (orientation: landscape) and (max-height: 480px) {
+  [data-large] .slip.book .slip-head .title {
+    font-size: 1rem;
+  }
+  [data-large] .book-where {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+}
+[data-large] [data-per='1'] .leaf[data-kind='egg'][data-found] .leaf-words {
+  margin-top: 0.3rem;
+}
+[data-large] [data-per='1'] .leaf[data-kind='egg'][data-found] .leaf-words::before {
+  content: none;
+}
+[data-large] [data-per='1'] .leaf-signs div {
+  grid-template-columns: 1fr;
+  gap: 0;
+}
+[data-large] [data-per='1'] .leaf-signs dd {
+  padding-left: 2.9rem;
 }
 @media (prefers-reduced-transparency: reduce) {
   .leaf {

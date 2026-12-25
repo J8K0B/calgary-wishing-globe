@@ -12,7 +12,7 @@ import { Puppets, onBone } from './lib/puppets.js';
 import { Cast } from './lib/cast.js';
 import { BULB, HORN, TEAMS, TOP, bulb, horn, ink as barnInk, vane } from './barns.js';
 import { BIT, BONES, HOOF, SEAT, falls, gallop, stabled } from './wagons-horse.js';
-import { PART, W, build, drum, ink, post } from './wagons.js';
+import { PART, POST, W, build, drum, ink, post } from './wagons.js';
 import { LINE, TEAM, TURN, angleAt, inZone, place } from './wagons-race.js';
 
 // Everything one sees of the chuckwagons, wherever the race (wagons-race.js) has them just now: fifteen horses in one draw call (creatures/lib/crowd.js); three wagons, their
@@ -192,6 +192,10 @@ export class Show {
       mid = (4.33 + 5.85) / 2;
     place(LINE, mid, o);
     p.move(GATE, stand(_m, o.x, ctx.terrain.heightAt(o.x, o.z), o.z, LINE - PI / 2));
+    this.lamps = SIDES.map((s) => {
+      place(LINE, mid + s * POST.half, o);
+      return ctx.lights.add({ at: [o.x, ctx.terrain.heightAt(o.x, o.z) + 1.0, o.z], color: 'lantern', power: 1.1, radius: 2.1 });
+    });
     const a = ANCHORS.barns,
       [x, z, h] = HORN,
       wx = a.x + x * cos(a.h) + z * sin(a.h),
@@ -628,6 +632,7 @@ export class Show {
   dispose() {
     this.bodies.dispose();
     this.p.dispose();
+    for (const l of this.lamps) l.remove();
   }
   // the people are asked for before the mesh that holds them exists
   get cast() {

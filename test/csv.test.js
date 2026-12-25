@@ -38,6 +38,14 @@ const HARD = [
   '=HYPERLINK("http://x","y")',
   '\n',
   'commas, "quotes", a line\nbreak',
+  'a;=1+1;b',
+  "a;'=1+1;''-b",
+  ";'",
+  "'\t=x",
+  '- a dog\n- a canoe\n\n+1\t@me',
+  'a;"=1+1;""\'x;"b',
+  "'＝1+1",
+  "a；＝1+1，＋1,−1；'‐1",
 ];
 
 test('every value comes back exactly as it was, whatever the spreadsheet makes of the rest', () => {
@@ -62,6 +70,14 @@ test('no cell can run as a formula', () => {
   ).split('\n');
   for (const l of lines.slice(1).filter(Boolean)) assert.match(l.slice(l.indexOf(',') + 1), /^"?[^=+\-@\t]/, l);
   assert.match(writeCsv([row('b', '=1+1, "hi"')], shape()), /b,"'=1\+1, ""hi""",active/);
+  // A spreadsheet that parts its cells with something else than we do cuts right through our quotes. And one that saves in the old Western
+  // encoding has only the plain signs.
+  for (const comma of [',', ';'])
+    for (const [i, value] of HARD.entries()) {
+      const text = writeCsv([row(`b${i}`, value)], shape({ comma })),
+        plain = text.replace(/[\uff01-\uff5e]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0)).replace(/[‐‑‒―−]/g, '-');
+      for (const cell of plain.split(/[,;\t\r\n]/)) assert.doesNotMatch(cell, /^"*[=+\-@]/, text);
+    }
 });
 
 test('files are read as people and spreadsheets leave them', () => {

@@ -1164,6 +1164,7 @@ export const STORIES = {
         dome(p, ...D, 'joints', { w: 1.2 });
         dome(p, ...D, 'windows');
         dome(p, ...D, 'doors');
+        things(p);
       });
       // a small one of everything in the small globe
       p.at(GLOBE[0], GLOBE[1] - 50, () => {

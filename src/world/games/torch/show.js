@@ -55,6 +55,7 @@ export class Torches {
       h: 0,
       steps: 0,
       near: false,
+      blown: 0,
     });
     this.born = new Float64Array(ALL).fill(Infinity);
     for (const p of this.spots) p.y = ctx.terrain.heightAt(p.x, p.z);
@@ -111,6 +112,10 @@ export class Torches {
   get lit() {
     return this.count;
   }
+  /** All the way at a run, and not from one torch to the next. */
+  get running() {
+    return !!this.gen && this.act === jog;
+  }
 
   // ---- fire ----------------------------------------------------------------------------------------
   /** Number i catches: at once, or when a spark has flown over from `from`. */
@@ -147,10 +152,28 @@ export class Torches {
     for (const s of this.sparks) s.i = -1;
     for (const l of this.lamps ?? []) l.set({ on: false });
   }
+  /** The wind takes them, from the doors back, until n are left. */
+  blow(n) {
+    const { ctx, spots } = this;
+    this.blown += this.dt * 48;
+    for (let i = ALL - 1; i >= n && this.blown > 1; i--) {
+      if (this.born[i] > this.t) continue;
+      this.blown--;
+      this.born[i] = Infinity;
+      this.count--;
+      this.lamps[i].set({ on: false });
+      if (i % 5) continue;
+      const at = [spots[i].x, spots[i].y + HIGH + 0.03, spots[i].z];
+      ctx.vapour.puff({ at, count: 2, size: 0.02, spread: 0.03, color: 'snow', seconds: 1, opacity: 0.35 });
+      if (i % 20 === 0) ctx.audio.play('gust', { at, gain: 0.12 });
+    }
+  }
   all(seconds = 1.6) {
     this.build();
     this.want = 1;
-    this.held = max(this.held, 90);
+    // a rehearsal in the last minutes of the year is over before the real last torch is due
+    const left = this.ctx.clock.msToChangeover() / 1000 - 70;
+    this.held = max(this.held, left > 0 ? min(90, left) : 90);
     const { spots } = this;
     this.wave = { t: 0, long: max(0.01, seconds), order: spots.map((_, i) => i).sort((a, b) => spots[a].s - spots[b].s), next: 0 };
   }
@@ -225,6 +248,17 @@ export class Torches {
       look = clamp(angleDelta(idle, atan2(eye.x - x1, eye.z - z1)), -0.9, 0.9);
     this.him(x1, z1, idle, act, t, 1, 0, look);
   }
+  /** n of them have to burn by the clock. */
+  follow(n) {
+    if (this.count > n) return this.blow(n); // after a rehearsal
+    for (let i = 0; i < n; i++) {
+      if (this.born[i] < Infinity) continue;
+      const fresh = this.near && i === n - 1; // not those that were lit while nobody was here
+      this.light(i, fresh && this.spots[i].leap != null ? this.tip : null, fresh ? 0.5 : 0);
+      if (i === ALL - 1 && fresh) this.last = true;
+    }
+    this.near = true;
+  }
   due(m) {
     return m > 88 ? 0 : min(ALL, 89 - ceil(max(m, 0.5)));
   }
@@ -248,6 +282,10 @@ export class Torches {
   *run() {
     const { path, spots, tip } = this,
       V = new Vector3();
+    while (this.count) {
+      this.blow(0);
+      yield;
+    }
     this.clear();
     this.hailed = -999;
     let s = FROM,
@@ -317,20 +355,12 @@ export class Torches {
     this.hi = max(0, this.hi - dt);
     if (this.gen) {
       if (this.gen.next().done) this.gen = null;
-    } else if (tonight && !this.wave) {
+    } else if (tonight) {
       this.build();
       this.want = 1;
-      const n = m < WARM ? this.due(m) : 0;
-      if (this.count + this.flying > n) this.clear(); // after a rehearsal
-      for (let i = 0; i < n; i++) {
-        if (this.born[i] < Infinity) continue;
-        const fresh = this.near && i === n - 1; // not those that were lit while nobody was here
-        this.light(i, fresh && this.spots[i].leap != null ? this.tip : null, fresh ? 0.5 : 0);
-        if (i === ALL - 1 && fresh) this.last = true;
-      }
-      this.near = true;
+      if (!this.wave && !this.held) this.follow(m < WARM ? this.due(m) : 0);
       if (m < WARM && m > -30) this.minute(m);
-    } else if (!this.held && !tonight) this.want = 0;
+    } else if (!this.held) this.want = 0;
     if (this.wave) {
       const w = this.wave;
       w.t += dt;
@@ -361,7 +391,8 @@ export class Torches {
       for (let i = 0; i < ALL; i += 1) d = min(d, (spots[i].x - eye.x) ** 2 + (spots[i].z - eye.z) ** 2 + (spots[i].y + 0.3 - eye.y) ** 2);
       d = Math.sqrt(d) / (ctx.quality.s.lodBias ?? 1);
       const q = d < 1.5 ? 2 : d < 9 ? 1 : 0;
-      for (const mesh of [stakes, flames]) mesh.geometry = mesh.userData.shapes[q];
+      stakes.geometry = stakes.userData.shapes[q];
+      flames.geometry = flames.userData.shapes[q];
       if (moving) {
         spots.forEach((p, i) => {
           const u = smoothstep(0, 1, clamp(this.up * 1.7 - (0.7 * i) / ALL));

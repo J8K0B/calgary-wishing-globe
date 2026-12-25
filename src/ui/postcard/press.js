@@ -35,7 +35,7 @@ let tiles = null; // the grain of the card and the wear of the wood, made once
 const grain = () => (tiles ??= { stock: stockTile(320), worn: wornTile(256) });
 
 /** What cuts a block. Everything it draws is one ink; inside away() it takes out instead. */
-export class Pen {
+class Pen {
   constructor(c, r) {
     this.c = c;
     this.r = r;

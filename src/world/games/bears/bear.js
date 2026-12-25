@@ -22,6 +22,11 @@ import { build } from './model.js';
 export const WEARS = ['fur', 'wool', 'ice', 'skin', 'metal', 'cloth', 'paint'];
 const HANG = [0.15, 0.15, 0.028],
   SIDES = ['L', 'R'],
+  /** What comes in pairs, by the names of its bones: PAIRS[0].leg is 'legL'. */
+  PAIRS = SIDES.map((s) =>
+    Object.fromEntries(['leg', 'foot', 'arm', 'eye', 'lid', 'under', 'cheek', 'brow', 'ear'].map((n) => [n, n + s])),
+  ),
+  OUT = [1, -0.4, 0], // where an elbow points
   STEP = 0.066, // the length of a step
   FALL = 6.5,
   v1 = new Vector3(),
@@ -213,16 +218,16 @@ export class Bear {
     this.goalH = Math.atan2(x - this.x, z - this.z);
   }
   hands(mode, i = 2) {
-    for (const n of i > 1 ? [0, 1] : [i]) {
+    for (let n = 0; n < 2; n++) {
       const H = this.hand[n];
-      if (H.mode === mode) continue;
+      if ((i < 2 && n !== i) || H.mode === mode) continue;
       H.was = H.mode;
       H.mode = mode;
       H.w = 0;
     }
   }
   /** Hold on to a place in the world; f, p: fingers and palm, as for the left paw. */
-  reach(i, at, f, p, out = [1, -0.4, 0]) {
+  reach(i, at, f, p, out = OUT) {
     const o = this.holds[i],
       s = i ? -1 : 1;
     o.at.copy(at);
@@ -277,6 +282,10 @@ export class Bear {
   eyes(out) {
     return out.set(0, 0.4, 0.07).applyMatrix4(this.root.matrixWorld);
   }
+  /** How high that paw is. */
+  raised(i) {
+    return RAISED[this.hand[i].mode] || 0;
+  }
   // ---- every frame
   update(dt) {
     const { p, a, ctx, root, r, now, mood } = this,
@@ -294,8 +303,7 @@ export class Bear {
       breath = sin(t * 1.55),
       sway = (1 - st) * (1 - this.lie) * calm,
       shift = sway * (sin(t * 0.37 + 1) + 0.6 * sin(t * 0.83)) * 0.03,
-      raised = [0, 1].map((i) => RAISED[this.hand[i].mode] || 0),
-      roll = -0.1 * lift * st + shift - 0.05 * (raised[0] - raised[1]) * (1 - this.lie) + this.lean;
+      roll = -0.1 * lift * st + shift - 0.05 * (this.raised(0) - this.raised(1)) * (1 - this.lie) + this.lean;
     p.aim('hips', 'rz', roll);
     p.aim('hips', 'x', -0.12 * (roll - this.lean));
     p.aim('hips', 'y', 0.007 * abs(sin(f)) * st - 0.004 * st);
@@ -308,21 +316,23 @@ export class Bear {
     p.add('belly', 'sz', 0.016 * breath + 0.025 * now.open);
     p.add('chest', 'sx', 0.008 * breath);
     p.add('chest', 'y', 0.0012 * breath);
-    for (const [i, s] of SIDES.entries()) {
-      const q = i ? -1 : 1,
+    for (let i = 0; i < 2; i++) {
+      const n = PAIRS[i],
+        q = i ? -1 : 1,
         up = max(0, -lift * q) * st,
-        spread = this.lie * lerp(0.03, 0.34, this.sweep) * q;
+        spread = this.lie * lerp(0.03, 0.34, this.sweep) * q,
+        raised = this.raised(i);
       p.aim(
-        `leg${s}`,
+        n.leg,
         'rx',
         0.56 * sin(f) * q * st - 1.24 * this.seat - this.tip * 0.9 - (this.skating ? 0.1 * q * sin(f) : 0) - this.air * 0.35 * q,
       );
-      p.aim(`leg${s}`, 'rz', -0.85 * roll * (1 - this.lie) + spread + (this.skating ? 0.06 * q : 0) + 0.24 * q * this.seat);
-      p.aim(`leg${s}`, 'y', 0.017 * up);
-      p.aim(`foot${s}`, 'rx', -0.36 * sin(f) * q * st - 0.45 * up + this.air * 0.5 - 0.15 * this.lie);
-      p.aim(`foot${s}`, 'ry', 0.1 * q + this.lie * 0.25 * q);
-      p.aim(`arm${s}`, 'y', 0.014 * raised[i]);
-      p.aim(`arm${s}`, 'x', 0.004 * raised[i] * q);
+      p.aim(n.leg, 'rz', -0.85 * roll * (1 - this.lie) + spread + (this.skating ? 0.06 * q : 0) + 0.24 * q * this.seat);
+      p.aim(n.leg, 'y', 0.017 * up);
+      p.aim(n.foot, 'rx', -0.36 * sin(f) * q * st - 0.45 * up + this.air * 0.5 - 0.15 * this.lie);
+      p.aim(n.foot, 'ry', 0.1 * q + this.lie * 0.25 * q);
+      p.aim(n.arm, 'y', 0.014 * raised);
+      p.aim(n.arm, 'x', 0.004 * raised * q);
     }
     this.cloth(dt, f, st);
     this.expression(dt, t, breath, st);
@@ -348,8 +358,8 @@ export class Bear {
     this.carry(dt);
     a.update(ctx.camera);
     this.puffs -= dt;
-    if (this.puffs < 0 && this.near < 3.4) {
-      // one sees that it is cold. Beside the snout, never before the eyes
+    if (this.puffs < 0 && this.near < 3.4 && !this.led && this.stride < 0.1 && abs(this.vh) < 0.3) {
+      // one sees that it is cold. Beside the snout, never before the eyes, and not while it moves, for it would walk into its own breath
       this.puffs = r() * 5 + (this.talking > 0 ? 0.7 : 3.4);
       v1.set(r() < 0.5 ? 0.045 : -0.045, -0.018, 0.13).applyMatrix4(a.bones.head.matrixWorld);
       ctx.vapour.puff({
@@ -503,20 +513,21 @@ export class Bear {
     const shut = max(blink.t < 0.17 ? sin((blink.t / 0.17) * PI) ** 0.7 : 0, now.shut || 0),
       joy = smoothstep(0.55, 1, now.grin),
       sq = clamp(now.squint);
-    for (const [i, s] of SIDES.entries()) {
-      const q = i ? -1 : 1,
+    for (let i = 0; i < 2; i++) {
+      const n = PAIRS[i],
+        q = i ? -1 : 1,
         close = this.wink === i ? 1 : shut;
-      p.aim(`eye${s}`, 'ry', ex - 0.13 * q);
-      p.aim(`eye${s}`, 'rx', -ey);
-      p.aim(`lid${s}`, 'rx', lerp(0.5 * sq - 0.24 * now.wide - 0.25 * ey - 0.08, 1.16, close));
-      p.aim(`under${s}`, 'rx', -0.44 * sq - 0.24 * joy + 0.16 * now.wide - 0.1 * close - 0.22 * ey);
-      p.aim(`cheek${s}`, 'x', 0.0035 * now.grin * q);
-      p.aim(`cheek${s}`, 'y', 0.0072 * now.grin - 0.003 * max(0, -now.grin));
-      p.aim(`cheek${s}`, 'z', 0.002 * now.grin);
-      p.aim(`brow${s}`, 'y', 0.006 * now.brow + 0.004 * now.wide);
-      p.aim(`brow${s}`, 'rz', (-0.35 * now.brow + 0.25 * max(0, -now.brow)) * q);
-      p.aim(`ear${s}`, 'rz', (0.1 * now.wide - 0.25 * max(0, -now.brow)) * q);
-      if (r() < dt * 0.09) p.kick(`ear${s}`, 'rz', (r() - 0.5) * 9);
+      p.aim(n.eye, 'ry', ex - 0.13 * q);
+      p.aim(n.eye, 'rx', -ey);
+      p.aim(n.lid, 'rx', lerp(0.5 * sq - 0.24 * now.wide - 0.25 * ey - 0.08, 1.16, close));
+      p.aim(n.under, 'rx', -0.44 * sq - 0.24 * joy + 0.16 * now.wide - 0.1 * close - 0.22 * ey);
+      p.aim(n.cheek, 'x', 0.0035 * now.grin * q);
+      p.aim(n.cheek, 'y', 0.0072 * now.grin - 0.003 * max(0, -now.grin));
+      p.aim(n.cheek, 'z', 0.002 * now.grin);
+      p.aim(n.brow, 'y', 0.006 * now.brow + 0.004 * now.wide);
+      p.aim(n.brow, 'rz', (-0.35 * now.brow + 0.25 * max(0, -now.brow)) * q);
+      p.aim(n.ear, 'rz', (0.1 * now.wide - 0.25 * max(0, -now.brow)) * q);
+      if (r() < dt * 0.09) p.kick(n.ear, 'rz', (r() - 0.5) * 9);
     }
     // it says something
     let open = now.open;

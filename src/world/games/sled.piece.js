@@ -78,8 +78,14 @@ export default {
       at: [line.x + 0.08, run.track.floor(LINE) + 0.24, line.z - 0.05],
       r: 0.24,
       order: 37,
-      // from over the finish line, before the spruce that stands there
-      focus: () => ({ dist: Math.min(1.34, 1.26 * Math.sqrt(Math.min(1, ctx.camera.aspect))), az: -0.09, el: 0.2 }),
+      // from over the finish line, before the spruce that stands there. A narrow screen has room for one side of it
+      focus() {
+        const { aspect } = ctx.camera,
+          { x, y, z } = run.crowd[3];
+        return aspect < 0.8
+          ? { aim: h.world([x, y + 0.24, z]).toArray(), dist: 1.05, az: 0.7, el: 0.24 }
+          : { dist: Math.min(1.34, 1.26 * Math.sqrt(Math.min(1, aspect))), az: -0.09, el: 0.2 };
+      },
       act() {
         run.joy = Math.max(run.joy, 3);
         ctx.audio.play('applause', { at: h.world([line.x, 0.2, line.z]).toArray(), gain: 0.4 });

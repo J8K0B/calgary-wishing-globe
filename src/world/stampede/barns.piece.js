@@ -1,7 +1,7 @@
 // Three barns in a row, with their doors open: the wagons are out on the road and wait for the horn (wagons.system.js).
 import { Vector3 } from 'three';
 import { groundOf } from './lib/parts.js';
-import { ROW, SLATE, TEAMS, easel, ink, slate, yard } from './barns.js';
+import { HORN, ROW, SLATE, TEAMS, easel, ink, slate, yard } from './barns.js';
 
 export default {
   id: 'barns',
@@ -21,8 +21,11 @@ export default {
     ink(ctx);
     for (const r of ROW) {
       h.lamp({ at: [r.x - 0.02, 0.2, r.z + 0.16], color: 'lantern', power: 0.55, radius: 1.2 });
+      // the lamp over the door reaches as far as the teams that wait
+      h.lamp({ at: [r.x + 0.1, 0.42, r.z + 0.44], color: 'lantern', power: 0.95, radius: 1.8 });
       h.solid({ type: 'box', at: [r.x, 0.27, r.z], size: [0.52, 0.56, 0.52], h: r.h });
     }
+    h.lamp({ at: [HORN[0], 0.32, HORN[1]], color: 'lantern', power: 0.4, radius: 0.9 });
     const order = () => (ctx.systems?.wagons?.told ? ctx.wagons.order : null),
       from = [],
       at = new Vector3();

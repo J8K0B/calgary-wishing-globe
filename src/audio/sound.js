@@ -177,7 +177,8 @@ export class Sound {
     delay = within(delay, 0, 60, 0);
     if (row[2].sudden && this.calm()) gain *= row[2].sudden;
     if (LOOPS[name]) return this.stretch(name, { at, gain, rate });
-    if (name === 'musicbox.phrase') return void this.box.play(name, { at, gain, rate, delay, phrase: more.phrase || 'motto' });
+    if (name === 'musicbox.phrase')
+      return void this.box.play(name, { at, gain, rate, delay, phrase: more.phrase || 'motto', hands: more.hands, side: more.side });
     if (BOXED.has(name)) return void this.box.play(name, { at, gain, rate, delay, side: 'room' });
     if (name === 'key.wind') {
       this.box.prepare();

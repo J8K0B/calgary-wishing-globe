@@ -7,6 +7,7 @@ import { Folk, puppet } from '../../people/folk.js';
 import { groundOf, place3, turn3 } from '../../stampede/lib/parts.js';
 import { Puppets, onBone } from '../../stampede/lib/puppets.js';
 import { NEXT, JUDGES, result } from './build.js';
+import { stand } from '../lib/cast.js';
 import { CROWD, EAGLE, JUMPERS } from './cast.js';
 import { fly, hop, hurrah, land, perch, ready, row, tuck, wait, watch, wipe } from './poses.js';
 import { CABIN, DECK, FAR, RUN, SHORT, START, fall, flight, run } from './shape.js';
@@ -373,8 +374,7 @@ export class Hill {
         o.turn = damp(o.turn, clamp(angleDelta(c.h, atan2(dx, dz)), -1.2, 1.2) + idle, 5, dt);
         o.up = damp(o.up, atan2(sy - (c.y - h.at.y) - 0.1, hypot(dx, dz) + 0.1), 5, dt);
         o.joy = this.glad * (0.7 + 0.3 * sin(t * 0.9 + o.seed * 20));
-        Object.assign(put, { x: c.x, y: c.y, z: c.z, h: h.at.h + c.h, lean: 0, move: watch, t, scale: c.scale, o });
-        folk.put(c.i, put);
+        folk.put(c.i, stand(put, c, h.at.h + c.h, 0, watch, t, c.scale, o));
       }
     }
     folk.update();
@@ -401,7 +401,7 @@ export class Hill {
       near = e === this.eagle && far < 7 && e.on;
     e.o.pose = e.pose;
     e.o.pitch = e.pitch;
-    h.world([e.x, e.y, e.z], w);
+    h.world(place3(e.x, e.y, e.z), w);
     if (near) {
       if (!this.one) {
         const { carry, ...look } = EAGLE;
@@ -420,8 +420,7 @@ export class Hill {
     }
     if (e === this.eagle && this.one) this.one.root.visible = false;
     if (!e.on) return void folk.hide(e.i);
-    Object.assign(put, { x: w.x, y: w.y, z: w.z, h: h.at.h + e.turn, lean: e.roll, move: skis, t: e.u, scale: e.scale, o: e.o });
-    folk.put(e.i, put);
+    folk.put(e.i, stand(put, w, h.at.h + e.turn, e.roll, skis, e.u, e.scale, e.o));
   }
   dispose() {
     this.folk.dispose();

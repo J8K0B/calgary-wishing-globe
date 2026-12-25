@@ -592,7 +592,7 @@ export default {
       focus: { dist: 0.6, az: 2.65, el: 0.5, clear: 0.25 },
       act() {
         pup.awake = 4.5;
-        snd('fox.yip', lair, { gain: 0.14, rate: 0.55, caption: 'The dog lifts its head, looks at you, and goes back to sleep' });
+        snd('hound.bark', lair, { gain: 0.12, rate: 0.9, caption: 'The dog lifts its head, looks at you, and goes back to sleep' });
       },
     });
     ctx.eggs.define('elbow-camp', async () => {

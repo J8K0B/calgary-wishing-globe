@@ -60,6 +60,11 @@ test('what goes on a ballot is checked, and an idea stands only beside "somethin
   assert.equal(cast({ use: 'music', why: 'x'.repeat(LIMITS.why + 1) }), 'invalid-why');
   assert.equal(ledger.ballots.rows.size, 0, 'a ballot that is refused is not half cast');
   assert.equal(ledger.cast(riley.id, { use: 'music', idea: 'A roller rink' }).idea, '');
+  assert.equal(
+    ledger.cast(riley.id, { use: 'own', idea: 'A\x1b[2J \x9b2Jrink\x85' }).idea,
+    'A[2J 2Jrink',
+    'nothing that could steer a terminal',
+  );
   assert.equal(ledger.cast(riley.id, { use: 'music', why: '  two\r\nlines \n' }).why, 'two lines', 'one line, whatever was pasted');
   assert.equal(ledger.cast(riley.id, { use: 'music', why: ['a', 'b'] }).why, '');
   assert.equal(

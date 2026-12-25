@@ -7,7 +7,7 @@ import { TAU, rng } from '../../core/random.js';
 // spinning, hang there for a breath, come down somewhere else and lie in the snow until their owners have found them. Where each of them is the graphics
 // card works out by itself. One draw call, and only while there is something to see.
 //
-//   const hats = new Hats(ctx);      hats.toss()      hats.update(dt)      hats.on
+//   const hats = new Hats(ctx);      hats.toss({ narrow })      hats.update(dt)      hats.on
 const ALL = 96,
   LIE = 5.5, //   seconds until the first of them is picked up again
   AIR = 4.4; //   the longest flight
@@ -21,6 +21,14 @@ const FROM = [
   [4.9, 3.9, 0.4, 7], //       the two bears and whoever is with them
   [-7.1, 2.7, 0.6, 9], //      the stands
   [1.9, 8.05, 0.5, 5], //      on the bank, by the bench
+];
+/** And whom one sees through a window as narrow as a phone. The throws are higher there, because there is more sky. */
+const NARROW = [
+  [0.45, 4.05, 0.75, 34],
+  [-0.7, 5.1, 0.6, 18],
+  [1.7, 4.8, 0.65, 18],
+  [0.5, 5.9, 0.8, 18],
+  [0.7, 7.1, 0.5, 8],
 ];
 const FELT = [['felt', 11], ['canvasDark', 3], ['leather', 3], ['leatherDark', 2], ['signal', 1.2], ['turquoise', 0.8]]; // prettier-ignore
 
@@ -137,12 +145,13 @@ export class Hats {
   #floor(x, z) {
     return Math.max(WATER, this.ctx.topdown.heightAt(x, z) ?? -9, this.ctx.terrain.heightAt(x, z));
   }
-  toss() {
+  /** narrow: only a slice of the plaza is in the picture */
+  toss({ narrow = false } = {}) {
     const r = rng(`hats:${this.throws++}`),
       { from, to, how, lands } = this;
     lands.length = 0;
     let i = 0;
-    for (const [cx, cz, about, n] of FROM)
+    for (const [cx, cz, about, n] of narrow ? NARROW : FROM)
       for (let j = 0; j < n && i < ALL; j++, i++) {
         const a = r() * TAU,
           d = about * Math.sqrt(r()),
@@ -153,7 +162,7 @@ export class Hats {
           x2 = x + Math.sin(b) * far,
           z2 = z + Math.cos(b) * far * 0.8,
           size = r.range(0.068, 0.125),
-          high = r.range(1.3, 3.5),
+          high = narrow ? r.range(1.7, 4.3) : r.range(1.3, 3.5),
           T = 1.5 + high * r.range(0.62, 0.8), // the higher, the longer
           t0 = 0.1 + 0.16 * Math.hypot(cx - 0.45, cz - 4) * 0.5 + r() ** 2 * 0.9, // it begins at the doors and runs outward
           over = r.pick([1, 1, 2, 1.5]), //    most land on the brim, some on the crown, which is luckier

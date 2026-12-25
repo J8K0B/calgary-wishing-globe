@@ -4,23 +4,24 @@ import { clamp, makeRng, smoothstep as ss } from '../../core/random.js';
 import { COYOTE_BONES, buildCoyote } from './beasts/coyote.js';
 import { COYOTE, coyotePose, howl, lick, shiver, yawn, yip } from './beasts/coyote-moves.js';
 import { Quad } from './beasts/quad.js';
-import { LEDGE } from './ledge.piece.js';
+import { LEDGE, Ledge, onLedge } from './ledge.js';
 import { Task, play } from './lib/task.js';
 
-// The choir (rota 'coyotes'). Three cousins of the messenger come down out of the foothills on the night that is theirs, sit down on the ledge beside the wheel and
+// The choir (rota 'coyotes'). Three cousins of the messenger come along the ridge behind the wheel on the night that is theirs, sit down on the ledge at its end and
 // sing. There is one song. The first begins it, the second comes in a third higher, as one does. The third comes in late and a little flat, with great feeling, and is
 // not finished when the others are. They look at him. He looks back, and then he finds something very interesting in the sky.
 //   ctx.systems.coyotes   come()   go()   sing()   shown
-const { sin, cos, atan2, hypot } = Math;
+const { sin, cos, atan2 } = Math;
 /** Where each of them sits on the ledge (x, z from its middle), which way he looks, his size, the pitch of his voice and how he holds his head to it. */
 const CHOIR = [
-  { x: -0.4, z: 0.03, h: 1.12, size: 1.3, rate: 0.96, key: 0 },
-  { x: -0.06, z: 0.02, h: 0.98, size: 1.2, rate: 1.21, key: 1 },
-  { x: 0.42, z: 0.15, h: 0.8, size: 1.08, rate: 1.36, key: 2 }, // it ought to be 1.44
+  { x: -0.32, z: 0.02, h: 1.1, size: 1.3, rate: 0.96, key: 0 },
+  { x: 0.05, z: 0, h: 0.95, size: 1.2, rate: 1.21, key: 1 },
+  { x: 0.42, z: 0.02, h: 0.75, size: 1.08, rate: 1.36, key: 2 }, // it ought to be 1.44
 ];
 const WAY = [
-    [-7.62, -2.12], // they come round the hill behind the wheel, along the slope
-    [-7.98, -1.92],
+    [-7.56, -4.0], // along the top of the ridge, where one sees them against the sky
+    [-7.66, -3.5],
+    [-7.9, -3.05],
   ],
   SITS = 0.105, //  the middle of one who sits is so far behind where he stood
   HEARD = 0.92; //  how loud they are for somebody who stands before them
@@ -107,7 +108,14 @@ class Singer {
     if (near < 7 && (this.breath -= dt) < 0 && this.gone < 0.1) {
       const loud = this.sings > 0.5;
       this.breath = loud ? 0.26 : this.r.range(2.8, 4.6);
-      ctx.vapour.puff({ at: b.spot('head', [0, 0.262, 0.226], []), count: 2, size: loud ? 0.034 : 0.018, spread: loud ? 0.036 : 0.02, seconds: loud ? 2.2 : 1.5, opacity: loud ? 0.26 : 0.16 }); // prettier-ignore
+      ctx.vapour.puff({
+        at: b.spot('head', [0, 0.262, 0.226], []),
+        count: 2,
+        size: loud ? 0.034 : 0.018,
+        spread: loud ? 0.036 : 0.02,
+        seconds: loud ? 2.2 : 1.5,
+        opacity: loud ? 0.26 : 0.16,
+      });
     }
   }
   dispose() {
@@ -117,8 +125,7 @@ class Singer {
   }
 }
 /** What there is to stand on: the ledge, or the slope behind it. */
-const ground = (ctx, x, z) =>
-  Math.max(ctx.terrain.heightAt(x, z), hypot(x - LEDGE.x, z - LEDGE.z) < 0.95 ? (ctx.topdown?.heightAt?.(x, z) ?? -9) : -9);
+const ground = (ctx, x, z) => Math.max(ctx.terrain.heightAt(x, z), onLedge(x, z));
 
 class Choir {
   constructor(ctx, rig) {
@@ -140,9 +147,8 @@ class Choir {
       at: [LEDGE.x, LEDGE.y + 0.2, LEDGE.z + 0.05],
       r: 0.4,
       order: 97,
-      hidden: true,
       enabled: () => self.shown,
-      focus: { aim: [LEDGE.x + 0.04, LEDGE.y + 0.21, LEDGE.z + 0.05], dist: 2, az: 0.16, el: 0.05 },
+      focus: { aim: [LEDGE.x + 0.06, LEDGE.y + 0.21, LEDGE.z + 0.05], dist: 1.95, az: -0.04, el: 0.07 },
       act: () => self.tapped(),
     });
   }
@@ -185,13 +191,10 @@ class Choir {
     const { b, o } = q,
       self = this,
       [a, c] = WAY,
-      seat = q.seat;
+      path = [...WAY.slice(1), q.seat].map((p) => q.own(p));
     q.appear(a[0], a[1], atan2(c[0] - a[0], c[1] - a[1]));
     return play(function* () {
-      const ok = yield b.follow(
-        [c, seat].map((p) => q.own(p)),
-        { run: true, pace: q.i === 2 ? 1.15 : 0.85, face: o.h },
-      );
+      const ok = yield b.follow(path, { run: true, pace: q.i === 2 ? 1.15 : 0.85, face: o.h });
       if (!ok || me !== self.owner) return;
       b.curl = q.i === 1 ? -1 : 1;
       b.satTo = 1;
@@ -211,10 +214,10 @@ class Choir {
         self.rest(0.5).then(() => {
           if (me !== self.owner) return;
           b.follow(
-            [WAY[1], WAY[0], [WAY[0][0] + 0.5, WAY[0][1] - 0.2]].map((p) => q.own(p)),
+            [...WAY].reverse().map((p) => q.own(p)),
             { run: true },
           );
-          self.rest(1.3).then(() => me === self.owner && (q.to = 1));
+          self.rest(1.6).then(() => me === self.owner && (q.to = 1));
         });
         yield self.rest(0.8);
         if (me !== self.owner) return;
@@ -348,11 +351,13 @@ export default {
     const rig =
         [...(ctx.rigs ?? [])].find((r) => r.name === 'coyote') ??
         makeRig(ctx, { name: 'coyote', bones: COYOTE_BONES, build: (k) => buildCoyote(k), lod: [1.6, 6.5], shadowDetail: 1 }),
+      ledge = new Ledge(ctx),
       choir = new Choir(ctx, rig),
       off = ctx.bus.on('rota:out', ({ id, out }) => {
         if (id !== 'coyotes') return;
         if (out) choir.come();
         else choir.go();
+        choir.rest(6).then(() => ctx.bus.emit('touchables')); // the list learns of them once they sit there
       });
     return {
       self: choir,
@@ -362,10 +367,14 @@ export default {
       get shown() {
         return choir.shown;
       },
-      update: (dt) => choir.update(dt),
+      update(dt) {
+        ledge.update();
+        choir.update(dt);
+      },
       dispose() {
         off();
         choir.dispose();
+        ledge.dispose();
       },
     };
   },

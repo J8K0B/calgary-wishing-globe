@@ -349,7 +349,7 @@ function envelope(c) {
   c.fillStyle = '#f7f3e8';
   c.textAlign = 'center';
   c.font = `700 16px ${READ}`;
-  c.fillText('ONE WISH', 0, 45);
+  c.fillText('ONE VOTE', 0, 45);
   c.restore();
   // cancelled, the lines of the postmark run over it
   c.strokeStyle = INK;

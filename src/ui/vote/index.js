@@ -487,7 +487,7 @@ export function installVote(ctx) {
   function choice(asked) {
     if (!vote.mine) return 'friend';
     if (asked === 'care') return 'care';
-    if (vote.over) return 'over';
+    if (vote.over || asked === 'over') return 'over'; // the server says so, whatever the clock of this device shows
     if (asked === 'change' && vote.ballot) return 'change';
     return vote.ballot ? (views[asked] && asked !== 'write' ? asked : 'done') : 'write';
   }

@@ -1,6 +1,8 @@
 import { TAU, angleDelta, clamp, damp, lerp, rng, smoothstep } from '../../../core/random.js';
 import { Folk, puppet } from '../../people/folk.js';
 import { MOVES } from '../../people/moves.js';
+import { place3 } from '../../stampede/lib/parts.js';
+import { stand } from '../lib/cast.js';
 import { FLOOR, RINK, inside } from './shape.js';
 import { help, learn, plane, sat, stroll, totter } from './poses.js';
 import { Star } from './star.js';
@@ -193,7 +195,7 @@ export class Skaters {
       ctx.scene.add(this.one.root);
     }
     const p = this.put,
-      w = h.world([star.x, level(star.x, star.z) + star.air, star.z], this.w);
+      w = h.world(place3(star.x, level(star.x, star.z) + star.air, star.z), this.w);
     if (this.one) this.one.root.visible = near;
     if (near) {
       const { root } = this.one;
@@ -203,10 +205,7 @@ export class Skaters {
       this.one.update(ctx.camera);
       folk.hide(0);
     } else if (this.off) folk.hide(0);
-    else {
-      Object.assign(p, { x: w.x, y: w.y, z: w.z, h: h.at.h + star.h, lean: star.lean, move: star.pose, t: star.u, scale: 1, o: star.o });
-      folk.put(0, p);
-    }
+    else folk.put(0, stand(p, w, h.at.h + star.h, star.lean, star.pose, star.u, 1, star.o));
     ice.stand(0, star.x, star.z, this.off ? null : LOOKS[0]);
     folk.update();
     ice.update(dt, seen);
@@ -250,7 +249,7 @@ export class Skaters {
     q.lean = damp(q.lean, at.bend && !q.stand ? -0.5 * q.v * q.v - 0.04 : 0, 4, dt);
     if (q.v > 0.02 && q.x !== x0) {
       if (q === this.kid)
-        for (const s of [-1, 1]) ice.line(x0 + nx * 0.017 * s, z0 + nz * 0.017 * s, q.x + nx * 0.017 * s, q.z + nz * 0.017 * s, 0.2);
+        for (let s = -1; s < 2; s += 2) ice.line(x0 + nx * 0.017 * s, z0 + nz * 0.017 * s, q.x + nx * 0.017 * s, q.z + nz * 0.017 * s, 0.2);
       else if (abs(x0 - q.x) + abs(z0 - q.z) < 0.1) ice.line(x0, z0, q.x, q.z, 0.2 + 0.26 * abs(sin(q.f * TAU)));
     }
     let move = q.act ?? q.pose,
@@ -267,9 +266,8 @@ export class Skaters {
     q.o.hi = !q.act && this.hi > 0 ? smoothstep(0, 0.4, this.hi) * smoothstep(2.6, 2.2, this.hi) : 0;
     q.o.base = move;
     if (this.alone) return;
-    const w = h.world([q.x, level(q.x, q.z), q.z], this.w);
-    Object.assign(put, { x: w.x, y: w.y, z: w.z, h: h.at.h + q.h, lean: q.lean, move: greeting, t: time, scale: q.scale, o: q.o });
-    this.folk.put(q.i, put);
+    const w = h.world(place3(q.x, level(q.x, q.z), q.z), this.w);
+    this.folk.put(q.i, stand(put, w, h.at.h + q.h, q.lean, greeting, time, q.scale, q.o));
     ice.stand(q.i, q.x, q.z, LOOKS[q.i]);
   }
   /** Everybody finds a place at the edge, the nearest one ahead that nobody else has taken. */

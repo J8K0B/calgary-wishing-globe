@@ -1,5 +1,6 @@
 import { Vector3 } from 'three';
 import { TAU, angleDelta, clamp, damp, lerp, smoothstep } from '../../../core/random.js';
+import { place3 } from '../../stampede/lib/parts.js';
 import { FLOOR, RINK, inside, paved } from '../plaza/shape.js';
 
 // One night in six belongs to the two of them (ctx.rota 'bears'): they go through their own gate, over to the plaza, put on skates and stay on the ice until morning.
@@ -100,7 +101,7 @@ export class Outing {
   }
   // ---- between the plaza and the world
   world(x, z, y = 0) {
-    return this.rink.h.world([x, y, z], v);
+    return this.rink.h.world(place3(x, y, z), v);
   }
   local(x, z, out) {
     const { at } = this.rink.h,
@@ -137,8 +138,9 @@ export class Outing {
     if (!this.on || !rink) return;
     rink.skaters.away = true;
     // two more in the mirror, and two more pairs of lines
-    for (const [i, b] of duet.two.entries()) {
-      const at = this.at[i],
+    for (let i = 0; i < 2; i++) {
+      const b = duet.two[i],
+        at = this.at[i],
         p = this.local(b.x, b.z, (this.p ??= {})),
         far = inside(p.x, p.z);
       rink.stand(4 + i, p.x, p.z, far > -0.1 ? LOOKS[i] : null);
@@ -147,7 +149,8 @@ export class Outing {
           nx = cos(h) * 0.05,
           nz = -sin(h) * 0.05;
         if (at.px != null && hypot(p.x - at.px, p.z - at.pz) < 0.08)
-          for (const s of [-1, 1]) if (s * sin(b.phase) > -0.5) rink.line(at.px + nx * s, at.pz + nz * s, p.x + nx * s, p.z + nz * s, 0.32);
+          for (let s = -1; s < 2; s += 2)
+            if (s * sin(b.phase) > -0.5) rink.line(at.px + nx * s, at.pz + nz * s, p.x + nx * s, p.z + nz * s, 0.32);
         at.px = p.x;
         at.pz = p.z;
       } else at.px = null;
@@ -356,8 +359,9 @@ export class Outing {
     n.z -= dz * off;
     m.x += dx * off;
     m.z += dz * off;
-    for (const [i, b] of this.duet.two.entries()) {
-      const q = this.at[i],
+    for (let i = 0; i < 2; i++) {
+      const b = this.duet.two[i],
+        q = this.at[i],
         L = this.led[i],
         p = this.world(q.x, q.z);
       L.x = p.x;
@@ -534,7 +538,8 @@ export class Outing {
     while (duet.t - from < seconds) {
       const t = duet.t,
         u = (t - from) / seconds;
-      for (const [i, c] of this.at.entries()) {
+      for (let i = 0; i < 2; i++) {
+        const c = this.at[i];
         c.stride = damp(c.stride, much * 2, 5, duet.dt);
         c.phase += duet.dt * 5;
         c.lean = much * sin(t * 4.2 + i * 2) * (1 - u * 0.6);

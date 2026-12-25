@@ -36,6 +36,7 @@ test('settings: defaults, and plain words when something cannot be read', () => 
     { CHANGEOVER_AT: 'soon' },
     { CHANGEOVER_AT: '2027-13-01' },
     { PORT: 'x' },
+    { PORT: '70000' },
     { HELPLINE_URL: 'javascript:alert(1)' },
     { HELPLINE_URL: 'nope' },
     { RULES_URL: 'javascript:alert(1)' },

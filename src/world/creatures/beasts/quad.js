@@ -359,6 +359,7 @@ export class Quad {
         goal =
           G.speed *
           this.pace *
+          (this.ctx.calm ? 0.8 : 1) *
           clamp(1.35 - Math.abs(e) / 0.9, 0.12, 1) *
           (this.through ? 1 : clamp(rest / (this.run ? o.trot.speed * 0.55 : 0.18), 0.22, 1));
         if (Math.abs(e) > 1.5 && this.v < 0.1) goal = 0.04;

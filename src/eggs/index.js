@@ -143,7 +143,7 @@ export async function installEggs(ctx) {
       console.warn(`[eggs] nobody has heard of "${id}"`);
       return;
     }
-    if (eggs.found.has(id)) return;
+    if (eggs.found.has(id) || ctx.ceremony.id === 'film') return; // what the film shows has not been found by anybody
     eggs.found.add(id);
     when.set(id, ctx.clock.now());
     fresh.add(id);
@@ -155,10 +155,14 @@ export async function installEggs(ctx) {
     }
     const walked = ctx.walk.shows(id), // a guided walk has the brand, the name and the story on its own strip
       sizzle = () => ctx.audio.play('brand', { gain: 0.45, caption: 'a hot iron on leather' });
-    if (photo || walked || flags.still) sizzle();
-    else if (ctx.ui.panel !== 'book')
-      // the open book turns to the page and does it there
-      import('../ui/book/tag.js').then((m) => m.tag(ctx, id, sizzle)).catch(sizzle);
+    const burn = () => {
+      if (photo || walked || flags.still) sizzle();
+      else if (ctx.ui.panel !== 'book')
+        // the open book turns to the page and does it there
+        import('../ui/book/tag.js').then((m) => m.tag(ctx, id, sizzle)).catch(sizzle);
+    };
+    if (poster && !walked) held.push(burn);
+    else burn();
     const tell = () =>
       ctx.say(
         `${called.title ?? e.title}. The brand reads ${called.reads ?? e.reads}.${memory.once('eggs:first') ? ' It has a page in your Brand Book now.' : ''}`,

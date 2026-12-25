@@ -4,7 +4,7 @@ import { STYLES, ownBrand } from './brands.js';
 import { burnIn, canvas, coldBrand, hash, leatherPatch, letterOf, markOf, pen, seedOf } from './burn.js';
 import { concho, cover, hides } from './leather.js';
 import { glyphs } from '../../core/fonts.js';
-import { NAMES, describe, listPages, plate, readsFor, sign, signs, words } from './pages.js';
+import { NAMES, describe, firstSigns, lastTitle, listPages, plate, readsFor, sign, signs, words } from './pages.js';
 import { picture } from './prints.js';
 import { createTurner } from './turn.js';
 import './book.css';
@@ -64,7 +64,7 @@ export async function installBook(ctx) {
     const slip = api.el,
       calm = () => ctx.calm,
       still = () => ctx.flags.still;
-    let pages = listPages(ctx),
+    let pages = [],
       face = 0,
       high = 0,
       per = 1, // pages of the book for one secret: 1, or 2 where there is little room
@@ -130,7 +130,7 @@ export async function installBook(ctx) {
         pw,
         ph,
         leather: round(per === 1 ? max(92, min(122, face * 0.39)) : min(116, face * 0.66, high - ph + 18)),
-        big: round(min(face * (per === 1 ? 0.62 : 0.74), per === 1 ? high * 0.3 : high * 0.62)),
+        big: round(min(face * 0.74, high * (per === 1 ? 0.6 : 0.58))),
       };
     };
     const box = (cls, w, hh = w) => {
@@ -152,7 +152,7 @@ export async function installBook(ctx) {
           q.el.append(
             h('p', { class: 'title leaf-title', 'aria-hidden': 'true', text: 'How to read a brand' }),
             h('p', { class: 'leaf-foot', text: 'From the left, from the top, from the outside in.' }),
-            signs(0, 4),
+            signs(0, firstSigns(ctx)),
           );
       } else {
         if (item.kind !== 'last') {
@@ -163,6 +163,7 @@ export async function installBook(ctx) {
           card.dataset.empty = item.kind === 'egg' && !item.found ? '' : 'no';
         }
         q.S = item.kind === 'last' ? z.big : z.leather;
+        if (item.full && per === 2) q.el.append((q.title = h('p', { class: 'title leaf-title', text: lastTitle(ctx) })));
         q.patch = box('leaf-patch', q.S);
         if (item.kind !== 'fortune') q.el.append(q.patch);
         q.el.setAttribute('role', 'img');
@@ -227,6 +228,11 @@ export async function installBook(ctx) {
     const blank = (side) => h('div', { class: 'leaf', 'data-side': side, 'data-part': 'blank', 'aria-hidden': 'true' });
     function leaf(item, part, side, no) {
       if (!item) return blank(side);
+      if (item.kind === 'spare') {
+        const q = blank(side);
+        q.append(h('p', { class: 'leaf-spare hand', text: 'Room for next year.' }));
+        return q;
+      }
       const q = h(part === 'art' ? 'div' : 'article', {
         class: 'leaf',
         'data-side': side,
@@ -249,15 +255,18 @@ export async function installBook(ctx) {
       return q;
     }
     const make = (i, side) => {
-      if (per === 1) {
-        const n = i * 2 + (side === 'r' ? 1 : 0),
-          q = leaf(pages[n], 'both', side, n + 1);
-        if (n === pages.length) q.append(h('p', { class: 'leaf-spare hand', text: 'Room for next year.' }));
-        return q;
-      }
-      return leaf(pages[i], side === 'l' ? 'art' : 'words', side, i + 1);
+      if (per === 2) return leaf(pages[i], side === 'l' ? 'art' : 'words', side, i + 1);
+      const n = i * 2 + (side === 'r' ? 1 : 0),
+        end = pages[i * 2]?.kind === 'last' && pages[i * 2];
+      return end ? leaf(end, side === 'l' ? 'art' : 'words', side, n + 1) : leaf(pages[n], 'both', side, n + 1);
     };
-    const visible = () => (per === 1 ? pages.slice(turner.at * 2, turner.at * 2 + 2) : pages.slice(turner.at, turner.at + 1));
+    /** The last page always has both sides for itself. Where two secrets lie side by side, what comes before it has to come out even. */
+    function gather() {
+      pages = listPages(ctx);
+      if (per === 1 && pages.length % 2 === 0) pages.splice(-1, 0, { kind: 'spare', key: 'spare' });
+    }
+    const visible = () =>
+      (per === 1 ? pages.slice(turner.at * 2, turner.at * 2 + 2) : pages.slice(turner.at, turner.at + 1)).filter((p) => p.kind !== 'spare');
     const turner = createTurner({
       stage: stagePages,
       make,
@@ -301,11 +310,16 @@ export async function installBook(ctx) {
       hint.textContent = t;
       head.classList.add('hinting');
       clearTimeout(hintTimer);
-      hintTimer = setTimeout(() => head.classList.remove('hinting'), 3800);
+      hintTimer = setTimeout(() => {
+        head.classList.remove('hinting');
+        hintTimer = setTimeout(() => hint.replaceChildren(), 300); // nobody who reads with their ears shall come across it later
+      }, 3800);
     }
-    let first = true;
+    let said = ''; // the pages somebody has been told about
+    const keysOf = (v) => v.map((i) => i.key).join();
     function say(v) {
-      if (first) return void (first = false);
+      if (keysOf(v) === said) return;
+      said = keysOf(v);
       ui.announce(
         v
           .map((i) =>
@@ -405,7 +419,7 @@ export async function installBook(ctx) {
           STYLES.map((style) => {
             const b = ownBrand(style, letter),
               on = eggs.own?.style === style;
-            return h('button', { type: 'button', role: 'radio', 'aria-checked': String(on), 'aria-label': b.reads, title: b.reads, 'data-style': style, tabindex: on || (!eggs.own && style === STYLES[0]) ? '0' : '-1', onclick: () => pick(style, group) }, sign(b.strokes, 34, b.glyph)); // prettier-ignore
+            return h('button', { type: 'button', role: 'radio', 'aria-checked': String(on), 'aria-label': b.reads, title: b.reads, 'data-style': style, tabindex: on || (!eggs.own && style === STYLES[0]) ? '0' : '-1', onclick: () => pick(style, group) }, sign(b.strokes, 34, b.glyph), h('span', { class: 'iron-reads', text: b.reads })); // prettier-ignore
           }),
         );
       group.addEventListener('keydown', (e) => {
@@ -455,13 +469,14 @@ export async function installBook(ctx) {
       if (busy === token) busy = null;
       if (dead) return;
       q.el.setAttribute('aria-label', aboutLast());
+      if (q.title) q.title.textContent = lastTitle(ctx);
       const w = stagePages.querySelector('.leaf[data-kind="last"] .leaf-words');
       if (w) {
         const at = document.activeElement;
         w.replaceChildren(...words(ctx, item, per === 2).childNodes, group);
         if (group.contains(at)) at.focus({ preventScroll: true });
       }
-      ui.announce(`Your brand is ${reads}. It goes on your ballot stub and on your card.`);
+      ui.announce(`Your brand is ${reads}. It goes on every card you send.`);
     }
 
     // ---- all brands at a glance
@@ -501,7 +516,7 @@ export async function installBook(ctx) {
           'p',
           { class: 'index-own' },
           pages
-            .filter((p) => p.kind !== 'egg')
+            .filter((p) => NAMES[p.kind])
             .map((p) =>
               h('button', {
                 type: 'button',
@@ -585,6 +600,7 @@ export async function installBook(ctx) {
         H = wrap.clientHeight - 2 * GAP.rim - 4,
         f = floor(min(room / 2, 324));
       per = f >= 236 && H >= 440 ? 1 : 2;
+      gather();
       face = f;
       high = floor(min(H, f * (per === 1 ? 1.88 : ui.root.hasAttribute('data-large') ? 2.7 : wide ? 2.3 : 1.95)));
       // no taller than the book needs
@@ -696,10 +712,11 @@ export async function installBook(ctx) {
       lid.remove();
       strap.remove();
       opening = false;
-      first = true;
       const v = visible();
+      said = keysOf(v);
       if (v.length) last = v[0].key;
       stacks();
+      refit(); // the room may have changed meanwhile
       if (wish) wish();
       else show();
     }
@@ -749,16 +766,19 @@ export async function installBook(ctx) {
     stage.addEventListener('wheel', wheel, { passive: false });
     const renew = (everything = false) => {
       if (dead) return;
-      const now = listPages(ctx);
+      gather();
       for (const [key, q] of arts) {
-        const p = now.find((x) => x.key === key);
+        const p = pages.find((x) => x.key === key);
         if (everything || !p || p.kind !== 'egg' || p.found !== q.item.found) arts.delete(key);
       }
-      pages = now;
       turner.size({ w: face, spreads: Math.ceil(pages.length / (per === 1 ? 2 : 1)) });
     };
+    const soonFit = () => requestAnimationFrame(refit),
+      room = new ResizeObserver(soonFit); // a toolbar that folds takes room too
+    room.observe(wrap);
     const off = [
-      bus.on('resize', () => requestAnimationFrame(refit)),
+      () => room.disconnect(),
+      bus.on('resize', soonFit),
       bus.on('egg:new', ({ id }) => {
         renew();
         if (opening) return;

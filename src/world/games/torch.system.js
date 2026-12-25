@@ -4,7 +4,6 @@
 //   ctx.systems.torch.lit        how many burn, 0..88
 //   ctx.systems.torch.all(s)     all of them within s seconds, from the glass to the doors
 //   ctx.systems.torch.relay()    the whole run at once. Resolves when the last one burns
-import { ANCHORS } from '../../core/layout.js';
 import { Torches } from './torch/show.js';
 import { ALL } from './torch/places.js';
 
@@ -16,7 +15,7 @@ export default {
     const run = new Torches(ctx),
       { rig, path = run.path } = ctx,
       last = run.spots[ALL - 1],
-      wide = () => ctx.camera.aspect < 0.8,
+      narrow = () => ctx.camera.aspect < 0.8,
       mid = path.at(5.9, 0, {}); // between two street lamps
 
     const runner = ctx.touch.add({
@@ -26,7 +25,12 @@ export default {
       at: run.at.toArray(),
       r: 0.2,
       order: 38,
-      focus: { dist: 1.7, az: 0.32, el: 0.24, front: 0.02 },
+      /** While he runs the camera comes along a little late, so it looks a step ahead of him. */
+      focus() {
+        const [x, y, z] = runner.at,
+          k = run.running ? 0.36 : 0;
+        return { dist: 1.7, az: 0.32, el: 0.24, front: 0.02, aim: [x + Math.sin(run.h) * k, y, z + Math.cos(run.h) * k] };
+      },
       enabled: () => run.seen,
       act() {
         const n = ALL - run.lit;
@@ -63,13 +67,20 @@ export default {
     run.on = (what) => {
       if (what === 'by' && along) void rig.focusOn(runner);
       if (what === 'doors' && along)
-        void rig.flyTo({ at: [3.1, last.y + 0.75, 3.35], dist: wide() ? 11 : 8.2, az: 0.36, el: 0.3, seconds: 4.2, r: 0.2 });
+        void rig.flyTo({
+          ...(narrow() ? { at: [1.75, last.y + 0.1, 3.7], dist: 11 } : { at: [3.1, last.y + 0.75, 3.35], dist: 8.2 }), // he has to be in the picture
+          az: 0.36,
+          el: 0.3,
+          seconds: 4.2,
+          r: 0.2,
+        });
       if (what !== 'last') return;
       const at = [last.x, last.y + 0.4, last.z];
       ctx.audio.play('crowd.cheer', { at, gain: 0.6, caption: 'People cheer all along the walk' });
       if (!document.hidden) ctx.discover('eighty-eight', { at });
     };
-    ctx.eggs.define('eighty-eight', async () => {
+    let playing = null;
+    const play = async () => {
       const { leg } = ctx.walk;
       ctx.ceremony.begin('eighty-eight', 45);
       run.build();
@@ -82,7 +93,8 @@ export default {
       along = false;
       ctx.ceremony.end('eighty-eight');
       night?.back && setTimeout(() => night.back(9), 40e3);
-    });
+    };
+    ctx.eggs.define('eighty-eight', () => (playing ??= play().finally(() => (playing = null))));
     return {
       run,
       get lit() {

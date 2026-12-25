@@ -6,14 +6,20 @@
 //
 // Safe cells: a value that starts with = + - or @ would run as a formula in a spreadsheet. It is written with a single
 // quote in front, which is taken off again when it is read. A value that itself starts with such a quote gets one more,
-// so every value comes back exactly as it was.
+// so every value comes back exactly as it was. The same goes for what follows a comma, a semicolon, a tab or a line break
+// inside a value: a spreadsheet that parts its cells with another of these begins a new cell there, whatever quotes we write.
 
 export class Unreadable extends Error {}
 
-const RISKY = /^[=+\-@\t\r]/,
-  GUARDED = /^'[=+\-@'\t\r]/;
-export const protect = (value) => (RISKY.test(value) || GUARDED.test(value) ? `'${value}` : value);
-export const unprotect = (cell) => (GUARDED.test(cell) ? cell.slice(1) : cell);
+// The full-width signs and some hyphens are here because a spreadsheet that saves in the old Western encoding turns them into the plain ones.
+const SIGNS = '=+\\-@＝＋－＠‐‑‒―−',
+  CUT = '([,;，；\\t\\r\\n])',
+  RISKY = new RegExp(`^[${SIGNS}\\t\\r]`),
+  GUARDED = new RegExp(`^'[${SIGNS}'\\t\\r]`),
+  RISKY_INSIDE = new RegExp(`${CUT}(?=["＂]*[${SIGNS}'])`, 'g'),
+  GUARDED_INSIDE = new RegExp(`${CUT}'(?=["＂]*[${SIGNS}'])`, 'g');
+export const protect = (value) => (RISKY.test(value) || GUARDED.test(value) ? "'" : '') + value.replace(RISKY_INSIDE, "$1'");
+export const unprotect = (cell) => (GUARDED.test(cell) ? cell.slice(1) : cell).replace(GUARDED_INSIDE, '$1');
 
 /** The shape of a new file. */
 export const fresh = (columns) => ({ columns: [...columns], comma: ',', eol: '\n', bom: false, ended: true });

@@ -428,7 +428,7 @@ export default {
       focus: { dist: 0.5, az: h.at.h, el: 0.04 },
       act() {
         if (!act) s.jaw = 1;
-        say('fox.yip', { at: slot.toArray(), gain: 0.12, rate: 1.9, caption: 'The gopher shows its teeth' });
+        say('coyote.yip', { at: slot.toArray(), gain: 0.12, rate: 1.9, caption: 'The gopher shows its teeth' });
       },
     });
 
@@ -455,7 +455,7 @@ export default {
         grip.k = clamp((e.y - grip.y0) / (ctx.engine.cssH * 0.16));
         if (grip.k < 0.92 || grip.sent) return;
         grip.sent = true;
-        say('bell.small', { gain: 0.3, caption: 'The lever clicks' });
+        say('wood.knock', { gain: 0.3, rate: 1.6, caption: 'The lever clicks' });
         ask();
       }),
       ctx.bus.on('hold:end', () => {

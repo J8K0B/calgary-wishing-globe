@@ -1,5 +1,6 @@
 import { extend } from '../core/services.js';
 import { Bag } from './post/bag.js';
+import { inView } from './manners.js';
 import { CARDS, cardById, next } from './postcards.js';
 import { sheet } from './post/paper.js';
 import { Beat } from './vote/beat.js';
@@ -163,7 +164,7 @@ export default {
         q = now;
       try {
         const face = ctx.calm ? null : faces(q);
-        if (to && (!ctx.view.inside || ctx.rig.distanceTo(to.at) > 1.9)) await beat.within(3.4, ctx.rig.focusOn(to, { seconds: 2.2 }));
+        if (to && !inView(ctx, to.at, 1.9)) await beat.within(3.4, ctx.rig.focusOn(to, { seconds: 2.2 }));
         const from = (held && ctx.coyote.noteAt) || (box ? [box.at[0], box.at[1] + 0.05, box.at[2]] : [1.15, -2.8, 8.12]);
         if (!held) ctx.stage.pieces?.get('mailbox')?.api.open?.(5);
         else ctx.coyote.note(false);

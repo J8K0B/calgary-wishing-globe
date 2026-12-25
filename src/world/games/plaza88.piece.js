@@ -3,6 +3,7 @@
 //   ctx.stage.get('plaza88').api.rink     { y, inside(x, z), part(seconds), line(...), stand(i, x, z, look), skaters, h }: the ice for somebody else who wants to skate
 //                                         on it, in the frame of the plaza (plaza/shape.js)
 import { Vector3 } from 'three';
+import { place3 } from '../stampede/lib/parts.js';
 import { yourBrick } from './plaza/brick.js';
 import { HUT, POLES, build, chimney } from './plaza/build.js';
 import { Ice } from './plaza/ice.js';
@@ -20,6 +21,7 @@ export default {
   setup(ctx, h) {
     h.lamp({ at: [0, 0.55, -0.55], color: 'lantern', power: 0.9, radius: 1.25 });
     h.lamp({ at: [0.72, 0.3, 0.2], color: 'window', power: 0.5, radius: 0.7 });
+    h.lamp({ at: [-0.13, 0.76, 0.76], color: 'lantern', power: 0.7, radius: 1.25 }); // the bulbs between the poles: they light the faces on the ice
     const ice = new Ice(ctx, h),
       skaters = new Skaters(ctx, h, ice),
       { star } = skaters,
@@ -47,6 +49,8 @@ export default {
     });
 
     const blades = audio.loop('rink', { at: centre, gain: 0.4 });
+    /** From where one looks at the plaza. On a narrow screen the camera stands farther back, and there it has to step round a street lamp. */
+    const from = (az, o) => () => ({ az: h.at.h + (ctx.camera.aspect < 0.8 ? az + 0.24 : az), ...o });
     // ---- a finger on the ice --------------------------------------------------------------------------------------
     const touch = {
       star: h.touch({
@@ -57,7 +61,7 @@ export default {
         r: 0.17,
         order: 30,
         pull: true,
-        focus: { dist: 1.9, az: h.at.h + 0.12, el: 0.72, clear: 1.2, aim: centre, front: 0.4 },
+        focus: from(0.12, { dist: 1.9, el: 0.72, clear: 1.2, aim: centre, front: 0.4 }),
         act: () => void star.play('greet', star.greet()),
       }),
       ice: h.touch({
@@ -68,7 +72,7 @@ export default {
         r: 0.52,
         hidden: true,
         pull: true,
-        focus: { dist: 1.9, az: h.at.h + 0.12, el: 0.72, clear: 1.2, front: 0.4 },
+        focus: from(0.12, { dist: 1.9, el: 0.72, clear: 1.2, front: 0.4 }),
         act: () => void skaters.greet(),
       }),
     };
@@ -79,7 +83,7 @@ export default {
       at: [-0.45, 0.2, MID],
       r: 0.2,
       order: 31,
-      focus: { dist: 2.05, az: h.at.h + 0.2, el: 0.6, clear: 1.2, aim: h.world([0, 0.12, MID]).toArray() }, // over the lamp by the walk
+      focus: from(0.2, { dist: 2.05, el: 0.6, clear: 1.2, aim: h.world([0, 0.12, MID]).toArray() }),
       act() {
         skaters.greet();
         audio.play('skate', { at: centre, gain: 0.3 });
@@ -92,7 +96,9 @@ export default {
       at: [0, 0.2, row(0).z + 0.15],
       r: 0.14,
       order: 32,
-      focus: { dist: 1.5, az: h.at.h + 0.1, el: 0.24, clear: 1.1 },
+      // from the side, for she who practises in the middle would stand before it
+      focus: () =>
+        ctx.camera.aspect < 0.8 ? { dist: 1.2, az: h.at.h + 0.36, el: 0.3 } : { dist: 1.5, az: h.at.h + 0.5, el: 0.28, clear: 1.1 },
       act() {
         // the child up there has won, whatever it was
         const at = h.world([0, 0.4, row(0).z + 0.15]).toArray();
@@ -208,7 +214,7 @@ export default {
         brick.update(dt);
         skaters.update(dt, t);
         const { at } = touch.star;
-        h.world([star.x, 0.24 + star.air, star.z], v);
+        h.world(place3(star.x, 0.24 + star.air, star.z), v);
         at[0] = v.x;
         at[1] = v.y;
         at[2] = v.z;

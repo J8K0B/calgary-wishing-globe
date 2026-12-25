@@ -2,7 +2,7 @@ import { Matrix4, Quaternion, Vector3 } from 'three';
 import { compose } from '../../../core/kit.js';
 import { angleDelta, clamp, damp, lerp, smoothstep } from '../../../core/random.js';
 import { groundOf, place3, turn3 } from '../../stampede/lib/parts.js';
-import { Cast } from '../lib/cast.js';
+import { Cast, stand } from '../lib/cast.js';
 import { BARS, GOLD, SEATS, bob } from './bob.js';
 import { FIRE, deckAt, fence as posts } from './build.js';
 import { CREW, CROWD } from './cast.js';
@@ -143,7 +143,7 @@ export class Run {
   heart(out) {
     out.set(0, 0, 0);
     for (const m of this.men) out.add(m.sit ? V.set(0, 0.2, SEATS[m.i]).applyMatrix4(this.sm) : V.set(m.x, m.y + 0.33, m.z));
-    return this.h.world([out.x / 4, out.y / 4, out.z / 4], out);
+    return this.h.world(place3(out.x / 4, out.y / 4, out.z / 4), out);
   }
   /** Is somebody looking at this place? */
   watched(p) {
@@ -590,9 +590,8 @@ export class Run {
         clapping = this.joy > 0 ? early : this.first > 0 && c.i === 5 ? 0.6 : 0;
       o.joy = damp(o.joy, clapping, 5, dt);
       o.gasp = this.gasp * (o.seed > 0.25 ? 1 : 0.6);
-      h.world([c.x, c.y, c.z], w);
-      Object.assign(put, { x: w.x, y: w.y, z: w.z, h: h.at.h + c.h, t, scale: c.scale, o });
-      cast.put(c.i, put);
+      h.world(place3(c.x, c.y, c.z), w);
+      cast.put(c.i, stand(put, w, h.at.h + c.h, 0, put.move, t, c.scale, o));
     }
   }
   dispose() {

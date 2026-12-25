@@ -6,7 +6,7 @@ import { GLSL_SHADE, look } from '../../world/globe/base/shade.js';
 // The most famous moustache in hockey, as soon as somebody has drawn it into the fog. It sprouts where the lines are, all over the place. Then a comb comes,
 // goes twice through either half, the tips turn up, and a goal horn sounds from far away. It sits on the glass, not under it, and it is ginger.
 //
-// One mesh: about seventy locks, the body under them, and the comb. All of its moves happen in the vertex shader.
+// One mesh: sixty locks to a side, the body under them, and the comb. All of its moves happen in the vertex shader.
 // Its own space: x to the right, the tips at -1 and 1, y up, z away from the glass.
 
 // ---- its shape, for one half: everything between two cubic curves that part under the nose (s = 0) and meet again at the tip (s = 1)
@@ -126,7 +126,8 @@ function build() {
   }
   // the comb, a barber's: x along its spine, y the way its teeth point, z its thickness
   const box = (x0, x1, y0, y1, z, narrow = 1) => {
-    const X = (x, y) => ((x0 + x1) / 2) * 1 + (x - (x0 + x1) / 2) * (y > y0 ? narrow : 1);
+    const m = (x0 + x1) / 2,
+      X = (x, y) => m + (x - m) * (y > y0 ? narrow : 1);
     for (const [n, q] of [
       [[0, 0, 1], [[x0, y0, z], [x1, y0, z], [x0, y1, z * 0.5], [x1, y1, z * 0.5]]],
       [[0, 0, -1], [[x1, y0, -z], [x0, y0, -z], [x1, y1, -z * 0.5], [x0, y1, -z * 0.5]]],
@@ -136,7 +137,7 @@ function build() {
       [[0, 1, 0], [[x0, y1, z * 0.5], [x1, y1, z * 0.5], [x0, y1, -z * 0.5], [x1, y1, -z * 0.5]]],
     ]) {
       const a = pos.length / 3;
-      for (const [x, y, w] of q) put([X(x, y), y, w], [n[0] + (x > (x0 + x1) / 2 ? 0.25 : -0.25), n[1] + (y > y0 ? 0.35 : -0.55), n[2]], [0, 0, 0], [0, 0, 0], y > y0 ? 0.8 : 1, [0, 0, 1, 2]); // prettier-ignore
+      for (const [x, y, w] of q) put([X(x, y), y, w], [n[0] + (x > m ? 0.25 : -0.25), n[1] + (y > y0 ? 0.35 : -0.55), n[2]], [0, 0, 0], [0, 0, 0], y > y0 ? 0.8 : 1, [0, 0, 1, 2]); // prettier-ignore
       quad(a, a + 1, a + 2, a + 3, false);
     }
   }; // prettier-ignore
@@ -284,6 +285,7 @@ export class Moustache {
     T.copy(this.x).multiplyScalar(Math.cos(slope)).addScaledVector(up, Math.sin(slope));
     up.crossVectors(N, T);
     this.t = 0;
+    this.dressed = false;
     this.gone = -1;
     this.done = this.beat = 0;
     this.next = HORN + 5;
@@ -340,6 +342,8 @@ export class Moustache {
   }
   leave() {
     if (!this.on || this.gone >= 0) return;
+    if (!this.done) this.onhorn?.(); // sent away before the horn: found all the same
+    this.done = 1;
     this.gone = 0;
     this.flaps = 0;
     if (!this.ctx.calm) this.ctx.audio.play('swish', { at: this.where(), gain: 0.8, caption: ' ' });
@@ -364,7 +368,8 @@ export class Moustache {
       .scale(this.z.setScalar(Math.max(1e-4, size)))
       .setPosition(this.p);
   }
-  #pose() {
+  /** It grows, and the comb goes through it. */
+  #dress() {
     const { u, t } = this,
       done = u.uDone.value;
     u.uGrow.value = clamp(t / SPROUT);
@@ -375,13 +380,11 @@ export class Moustache {
     done[1].set(-0.2, 1, 1);
     let half = 0,
       s = -0.15,
-      lift = 1,
-      size = smooth(SPROUT - 0.05, SPROUT + 0.35, t) * (1 - smooth(COMBED - 0.05, COMBED + 0.35, t));
-    PASSES.forEach(([side, from, long, wild], i) => {
-      if (t < from - 0.4) return;
-      const k = clamp((t - from) / long),
-        run = k * k * (3 - 2 * k),
-        before = done[side].z;
+      lift = 1;
+    for (let i = 0; i < PASSES.length; i++) {
+      const [side, from, long, wild] = PASSES[i];
+      if (t < from - 0.4) break;
+      const k = clamp((t - from) / long);
       half = side;
       if (t < from) {
         // back to the middle in an arc, and over to the other half
@@ -391,14 +394,20 @@ export class Moustache {
         s = last !== side ? (w < 0.5 ? lerp(1.12, 0, w * 2) : lerp(0, 0.04, w * 2 - 1)) : lerp(i ? 1.12 : -0.15, 0.04, w);
         lift = i ? Math.max(Math.sin(w * Math.PI) ** 0.7, 1 - w) * (1 - smooth(0.8, 1, w)) : 1 - w;
       } else {
-        s = lerp(0.04, 1.12, run);
+        s = lerp(0.04, 1.12, smooth(0, 1, k));
         lift = smooth(0.93, 1, k);
-        done[side].set(k >= 1 ? 2 : s, before, wild);
-        if (k >= 1) done[side].set(-0.2, wild, wild);
+        if (k < 1) done[side].set(s, done[side].z, wild);
+        else done[side].set(-0.2, wild, wild);
       }
-    });
+    }
+    const size = smooth(SPROUT - 0.05, SPROUT + 0.35, t) * (1 - smooth(COMBED - 0.05, COMBED + 0.35, t));
     if (size > 0) this.#comb(half, s, lift, size);
     else u.uComb.value.makeScale(0, 0, 0);
+  }
+  #pose() {
+    const { u } = this;
+    if (!this.dressed) this.#dress();
+    this.dressed = this.t > HORN + 1.5;
     // it twitches now and then, as over a nose that itches
     const w = this.twitch > 0 ? Math.sin(this.twitch * 22) * 0.16 * this.twitch : 0;
     u.uTwitch.value.set(w, this.both ? w : -w * 0.35);

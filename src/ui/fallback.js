@@ -29,13 +29,17 @@ export async function noWebGL(root) {
   makePaper();
   const count = h('p', { class: 'count' }),
     note = h('p', { class: 'small' }),
+    here = h('span'),
     art = h('div', {}, domeCut()),
     below = h('div', { class: 'plain-vote' });
+  let turned = () => {}; // what there is to do when midnight finds this page open
   function tick() {
+    here.textContent = clock.turned ? 'The count is right here.' : 'The vote works right here.';
     if (clock.turned) {
       count.textContent = 'Happy New Year';
       note.textContent = 'It is 2027 in Calgary, and the count is open.';
       document.title = `Happy New Year · ${SITE}`;
+      turned();
       return;
     }
     const left = clock.countdown();
@@ -56,9 +60,12 @@ export async function noWebGL(root) {
         art,
         h('h1', { class: 'title', text: SITE }),
         h('hr', { class: 'rule' }),
-        h('p', {
-          text: `The Saddledome under glass, with snow on the Rockies behind it. This browser cannot draw it. That takes WebGL 2, which is missing here or switched off. Another browser or a phone will show you the whole globe. ${clock.turned ? 'The count is right here.' : 'The vote works right here.'}`,
-        }),
+        h(
+          'p',
+          {},
+          'The Saddledome under glass, with snow on the Rockies behind it. This browser cannot draw it. That takes WebGL 2, which is missing here or switched off. Another browser or a phone will show you the whole globe. ',
+          here,
+        ),
         count,
         note,
         below,
@@ -83,12 +90,21 @@ export async function noWebGL(root) {
   };
   if (store.session) me = await store.me().catch(() => null);
   const s = await stats();
-  if (clock.turned) below.replaceChildren(results(s, me));
-  else if (me?.ballot) thanks();
-  else ballot();
+  if (clock.turned) below.replaceChildren(...drawn(ctx, me), results(s, me));
+  else {
+    if (me?.ballot) thanks();
+    else ballot();
+    turned = () => setTimeout(open, 4000); // the hat goes round first
+  }
 
-  /** What was marked, and how to change it. */
-  function thanks(code = '', flag = '') {
+  async function open() {
+    if (store.session) me = await store.me().catch(() => me);
+    const s = await stats();
+    below.replaceChildren(...drawn(ctx, me), results(s, me));
+  }
+
+  /** What was marked, and how to change it. There is no other place on this page where the hat check could be found again. */
+  function thanks(flag = '') {
     const b = me.ballot,
       care = careReply(flag, { firstName: me.visitor?.firstName, helplineUrl: helpline() });
     below.replaceChildren(
@@ -104,7 +120,7 @@ export async function noWebGL(root) {
       ...(store.counted
         ? []
         : [h('p', { class: 'small faint', text: 'This ballot stays in this browser. It does not take part in the draw.' })]),
-      ...(code ? [checkBlock(ctx, code)] : []),
+      checkBlock(ctx, store.session?.hatCheck),
       h('button', { class: 'btn', type: 'button', onclick: ballot, text: 'Change my vote' }),
     );
     below.querySelector('[role=status]').focus({ preventScroll: true });
@@ -138,13 +154,15 @@ export async function noWebGL(root) {
           if (who && !who.ok) return refuse(who.reason, name);
           if (!chosen()) return refuse('Mark one of the circles first.', form.querySelector('input[name=use]'));
           send.disabled = true;
-          let code = '';
           try {
-            if (who) code = (await store.register({ firstName: who.value })).hatCheck;
+            if (who) {
+              store = ctx.store = (await store.meanwhile) ?? store; // on a slow line the server may have answered after all, and there the ballot counts
+              await store.register({ firstName: who.value });
+            }
             const { ballot: b } = await store.vote({ use: chosen(), idea: chosen() === 'own' ? idea.value : '', why: why.value });
             me = { ...(await store.me().catch(() => me)), ballot: b };
             await stats();
-            thanks(code, b.flag);
+            thanks(b.flag);
           } catch (err) {
             send.disabled = false;
             refuse(err.message, /idea/.test(err.code) ? idea : /why/.test(err.code) ? why : null);
@@ -179,6 +197,18 @@ export async function noWebGL(root) {
     below.replaceChildren(form);
     if (old) form.querySelector('input:checked')?.focus();
   }
+}
+
+/** Whoever was drawn hears it here as well. What the letter asks of them needs the whole globe, and their three words open it elsewhere. */
+function drawn(ctx, me) {
+  if (me?.outcome?.you !== 'won' || me.outcome.claim.sentAt || !ctx.store.counted) return [];
+  return [
+    h('h2', { class: 'title', text: 'It is yours.' }),
+    h('p', {
+      text: `${me.visitor.firstName}, your ballot is the one that came out of the hat. There will be one more snow globe in the world, made only for you. Please open your globe on a phone or in another browser. The letter there asks what belongs in it.`,
+    }),
+    checkBlock(ctx, ctx.store.session?.hatCheck),
+  ];
 }
 
 /** The count, as a plain list. */

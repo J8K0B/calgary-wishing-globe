@@ -55,7 +55,7 @@ export function isEight(line, least = 0.5) {
     }
   return false;
 }
-/** Two rings, one on top of the other. */
+/** Two circles, one on top of the other. */
 export function isTwo(a, b) {
   const p = a.length >= 12 && even(a, 32),
     q = b.length >= 12 && even(b, 32);

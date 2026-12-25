@@ -87,13 +87,18 @@ test('the day has its own luck, and ?seed= pins it', () => {
   assert.notEqual(roll({ time: day }), roll({ time: day }, 'hound'));
 });
 
-test('a device that runs a little fast or slow follows the server, one that was set to another day is believed', () => {
+test('a device that runs fast or slow follows the server, one that was set to another day is believed', () => {
   const c = new Clock(),
     near = (a, b) => Math.abs(a - b) < 50;
   c.agree(Date.now() - 90e3);
   assert.ok(near(c.now(), Date.now() - 90e3));
   c.agree(Date.now() + 1200);
   assert.ok(near(c.now(), Date.now() - 90e3), 'a second or two is the way the answer took');
+  for (const hour of [36e5, -36e5]) {
+    const byHand = new Clock();
+    byHand.agree(Date.now() + hour);
+    assert.ok(near(byHand.now(), Date.now() + hour), 'an hour, where a device does not know yet that Alberta keeps its summer time');
+  }
   const set = new Clock();
   set.agree(Date.now() - 9 * 864e5);
   assert.ok(near(set.now(), Date.now()));

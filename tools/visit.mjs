@@ -10,6 +10,7 @@
 //   turn     midnight: nobody knows anything before it, then the hat goes round, the letter, and the winner says what belongs in the prize
 //   late     a visitor who comes back after New Year sees midnight once, and never again; then the results
 //   alone    no server behind the page: the same visit with the keyboard, on the local store
+//   plain    a browser without WebGL 2: the printed page takes a ballot too, and tells whoever was drawn
 //   offline  the server gone and the network off: the known visitor and a new one
 //   wire     what the page loads: no picture, model, sound or video file, nothing from elsewhere, how many bytes
 //
@@ -587,6 +588,44 @@ const CHAPTERS = {
     } finally {
       await v.cx.close();
       await s.stop();
+    }
+  },
+
+  async plain({ browser, ok, say }) {
+    const at = Date.now() + 45000,
+      s = await serve({ changeover: new Date(at).toISOString() }),
+      v = await Visitor.in(browser, 'plain', say),
+      drop = v.page.locator('.plain-vote button[type=submit]');
+    try {
+      await v.cx.addInitScript(() => {
+        const get = HTMLCanvasElement.prototype.getContext;
+        HTMLCanvasElement.prototype.getContext = function (kind, ...o) {
+          return kind.startsWith('webgl') ? null : get.call(this, kind, ...o);
+        };
+      });
+      await v.page.goto(`${s.base}/`, { waitUntil: 'load', timeout: 90000 });
+      await v.page.fill('#plain-name', 'Riley');
+      await v.page.locator('input[name=use][value=own]').evaluate((e) => e.click());
+      await drop.click();
+      await v.until(() => document.querySelector('.plain-said')?.textContent, 'an idea without words is sent back');
+      await v.page.fill('#plain-idea', 'A canoe pond');
+      await drop.click();
+      await v.until(() => document.querySelector('.plain-vote [role=status]'), 'the ballot is in the hat');
+      ok('the ballot is in ballots.csv', /A canoe pond/.test(s.read('ballots.csv')) && Date.now() < at);
+      ok(
+        'and the hat check is there to keep, although the first try failed',
+        (await v.page.locator('.check-words > span').count()) === 3,
+        await v.text(),
+      );
+      await v.shot('ballot');
+      await v.until(() => document.querySelector('.plain-count'), 'midnight finds the page open, and the count appears');
+      ok('whoever was drawn hears it here too', /It is yours\./.test(await v.text()), await v.text());
+      await v.shot('count');
+      ok('no error in the console', v.logs.filter((l) => !/status of 4\d\d/.test(l)).length === 0, v.logs.slice(0, 4).join(' | '));
+    } finally {
+      await v.cx.close();
+      await s.stop();
+      s.clean();
     }
   },
 

@@ -1,5 +1,4 @@
 import { mixColor } from '../../../core/kit.js';
-import { css } from '../../../core/palette.js';
 import { clamp, lerp, smoothstep, TAU } from '../../../core/random.js';
 import { grid, strand } from '../../creatures/lib/sculpt.js';
 import { add, cross, lay as put, mix3, norm, pad, pose, rgb, turned } from '../../creatures/lib/parts.js';
@@ -474,7 +473,15 @@ function skates(k, B, M, she) {
       foot = M.feet[i];
     k.box(0.0046, 0.0125, 0.114, { at: [s * x, 0.0063 - SKATE, 0.013], bevel: d === 2 ? 0.001 : 0, ...steel, bone });
     if (!d) continue;
-    k.box(0.048, 0.009, 0.108, { at: [s * x, -0.0032, 0.013], kind: 'wood', color: 'cedarwood', grain: 'z', bevel: d === 2 ? 0.0022 : 0, snow: 0, bone });
+    k.box(0.048, 0.009, 0.108, {
+      at: [s * x, -0.0032, 0.013],
+      kind: 'wood',
+      color: 'cedarwood',
+      grain: 'z',
+      bevel: d === 2 ? 0.0022 : 0,
+      snow: 0,
+      bone,
+    });
     const n = d === 2 ? 11 : 6,
       curl = Array.from({ length: n + 1 }, (_, j) => {
         const a = lerp(-1.75, 3.5, j / n),

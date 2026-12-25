@@ -1,7 +1,7 @@
 import { Raycaster, Vector3 } from 'three';
 import { makeRig } from '../../core/rig.js';
 import { extend } from '../../core/services.js';
-import { ANCHORS, GROUND, SPRUCES } from '../../core/layout.js';
+import { ANCHORS } from '../../core/layout.js';
 import { angleDelta, clamp, lerp, makeRng, smoothstep as ss } from '../../core/random.js';
 import { MAGPIE_BONES, buildMagpie, dropMagpie } from './beasts/magpie.js';
 import { MagpieBody, flick, peck, preen, ruffle, scold, stoop, wipe } from './beasts/magpie-moves.js';
@@ -72,7 +72,9 @@ const SPOTS = [
   { id: 'peaceBridge', at: (ctx) => facing(crest(ctx, 'peaceBridge', grid([0.3, 0.33, 0.36, 0.39, 0.42], [-0.1, -0.05, 0, 0.05, 0.1], 1.6), 1.6, 0.4), A.peaceBridge.h + 0.4) }, // prettier-ignore
   { id: 'fortune', at: (ctx) => facing(crest(ctx, 'fortune', grid([-0.08, 0, 0.08], [0, 0.06, 0.12], 2), 1.8, 0.5), A.fortune.h + 0.4) },
 ];
-const DAY = 864e5;
+const DAY = 864e5,
+  LEADER = 0.12, //  a spruce goes on for a hand's breadth above the end of its stem, and wears a cap of snow
+  SWAY = 0.054; //   and up there it moves with the wind by so much
 
 class Magpie {
   constructor(ctx, body) {
@@ -87,6 +89,7 @@ class Magpie {
     this.spot = null;
     this.place = { x: 0, y: 0, z: 0, h: 0 };
     this.stay = 0;
+    this.tip = null; //           of the tree it sits on
     this.found = false;
     this.things = {};
     this.thing = null; //         what it has at the moment
@@ -98,7 +101,7 @@ class Magpie {
     this.touch = ctx.touch.add({
       id: 'magpie',
       name: 'Magpie',
-      meaning: 'Second in the vote for official bird, and still counting',
+      meaning: 'Second in the vote for official bird, and still counting.',
       at: [0, 0, 0],
       r: 0.12,
       order: 62,
@@ -270,24 +273,15 @@ class Magpie {
       hawk = ctx.hawk?.at,
       cam = ctx.camera.getWorldDirection(w);
     let best = null;
-    for (const s of SPRUCES) {
-      // a tree does not grow straight: look for its tip
-      let tip = { x: s.x, z: s.z },
-        y = -9;
-      for (let i = 0; i < 49; i++) {
-        const x = s.x + ((i % 7) - 3) * 0.035,
-          z = s.z + (Math.floor(i / 7) - 3) * 0.035,
-          q = ctx.topdown.heightAt(x, z);
-        if (q > y) [tip, y] = [{ x, z }, q];
-      }
-      if (y < GROUND + 0.5 || (hawk && hypot(hawk[0] - s.x, hawk[2] - s.z) < 0.6)) continue;
-      const dx = s.x - b.p.x,
-        dz = s.z - b.p.z,
+    for (const { tip } of ctx.systems.spruces?.trees ?? []) {
+      if (hawk && hypot(hawk[0] - tip.x, hawk[2] - tip.z) < 0.6) continue;
+      const dx = tip.x - b.p.x,
+        dz = tip.z - b.p.z,
         d = hypot(dx, dz);
       if (d < 1.5) continue;
       const c = (dx * cam.x + dz * cam.z) / (d * max(0.2, hypot(cam.x, cam.z))),
         bad = abs(d - 4) + (c < 0.35 ? 5 * (0.35 - c) : 0) + this.r();
-      if (!best || bad < best.bad) best = { ...tip, y: y - 0.012, bad };
+      if (!best || bad < best.bad) best = { x: tip.x, y: tip.y + LEADER, z: tip.z, bad };
     }
     return best;
   }
@@ -348,6 +342,7 @@ class Magpie {
       b.target = null;
       if (t) yield b.wing(self.route(t, self.r() < 0.5 ? 1 : -1), { face: atan2(b.p.x - t.x, b.p.z - t.z) });
       if (me !== self.owner) return;
+      self.tip = t;
       self.mode = 'tree';
       yield self.rest(0.6);
       if (me !== self.owner) return;
@@ -368,6 +363,7 @@ class Magpie {
       if (q) Object.assign(self.place, q);
       else if (!self.choose()) return;
       self.bring();
+      self.tip = null;
       yield b.wing(self.route(self.place, self.r() < 0.5 ? 1 : -1), { face: self.place.h });
       if (me !== self.owner) return;
       yield self.rest(0.7);
@@ -457,6 +453,11 @@ class Magpie {
     }
     if (this.mode === 'home') this.idle(dt);
     else if (this.mode === 'tree') {
+      const { tip } = this;
+      if (tip) {
+        ctx.wind.at(tip.x, tip.y, tip.z, v);
+        b.p.set(tip.x + v.x * SWAY, tip.y, tip.z + v.z * SWAY);
+      }
       this.idle(dt);
       if (!this.held && (this.stay -= dt) < 0) this.back();
     }

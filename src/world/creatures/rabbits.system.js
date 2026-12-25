@@ -1,6 +1,6 @@
 import { makeRig } from '../../core/rig.js';
 import { extend } from '../../core/services.js';
-import { DOME, RING, TRAILS } from '../../core/layout.js';
+import { DOME, RING, SPRUCES, TRAILS } from '../../core/layout.js';
 import { TAU, angleDelta, clamp, damp, makeRng, smoothstep as ss } from '../../core/random.js';
 import { wayField } from '../land/heightfield.js';
 import { groveOf } from '../nature/lib/grove.js';
@@ -51,7 +51,8 @@ const FRONT = [
   ];
 const FULL = 0.965, //  snowed in
   LIES = 2.6, //        from here on she lies in her drift herself; farther off the drift has a face of its own
-  STILL = 2; //         seconds of patience
+  STILL = 2, //         seconds of patience
+  LEANS = { grass: 0.9, osier: 1, rose: 1.35 }; // how far low growth hangs over the place where it stands
 
 class Hare {
   constructor(flock, [id, name, size], i, rig) {
@@ -96,18 +97,22 @@ class Hare {
   get at() {
     return this.b.at;
   }
-  /** From which side one sees her face with the least grass before it: { az, grass }. */
+  /** From which side one sees her face with the least grass and no tree before it, and without a glass wall behind one's back: { az, grass }. */
   view(dist) {
     const { x, z, h } = this.b,
-      low = groveOf(this.ctx).items.filter((g) => g.radius < 1.2 && /^(grass|osier|rose):/.test(g.id));
+      low = SPRUCES.map((t) => [t.x, t.z, 0.6 * t.s]);
+    for (const { id, centre, radius } of groveOf(this.ctx).items) {
+      const lean = LEANS[id.split(':')[0]];
+      if (lean) low.push([centre.x, centre.z, radius * lean]);
+    }
     let best = null;
     for (const turn of [0.6, -0.6, 0.3, -0.3, 1, -1]) {
       const az = h + turn;
-      let grass = abs(abs(turn) - 0.6) * 0.1;
-      for (let i = 1; i < 7; i++) {
+      let grass = abs(abs(turn) - 0.6) * 0.1 + 4 * Math.max(0, hypot(x + sin(az) * dist, z + cos(az) * dist) - 8.95);
+      for (let i = 0; i < 7; i++) {
         const u = x + (sin(az) * dist * i) / 6,
           v = z + (cos(az) * dist * i) / 6;
-        for (const g of low) grass += Math.max(0, g.radius * 0.9 - hypot(g.centre.x - u, g.centre.z - v));
+        for (const [p, q, r] of low) grass += Math.max(0, r - hypot(p - u, q - v));
       }
       if (!best || grass < best.grass) best = { az, grass };
     }
@@ -525,8 +530,10 @@ class Flock {
       }
     return false;
   }
-  /** Room for one more: not on a path and not on top of another. */
+  /** Room for one more: not on a path, not on top of another, and not on the tail of the coyote. */
   room(me, x, z, r = 0.42) {
+    const { visible, at } = this.ctx.coyote;
+    if (visible && at && hypot(at[0] - x, at[2] - z) < 0.44) return false;
     return !this.trodden(x, z) && !this.hares.some((o) => o !== me && hypot(o.b.x - x, o.b.z - z) < r);
   }
   /** Too near to whoever is looking. */

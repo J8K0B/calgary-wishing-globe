@@ -204,6 +204,10 @@ export class Wear {
         if (across < wide && along < 0.028) data[j * W + i] *= 0.25;
       }
   }
+  /** The whole of it at once. */
+  clean() {
+    this.data.fill(40);
+  }
   done() {
     this.texture.needsUpdate = true;
   }

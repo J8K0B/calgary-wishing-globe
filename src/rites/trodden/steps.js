@@ -13,7 +13,7 @@ import { spell } from './letters.js';
 const { sin, cos, hypot, min, max, atan2 } = Math;
 
 /** The middle of the name on the map, and the side it is read from: the middle of the saddle, where the snow lies deepest, a little toward the doors. */
-export const NAME = { x: 0.1, z: 0.72, a: -0.12 };
+export const NAME = { x: 0.06, z: 0.86, a: -0.12 };
 const ca = cos(NAME.a),
   sa = sin(NAME.a);
 export const toMap = (u, v) => [NAME.x + u * ca + v * sa, NAME.z - u * sa + v * ca];
@@ -23,9 +23,9 @@ const hatch = toWorld([-2.594, 0, -1.21]);
 export const HATCH = fromMap(hatch[0], hatch[2]);
 
 /** The sheet of snow that all of it lies on: from u, v to u, v. */
-export const PATCH = [-3.4, -2.3, 2.6, 1.42];
+export const PATCH = [-3.4, -2.5, 2.9, 1.9];
 /** How much room a name has. From the desk one looks along the roof, not down on it: so the letters are as long as those on a road. */
-export const ROOM = { wide: 4.1, high: 2.5, letter: 0.094, tall: 2.3 };
+export const ROOM = { wide: 4.5, high: 2.7, letter: 0.103, tall: 2.6 };
 const PACE = 0.046, //  between two boots that tread a line
   STRIDE = 0.115, //    and between two that walk
   HOP = 0.35; //        a step over the snow from one stroke to the next takes this much of the time

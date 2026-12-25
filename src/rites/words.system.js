@@ -76,7 +76,7 @@ export default {
       say('Yaaaahoo!', 'crowd', { seconds: 2.6 });
       ctx.dome.crowd.cheer(1);
       await wait(stage && !ctx.calm ? 0.75 : 0.2);
-      hats.toss();
+      hats.toss({ narrow: ctx.camera.aspect < 0.8 });
       ctx.voices?.hush(30);
       ctx.discover('say-the-word');
       ctx.marquee.say(['YAHOO!'], 14);

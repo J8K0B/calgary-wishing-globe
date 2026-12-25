@@ -252,7 +252,7 @@ export const IDLE = [
     (c) => !c.night && c.weather !== 'flurry' && c.weather !== 'mist',
   ],
   ['mitt', 'narrator', 'There is one mitt on the post by the bench, {n}. Somebody always comes back for it.', () => true],
-  ['skater', 'narrator', 'The skater on the plaza fell four hundred times before she stopped falling, {n}. She counted.', () => true],
+  ['skater', 'narrator', 'The skater on the plaza fell four hundred times to learn this, {n}. The ice remembers every one.', () => true],
   ['game', 'narrator', 'Ask anybody here about the spring of 2004, {n}. Sit down first.', () => true],
   ['bell', 'narrator', 'If a bell rings on the Peace Bridge, {n}, it is a bicycle. Keep to the right and wave.', () => true],
   [

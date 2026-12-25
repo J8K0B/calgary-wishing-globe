@@ -81,7 +81,8 @@ const PICTURES = {
         x,
         y,
         () => {
-          if (part === 'box') p.poly([[-25, -62], [25, -62], [25, 62], [-25, 62]], 0); // prettier-ignore
+          if (part === 'box')
+            p.poly([[-25, -62], [25, -62], [25, 62], [-25, 62]], 0); // prettier-ignore
           else if (part === 'dark') p.disc(0, -39, 15).disc(0, 0, 15);
           else p.disc(0, 39, part === 'glow' ? 23 : 17);
         },

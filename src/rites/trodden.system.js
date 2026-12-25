@@ -1,6 +1,7 @@
-import { BufferAttribute, BufferGeometry, CanvasTexture, LinearMipmapLinearFilter, Mesh, NoColorSpace, Vector4 } from 'three';
-import { GROUND, saddleAt } from '../core/layout.js';
+import { BufferAttribute, BufferGeometry, CanvasTexture, LinearMipmapLinearFilter, Mesh, NoColorSpace, Vector2, Vector4 } from 'three';
+import { DOME, GROUND, saddleAt } from '../core/layout.js';
 import { clamp, smoothstep } from '../core/random.js';
+import { ROOF_R } from '../world/dome/outline.js';
 import { manners } from './manners.js';
 import { SIZE, sheet } from './trodden/sheet.js';
 import { NAME, PATCH, toMap } from './trodden/steps.js';
@@ -12,7 +13,7 @@ import { deepAt, nextAfter, writtenAt } from './trodden/when.js';
 //
 //   ctx.systems.trodden.depth      0..1, how much of it can be read          .write()    they come now, and one sees the steps
 //   event: trodden { first } or { dawn } when they begin
-// One sheet over the saddle, one draw call, drawn only where there are steps. While the roof is clear there is no snow on it, and no name.
+// One sheet of fresh snow over the middle of the saddle, one draw call. While the roof is clear there is no snow on it, and no name.
 const FIRST = 70, //    seconds a first visitor has been here before it happens
   LIFT = 0.012,
   DEEP = 0.03,
@@ -21,12 +22,18 @@ const FIRST = 70, //    seconds a first visitor has been here before it happens
 const F = (x) => x.toFixed(4);
 
 const PARS = /* glsl */ `
-in vec2 vN; uniform sampler2D tName; uniform vec4 uName; // how far they have come, how deep it still is, how much of the snow is there
+in vec2 vN; uniform sampler2D tName; uniform vec4 uName; uniform vec2 uWord; // how far they have come, how deep it still is, how much of the snow is there; half the size of the word
 const vec2 RIGHT = vec2(${F(Math.cos(NAME.a))}, ${F(-Math.sin(NAME.a))}), NEAR = vec2(${F(Math.sin(NAME.a))}, ${F(Math.cos(NAME.a))}), SHEET = vec2(${F(SIZE[0])}, ${F(SIZE[1])});
-float gTrod = 0., gWall = 0., gLip = 0., gShow = 0.;
+float gTrod = 0., gWall = 0., gLip = 0., gShow = 0., gFar = 0.;
 float trod(vec2 uv){ vec2 m = texture(tName, uv).rg; return m.r*smoothstep(0., .012, uName.x - m.g); }`;
 const SURFACE = /* glsl */ `
 {
+  float R = length(p.xz - vec2(${F(DOME.x)}, ${F(DOME.z)})); if (R > ${F(ROOF_R - 0.04)}) discard;
+  // fresh snow has drifted to where they write, over the bare panels on either side as well
+  vec2 at = vec2(mix(${F(PATCH[0])}, ${F(PATCH[2])}, vN.x), mix(${F(PATCH[3])}, ${F(PATCH[1])}, vN.y)), out2 = abs(at) - uWord;
+  vec2 q = mat2(.83, .56, -.56, .83)*p.xz; q += .5*(vec2(vnoise(vec3(q*1.1, 7.7)), vnoise(vec3(q.yx*1.1, 2.3))) - .5); // turned and bent, so that no edge runs straight
+  float off = length(max(out2, 0.)) + min(max(out2.x, out2.y), 0.) + (vnoise(vec3(q.x*1.25, 3.1, q.y*.9)) - .5)*.55 + (vnoise(vec3(q.y*2.9, 1.7, q.x*2.6)) - .5)*.2 + (vnoise(p*9.) - .5)*.12*lodf(.1);
+  float drift = 1. - smoothstep(-.2, .3, off);
   vec2 T = 1.5/vec2(textureSize(tName, 0)); float D = ${F(DEEP)};
   float c = trod(vN), e = trod(vN + vec2(T.x, 0.)), w = trod(vN - vec2(T.x, 0.)), u = trod(vN + vec2(0., T.y)), d = trod(vN - vec2(0., T.y));
   float m = (c*2. + e + w + u + d)/6.*uName.y;
@@ -37,13 +44,14 @@ const SURFACE = /* glsl */ `
   vec2 L = uSunDir.xz/max(length(uSunDir.xz), .05), to = vec2(dot(L, RIGHT), -dot(L, NEAR))/SHEET; float rise = uSunDir.y/max(length(uSunDir.xz), .05), sh = 0.;
   for (int i = 1; i <= 3; i++) { float k = float(i)*.013; sh = max(sh, smoothstep(0., .45, c - trod(vN + to*k) - k*rise/D)); }
   float soft = textureLod(tName, vN, 3.6).r*smoothstep(0., .012, uName.x - texture(tName, vN).g)*uName.y;
-  gTrod = smoothstep(.05, .85, m); gWall = sh*m; gLip = clamp(soft*1.8 - m*1.6, 0., 1.);
-  gShow = clamp(smoothstep(.015, .20, m) + gLip*.7, 0., 1.)*uName.z;
+  gFar = smoothstep(.025, .085, gPx); // from the desk walls and boots are smaller than a pixel. What is left of them is a darker line
+  gTrod = smoothstep(.05, mix(.85, .42, gFar), m); gWall = sh*m*(1. - gFar); gLip = clamp(soft*1.8 - m*1.6, 0., 1.)*(1. - gFar);
+  gShow = max(drift, clamp(smoothstep(.015, .20, m) + gLip*.7, 0., 1.))*smoothstep(${F(ROOF_R - 0.04)}, ${F(ROOF_R - 0.2)}, R)*uName.z;
   if (gShow < .004) discard;
   s.snow = 1.; s.snowable = 0.; s.ao = 1. - .22*gTrod;
 }`;
 const FINAL = /* glsl */ `
-outgoingLight *= mix(vec3(1.), vec3(.55,.69,.89), gTrod*.92)*(1. - .28*gWall)*(1. + .06*gLip);
+outgoingLight *= mix(vec3(1.), mix(vec3(.55,.69,.89), vec3(.36,.52,.80), gFar), gTrod*.92)*(1. - .28*gWall)*(1. + .06*gLip);
 diffuseColor.a = gShow;`;
 
 /** A piece of the saddle, a hand above it, with the picture laid over it. */
@@ -94,6 +102,7 @@ export default {
     const { bus, clock, memory, scene, u } = ctx,
       may = manners(ctx),
       uName = { value: new Vector4(0, 0, 0, 0) },
+      uWord = { value: new Vector2(2, 1) },
       tName = { value: null };
     const blank = Object.assign(document.createElement('canvas'), { width: 4, height: 4 });
     blank.getContext('2d').fillRect(0, 0, 4, 4);
@@ -115,7 +124,7 @@ export default {
         fragPars: PARS,
         surface: SURFACE,
         final: FINAL,
-        uniforms: { uName, tName },
+        uniforms: { uName, uWord, tName },
         depth: false,
       }),
     );
@@ -132,6 +141,7 @@ export default {
       walked = 0, //    0..1
       seconds = 16,
       deep = 0,
+      goal = 0, //      how deep it is by now
       shown = 0,
       worn = 0,
       next = Infinity, // when they come again
@@ -159,6 +169,7 @@ export default {
       tName.value.dispose();
       tName.value = picture(s.canvas);
       plan = s.plan;
+      uWord.value.set(plan.box[2], plan.box[3]);
       seconds = clamp(plan.long / 1.5, 12, 26);
     }
     /** Somebody has been here before, or it is somebody else's globe: then it is simply there. */
@@ -181,6 +192,7 @@ export default {
       state = ctx.calm || bare() || !ctx.entered ? 'there' : 'writing';
       walked = state === 'there' ? 1 : 0;
       deep = state === 'there' ? 0 : 1;
+      goal = 1;
       if (state === 'writing') bus.emit('trodden', why);
       return true;
     }
@@ -207,9 +219,11 @@ export default {
       },
       meaning: 'Somebody treads it into the fresh snow every morning before it gets light. Nobody has ever been seen.',
       at,
-      r: 0.8,
+      get r() {
+        return ctx.rig.distanceTo(at) < 7 ? 1.6 : 0.7; // whoever has come up here means the name, from further off most mean the Dome
+      },
       order: 34,
-      focus: { dist: 5.4, az: NAME.a, el: 0.72 },
+      focus: () => ({ dist: ctx.camera.aspect < 0.8 ? 2 + 2.15 * (plan?.box[2] ?? 2.25) : 5.4, az: NAME.a, el: 0.72 }), // the whole word, on a narrow screen too
       // from the desk a finger on the roof means the Dome
       enabled: () => readable() && ctx.rig.distanceTo(at) < 11,
       act() {
@@ -265,14 +279,14 @@ export default {
             told = true;
             ctx.say('There goes the name. Somebody will be up there again before it gets light.', { kind: 'note', fresh: 10 });
           }
+          goal = !state ? 0 : state === 'writing' ? 1 : deepAt(now, worn);
         }
         if (state === 'writing') tread(dt);
-        const to = !state ? 0 : state === 'writing' ? 1 : deepAt(clock.now(), worn),
-          snow = smoothstep(0.08, 0.32, u.uSnowCover.value) * (1 - smoothstep(0, 0.14, ctx.dome?.clearness ?? 0));
-        deep += (to - deep) * (1 - Math.exp(-dt * 0.8));
+        const snow = smoothstep(0.08, 0.32, u.uSnowCover.value) * (1 - smoothstep(0, 0.14, ctx.dome?.clearness ?? 0));
+        deep += (goal - deep) * (1 - Math.exp(-dt * 0.8));
         shown += (snow - shown) * (1 - Math.exp(-dt * (snow < shown ? 9 : 1.2)));
         uName.value.set(walked * 1.02, deep, shown, 0);
-        mesh.visible = walked > 0 && deep * shown > 0.02;
+        mesh.visible = shown > 0.01; // the fresh snow lies there before they come, and after it has filled the letters
       },
       dispose() {
         off.forEach((f) => f());

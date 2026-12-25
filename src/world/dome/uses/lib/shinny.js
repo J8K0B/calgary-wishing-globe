@@ -7,7 +7,7 @@
 //   game.ask(x, z, kind)      somebody wants to see a shot from there: whoever is nearest gets the puck. kind: 'goal' 'save' 'post' 'wide'
 //   game.tell()               the play from June 5, 2004: HERO goes to the net, the puck goes in off his skate, a pad kicks it out again, and for a moment nobody breathes
 //                             (tale: 'rush' 'pass' 'skate' 'over' 'pad' 'hush'). Then it counts: result('goal', 0, HERO, true), and game.told until somebody sets it back
-//   game.pause() game.resume()      everybody to the bench, and out again
+//   game.pause() game.resume()      everybody to the bench, and out again. game.again(): at once
 //
 // people: 0 to 4 red (centre, left and right wing, left and right defence), 5 their goalie, 6 to 10 and 11 blue, 12 the referee, 13 the linesman
 import { RINK } from '../../shape.js';
@@ -842,6 +842,16 @@ export class Shinny {
   resume() {
     this.whistle(DOTS[0], 6);
     this.lay();
+  }
+  /** Nobody has looked in for a while: they have found their way back meanwhile, and stand round the dot. */
+  again() {
+    this.resume();
+    for (const p of this.p) {
+      p.in = 1;
+      p.h = p.team === 0 ? PI : 0;
+      p.speed = p.k = p.turn = p.drop = p.cheer = p.sad = 0;
+    }
+    this.first();
   }
 }
 const _b = { x: 0, z: 0 };

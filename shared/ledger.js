@@ -19,19 +19,22 @@ import { checkIdea, checkText, checkWhy, oneLine, tidyText } from './text.js';
 import { USES, useById } from './uses.js';
 import { screenWords } from './care.js';
 
-/** The tables, their columns in the order of the files, and what makes a row unique. `claims` holds what only the keeper may read. */
+/**
+ * The tables, their columns in the order of the files, and what makes a row unique. `claims` holds what only the keeper may read. They are written one after
+ * the other, in this order: what a winner has sent is there before a draw says so.
+ */
 export const TABLES = {
   visitors: { columns: ['id', 'created_at', 'first_name', 'tz', 'share_id', 'hat_check', 'letter_at'], key: (r) => r.id },
   ballots: {
     columns: ['number', 'cast_at', 'changed_at', 'visitor_id', 'first_name', 'use', 'idea', 'why', 'status', 'flag'],
     key: (r) => String(r.number),
   },
-  draws: { columns: ['id', 'drawn_at', 'voters', 'visitor_id', 'first_name', 'status', 'shown'], key: (r) => r.id },
   claims: {
     columns: ['draw_id', 'sent_at', 'visitor_id', 'full_name', 'contact', 'inside', 'plaque', 'shown'],
     key: (r) => r.draw_id,
     secret: true,
   },
+  draws: { columns: ['id', 'drawn_at', 'voters', 'visitor_id', 'first_name', 'status', 'shown'], key: (r) => r.id },
   links: { columns: ['visitor_id', 'friend_id', 'created_at'], key: (r) => `${r.visitor_id} ${r.friend_id}` },
   discoveries: { columns: ['visitor_id', 'egg_id', 'found_at'], key: (r) => `${r.visitor_id} ${r.egg_id}` },
   sessions: { columns: ['token_hash', 'visitor_id', 'created_at'], key: (r) => r.token_hash },
@@ -179,7 +182,9 @@ export class Ledger {
     if (tables.draws)
       this.#take('draws', tables.draws, (raw) => {
         const id = cell(raw.id),
-          status = cell(raw.status).toLowerCase();
+          status = cell(raw.status).toLowerCase(),
+          news = status !== 'claimed' && status !== 'passed' && this.claims.get(id); // the light went out before this file heard of it
+        if (news) this.draws.stale = true;
         return (
           id && {
             ...raw,
@@ -189,8 +194,8 @@ export class Ledger {
             visitor_id: cell(raw.visitor_id),
             first_name: nameIn(raw.first_name),
             // Only this very word passes a prize on. A slip of the pen must not bring a second draw.
-            status: status === 'passed' ? 'passed' : status === 'claimed' || this.claims.get(id) ? 'claimed' : 'drawn',
-            shown: yes(raw.shown) ? 'yes' : '',
+            status: status === 'passed' ? 'passed' : status === 'claimed' || news ? 'claimed' : 'drawn',
+            shown: yes((news || raw).shown) ? 'yes' : '',
           }
         );
       });

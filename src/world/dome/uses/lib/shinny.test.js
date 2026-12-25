@@ -57,6 +57,25 @@ test('June 5, 2004: however slow the machine, one sees the puck behind the line,
   }
 });
 
+test('nobody has looked in for a while: whatever they were at, they stand round the dot, and the play of that night can begin at once', () => {
+  for (const seconds of [0, 1, 2.5, 4, 8, 20]) {
+    const { game, lamps, picture } = evening(30);
+    for (let i = 0; i < 30 * 20; i++) picture();
+    game.pause();
+    for (let i = 0; i < 30 * seconds; i++) picture();
+    game.again();
+    assert.equal(game.phase, 'stop');
+    for (const p of game.p) assert.ok(p.in === 1 && Math.abs(p.x) <= RINK.x && Math.abs(p.z) <= RINK.z, `number ${p.i} is not back`);
+    assert.ok(Math.abs(game.p[11].z + GOAL) < 0.2, 'and the goalie is in his net');
+    assert.ok(game.tell());
+    let time = 0;
+    for (; !lamps.length; time += 1 / 30) {
+      assert.ok(time < 10, 'the lamp does not go on');
+      picture();
+    }
+  }
+});
+
 test('ten minutes of hockey: they stay on the ice, find their benches and come out again', () => {
   const { game, picture } = evening(30);
   let shots = 0;

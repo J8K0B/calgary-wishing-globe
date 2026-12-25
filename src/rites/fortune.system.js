@@ -1,4 +1,5 @@
 import { RANKS, cast } from './fortune/cast.js';
+import { inView } from './manners.js';
 import { sheet } from './post/paper.js';
 import { Beat } from './vote/beat.js';
 import { toGlobe } from './vote/views.js';
@@ -18,8 +19,8 @@ const AGAIN = [
 ];
 const EATEN = [
   'Gone, bones and all. The day starts over, and it starts with you.',
-  'He chews every one of them thirty times. Your day is clean.',
-  'He says it tasted of brake lights. Off you go, a fresh day.',
+  'The gopher chews every one of them thirty times. Your day is clean.',
+  'The gopher says it tasted of brake lights. Off you go, a fresh day.',
 ];
 const BURIED = [
   'It is under a tree now. Do not ask me which one.',
@@ -39,7 +40,8 @@ export default {
     const who = () => ctx.visitor?.id || ctx.visitor?.firstName || ctx.owner?.firstName || 'nobody',
       name = () => ctx.visitor?.firstName || (ctx.owner?.mine !== false && ctx.owner?.firstName) || 'friend';
     /** Who asks, and on which day. ?seed= holds the day still, and then the name has to do: a guest's id is a new one every time. */
-    const lot = () => (clock.seedOverride == null ? [who(), clock.dayKey()] : [name(), `2027-01-${10 + (Number(clock.seedOverride) % 20 || 0)}`]);
+    const lot = () =>
+      clock.seedOverride == null ? [who(), clock.dayKey()] : [name(), `2027-01-${10 + (Number(clock.seedOverride) % 20 || 0)}`];
     const kept = () => {
       const f = memory.get('fortune');
       return f?.day === clock.dayKey() ? f : null;
@@ -63,7 +65,7 @@ export default {
     };
     /** To the place where it happens, unless one stands there already. */
     async function there(t, near = 1.5) {
-      if (t && (!ctx.view.inside || ctx.rig.distanceTo(t.at) > near)) await beat.within(3.6, ctx.rig.focusOn(t, { seconds: 2.4 }));
+      if (t && !inView(ctx, t.at, near)) await beat.within(3.6, ctx.rig.focusOn(t, { seconds: 2.4 }));
     }
     /** A small act of its own: nothing else is said or done meanwhile. */
     async function act(seconds, run) {

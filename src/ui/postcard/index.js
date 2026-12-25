@@ -35,11 +35,11 @@ export function installPostcard(ctx) {
   const dayOf = (id) => kept().find((q) => q.id === id)?.day ?? today();
 
   // ---- a card --------------------------------------------------------------------------------------------------------------------------
-  /** Where the globe shows the same thing. It is called by its id, and if its piece is not there yet, there is still the whole globe. */
+  /** Where the globe shows the same thing. It is called by its id, and if it is not to be seen just now (a magpie sleeps at night), there is still the whole globe. */
   function look(c) {
     const t = c.look?.id && ctx.touch.get(c.look.id);
     ui.close();
-    if (t) ctx.rig.focusOn(t, { seconds: 2.6 });
+    if (t?.enabled()) ctx.rig.focusOn(t, { seconds: 2.6 });
     else ctx.rig.home();
   }
   ui.define('postcard', {

@@ -2,7 +2,7 @@ import { TAU, clamp, noise3, rng } from '../../core/random.js';
 import { READ, SHOW, fitText } from '../../core/ink.js';
 import { css } from '../../core/palette.js';
 import { bale, bar, block, cap, crate, heap, icicles, part, planks, post, sack, wagonWheel } from './lib/parts.js';
-import { lantern, sign, written } from './lib/lights.js';
+import { bead, lantern, sign, written } from './lib/lights.js';
 
 // Three barns for three chuckwagons. Each has the colours of its wagon on the doors and its name over them.
 //
@@ -47,7 +47,7 @@ export const ROW = [
   { x: 0, z: -0.03, h: -0.02 },
   { x: 0.62, z: 0.03, h: -0.07 },
 ];
-export const HORN = [-0.3, 0.8, 0.5], // the post with the klaxon: x, z, and how it is turned. It belongs to the wagons (wagons-show.js), for its bulb moves
+export const HORN = [-0.3, 0.8, 0.15], // the post with the klaxon: x, z, and how it is turned. It belongs to the wagons (wagons-show.js), for its bulb moves
   SLATE = [-0.62, 0.68, 0.42]; //        the board with the results
 const W = 0.25, //                      half as wide
   D = 0.25, //                          half as deep
@@ -142,11 +142,23 @@ function over(u, off, out = [0, 0]) {
   return out;
 }
 
+/** A lamp on a bent arm, as every barn has one over its door. From the wall at z = 0 it reaches out over the snow. */
+function gooseneck(k, x, y) {
+  if (!k.d) return void bead(k, [x, y, 0.07], 0.021);
+  const iron = { kind: 'metal', color: 'iron', snow: 0.2 };
+  k.tube([[x, y - 0.012, 0], [x, y + 0.024, 0.014], [x, y + 0.036, 0.046], [x, y + 0.012, 0.07]], 0.0027, { steps: k.d === 2 ? 16 : 6, seg: k.d === 2 ? 8 : 5, ...iron }); // prettier-ignore
+  k.at([x, y, 0.072], [-0.3, 0, 0], () => {
+    k.lathe([[0.0265, -0.009], [0.023, 0.001], [0.0105, 0.011], [0.0075, 0.017], [0.0001, 0.019]], { seg: k.d === 2 ? 20 : 11, kind: 'metal', color: 'pine', snow: 0.5 }); // prettier-ignore
+    k.ball(0.0125, { at: [0, -0.005, 0], sub: 1, kind: 'neon', color: 'lantern', snow: 0 });
+  });
+}
+
 export function barn(k, i, I) {
   const t = TEAMS[i],
     wall = { kind: 'wood', color: t.wall, grain: 'y', rough: 0.85 },
     white = { kind: 'paint', color: 'canvas' },
-    door = { kind: 'paint', color: t.color };
+    door = { kind: 'paint', color: t.color },
+    soft = k.d === 2 ? 0.0012 : 0; // nobody sees the edges of a board from further away
   const rect = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]; // prettier-ignore
   // walls: the gable ends whole, with a door and a loft in the front one
   k.extrude(GABLE, 0.014, {
@@ -199,28 +211,29 @@ export function barn(k, i, I) {
         h = DOOR.h - 0.004;
       planks(k, { at: [x, h / 2 + 0.006, 0.002], w, h, t: 0.008, n: 4, color: t.color, other: t.color, seed: i + s, kind: 'paint' });
       if (!k.d) continue;
-      for (const y of [0.016, h / 2 + 0.006, h - 0.004]) k.box(w, 0.014, 0.004, { at: [x, y, 0.0078], bevel: 0.0012, ...white });
+      for (const y of [0.016, h / 2 + 0.006, h - 0.004]) k.box(w, 0.014, 0.004, { at: [x, y, 0.0078], bevel: soft, ...white });
       for (const e of [-1, 1])
-        k.box(0.012, h - 0.004, 0.004, { at: [x + e * (w / 2 - 0.006), h / 2 + 0.006, 0.0074], bevel: 0.0012, ...white });
+        k.box(0.012, h - 0.004, 0.004, { at: [x + e * (w / 2 - 0.006), h / 2 + 0.006, 0.0074], bevel: soft, ...white });
       for (const [a, b] of [[0.016, h / 2], [h / 2 + 0.006, h - 0.006]]) bar(k, [x - s * (w / 2 - 0.01), a, 0.0078], [x + s * (w / 2 - 0.01), b, 0.0078], 0.0034, { ...white, sides: [3, 4, 4] }); // prettier-ignore
       for (const e of [-1, 1])
-        k.box(0.01, 0.022, 0.006, { at: [x + e * 0.032, DOOR.h + 0.008, 0.006], bevel: 0.001, kind: 'metal', color: 'iron', snow: 0 });
+        k.box(0.01, 0.022, 0.006, { at: [x + e * 0.032, DOOR.h + 0.008, 0.006], bevel: soft, kind: 'metal', color: 'iron', snow: 0 });
     }
     // white boards round the door and the loft, and its name
     if (k.d) {
-      for (const s of [-1, 1]) k.box(0.012, DOOR.h, 0.006, { at: [s * (DOOR.w - 0.003), DOOR.h / 2, -0.006], bevel: 0.0012, ...white });
+      for (const s of [-1, 1]) k.box(0.012, DOOR.h, 0.006, { at: [s * (DOOR.w - 0.003), DOOR.h / 2, -0.006], bevel: soft, ...white });
       for (const s of [-1, 1])
         k.box(0.01, LOFT[1] - LOFT[0] + 0.016, 0.006, {
           at: [s * (LOFT[2] + 0.003), (LOFT[0] + LOFT[1]) / 2, -0.005],
-          bevel: 0.0012,
+          bevel: soft,
           ...white,
         });
       for (const y of [LOFT[0] - 0.004, LOFT[1] + 0.004])
-        k.box(LOFT[2] * 2 + 0.016, 0.01, 0.006, { at: [0, y, -0.005], bevel: 0.0012, ...white });
+        k.box(LOFT[2] * 2 + 0.016, 0.01, 0.006, { at: [0, y, -0.005], bevel: soft, ...white });
       // the loft door hangs open on its left
       k.at([-LOFT[2] - 0.006, (LOFT[0] + LOFT[1]) / 2, 0], [0, -0.5, 0], () => planks(k, { at: [-0.04, 0, 0], w: 0.08, h: LOFT[1] - LOFT[0], t: 0.006, n: 3, color: t.color, other: t.color, seed: 4, kind: 'paint' })); // prettier-ignore
     }
     sign(k, { at: [0, DOOR.h + 0.047, 0.006], w: 0.26, h: 0.048, t: 0.008, ink: I.name(i), color: t.color, frame: 'canvas' });
+    gooseneck(k, 0.1, 0.4);
     if (k.d) {
       // the beam that lifts the hay
       block(k, 0.014, 0.016, 0.12, { at: [0, 0.503, 0.03], kind: 'wood', color: 'walnut', grain: 'z', bevel: 0.002 });
@@ -285,7 +298,7 @@ export function yard(k, I, ground) {
   });
   if (k.d) {
     // a wheel that is waiting for its wagon
-    wagonWheel(k, 0.105, { at: put(-0.93, 0.31, 0.1), rot: [-0.24, 0.08, 0.3], n: 12, color: TEAMS[0].color });
+    wagonWheel(k, 0.105, { at: put(-0.168, 0.266, 0.1), rot: [-0.2, 0.06, 0.3], n: 12, color: TEAMS[1].color });
     sack(k, put(0.335, 0.235), [0, 0.3, 0], 0.075, {});
     sack(k, put(0.41, 0.262), [0, -0.4, 0.1], 0.072, { color: 'canvas' });
     crate(k, put(0.9, 0.24), [0, -0.3, 0], 0.13, 0.09, 0.09, { seed: 5 });
@@ -325,7 +338,7 @@ const RUNNING = [[0.0, 0.62], [0.13, 0.66], [0.24, 0.6], [0.45, 0.58], [0.6, 0.6
 /** A bulb horn on a post: brass bell, black rubber. Its bell looks along +z. */
 export function horn(k, I) {
   post(k, 0, 0, -0.03, 0.265, 0.013, { color: 'cedarwood' });
-  cap(k, [0, 0.265, -0.004], 0.013, 0.013, 0.011);
+  lantern(k, [0, 0.264, 0], 0.062); // so that it is found at night
   k.at([0.0, 0.222, 0.022], [-0.12, 0, 0], () => {
     k.lathe([[0.006, -0.03], [0.0068, 0.02], [0.009, 0.045], [0.0155, 0.068], [0.031, 0.086], [0.0325, 0.088], [0.03, 0.088], [0.012, 0.066], [0.0001, 0.05]], { rot: [PI / 2, 0, 0], seg: 22, kind: 'metal', color: 'brass', rough: 0.25, snow: 0.2 }); // prettier-ignore
     k.cyl(0.0115, 0.0115, 0.012, { at: [0, 0, -0.026], rot: [PI / 2, 0, 0], seg: 12, kind: 'metal', color: 'brass', snow: 0 });

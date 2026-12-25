@@ -95,6 +95,13 @@
     width: calc(max(min(29rem, 45vw), min(22rem, 100vw - 1.2rem)) + var(--sr));
   }
 }
+/* It is taller than the other slips, so the ticket to the whole globe makes way for it in taller windows too, or it would lie on the button that closes it. */
+@media (orientation: landscape) and (max-height: 62rem) {
+  .shell[data-panel='fortune'] .back {
+    translate: 110% 0;
+    visibility: hidden;
+  }
+}
 @media (orientation: landscape) and (max-height: 480px) {
   .fortune-card {
     max-width: 15rem;

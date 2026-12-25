@@ -207,7 +207,7 @@ function arches(k, ctx, ground) {
       cap(k, [0, top + 0.023, 0], w / 2 + 0.004, deep / 2 + 0.018, 0.022, { seed: i });
       if (k.d) icicles(k, [-w / 2, top, deep / 2 + 0.018], [w / 2, top, deep / 2 + 0.018], 8, 0.035, i + 3);
       // bulbs follow the curve, in front and, for whoever comes from the hill, behind
-      const N = k.d ? 9 : 5;
+      const N = k.d ? 9 : 3;
       for (let j = 0; j < N; j++) {
         const a = lerp(0.06, PI - 0.06, j / (N - 1)),
           at = (s) => [cos(a) * (r + 0.013), spring + sin(a) * (r + 0.013), s * (deep / 2 + 0.017)];
@@ -226,10 +226,12 @@ function arches(k, ctx, ground) {
     k.at([x, 0, z], [0, h, 0], () => {
       block(k, 0.108, 0.07 - y0, 0.108, { at: [0, (0.07 + y0) / 2, 0], ...STONE, bevel: 0.005 });
       if (k.d)
-        k.lathe([[PILLAR + 0.012, 0.07], [PILLAR + 0.013, 0.079], [PILLAR + 0.004, 0.088], [PILLAR, 0.096], [PILLAR * 0.88, spring - 0.05], [PILLAR + 0.002, spring - 0.044], [PILLAR + 0.013, spring - 0.026], [PILLAR + 0.013, spring - 0.022]], { seg: 20, ...STONE, snow: 0.3 }); // prettier-ignore
+        k.lathe(k.d === 2 ? [[PILLAR + 0.012, 0.07], [PILLAR + 0.013, 0.079], [PILLAR + 0.004, 0.088], [PILLAR, 0.096], [PILLAR * 0.88, spring - 0.05], [PILLAR + 0.002, spring - 0.044], [PILLAR + 0.013, spring - 0.026], [PILLAR + 0.013, spring - 0.022]] : [[PILLAR + 0.013, 0.07], [PILLAR, 0.096], [PILLAR * 0.88, spring - 0.05], [PILLAR + 0.013, spring - 0.024]], { seg: 20, ...STONE, snow: 0.3 }); // prettier-ignore
       else k.cyl(PILLAR, PILLAR * 0.9, spring - 0.09, { at: [0, spring / 2 + 0.02, 0], seg: 16, open: true, ...STONE, snow: 0.3 });
-      block(k, 0.1, 0.026, 0.1, { at: [0, spring - 0.011, 0], ...STONE, bevel: 0.004 });
-      heap(k, 0, 0.03, 0.12, 0.11, 0.05, (a, b) => ground(x + a, z + b), { seed: i + 9 });
+      if (k.d) {
+        block(k, 0.1, 0.026, 0.1, { at: [0, spring - 0.011, 0], ...STONE, bevel: 0.004 });
+        heap(k, 0, 0.03, 0.12, 0.11, 0.05, (a, b) => ground(x + a, z + b), { seed: i + 9 });
+      }
       // a banner in the colours of that winter
       const color = BANNERS[i];
       k.at([0, 0.43, 0.052], null, () => {
@@ -246,7 +248,9 @@ function arches(k, ctx, ground) {
         if (k.d) for (const s of [-1, 1]) bar(k, [-0.04, s * 0.125, 0.004], [0.04, s * 0.125, 0.004], 0.003, { color: 'brass' });
       });
       // on the cornice a ball of stone, and a pennant over it
-      if (k.d) k.lathe([[0.022, top + 0.02], [0.022, top + 0.034], [0.011, top + 0.04], [0.024, top + 0.055], [0.0265, top + 0.07], [0.02, top + 0.088], [0, top + 0.096]], { seg: 14, ...STONE, crease: 1.2 }); // prettier-ignore
+      if (k.d === 2)
+        k.lathe([[0.022, top + 0.02], [0.022, top + 0.034], [0.011, top + 0.04], [0.024, top + 0.055], [0.0265, top + 0.07], [0.02, top + 0.088], [0, top + 0.096]], { seg: 14, ...STONE, crease: 1.2 }); // prettier-ignore
+      else if (k.d) k.ball(0.028, { at: [0, top + 0.064, 0], sub: 1, ...STONE });
       bar(k, [0, top + 0.02, 0], [0, top + 0.31, 0], 0.0042, { kind: 'wood', color: 'felt', sides: [3, 5, 8] });
       pennant(k, [0, top + 0.27, 0], ['wine', 'riverBlue', 'amber', 'turquoise', 'felt', 'riverBlue'][i], i);
     });
@@ -267,7 +271,7 @@ export function pennant(k, at, color, i = 0, l = 0.17, w = 0.066) {
 }
 function lamp(k, at) {
   if (!k.d) return void bead(k, at, 0.026, { kind: 'neon', color: 'window' });
-  k.ball(0.024, { at, sub: 2, kind: 'neon', color: 'window', snow: 0 });
+  k.ball(0.024, { at, sub: k.d === 2 ? 2 : 1, kind: 'neon', color: 'window', snow: 0 });
   k.cyl(0.012, 0.007, 0.012, { at: [at[0], at[1] + 0.027, at[2]], seg: 10, kind: 'metal', color: 'iron', snow: 0.3 });
 }
 

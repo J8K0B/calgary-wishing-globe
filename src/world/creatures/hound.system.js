@@ -3,6 +3,7 @@ import { LAYER } from '../../core/layers.js';
 import { DOME } from '../../core/layout.js';
 import { makeRig } from '../../core/rig.js';
 import { angleDelta, clamp, damp, makeRng } from '../../core/random.js';
+import { under } from '../dome/room.js';
 import { AISLES, FLOOR, LOWER, rowAt, toWorld } from '../dome/shape.js';
 import { HOUND_BONES, buildHound, dropHound } from './beasts/hound.js';
 import { HOUND, bark, bow, gulp, houndPose, paw, ponder, shake, sniff } from './beasts/hound-moves.js';
@@ -12,8 +13,8 @@ import { Paths } from './lib/path.js';
 import { Task, play } from './lib/task.js';
 
 // The hound. By day, and on most nights, he works the stairs of the Dome: he sits on the walk between the lower and the upper seats, watches the ice, and his tongue
-// goes down three steps. One sees him when the roof is clear. Touch the tongue: he takes it in, thinks about it with his head on one side, and lets it out again longer,
-// a step at a time, until it gets to the silver cup at the foot of his stairs.
+// goes down three steps. One sees him when the roof is clear, or from under it. Touch the tongue: he takes it in, thinks about it with his head on one side, and lets
+// it out again longer, a step at a time, until it gets to the silver cup at the foot of his stairs.
 // On the night that is his (rota 'hound') he walks his rounds outside, round the plaza before the Dome, and says good evening to everybody he meets.
 const { sin, cos, hypot, atan2, PI } = Math,
   STAIR = 4, //      behind the goal, on the right: from the front one looks him in the face
@@ -77,7 +78,6 @@ class Hound {
         get meaning() {
           return self.outside ? 'It is his night. He says good evening to everybody.' : 'A very good dog. He works the stairs.';
         },
-        hidden: true,
         enabled: () => self.shown,
         act: () => self.tapped(),
         focus: () => {
@@ -88,8 +88,17 @@ class Hound {
         },
       },
       of = (o) => ctx.touch.add(Object.defineProperties(o, Object.getOwnPropertyDescriptors(say)));
-    this.touch = of({ id: 'hound', at: [0, -9, 0], r: 0.12, order: 98 });
-    this.touch2 = of({ id: 'hound-tongue', at: [0, -9, 0], r: 0.08, order: 99 });
+    this.touch = of({
+      id: 'hound',
+      at: [0, -9, 0],
+      r: 0.12,
+      order: 98,
+      // on the stairs he is for somebody to find. On his night everybody knows that he is about
+      get hidden() {
+        return !self.outside;
+      },
+    });
+    this.touch2 = of({ id: 'hound-tongue', at: [0, -9, 0], r: 0.08, order: 99, hidden: true });
     this.both = [this.touch, this.touch2];
     this.paths = new Paths(ctx);
     this.sit();
@@ -361,7 +370,7 @@ class Hound {
     const { o, s } = this,
       far = hypot(c.x - o.x - b.x * s, c.y - o.y - b.y * s, c.z - o.z - b.z * s),
       clear = ctx.dome.clearness,
-      on = this.outside || (clear > 0.02 && far < 26);
+      on = this.outside || (far < 26 && (clear > 0.02 || under(c)));
     this.gone = damp(this.gone, this.goneTo, 3, dt);
     if (this.gone < 0.01) this.gone = 0;
     if (on !== frame.visible) frame.visible = tongue.mesh.visible = on;
@@ -469,6 +478,7 @@ export default {
         if (id !== 'hound') return;
         if (out) hound.walk();
         else hound.home();
+        ctx.bus.emit('touchables');
       }),
       ctx.bus.on('shake', ({ strength = 1 } = {}) => {
         if (hound.shown && strength > 0.35) hound.rest(1.2 + hound.r()).then(() => shake(body));

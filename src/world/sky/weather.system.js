@@ -84,6 +84,7 @@ export default {
         if (!KINDS[k]) return;
         kind = k;
         kept = true;
+        call.left = 0; // whoever asks for a weather gets that one, and a chinook that was only visiting goes home
         Object.assign(from, day);
         t = 0;
         span = Math.max(0.01, seconds);

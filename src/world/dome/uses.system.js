@@ -10,7 +10,7 @@
 //     sound: [['crowd.murmur', .4]],     // loops that are heard while it stands, and how loud
 //     lod: [2.4, 9],                     // as for any piece
 //     write(ctx, h) {},                  // reserve what is written on it: ctx.ink is an atlas of this set alone, 1024 x 1024 (ink: 512 for another size). All of it
-//                                        // is painted before anybody sees the set
+//                                        // is painted, and every shader ready, before anybody sees the set
 //     static(k, ctx, h) {},              // everything that keeps still, in the frame of the building (shape.js): the floor lies at FLOOR.y, free are FLOOR.r and FLOOR.height.
 //                                        // Made in a worker if it can be: it may use ctx.ink.region('id') of what write() has reserved, and no other service
 //     setup(ctx, h) {                    // what moves. h is the handle of a piece (core/stage.js), with more: see below
@@ -287,6 +287,10 @@ export default {
         if (mine !== turn || !r) return;
         await want(r, 'rest');
       },
+      /** The play from June 5, 2004, if the ice is down. True if they go for it. */
+      tell: () => rings[0]?.id === AT_REST && !!rings[0].live?.tell?.(),
+      /** Builds these in idle time, so that they stand at once when they are asked for. */
+      prepare,
       setHome(id, { idea: said } = {}) {
         ctx.dome.home = useById[id] ? id : AT_REST;
         hear(id, said);

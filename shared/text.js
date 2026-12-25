@@ -2,11 +2,11 @@
 import { LIMITS } from './config.js';
 import { characters } from './names.js';
 
-/** What we store: the visitor's words exactly, less the white space around them and characters no file can hold. */
+/** What we store: the visitor's words exactly, less the white space around them and the characters that steer a terminal and say nothing. */
 export const tidyText = (raw) =>
   (typeof raw === 'string' ? raw : '')
     .replace(/\r\n?/g, '\n')
-    .replace(/[\0-\x08\x0b\x0c\x0e-\x1f\x7f\ufeff\ufffe\uffff]/g, '')
+    .replace(/[\0-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f\ufeff\ufffe\uffff]/g, '')
     .replace(/\p{Cs}/gu, '') // halves of a character
     .trim();
 

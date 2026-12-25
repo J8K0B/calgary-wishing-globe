@@ -36,7 +36,8 @@ export default {
       photo = false,
       walked = false,
       shown = false,
-      strip = null;
+      strip = null, // the two buttons below it
+      kept = null; //  the print of it that lies on the table
 
     /** Fetch and compile the press. Done in idle time once everything else is there, so the secret answers at once. */
     const prepare = () =>
@@ -78,7 +79,8 @@ export default {
         await glyphs(`${p.words} ${name.toLocaleUpperCase()}`, ['Sancreek', 'Zilla Slab']);
         if (mine !== turn) return;
         aside(true);
-        p.job({ name, below: foot() });
+        if (!walked && !flags.still) offer();
+        p.job({ name, below: (walked ? (ui.inset?.bottom ?? 0) : (strip?.offsetHeight ?? 0)) / (engine.cssH || innerHeight) }); // the sheet stands above them
         p.open();
         p.leaving = false;
         p.steady = ctx.calm || flags.still;
@@ -96,10 +98,6 @@ export default {
       } else ctx.audio.play('paper', { gain: 0.8, caption: 'a sheet of paper goes into the press' });
       look.woodblock = w;
     }
-    /** How much of the window the strip at its foot covers, as a part of its height. */
-    const foot = () =>
-      (walked ? (ui.inset?.bottom ?? 0) : strip ? strip.offsetHeight : flags.still ? 0 : 62) / (engine.cssH || innerHeight);
-
     function arrive() {
       state = 'on';
       stay = STAY;
@@ -108,11 +106,14 @@ export default {
       ui.announce?.(
         `The globe is a show poster now: The Saddledome, ${firstName ? `${firstName}, ` : ''}Calgary, Alberta. Escape brings the globe back.`,
       );
-      if (!walked && !flags.still) offer();
+      if (!strip) return;
+      strip.inert = false;
+      strip.classList.add('here');
     }
     function off() {
       if (state !== 'on' && state !== 'in') return;
       turn++;
+      kept?.close();
       put();
       if (!w) {
         state = 'off'; // nothing to be seen yet
@@ -132,6 +133,7 @@ export default {
     }
 
     // ---- keep it, or go back
+    /** There from the beginning, below the edge of the window: its height says how much room the sheet has to leave. */
     function offer() {
       strip = h(
         'div',
@@ -139,9 +141,8 @@ export default {
         h('button', { class: 'btn red', type: 'button', onclick: keep }, 'Keep the poster'),
         h('button', { class: 'btn', type: 'button', onclick: off }, 'Back to the globe'),
       );
+      strip.inert = true;
       ui.root.append(strip);
-      strip.getBoundingClientRect(); // so that it starts from below
-      strip.classList.add('here');
     }
     function put() {
       const s = strip;
@@ -159,7 +160,7 @@ export default {
       button.disabled = true;
       stay = Math.max(stay, STAY);
       try {
-        const { showPrint } = await import('../ui/photo/print.js');
+        const [{ showPrint }] = await Promise.all([import('../ui/photo/print.js'), import('../ui/photo/photo.css')]);
         await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 60))); // the button answers first: a large picture takes a moment
         if (state !== 'on') return;
         const W = engine.cssW,
@@ -175,11 +176,18 @@ export default {
         cv.width = 0;
         if (!blob) throw new Error('no picture');
         if (state !== 'on') return;
-        const print = showPrint(ctx, pic, { onclose: () => (button.disabled = false) });
-        print.el.classList.add('poster-print');
-        print.el.querySelector('img').alt = 'The poster';
-        ui.root.append(print.el);
-        press.print_ = print;
+        kept = showPrint(ctx, pic, {
+          onclose() {
+            const had = kept?.el.contains(document.activeElement);
+            kept = null;
+            button.disabled = false;
+            if (had && strip) button.focus();
+          },
+        });
+        kept.el.classList.add('poster-print');
+        kept.el.querySelector('img').alt = 'The poster';
+        ui.root.append(kept.el);
+        kept.el.querySelector('.btn').focus({ preventScroll: true });
         ui.announce?.('Here is your poster. Save or share it.');
       } catch (err) {
         console.error('[poster] keep', err);
@@ -217,7 +225,7 @@ export default {
         [a, m, b] = ends.map((u) => ctx.glass.point(u, v)); // now, the globe may turn while it is fetched
       try {
         await ready();
-        if (!lip.on) lip.grow(m, a, b);
+        lip.grow(m, a, b); // one that sits somewhere else already comes over
       } catch (e) {
         console.error('[moustache]', e);
       }
@@ -235,6 +243,8 @@ export default {
     };
     ctx.eggs.define(LIP, async () => {
       show++;
+      pause?.[1](false);
+      pause = null;
       await ready();
       if (lip.on) lip.off();
       await lip.show(wait);
@@ -270,7 +280,8 @@ export default {
       (e) => {
         if (e.key !== 'Escape' || !w || state === 'out' || photo || ui.panel) return;
         e.stopImmediatePropagation();
-        off();
+        if (kept) kept.close();
+        else off();
       },
       true,
     );
@@ -329,7 +340,7 @@ export default {
           }
           if (w === 1) arrive();
         } else if (state === 'on') {
-          if (!photo && !press.print_?.el.isConnected && (stay -= dt) <= 0) off();
+          if (!photo && !kept && (stay -= dt) <= 0) off();
         } else if (state === 'out') {
           w -= dt / OUT;
           if (w <= 0) return end();

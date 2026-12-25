@@ -6,7 +6,7 @@ import { ADVICE, NUMBERS, RANKS, RIDES } from './cards.js';
 // there is always a better one.
 const DAY = 864e5;
 /** Days since 1 January 1970 for a key like 2027-01-01. */
-export const dayNumber = (key) => {
+const dayNumber = (key) => {
   const [y, m, d] = String(key).split('-').map(Number);
   return Math.floor(Date.UTC(y, m - 1, d) / DAY) || 0;
 };

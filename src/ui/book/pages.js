@@ -129,7 +129,7 @@ export const plate = (ctx) =>
 
 const SIGNS = [
   ['Lazy', 'It lies down.', 'red-light'],
-  ['Rocking', 'It stands on a curve.', 'c-of-red'],
+  ['Rocking', 'On a curve.', 'c-of-red'],
   ['Flying', 'It has wings.', 'night-herd'],
   ['Tumbling', 'It is falling.', 'eight-seconds'],
   ['Walking', 'It has feet.', 'magpie'],
@@ -151,7 +151,8 @@ export const sign = (strokes, size = 40, glyph = null) => {
   }
   return el;
 };
-/** The list of signs; on a phone the picture page takes the first half of it. */
+/** The list of signs. On a phone the first few stand under the title, and the others on the page beside it, which can be scrolled when the letters are large. */
+export const firstSigns = (ctx) => (ctx.ui.root.hasAttribute('data-large') ? 0 : 3);
 export const signs = (from = 0, to = SIGNS.length) =>
   h(
     'dl',
@@ -169,21 +170,22 @@ function legend(ctx, item, small) {
           class: 'leaf-story',
           text: 'Every ranch has its mark, and every mark can be read aloud. From the left, from the top, and from the outside in.',
         }),
-    signs(small ? 4 : 0),
+    signs(small ? firstSigns(ctx) : 0),
   ];
 }
 function fortune(ctx, { fortune: f }) {
   return [
     h('p', { class: 'leaf-no', text: 'From the midway' }),
     h('h3', { class: 'title leaf-title', id: 'leaf-fortune', text: 'Today’s fortune' }),
-    f.rank ? h('p', { class: 'leaf-reads', text: cap(String(f.rank)) }) : null,
+    f.rank ? h('p', { class: 'leaf-rank', text: cap(String(f.rank)) }) : null,
     h('p', { class: 'leaf-story', text: f.text }),
     h('p', { class: 'leaf-foot', text: 'There is a new one tomorrow.' }),
   ];
 }
+export const lastTitle = (ctx) => ctx.eggs.own?.reads ?? 'A Brand of Your Own';
+/** The hide has a page for itself, these words stand beside it. On a phone their title is over there too. */
 function last(ctx, { full }, small) {
-  const left = CATALOG.length - ctx.eggs.found.size,
-    own = ctx.eggs.own;
+  const left = CATALOG.length - ctx.eggs.found.size;
   if (!full)
     return [
       h('h3', { class: 'leaf-no', id: 'leaf-last', text: 'The last page' }),
@@ -194,11 +196,11 @@ function last(ctx, { full }, small) {
       }),
     ];
   return [
-    h('h3', { class: 'title leaf-title', id: 'leaf-last', text: own ? own.reads : 'A Brand of Your Own' }),
+    h('h3', { class: small ? 'vh' : 'title leaf-title', id: 'leaf-last', text: lastTitle(ctx) }),
     h('p', {
       class: 'leaf-story',
-      text: own
-        ? 'This one is yours. It goes on your ballot stub and on your card.'
+      text: ctx.eggs.own
+        ? 'This one is yours. It goes on every card you send.'
         : `Forty-two secrets, and you have found every one. ${small ? '' : 'Thank you for looking so closely. '}Now pick your iron.`,
     }),
   ];

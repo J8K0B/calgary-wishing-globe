@@ -1,6 +1,6 @@
 // The draw as the server holds it: by itself, sealed until the year turns, and once, whatever happens to the files, the settings or the machine.
 import assert from 'node:assert/strict';
-import { existsSync, readdirSync, statSync, unlinkSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, rmdirSync, statSync, unlinkSync } from 'node:fs';
 import { hostname } from 'node:os';
 import { test } from 'node:test';
 import { skillTest } from '../shared/ledger.js';
@@ -85,6 +85,29 @@ test('a power cut in the middle of the draw: whoever was drawn stays drawn', asy
   assert.equal((await as(again, g.noor).me()).outcome.you, 'voted');
   assert.deepEqual(drawn(again), ['Riley drawn']);
   assert.deepEqual(told(again), ['opened', 'drawn']);
+});
+
+test('a power cut in the middle of the line about the draw: nobody has heard of it yet, so another draw is held', async (t) => {
+  const g = await three(t);
+  g.clock.time = CHANGEOVER;
+  await g.call('GET', 'stats');
+  await g.stop();
+  const whole = g.read('protocol').trimEnd(),
+    line = whole.split('\n').at(-1);
+  for (const [cut, name] of [
+    [line.indexOf('d_') + 7, 'Noor'],
+    [line.indexOf(',1,') + 1, 'Noor'], // the number of the ballot is not to be trusted either
+    [line.indexOf(',1,') + 2, 'Noor'],
+    [line.indexOf(',1,') + 9, 'Riley'],
+  ]) {
+    g.write('protocol', whole.slice(0, whole.length - line.length + cut));
+    unlinkSync(g.file('draws'));
+    const again = await startApp(t, { dataDir: g.dataDir, clock: g.clock, pick: (n) => n - 1 }),
+      won = [];
+    for (const v of [g.riley, g.sam, g.noor]) if ((await as(again, v).me()).outcome.you === 'won') won.push(v.firstName);
+    assert.deepEqual([won, drawn(again)], [[name], [`${name} drawn`]], line.slice(0, cut));
+    await again.stop();
+  }
 });
 
 test('a full disk at midnight: nothing is drawn that is not written down, and the globe tries again', async (t) => {
@@ -377,6 +400,29 @@ test('what the winner sends lies in a file of its own that only the keeper can r
   assert.equal(statSync(g.file('claims')).mode & 0o777, 0o600);
 });
 
+test('the disk is full while the winner answers: nothing says that the answer has come if it has not', async (t) => {
+  const g = await three(t);
+  g.clock.time = CHANGEOVER + HOUR;
+  await g.call('GET', 'stats');
+  const body = { ...LETTER, answer: String(skillTest(g.rows('draws')[0].id).answer), shown: true },
+    send = () => g.riley.call('POST', 'claim', { body }),
+    full = (name) => `${g.file(name)}.${process.pid}.tmp`; // where the new file is written first. With a folder in its place it cannot be
+  mkdirSync(full('claims'));
+  assert.equal((await send()).status, 500);
+  rmdirSync(full('claims'));
+  assert.equal((await g.riley.me()).outcome.claim.sentAt, null, 'so the winner is asked again');
+  assert.deepEqual(drawn(g), ['Riley drawn']);
+  // and if it is the other file that does not go through
+  mkdirSync(full('draws'));
+  assert.equal((await send()).status, 500);
+  rmdirSync(full('draws'));
+  assert.equal(g.rows('claims')[0].full_name, LETTER.fullName);
+  const again = await restart(t, g),
+    { claim } = (await as(again, g.riley).me()).outcome;
+  assert.deepEqual([!!claim.sentAt, claim.inside, claim.shown], [true, LETTER.inside, true]);
+  assert.deepEqual([drawn(again), again.rows('draws')[0].shown], [['Riley claimed'], 'yes'], 'which is put right');
+});
+
 test('the keeper deletes the row in claims.csv once the prize has gone out, and the winner still knows that it was sent', async (t) => {
   const g = await three(t);
   g.clock.time = CHANGEOVER + HOUR;
@@ -412,6 +458,21 @@ test('a winner who deletes everything passes the prize on at once, and no old co
   for (const f of readdirSync(g.dataDir))
     for (const trace of ['Riley', g.riley.visitorId, 'uentina', 'zucchini']) assert.ok(!g.read(f).includes(trace), `${trace} in ${f}`);
   assert.deepEqual(told(again), ['opened', 'drawn', 'passed', 'drawn']);
+});
+
+test('the light goes out while a winner deletes everything: the prize is passed on all the same', async (t) => {
+  const g = await three(t);
+  g.clock.time = CHANGEOVER + HOUR;
+  await g.call('GET', 'stats');
+  const old = ['protocol', 'visitors', 'ballots', 'draws', 'sessions'].map((name) => [name, g.read(name)]);
+  assert.equal((await g.riley.call('DELETE', 'me')).status, 204);
+  await g.stop();
+  for (const [name, text] of old) g.write(name, text); // erased.csv was written first, and nothing after it
+  const again = await startApp(t, { dataDir: g.dataDir, clock: g.clock, pick: first });
+  assert.equal((await as(again, g.sam).me()).outcome.you, 'won');
+  assert.deepEqual(drawn(again), [' passed', 'Sam drawn']);
+  assert.deepEqual(told(again), ['opened', 'drawn', 'passed', 'drawn']);
+  assert.doesNotMatch(again.warned.join(), /was edited/);
 });
 
 test('the last one in the hat deletes everything: then there is no winner, and the globe does not run in circles', async (t) => {
