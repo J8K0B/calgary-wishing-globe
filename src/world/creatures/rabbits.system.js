@@ -3,6 +3,7 @@ import { extend } from '../../core/services.js';
 import { DOME, RING, TRAILS } from '../../core/layout.js';
 import { TAU, angleDelta, clamp, damp, makeRng, smoothstep as ss } from '../../core/random.js';
 import { wayField } from '../land/heightfield.js';
+import { groveOf } from '../nature/lib/grove.js';
 import { HARE_BONES, HARE_NOSE, buildHare, dropHare } from './beasts/hare.js';
 import { Drifts } from './beasts/hare-drift.js';
 import { HareBody, binky, flick, nibble, shiver, stretch, thump, wash } from './beasts/hare-moves.js';
@@ -88,14 +89,29 @@ class Hare {
           ? 'Snow, most likely. Keep still for a moment.'
           : 'People say white rabbit. She is a hare, and in summer she is brown.';
       },
-      get focus() {
-        return { dist: 0.72, az: h.b.h + (h.r.side ??= h.r() < 0.5 ? 0.6 : -0.6), el: 0.17, r: 0.1 };
-      },
+      focus: () => ({ dist: 0.72, az: h.view(0.72).az, el: 0.17 }),
       act: () => h.tapped(),
     });
   }
   get at() {
     return this.b.at;
+  }
+  /** From which side one sees her face with the least grass before it: { az, grass }. */
+  view(dist) {
+    const { x, z, h } = this.b,
+      low = groveOf(this.ctx).items.filter((g) => g.radius < 1.2 && /^(grass|osier|rose):/.test(g.id));
+    let best = null;
+    for (const turn of [0.6, -0.6, 0.3, -0.3, 1, -1]) {
+      const az = h + turn;
+      let grass = abs(abs(turn) - 0.6) * 0.1;
+      for (let i = 1; i < 7; i++) {
+        const u = x + (sin(az) * dist * i) / 6,
+          v = z + (cos(az) * dist * i) / 6;
+        for (const g of low) grass += Math.max(0, g.radius * 0.9 - hypot(g.centre.x - u, g.centre.z - v));
+      }
+      if (!best || grass < best.grass) best = { az, grass };
+    }
+    return best;
   }
   get under() {
     return this.mood === 'drift';
@@ -664,12 +680,15 @@ export default {
     ];
     ctx.eggs.define('snow-with-ears', async () => {
       begin();
-      // the one on the front bank, asleep if she was not
-      const h = flock.hares.filter((q) => q.mood !== 'run').sort((a, b) => b.b.z - a.b.z + (a.under ? -1 : 0) - (b.under ? -1 : 0))[0];
+      // one on the front bank with no grass before her, asleep if she was not
+      const cost = new Map(
+          flock.hares.map((q) => [q, q.view(0.62).grass * 4 - q.b.z * 0.25 + (q.under ? 0 : 0.6) + (q.mood === 'run' ? 9 : 0)]),
+        ),
+        h = [...flock.hares].sort((a, b) => cost.get(a) - cost.get(b))[0];
       h.bury();
       h.tired = 99;
       const { b } = h;
-      await ctx.rig.flyTo({ at: [b.x, b.y + 0.07, b.z], dist: 0.62, az: b.h + 0.55, el: 0.16, r: 0.12 });
+      await ctx.rig.flyTo({ at: [b.x, b.y + 0.07, b.z], dist: 0.62, az: h.view(0.62).az, el: 0.16, r: 0.12 });
       await new Promise((ok) => flock.rest(1).then(ok));
       h.tired = 0;
       if (h.under) h.peek();

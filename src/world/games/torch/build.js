@@ -29,14 +29,28 @@ export function stake(k) {
   for (let i = 0; i < 4; i++) k.cyl(0.0016, 0.0016, 0.05, { at: [cos((i * PI) / 2) * 0.0185, HIGH - 0.026, sin((i * PI) / 2) * 0.0185], rot: [sin((i * PI) / 2) * 0.34, 0, -cos((i * PI) / 2) * 0.34], seg: 5, ...BRASS }); // prettier-ignore
 }
 
-const HOT = (y) => (y < 0.3 ? mixColor('window', 'lantern', y / 0.3) : y < 0.62 ? mixColor('lantern', 'amber', (y - 0.3) / 0.32) : mixColor('amber', 'ember', (y - 0.62) / 0.38));
+const HOT = (y) =>
+  y < 0.3
+    ? mixColor('window', 'lantern', y / 0.3)
+    : y < 0.62
+      ? mixColor('lantern', 'amber', (y - 0.3) / 0.32)
+      : mixColor('amber', 'ember', (y - 0.62) / 0.38);
 /** A flame that stands on y = 0, high and round as a drop. */
 function tongue(k, high, r, o = {}) {
   const line = [[0.34, 0], [0.86, 0.13], [1, 0.27], [0.86, 0.44], [0.56, 0.64], [0.26, 0.83], [0, 1]], // prettier-ignore
     seg = [5, 8, 13][k.d];
   k.lathe(
     line.filter((_, i) => k.d || i % 2 === 0).map(([a, y]) => [a * r, y * high]),
-    { seg, kind: 'flame', color: 'amber', snow: 0, tint: (x, y) => HOT(clamp(y / high)), wind: (x, y) => clamp((y / high) * 0.62), crease: 3, ...o },
+    {
+      seg,
+      kind: 'flame',
+      color: 'amber',
+      snow: 0,
+      tint: (x, y) => HOT(clamp(y / high)),
+      wind: (x, y) => clamp((y / high) * 0.62),
+      crease: 3,
+      ...o,
+    },
   );
 }
 export function flame(k) {

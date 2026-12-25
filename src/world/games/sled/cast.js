@@ -10,7 +10,8 @@ const helmet = (color, stripe) => (k, b) => {
   k.tube(Array.from({ length: 7 }, (_, i) => [0, 0.38 + sin(lerp(0.1, 1, i / 6) * PI) * 0.0447, -0.005 + cos(lerp(0.1, 1, i / 6) * PI) * 0.0408]), 0.0048, { seg: 6, steps: k.d ? 12 : 7, kind: 'skin', color: stripe, rough: 0.3, snow: 0, ...b }); // prettier-ignore
   if (!k.d) return;
   // over the ears, and a strap under the chin
-  for (const s of [-1, 1]) k.ball(0.0145, { at: [s * 0.0345, 0.366, -0.002], scale: [0.5, 1.15, 1], sub: 2, kind: 'skin', color, rough: 0.28, snow: 0, ...b });
+  for (const s of [-1, 1])
+    k.ball(0.0145, { at: [s * 0.0345, 0.366, -0.002], scale: [0.5, 1.15, 1], sub: 2, kind: 'skin', color, rough: 0.28, snow: 0, ...b });
   k.tube(Array.from({ length: 7 }, (_, i) => { const a = lerp(-1.45, 1.45, i / 6); return [sin(a) * 0.0335, 0.36 - 0.029 * cos(a) ** 0.6, 0.004 + 0.022 * cos(a)]; }), 0.0018, { seg: 5, steps: 12, kind: 'cloth', color: 'ink', snow: 0, ...b }); // prettier-ignore
   k.sheet((u, v) => { const a = (u - 0.5) * 2; return [sin(a) * 0.0402, 0.3925 + 0.014 * v - 0.004 * v * cos(a), -0.0035 + cos(a) * (0.0405 - 0.004 * v)]; }, 8, 1, { two: true, exact: true, kind: 'skin', color: 'turquoise', rough: 0.1, snow: 0, ...b }); // prettier-ignore
 };

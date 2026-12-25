@@ -38,7 +38,9 @@ export default {
     // whoever stands beside him goes ahead to the foot of the hill, sees him come, and is there to shake his hand. Unless they would rather look at something else
     let along = false;
     const watch = (at, dist, az, el, seconds) =>
-      rig.focusOn(vantage(ctx, { at: h.world(at).toArray(), dist, az: h.at.h + az, el, who: (out) => out.set(...eagle.at(0.26)) }), { seconds });
+      rig.focusOn(vantage(ctx, { at: h.world(at).toArray(), dist, az: h.at.h + az, el, who: (out) => out.set(...eagle.at(0.26)) }), {
+        seconds,
+      });
     hill.onStart = async () => {
       if (along) along = (await watch([0.04, -0.62, 1.62], 2.5, -0.15, 0.33, 3.1)) !== false;
     };
@@ -51,16 +53,17 @@ export default {
       id: 'jump-judges',
       name: 'The judges',
       meaning: 'There are five of them, and each has a card.',
-      at: [JUDGES.x, -0.02, JUDGES.z0 + 0.25],
+      at: [JUDGES.x, hill.ground(JUDGES.x, JUDGES.z0) + 0.27, JUDGES.z0 + 0.25],
       r: 0.24,
       order: 34,
-      focus: { dist: 1.7, az: h.at.h - 1.05, el: 0.18 },
+      focus: { dist: 1.45, az: h.at.h - 1.05, el: 0.2 },
       act() {
         hill.lift = 0;
         hill.cards(2.6);
         audio.play('paper', { at: h.world([JUDGES.x, 0, JUDGES.z0]).toArray(), gain: 0.3 });
       },
     });
+    const murmur = audio.loop('crowd.murmur', { at: h.world([0, 0.1, 1.9]).toArray(), gain: 0.14 });
     ctx.eggs.define('the-eagle', async () => {
       const { leg } = ctx.walk;
       ctx.ceremony.begin('the-eagle', 50);
@@ -80,7 +83,10 @@ export default {
         him.at[1] = p[1];
         him.at[2] = p[2];
       },
-      dispose: () => hill.dispose(),
+      dispose() {
+        murmur?.stop();
+        hill.dispose();
+      },
     };
   },
 };

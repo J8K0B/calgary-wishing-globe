@@ -75,6 +75,7 @@ export class Box {
     r.jump = { bar, back: to, at: bars[bar], to: bars[to] };
   }
   update(now) {
+    if (this.runs.length) this.larder.hold(teeth, now + 9); // one that waits for its only note is not thrown out meanwhile
     for (let k = this.runs.length - 1; k >= 0; k--) {
       // backwards: one that ends takes itself off the list
       const r = this.runs[k];

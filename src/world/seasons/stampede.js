@@ -25,7 +25,13 @@ function fan(k, at, turn, slope, phase) {
   const { d } = k,
     n = [6, 18, 36][d];
   k.at(at, [0, turn, slope], () => {
-    for (const [a, b, color] of d ? RINGS : [[0, 0.5, 'canvas'], [0.5, 1, 'signal']]) // prettier-ignore
+    for (const [a, b, color] of d
+      ? RINGS
+      : [
+          [0, 0.5, 'canvas'],
+          [0.5, 1, 'signal'],
+        ])
+      // prettier-ignore
       k.sheet(
         (u, v) => {
           const t = PI * (1 + u),
@@ -57,7 +63,11 @@ function stack(k, at, turn, r, seed) {
       let y = 0.07;
       for (let i = 0; i < n; i++) {
         const q = g.range(0.93, 1.05),
-          o = { at: [g.range(-0.05, 0.05), y, g.range(-0.05, 0.05)], rot: [g.range(-0.03, 0.03), g() * TAU, g.range(-0.03, 0.03)], ...cake };
+          o = {
+            at: [g.range(-0.05, 0.05), y, g.range(-0.05, 0.05)],
+            rot: [g.range(-0.03, 0.03), g() * TAU, g.range(-0.03, 0.03)],
+            ...cake,
+          };
         if (d)
           k.lathe([[0.001, 0], [0.86 * q, 0], [0.98 * q, 0.05], [q, 0.1], [0.96 * q, 0.16], [0.84 * q, t], [0.001, t]], {
             seg: d === 2 ? 34 : 20,
@@ -83,7 +93,15 @@ function stack(k, at, turn, r, seed) {
         d === 2 ? 12 : 6,
         { exact: true, two: true, ...syrup },
       );
-      k.box(0.42, 0.16, 0.38, { at: [0.04, y + 0.1, 0.02], rot: [0.03, 0.5, 0.05], kind: 'lacquer', color: mixColor('amber', 'canvas', 0.55), rough: 0.25, bevel: 0.05, snow: 0 });
+      k.box(0.42, 0.16, 0.38, {
+        at: [0.04, y + 0.1, 0.02],
+        rot: [0.03, 0.5, 0.05],
+        kind: 'lacquer',
+        color: mixColor('amber', 'canvas', 0.55),
+        rough: 0.25,
+        bevel: 0.05,
+        snow: 0,
+      });
     },
     r,
   );
@@ -111,7 +129,9 @@ export const piece = () => ({
   lod: [1.8, 9],
   static(k, ctx) {
     const { terrain } = ctx;
-    LAMPS.forEach(({ x, z }, i) => whiteHat(k, [x, terrain.heightAt(x, z) + 0.858, z], [0.05 * sin(i * 3), 0.4 * sin(i * 5.1), 0.07 * cos(i * 2)], 0.33));
+    LAMPS.forEach(({ x, z }, i) =>
+      whiteHat(k, [x, terrain.heightAt(x, z) + 0.858, z], [0.05 * sin(i * 3), 0.4 * sin(i * 5.1), 0.07 * cos(i * 2)], 0.33),
+    );
     whiteHat(k, [TOWER.x, terrain.heightAt(TOWER.x, TOWER.z) + HAT_Y, TOWER.z], [0.05, 0.42, 0.13], 1.08);
     for (let i = 0; i < FANS; i++) {
       const a = ((i + 0.5) / FANS) * TAU,

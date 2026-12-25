@@ -97,9 +97,9 @@ export function aboard(b, t, { p = 0, k = 0, twist = 1, wave = 0, nod = 0, seed 
   arm(
     b,
     'R',
-    lerp(0.16, 2.05 + 0.3 * k * sin(p * TAU + 0.6), wave),
-    lerp(0.55, 0.25 + 0.5 * k * (kick - up), wave),
-    lerp(0.7, 0.45 + 0.25 * k * up, wave),
+    lerp(0.16, 2.44 + 0.2 * k * sin(p * TAU + 0.6), wave),
+    lerp(0.55, 0.12 + 0.6 * k * (kick - up), wave),
+    lerp(0.7, 0.22 + 0.2 * k * up, wave),
   );
   b.head.rx = 0.1 - 0.45 * b.chest.rx + 0.5 * nod;
   b.head.ry = 0.14 * twist * k * kick;

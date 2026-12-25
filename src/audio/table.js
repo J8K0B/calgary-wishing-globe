@@ -16,30 +16,30 @@ export const TABLE = {
   'goal.horn': [
     -16,
     'the goal horn goes off',
-    { carry: 14, air: 0.2, tail: 0.3, uses: 5, vary: 3, crowd: 1, place: 'globe', late: 1.2, duck: 1.4, sudden: 0.6, through: true },
+    { carry: 14, air: 0.2, tail: 0.3, uses: 5, vary: 3, crowd: 1, place: 'globe', late: 2.5, duck: 1.4, sudden: 0.6, through: true },
   ],
   'crowd.cheer': [
     -20,
     'a whole building cheers',
-    { carry: 8, air: 0.2, tail: 0.12, takes: 2, uses: 3, vary: 60, crowd: 2, place: 'globe', late: 0.6 },
+    { carry: 8, air: 0.2, tail: 0.12, takes: 2, uses: 3, vary: 60, crowd: 2, place: 'globe', late: 1.5 },
   ],
-  'crowd.wave': [-21, 'the wave goes round', { carry: 8, air: 0.2, tail: 0.08, uses: 3, vary: 30, crowd: 2, place: 'globe', late: 0.6 }],
-  applause: [-23, 'people clap', { carry: 5, air: 0.25, tail: 0.05, uses: 3, vary: 40, crowd: 2, place: 'globe', late: 0.5 }],
+  'crowd.wave': [-21, 'the wave goes round', { carry: 8, air: 0.2, tail: 0.08, uses: 3, vary: 30, crowd: 2, place: 'globe', late: 1.5 }],
+  applause: [-23, 'people clap', { carry: 5, air: 0.25, tail: 0.05, uses: 3, vary: 40, crowd: 2, place: 'globe', late: 1 }],
   clap: [-23, 'hands clap', { carry: 4, air: 0.45, tail: 0.08, takes: 3, uses: 3, crowd: 6, sudden: 0.7 }],
-  whoop: [-23, 'yahoo!', { carry: 4, air: 0.3, tail: 0.04, takes: 2, uses: 2, vary: 50, place: 'globe' }],
-  choir: [-24, 'a choir sings', { carry: 6, air: 0.3, tail: 0.08, uses: 4, vary: 0, crowd: 1, late: 0.8 }],
-  organ: [-23, 'the organ plays a charge', { carry: 7, air: 0.2, uses: 6, vary: 0, crowd: 1, late: 0.8 }],
-  guitar: [-24, 'a guitar plays', { carry: 5, air: 0.2, uses: 4, vary: 0, crowd: 2, late: 0.8 }],
-  drums: [-22, 'the drummer lets go', { carry: 6, air: 0.2, uses: 4, vary: 8, crowd: 1, late: 0.8, sudden: 0.75 }],
+  whoop: [-23, 'yahoo!', { carry: 4, air: 0.3, tail: 0.04, takes: 2, uses: 2, vary: 50, place: 'globe', late: 0.8 }],
+  choir: [-24, 'a choir sings', { carry: 6, air: 0.3, tail: 0.08, uses: 4, vary: 0, crowd: 1, late: 2 }],
+  organ: [-23, 'the organ plays a charge', { carry: 7, air: 0.2, uses: 6, vary: 0, crowd: 1, late: 1.5 }],
+  guitar: [-24, 'a guitar plays', { carry: 5, air: 0.2, uses: 4, vary: 0, crowd: 2, late: 1.2 }],
+  drums: [-22, 'the drummer lets go', { carry: 6, air: 0.2, uses: 4, vary: 8, crowd: 1, late: 1.2, sudden: 0.75 }],
   'puck.hit': [-24, 'a stick meets a puck', { carry: 4, air: 0.35, takes: 3, uses: 5, vary: 60, crowd: 6 }],
   'puck.post': [-23, 'off the post', { carry: 5, air: 0.4, takes: 2, uses: 4, vary: 25, sudden: 0.8 }],
   skate: [-30, 'blades on ice', { carry: 2.5, air: 0.2, takes: 2, uses: 3, crowd: 5 }],
   'skate.stop': [-27, 'somebody stops in a spray of ice', { carry: 3, air: 0.2, takes: 2, uses: 3, vary: 60 }],
-  'house.on': [-25, 'the lights come on, row by row', { carry: 7, air: 0.15, uses: 4, vary: 10, late: 0.5 }],
+  'house.on': [-25, 'the lights come on, row by row', { carry: 7, air: 0.15, uses: 4, vary: 10, late: 0.8 }],
   bounce: [-27, 'a ball bounces', { carry: 3, air: 0.4, takes: 2, uses: 6, vary: 60, crowd: 6 }],
 
   // ---- the Stampede
-  klaxon: [-21, 'a-oo-gah!', { carry: 8, air: 0.2, tail: 0.12, uses: 4, vary: 10, sudden: 0.6 }],
+  klaxon: [-21, 'a-oo-gah!', { carry: 8, air: 0.2, tail: 0.12, uses: 4, vary: 10, sudden: 0.6, late: 1 }],
   chute: [-23, 'the chute flies open', { carry: 5, air: 0.2, tail: 0.08, uses: 3, vary: 30, late: 0.5, sudden: 0.65 }],
   'bull.snort': [-23, 'a bull snorts', { carry: 3, air: 0.15, takes: 2, uses: 2, sudden: 0.75 }],
   rope: [-28, 'a rope whirls', { carry: 3, air: 0.1, uses: 3, vary: 60, late: 0.5 }],
@@ -48,7 +48,7 @@ export const TABLE = {
   'midway.bell': [-23, 'a bell rings on the midway', { carry: 6, air: 0.3, tail: 0.1, uses: 6, vary: 4, sudden: 0.75 }],
   'coin.toss': [-27, 'a coin spins through the air', { carry: 3, uses: 2 }],
   'coin.land': [-25, 'a coin lands', { carry: 3, takes: 3, uses: 2, crowd: 6 }],
-  'fortune.wake': [-26, 'the old announcer clears his throat', { carry: 2.5, air: 0.15, uses: 2, vary: 0, crowd: 1, late: 0.6 }],
+  'fortune.wake': [-26, 'the old announcer clears his throat', { carry: 2.5, air: 0.15, uses: 2, vary: 0, crowd: 1, late: 1.2 }],
   card: [-28, 'a card slides out', { carry: 2.5, air: 0.15, takes: 2, uses: 4 }],
   'horse.nicker': [-24, 'a horse nickers', { carry: 3.5, air: 0.35, tail: 0.05, uses: 1 }],
   'horse.hoof': [-27, null, { carry: 3, air: 0.2, takes: 3, uses: 6, crowd: 6 }],
@@ -64,11 +64,11 @@ export const TABLE = {
   flame: [
     -18,
     'gas hisses, and the big flame on the Tower catches',
-    { carry: 12, air: 0.15, tail: 0.35, uses: 3, vary: 15, crowd: 2, place: 'globe', late: 0.5, duck: 0.9, sudden: 0.65 },
+    { carry: 12, air: 0.15, tail: 0.35, uses: 3, vary: 15, crowd: 2, place: 'globe', late: 1, duck: 0.9, sudden: 0.65 },
   ],
-  lift: [-27, 'the lift hums up the Tower', { carry: 6, air: 0.2, tail: 0.04, uses: 4, vary: 10, crowd: 2, place: 'globe', late: 0.4 }],
+  lift: [-27, 'the lift hums up the Tower', { carry: 6, air: 0.2, tail: 0.04, uses: 4, vary: 10, crowd: 2, place: 'globe', late: 1.2 }],
   'train.bell': [-25, 'ding, ding: the CTrain', { carry: 7, air: 0.25, tail: 0.12, uses: 12, vary: 3, crowd: 6 }],
-  'train.pass': [-25, 'a train hums past on the wind', { carry: 6, air: 0.2, tail: 0.1, uses: 3, vary: 30, crowd: 2, late: 0.6 }],
+  'train.pass': [-25, 'a train hums past on the wind', { carry: 6, air: 0.2, tail: 0.1, uses: 3, vary: 30, crowd: 2, late: 1.5 }],
   'train.doors': [-28, 'train doors slide', { carry: 4, air: 0.2, uses: 4 }],
   'train.far': [
     -25,
@@ -103,14 +103,14 @@ export const TABLE = {
   creak: [-26, 'old boards creak', { carry: 3, air: 0.25, takes: 2, uses: 2, vary: 60, place: 'room' }],
   'glass.tap': [-25, 'a knock on the glass', { carry: 3, takes: 2, uses: 3, vary: 10 }],
   'glass.crack': [-21, 'the glass cracks', { carry: 8, uses: 1, late: 0.5, sudden: 0.55 }],
-  'glass.mend': [-28, 'silver runs into the crack and the glass sings', { carry: 8, tail: 0.12, uses: 2, vary: 0, late: 1.2 }],
+  'glass.mend': [-28, 'silver runs into the crack and the glass sings', { carry: 8, tail: 0.12, uses: 2, vary: 0, late: 2.5 }],
 
   // ---- animals
   'coyote.yip': [-26, 'a coyote yips', { carry: 5, air: 0.45, tail: 0.15, takes: 2, uses: 2, vary: 60 }],
-  'coyote.howl': [-25, 'a coyote howls', { carry: 8, air: 0.35, tail: 0.4, uses: 1, vary: 60, late: 0.6 }],
+  'coyote.howl': [-25, 'a coyote howls', { carry: 8, air: 0.35, tail: 0.4, uses: 1, vary: 60, late: 1.5 }],
   magpie: [-26, 'a magpie scolds', { carry: 4, air: 0.3, tail: 0.05, takes: 2, uses: 2, vary: 40 }],
-  'hawk.cry': [-28, 'a red-tailed hawk cries, high up', { carry: 9, air: 0.35, tail: 0.3, uses: 1, vary: 20 }],
-  'owl.hoot': [-29, 'an owl calls in the poplars', { carry: 6, air: 0.5, tail: 0.25, uses: 1, vary: 20 }],
+  'hawk.cry': [-28, 'a red-tailed hawk cries, high up', { carry: 9, air: 0.35, tail: 0.3, uses: 1, vary: 20, late: 1 }],
+  'owl.hoot': [-29, 'an owl calls in the poplars', { carry: 6, air: 0.5, tail: 0.25, uses: 1, vary: 20, late: 1.5 }],
   'hound.bark': [-23, 'a big dog barks', { carry: 4, air: 0.35, tail: 0.06, takes: 2, uses: 2, vary: 50, sudden: 0.7 }],
   'hound.pant': [-31, 'a dog pants, very happy', { carry: 2, air: 0.1, uses: 3 }],
   'rabbit.thump': [-27, 'a hind foot thumps the snow', { carry: 3, air: 0.2, takes: 2, uses: 3 }],
@@ -221,7 +221,7 @@ export const NOW_AND_THEN = {
   fire: [['~snap.1', '~snap.2', '~snap.3', '~snap.4'], 1.7, 1.5],
   chinook: [['~drip.1', '~drip.2', '~drip.3'], 0.55, 0.9], // every roof in town
 };
-/** Made first, in this order, as soon as the visitor has touched anything. The long and rare ones are made when somebody wants them. */
+/** Made first, in this order, as soon as the visitor has touched anything, and kept for good. */
 export const FIRST = [
   'brand',
   '~air.1',
@@ -240,6 +240,8 @@ export const FIRST = [
   'wood.knock',
   'chime',
   '~ir.hall',
+  'goal.horn',
+  'crowd.cheer',
   'ticket.drop',
   'swish',
   'breath',
@@ -247,8 +249,6 @@ export const FIRST = [
   '~water.2',
   '~hum.1',
   '~hum.2',
-  'goal.horn',
-  'crowd.cheer',
   '~ir.valley',
   'gust',
   'hat.tip',
@@ -260,3 +260,6 @@ export const FIRST = [
   'horse.hoof',
   'spark',
 ];
+/** Made after that, when the kitchen has nothing else to do: what takes long to make, and yet has to be there at the very moment. All the others are made
+ *  when somebody wants them. */
+export const LATER = ['klaxon', 'flame', 'lift', 'whoop', 'coyote.yip', 'organ', 'applause', 'crowd.wave', 'train.pass', 'choir'];

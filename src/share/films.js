@@ -2,7 +2,8 @@ import { h } from '../ui/dom.js';
 import { SHOW, READ, fitText } from '../core/ink.js';
 import { possessive } from '../../shared/names.js';
 import { FILMS, left, shoot, turning } from './film.js';
-import { scrap, sheet, brandsOf } from './print.js';
+import { sheet, brandsOf } from './print.js';
+import { letterOf, ownPatch } from '../ui/book/burn.js';
 import { canPass, fileOf, passFile, plain, save } from './send.js';
 
 // The slip that shoots the film. While it runs the globe itself is the viewfinder; Stop gives it back at once.
@@ -25,7 +26,7 @@ export function filmView(ctx, el, api, { tune = {} } = {}) {
         },
       },
       h('i', { class: 'film-shape', 'data-f': f }),
-      f === '4:5' ? 'Post 4:5' : 'Story 9:16',
+      f === '4:5' ? 'Post' : 'Story',
     ),
   );
   const note = h('p', { class: 'small' }),
@@ -121,7 +122,7 @@ export function filmView(ctx, el, api, { tune = {} } = {}) {
     if (!dead) go.focus({ preventScroll: true });
   }
   function show(film) {
-    const file = fileOf(film.blob, `fuji-2027-${film.w}x${film.h}.${film.ext}`),
+    const file = fileOf(film.blob, `calgary-${film.w}x${film.h}.${film.ext}`),
       can = canPass(file);
     if (made) URL.revokeObjectURL(made);
     made = URL.createObjectURL(film.blob);
@@ -145,7 +146,7 @@ export function filmView(ctx, el, api, { tune = {} } = {}) {
         'button',
         {
           type: 'button',
-          class: `btn${can ? '' : ' seal'}`,
+          class: `btn${can ? '' : ' red'}`,
           onclick: () => {
             save(file);
             note.textContent = `Saved as ${file.name}.`;
@@ -161,7 +162,7 @@ export function filmView(ctx, el, api, { tune = {} } = {}) {
               type: 'button',
               class: 'btn red',
               onclick: async () => {
-                if ((await passFile(file, `${possessive(owner.firstName)} Fuji`)) === 'shared') note.textContent = 'On its way.';
+                if ((await passFile(file, `${possessive(owner.firstName)} Saddledome`)) === 'shared') note.textContent = 'On its way.';
               },
             },
             'Send',
@@ -199,36 +200,30 @@ export function filmView(ctx, el, api, { tune = {} } = {}) {
   };
 }
 
-/** What stands in the corners of every picture: whose globe it is, their seal, the stamps, and where it lives. */
+/** What stands at the foot of every picture: whose globe it is, their brand, how far they have come, and where it lives. */
 async function signature(ctx, format) {
   const { w, h: H } = FILMS[format],
-    { owner } = ctx,
+    { owner, eggs } = ctx,
     cv = sheet(w, H),
     c = cv.getContext('2d'),
     m = 34,
-    { initial } = await import('../ui/book/seal.js'),
-    whose = `${possessive(owner.firstName)} Fuji`;
-  await ctx.ink.loadGlyphs(`謹賀新年${whose}${initial(owner.firstName)}`);
-  for (const [y, h2, a, b] of [[H - 170, 170, 0, 0.5]]) {
-    const g = c.createLinearGradient(0, y, 0, y + h2);
-    g.addColorStop(0, `rgba(8,8,14,${a})`);
-    g.addColorStop(1, `rgba(8,8,14,${b})`);
-    c.fillStyle = g;
-    c.fillRect(0, y, w, h2);
-  }
+    whose = `${possessive(owner.firstName)} Saddledome`;
+  await ctx.ink.loadGlyphs(`${whose}${letterOf(owner.firstName)}`);
+  const g = c.createLinearGradient(0, H - 170, 0, H);
+  g.addColorStop(0, 'rgba(8,8,14,0)');
+  g.addColorStop(1, 'rgba(8,8,14,.5)');
+  c.fillStyle = g;
+  c.fillRect(0, H - 170, w, 170);
   c.shadowColor = 'rgba(0,0,0,.55)';
   c.shadowBlur = 7;
-  await scrap(c, owner.firstName, m + 36, H - m - 36, 72);
+  ownPatch(c, { name: owner.firstName, own: owner.mine ? eggs.own : null, x: m + 38, y: H - m - 38, size: 80 });
   c.fillStyle = '#f8f0de';
   c.textBaseline = 'alphabetic';
-  fitText(c, whose, w * 0.52, 34, SHOW);
-  c.fillText(whose, m + 90, H - m - 35);
-  c.font = `400 21px ${READ}`;
-  c.fillText(brandsOf(ctx), m + 90, H - m - 6);
+  fitText(c, whose, w * 0.56, 36, SHOW);
+  c.fillText(whose, m + 94, H - m - 36);
+  c.font = `400 22px ${READ}`;
+  c.fillText(brandsOf(ctx), m + 94, H - m - 5);
   c.textAlign = 'right';
-  c.fillText(plain(location.origin), w - m, H - m - 6);
-  c.font = `400 34px ${SHOW}`;
-  c.textAlign = 'center';
-  [...'謹賀新年'].forEach((ch, i) => c.fillText(ch, w - m - 17, m + 32 + i * 38));
+  c.fillText(plain(location.origin), w - m, H - m - 5);
   return cv;
 }

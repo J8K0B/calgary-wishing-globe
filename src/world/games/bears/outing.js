@@ -15,6 +15,10 @@ const { sin, cos, abs, min, max, floor, PI, atan2, hypot } = Math,
   R = 0.165, //   how wide it turns
   APART = 0.152, // from the middle between them to either
   LONG = 4 * A + TAU * R,
+  SIDE = [
+    [-0.5, 0.54],
+    [-0.78, 0.32],
+  ], // where they stand beside the ice, she and he
   LOOKS = [
     { top: 'riverBlue', legs: 'felt', head: 'felt', tall: 0.54, wide: 0.105 },
     { top: 'leather', legs: 'felt', head: 'leather', tall: 0.58, wide: 0.112 },
@@ -22,6 +26,18 @@ const { sin, cos, abs, min, max, floor, PI, atan2, hypot } = Math,
   FACE = { grin: 0.4, open: 0, wide: 0, squint: 0, brow: 0.2, tilt: 0, nod: 0, shut: 0 },
   UPS = { grin: -0.2, open: 0.75, wide: 1, squint: 0, brow: 1, tilt: 0, nod: 0, shut: 0 },
   FUN = { grin: 1, open: 0.5, wide: 0, squint: 0.35, brow: 0.5, tilt: 0, nod: 0, shut: 0 },
+  PAIR = [
+    [0, -1],
+    [1, 1],
+  ], // she, on the right of the middle, and he
+  // how a paw holds another one: fingers, palm, elbow
+  SIDEWAYS = [0.9, -0.35, 0.25],
+  HERS = [0, -0.3, 1],
+  HIS = [0, 0.3, -1],
+  BENT = [0.6, -1, -0.5],
+  AHEAD = [0.1, 0, 1],
+  OVER = [0, -1, 0],
+  UNDER = [0, 1, 0.2],
   v = new Vector3(),
   w = new Vector3();
 
@@ -151,13 +167,13 @@ export class Outing {
       duet.home = [this.place(-0.19, MID + 0.02, 0.12), this.place(0.19, MID + 0.02, -0.12)];
       duet.mid = this.place(0, MID + 0.03, 0);
     } else {
-      duet.home = [this.place(-0.78, 0.33, 2.2), this.place(-0.52, 0.52, 2.5)];
+      duet.home = [this.place(...SIDE[0], 2.5), this.place(...SIDE[1], 2.2)];
       duet.mid = this.place(-0.65, 0.42, 2.3);
     }
   }
   go() {
     const { duet, ctx } = this,
-      far = duet.near > 14 || !ctx.entered || ctx.time < 4;
+      far = duet.near > 14 || !ctx.entered || ctx.engine.time < 4;
     this.on = true;
     this.leaving = this.there = false;
     this.spots('ice');
@@ -228,10 +244,14 @@ export class Outing {
       [5.36, 2.79],
       [5.6, 2.67],
     ];
-    yield* duet.both((b, i) => this.stroll(b, i, way, [[-0.78, 0.33], [-0.52, 0.52]][i])); // prettier-ignore
+    yield* duet.both((b, i) => this.stroll(b, 1 - i, way, SIDE[i]));
     for (const [i, b] of duet.two.entries()) {
       b.watch = null;
-      b.face(...this.world(0, MID).toArray().filter((_, n) => n !== 1));
+      b.face(
+        ...this.world(0, MID)
+          .toArray()
+          .filter((_, n) => n !== 1),
+      );
       b.feel(FACE);
       yield 0.25;
       b.jump(0.75);
@@ -243,8 +263,9 @@ export class Outing {
     this.there = true;
   }
   *stroll(b, i, way, last) {
-    yield i * 0.9;
+    yield i * 1.4;
     for (const [x, z] of way) yield* b.walk(x, z, { speed: 0.33 });
+    if (!last) return;
     const p = this.world(...last);
     yield* b.walk(p.x, p.z, { speed: 0.33 });
   }
@@ -260,8 +281,9 @@ export class Outing {
     this.there = false;
     const { at } = duet.h;
     this.rink.skaters.away = false;
-    yield* duet.both((b, i) =>
-      this.stroll(b, 1 - i, [[5.6, 2.67], [5.36, 2.79], [at.x + 0.13, at.z - 0.45], [at.x + 0.06, at.z - 0.2]], [0, 0]), // prettier-ignore
+    yield* duet.both(
+      (b, i) =>
+      this.stroll(b, i, [[5.6, 2.67], [5.36, 2.79], [at.x + 0.13, at.z - 0.45], [at.x + 0.06 + (i ? 0.1 : -0.1), at.z - 0.2]]), // prettier-ignore
     );
     this.end();
     yield* duet.ready();
@@ -273,7 +295,7 @@ export class Outing {
     this.spots('side');
     yield* duet.ready(true);
     for (const b of duet.two) b.feel(FACE);
-    const c = () => (star.name === 'led' || star.name === 'show');
+    const c = () => star.name === 'led' || star.name === 'show';
     let since = duet.t;
     while (duet.t - since < 2.5) {
       if (c()) since = duet.t;
@@ -324,7 +346,16 @@ export class Outing {
   }
   /** From the frame of the plaza to where they really are. */
   show() {
-    const { h } = this.rink;
+    const { h } = this.rink,
+      [n, m] = this.at,
+      dx = m.x - n.x,
+      dz = m.z - n.z,
+      d = hypot(dx, dz) || 1e-3,
+      off = d < 0.225 ? (0.225 / d - 1) / 2 : 0; // two round bellies
+    n.x -= dx * off;
+    n.z -= dz * off;
+    m.x += dx * off;
+    m.z += dz * off;
     for (const [i, b] of this.duet.two.entries()) {
       const q = this.at[i],
         L = this.led[i],
@@ -342,8 +373,8 @@ export class Outing {
   paws(up = 0.205) {
     const [a, b] = this.duet.two;
     v.set((a.x + b.x) / 2, (a.ground + b.ground) / 2 + up, (a.z + b.z) / 2);
-    a.reach(0, v, [0.9, -0.35, 0.25], [0, -0.3, 1], [0.6, -1, -0.5]);
-    b.reach(1, v, [0.9, -0.35, 0.25], [0, 0.3, -1], [0.6, -1, -0.5]);
+    a.reach(0, v, SIDEWAYS, HERS, BENT);
+    b.reach(1, v, SIDEWAYS, HIS, BENT);
   }
   *laps(n) {
     const { duet, q, ctx } = this,
@@ -351,6 +382,8 @@ export class Outing {
       calm = ctx.calm ? 0.7 : 1,
       slip = { i: 0, u: -1, next: 1.6 + 2 * this.r() };
     this.begin();
+    // from the bricks it takes longer
+    const long = min(inside(this.at[0].x, this.at[0].z), inside(this.at[1].x, this.at[1].z)) < 0.05 ? 2.4 : 1.4;
     // on at the place of the round that is nearest
     const mx = (this.at[0].x + this.at[1].x) / 2,
       mz = (this.at[0].z + this.at[1].z) / 2;
@@ -370,7 +403,7 @@ export class Outing {
     while (this.s < end) {
       const dt = duet.dt,
         t = duet.t,
-        into = smoothstep(0, 1.3, t - this.t0);
+        into = smoothstep(0, long, t - this.t0);
       ring(this.s, q);
       const left = end - this.s,
         push = 0.5 + 0.5 * sin(t * 2.3);
@@ -393,7 +426,7 @@ export class Outing {
         two[1 - slip.i].watch = null;
       }
       const gap = APART * (1 + 0.05 * sin(t * 1.7) + 0.06 * sin(t * 2.9 + 1));
-      for (const [i, side] of [-1, 1].entries()) {
+      for (const [i, side] of PAIR) {
         const c = this.at[i],
           b = two[i],
           bad = slip.u >= 0 && slip.i === i ? sin(slip.u * PI) ** 0.6 : 0,
@@ -404,7 +437,7 @@ export class Outing {
           h = q.h + 0.16 * sin(t * 1.3 + i * 2) + bad * 0.35 * sin(t * 11);
         c.x = lerp(c.fx, x, into);
         c.z = lerp(c.fz, z, into);
-        c.h = into < 1 ? c.fh + angleDelta(c.fh, h) * smoothstep(0, 0.7, into) : h;
+        c.h = into < 1 ? c.fh + angleDelta(c.fh, h) * smoothstep(0, 0.55, into) : h;
         c.phase += dt * calm * (i ? 3.4 + 7 * abs(own) : 2 + 6 * abs(own)) * lerp(1, 5.5, bad);
         c.stride = damp(c.stride, clamp(0.45 + abs(own) * 1.4 + bad), 6, dt);
         c.lean = lerp((i ? 0.055 : 0.075) * sin(c.phase * 0.5 + i), 0.24 * sin(t * 12), bad) * calm;
@@ -456,7 +489,7 @@ export class Outing {
         fast = smoothstep(0.1, 0.4, u) * smoothstep(1, 0.72, u),
         x = lerp(x0, x0 * 0.35, u),
         z = lerp(z0, lerp(z0, MID, 0.7), u);
-      for (const [i, s] of [-1, 1].entries()) {
+      for (const [i, s] of PAIR) {
         const c = this.at[i],
           D = lerp(APART, 0.148 + 0.014 * fast, into),
           h = th + (i ? PI : 0);
@@ -476,11 +509,11 @@ export class Outing {
         m = this.world(x, z),
         y = two[0].ground + 0.225;
       w.set(m.x + nx * 0.065, y, m.z + nz * 0.065);
-      two[0].reach(0, w, [0.1, 0, 1], [0, -1, 0]);
-      two[1].reach(1, w, [0.1, 0, 1], [0, 1, 0.2]);
+      two[0].reach(0, w, AHEAD, OVER);
+      two[1].reach(1, w, AHEAD, UNDER);
       w.set(m.x - nx * 0.065, y, m.z - nz * 0.065);
-      two[0].reach(1, w, [0.1, 0, 1], [0, -1, 0]);
-      two[1].reach(0, w, [0.1, 0, 1], [0, 1, 0.2]);
+      two[0].reach(1, w, AHEAD, OVER);
+      two[1].reach(0, w, AHEAD, UNDER);
       yield;
     } while (e < 1);
     // which way was the gate?
@@ -598,12 +631,12 @@ export class Outing {
     you.feel({ ...FACE, grin: 0.8, tilt: -0.1 });
     const hold = (up) => {
       const m = this.world((c.x + o.x) / 2, (c.z + o.z) / 2);
-      for (const s of [1, -1]) {
+      for (const [, s] of PAIR) {
         const nx = cos(o.h + duet.mid.h) * 0.055 * s,
           nz = -sin(o.h + duet.mid.h) * 0.055 * s;
         w.set(m.x + nx, you.ground + up, m.z + nz);
-        you.reach(s > 0 ? 0 : 1, w, [0.1, -0.1, 1], [0, 1, 0.2]);
-        me.reach(s > 0 ? 1 : 0, w, [0.1, 0.2, 1], [0, -1, 0]);
+        you.reach(s > 0 ? 0 : 1, w, AHEAD, UNDER);
+        me.reach(s > 0 ? 1 : 0, w, AHEAD, OVER);
       }
     };
     yield* you.over(0.6, () => {
@@ -666,7 +699,7 @@ export class Outing {
     // she stands on his right, as at home
     yield* two[0].over(1.5, (u) => {
       const e = smoothstep(0, 1, u);
-      for (const [i, s] of [-1, 1].entries()) {
+      for (const [i, s] of PAIR) {
         const c = this.at[i];
         c.x = lerp(c.fx, cx + nx * s * 0.15, e);
         c.z = lerp(c.fz, MID + 0.03 + nz * s * 0.15, e);

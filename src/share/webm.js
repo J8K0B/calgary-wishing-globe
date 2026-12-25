@@ -62,8 +62,8 @@ export function webm({ w, h, fps, chunks, codec = 'V_VP9' }) {
     0x1549a966,
     num(0x2ad7b1, 1000000),
     real(0x4489, (chunks.length * 1000) / fps),
-    str(0x4d80, 'Fuji Wishing Globe'),
-    str(0x5741, 'Fuji Wishing Globe'),
+    str(0x4d80, 'Calgary Wishing Globe'),
+    str(0x5741, 'Calgary Wishing Globe'),
   );
   const tracks = el(
     0x1654ae6b,

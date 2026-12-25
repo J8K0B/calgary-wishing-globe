@@ -1,13 +1,18 @@
-import { h } from '../ui/dom.js';
+import { h, uid } from '../ui/dom.js';
+import { choiceRow } from '../ui/settings.js';
+import { useById } from '../../shared/uses.js';
 import { Studio } from './studio.js';
-import { FORMATS, composeCard, inked } from './card.js';
+import { FORMATS, HAILS, LINE, composeCard, inked } from './card.js';
 import { canPass, fileOf, passFile, save } from './send.js';
 
-// The slip that prints New Year cards: the camera clicks once, two cards come out of the press, one for a post and one for a story.
+// The slip that prints greeting cards. The camera clicks once, and the card comes out of the press in whichever of the three formats one looks at. How it begins,
+// the line under it and whether it tells what one voted for are up to the visitor. What they write stays in this browser until they send the card themselves.
 const LIMIT = 3e6,
+  MOST = 60, //    characters in the line
+  KEY = 'card', // what was written last: { hail, line, tell }
   breathe = (ms = 0) => new Promise((r) => setTimeout(r, ms));
 
-/** One still of the globe, for both cards. */
+/** One still of the globe, for all cards. */
 export function takeShot(ctx) {
   const inside = ctx.view.inside,
     phone = matchMedia('(pointer: coarse)').matches,
@@ -33,143 +38,251 @@ async function pressed(card) {
     if (b.size < LIMIT || q < 0.5) return b;
   }
 }
+/** What a card wishes by itself: Christmas until Boxing Day, then the New Year, and after the middle of January just greetings. */
+export function hailFor(now) {
+  const d = new Date(now - 6 * 36e5), // Calgary's calendar
+    m = d.getUTCMonth(),
+    day = d.getUTCDate();
+  return m === 11 && day <= 26 ? 'christmas' : m === 11 || (m === 0 && day <= 14) ? 'year' : 'greetings';
+}
 
 export function cardView(ctx, el, api) {
-  const { clock, owner, eggs } = ctx,
-    state = { format: '4:5', cards: {}, dead: false, busy: false, anew: false },
+  const { clock, owner, memory } = ctx,
+    old = memory.get(KEY, null) || {},
+    ballot = ctx.systems.vote?.ballot ?? null,
+    state = {
+      format: '4:5',
+      hail: HAILS[old.hail] ? old.hail : hailFor(clock.now()),
+      line: typeof old.line === 'string' ? old.line : LINE,
+      tell: !!(old.tell && ballot),
+      made: {}, //  format → { file, url, of }
+      shot: null,
+    },
     urls = new Set();
-  const alt = (f) =>
-    `New Year card, ${f}: ${ctx.view.inside ? 'a view from inside the globe' : 'the globe before a red sun'}, 謹賀新年, ${owner.firstName} with a red seal, ${eggs.count} of ${eggs.total} stamps.`;
-  const cards = Object.entries(FORMATS).map(([f, { w, h: hh, label }]) => {
-    const sheet = h('span', { class: 'card-sheet', 'data-f': f }),
-      b = h(
-        'button',
-        { type: 'button', class: 'card-pick', 'aria-pressed': String(f === state.format), onclick: () => choose(f) },
-        sheet,
-        h('span', { class: 'card-name' }, h('b', { text: label }), ` ${f}`),
-      );
-    sheet.style.setProperty('aspect-ratio', `${w} / ${hh}`);
-    return { f, b, sheet };
-  });
-  const note = h('p', { class: 'small card-note', role: 'status', text: 'The ink is drying.' }),
+  let dead = false,
+    busy = false,
+    due = 0;
+  /** What is on a card with these words: a card that says something else has to be printed again. */
+  const saying = () => JSON.stringify([state.hail, state.line.trim(), state.tell, state.shot?.at]),
+    current = () => {
+      const c = state.made[state.format];
+      return c?.of === saying() ? c : null;
+    };
+  const alt = () =>
+    `${HAILS[state.hail]} Calgary. A postcard in big letters with a picture in each of them${ctx.view.inside && !state.whole ? ', and a round view from inside the globe' : ', and the snow globe before the Rockies'}. ` +
+    `${state.line.trim()} ${owner.firstName}.${state.tell ? ` The ticket on it says: ${choice()}.` : ''}`;
+  const choice = () => (ballot.use === 'own' && ballot.idea ? ballot.idea : useById[ballot.use]?.title);
+
+  // ---- the slip
+  const sheet = h('div', { class: 'card-sheet drying', 'data-f': state.format }),
+    note = h('p', { class: 'small card-note', role: 'status' }),
     send = h('button', { type: 'button', class: 'btn red', disabled: true, onclick: give }, 'Send'),
     keep = h('button', { type: 'button', class: 'btn', disabled: true, onclick: store }, 'Save'),
-    again = h('button', { type: 'button', class: 'btn', disabled: true, onclick: () => make() }, 'Another');
-  const whole = ctx.view.inside
-    ? h(
+    again = h('button', { type: 'button', class: 'btn', disabled: true, onclick: () => click() }, 'New picture'),
+    picks = Object.entries(FORMATS).map(([f, { label, note: size }]) =>
+      h(
         'button',
-        {
-          type: 'button',
-          class: 'link',
-          onclick: async () => {
-            tell('Stepping back to the desk.');
-            state.whole = true;
-            await ctx.rig.home();
-            if (!state.dead) {
-              await breathe(300);
-              make();
-            }
+        { type: 'button', class: 'film-pick', 'aria-pressed': String(f === state.format), 'aria-label': `${label}, ${size}`, 'data-f': f, onclick: () => choose(f) }, // prettier-ignore
+        h('i', { class: 'film-shape', 'data-f': f }),
+        label,
+      ),
+    );
+  const id = uid('line'),
+    input = h('input', {
+      id,
+      type: 'text',
+      maxlength: MOST,
+      autocomplete: 'off',
+      enterkeyhint: 'done',
+      dir: 'auto',
+      value: state.line,
+      placeholder: LINE,
+      oninput: () => {
+        state.line = input.value;
+        remember();
+        soon(700);
+      },
+      onkeydown: (e) => {
+        if (e.key === 'Enter') input.blur();
+      },
+    });
+  const form = h(
+    'div',
+    { class: 'card-form' },
+    h('div', { class: 'field' }, h('label', { for: id, text: 'Your line on the card' }), input),
+    choiceRow({
+      name: 'It begins with',
+      options: [
+        ['greetings', 'Greetings'],
+        ['christmas', 'Merry Christmas'],
+        ['year', 'Happy New Year'],
+      ],
+      value: state.hail,
+      change: (v) => {
+        state.hail = v;
+        remember();
+        soon();
+      },
+    }),
+    ballot &&
+      h(
+        'label',
+        { class: 'opt card-tell' },
+        h('input', {
+          type: 'checkbox',
+          class: 'vh',
+          checked: state.tell,
+          onchange: (e) => {
+            state.tell = e.target.checked;
+            remember();
+            soon();
           },
-        },
-        'Rather the whole globe?',
-      )
-    : null;
+        }),
+        h('span', { class: 'mark', 'aria-hidden': 'true' }),
+        'Say what I voted for',
+      ),
+  );
+  const whole = ctx.view.inside ? h('button', { type: 'button', class: 'link', onclick: back }, 'Rather the whole globe?') : null;
   el.append(
+    h('div', { class: 'card-stage' }, sheet),
     h(
       'div',
-      { class: 'cards', role: 'group', 'aria-label': 'Format' },
-      cards.map((c) => c.b),
+      { class: 'card-side' },
+      h('div', { class: 'film-picks card-picks', role: 'group', 'aria-label': 'Format' }, picks),
+      h('div', { class: 'acts' }, send, keep, again),
     ),
-    h('div', { class: 'card-side' }, h('div', { class: 'acts' }, send, keep, again), note),
+    note,
+    form,
   );
-  const tell = (...t) => note.replaceChildren(...t.flat()),
-    current = () => state.cards[state.format];
+  shape();
+  const tell = (...t) => note.replaceChildren(...t.flat().filter(Boolean));
 
+  function remember() {
+    memory.set(KEY, { hail: state.hail, line: state.line, tell: state.tell });
+  }
+  function shape() {
+    const { w, h: high } = FORMATS[state.format];
+    sheet.dataset.f = state.format;
+    sheet.style.setProperty('aspect-ratio', `${w} / ${high}`);
+  }
   function choose(f) {
+    if (f === state.format) return;
     state.format = f;
-    for (const c of cards) c.b.setAttribute('aria-pressed', String(c.f === f));
-    ready();
+    for (const b of picks) b.setAttribute('aria-pressed', String(b.dataset.f === f));
+    shape();
+    const c = state.made[f];
+    sheet.replaceChildren(...(c ? [c.img] : []));
+    if (current()) ready();
+    else soon();
+    api.fit();
   }
   function ready() {
     const c = current(),
       can = !!c && canPass(c.file);
     for (const b of [send, keep]) b.disabled = !c;
-    again.disabled = state.busy;
+    again.disabled = busy;
     send.hidden = !!c && !can;
-    keep.classList.toggle('seal', !!c && !can);
-    if (c && !state.busy)
-      tell(
-        ...(whole && !state.whole
-          ? ['The view from where you stand. ', whole]
-          : [
-              clock.turned ? 'With the year, your name, your seal and your stamps. ' : 'It asks them to come back when the year turns. ',
-              h('span', { class: 'faint', text: 'No word about a wish.' }),
-            ]),
-      );
+    keep.classList.toggle('red', !!c && !can);
+    sheet.classList.toggle('drying', !c);
+    if (!c) tell('The ink is drying.');
+    else if (whole && !state.whole) tell('The view from where you stand. ', whole);
+    else
+      tell(ballot && !state.tell ? 'It says nothing about your vote.' : 'Your globe as it looks right now, with your name and your brand.');
   }
-  async function make() {
-    if (state.busy) {
-      state.anew = true;
-      return;
-    }
-    let lost = false;
-    state.busy = true;
-    state.anew = false;
+  /** The words have changed: print soon, but not at every letter. */
+  function soon(ms = 60) {
+    ready();
+    clearTimeout(due);
+    due = setTimeout(print, ms);
+  }
+  async function back() {
+    tell('Stepping back to the desk.');
+    state.whole = true;
+    await ctx.rig.home();
+    if (dead) return;
+    await breathe(300);
+    if (!dead) click();
+  }
+  /** The camera clicks. */
+  function click() {
+    if (busy) return;
+    clearTimeout(due);
     again.disabled = true;
-    tell('The ink is drying.');
-    for (const c of cards) c.sheet.classList.add('drying');
-    try {
-      await breathe(ctx.calm ? 60 : 420);
-      if (state.dead) return;
-      ctx.audio.play('wood.knock', { gain: 0.35, rate: 1.7, caption: 'a shutter clicks' });
-      const shot = takeShot(ctx);
-      await breathe();
-      for (const c of cards) {
-        if (state.dead) return;
-        if (state.anew) break;
-        const card = await composeCard(ctx, c.f, shot),
-          blob = await pressed(card);
-        card.width = 0;
-        if (state.dead) return;
-        const file = fileOf(blob, `nengajo-2027-${c.f.replace(':', 'x')}.jpg`),
-          url = URL.createObjectURL(blob),
-          old = c.sheet.firstChild;
-        urls.add(url);
-        state.cards[c.f] = { file, url };
-        const img = h('img', { src: url, alt: alt(c.f), draggable: 'false' });
-        await img.decode().catch(() => {});
-        c.sheet.replaceChildren(img);
-        c.sheet.classList.remove('drying');
-        if (old?.src) {
-          URL.revokeObjectURL(old.src);
-          urls.delete(old.src);
+    sheet.classList.add('drying');
+    tell('Hold still.');
+    due = setTimeout(
+      () => {
+        if (dead) return;
+        try {
+          ctx.audio.play('wood.knock', { gain: 0.35, rate: 1.7, caption: 'a shutter clicks' });
+          const shot = takeShot(ctx);
+          drop(state.shot);
+          state.shot = { ...shot, at: clock.now() };
+        } catch (e) {
+          console.error('[share]', e);
         }
-        ctx.audio.play('stamp', { gain: 0.3, caption: ' ' });
-        ready();
-        api.fit();
-        await breathe(30);
+        if (state.shot) print();
+        else lost();
+      },
+      ctx.calm ? 60 : 420,
+    );
+  }
+  function drop(shot) {
+    if (shot?.picture) shot.picture.width = 0;
+    if (shot?.outline) shot.outline.width = 0;
+  }
+  function lost() {
+    sheet.classList.remove('drying');
+    again.disabled = false;
+    tell('The card did not come out. Try a new picture.');
+  }
+  async function print() {
+    if (busy || dead || !state.shot || current()) return; // whoever is printing looks once more when done
+    busy = true;
+    ready();
+    const f = state.format,
+      of = saying();
+    let failed = false;
+    try {
+      const card = await composeCard(ctx, f, state.shot, {
+          hail: state.hail,
+          line: state.line.trim(),
+          tell: state.tell ? ballot : null,
+          pause: () => breathe(),
+        }),
+        blob = await pressed(card);
+      card.width = 0;
+      if (dead) return;
+      const url = URL.createObjectURL(blob),
+        img = h('img', { src: url, alt: alt(), draggable: 'false' });
+      urls.add(url);
+      await img.decode().catch(() => {});
+      const before = state.made[f];
+      state.made[f] = { file: fileOf(blob, `greetings-from-calgary-${f.replace(':', 'x')}.jpg`), url, img, of };
+      if (f === state.format) sheet.replaceChildren(img);
+      if (before) {
+        URL.revokeObjectURL(before.url);
+        urls.delete(before.url);
       }
-      shot.picture.width = 0;
-      if (shot.outline) shot.outline.width = 0;
-      if (!state.anew) ctx.ui.announce('Two New Year cards are ready.');
+      if (!before) ctx.audio.play('paper', { gain: 0.4, caption: ' ' });
+      if (current()) ctx.ui.announce('The card is ready.');
+      api.fit();
     } catch (e) {
       console.error('[share]', e);
-      for (const c of cards) c.sheet.classList.remove('drying');
-      lost = true;
+      failed = true;
     } finally {
-      state.busy = false;
-      if (!state.dead) {
-        if (current()) ready();
-        again.disabled = false;
-        if (lost) tell('The card did not come out. Try once more.');
-        if (state.anew) make();
+      busy = false;
+      if (!dead) {
+        ready();
+        if (failed) lost();
+        else if (!current()) soon();
       }
     }
   }
   async function give() {
     const c = current();
     if (!c) return;
-    const r = await passFile(c.file, `A New Year card from ${owner.firstName}`);
+    const r = await passFile(c.file, `Greetings from Calgary, from ${owner.firstName}`);
     if (r === 'shared') tell('On its way.');
     else if (r === 'failed') store();
   }
@@ -180,11 +293,13 @@ export function cardView(ctx, el, api) {
     tell('Saved as ', h('b', { text: c.file.name }), '.');
     ctx.ui.announce('Card saved.');
   }
-  make();
+  click();
   return () => {
-    state.dead = true;
+    dead = true;
+    clearTimeout(due);
     for (const u of urls) URL.revokeObjectURL(u);
     urls.clear();
-    state.cards = {};
+    drop(state.shot);
+    state.made = {};
   };
 }

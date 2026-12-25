@@ -24,7 +24,9 @@ const carved = (c, text, x, y, w, h, color) => {
   c.fillText(text, x + w / 2, y + (h + up - down) / 2);
 };
 const names = (c, { w, h }) =>
-  NAMES.forEach((n, i) => carved(c, n.toUpperCase(), ((i % COLS) * w) / COLS, (Math.floor(i / COLS) * h) / ROWS, w / COLS, h / ROWS, '#2a130c'));
+  NAMES.forEach((n, i) =>
+    carved(c, n.toUpperCase(), ((i % COLS) * w) / COLS, (Math.floor(i / COLS) * h) / ROWS, w / COLS, h / ROWS, '#2a130c'),
+  );
 
 /** An old enamel sign: a skate, and what a pair costs. */
 const hut = (c, { w, h }) => {

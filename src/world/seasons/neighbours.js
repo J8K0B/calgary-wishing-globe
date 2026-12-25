@@ -59,8 +59,7 @@ function table(k, ctx, ground) {
   const { d } = k,
     wood = { kind: 'wood', color: 'board', snow: 0 };
   block(k, LONG, 0.013, 0.222, { at: [0, TOP - 0.008, 0], ...wood });
-  for (const x of [-0.62, 0, 0.62])
-    for (const s of [-1, 1]) bar(k, [x, -0.03, s * 0.09], [x, TOP - 0.012, -s * 0.07], 0.0085, wood);
+  for (const x of [-0.62, 0, 0.62]) for (const s of [-1, 1]) bar(k, [x, -0.03, s * 0.09], [x, TOP - 0.012, -s * 0.07], 0.0085, wood);
   const cells = ctx.ink.region('season:check', 420, 96, check),
     L = LONG + 0.03;
   k.sheet(
@@ -87,11 +86,21 @@ function table(k, ctx, ground) {
       for (const s of [-1, 1]) {
         const x = -0.58 + i * 0.29 + s * 0.03;
         k.at([x, TOP + 0.002, s * 0.078], [0, i, 0], () => plate(k));
-        k.at([x + 0.052, TOP + 0.002, s * 0.062], [0, i * 2 + s, 0], () => mug(k, ['felt', 'signal', 'turquoise', 'amber'][(i + (s > 0 ? 2 : 0)) % 4]));
+        k.at([x + 0.052, TOP + 0.002, s * 0.062], [0, i * 2 + s, 0], () =>
+          mug(k, ['felt', 'signal', 'turquoise', 'amber'][(i + (s > 0 ? 2 : 0)) % 4]),
+        );
       }
     // lemonade
     for (const x of [-0.29, 0.44]) {
-      k.cyl(0.0205, 0.0235, 0.052, { at: [x, TOP + 0.002, 0.004], base: true, seg: 16, kind: 'lacquer', color: mixColor('amber', 'canvas', 0.5), rough: 0.08, snow: 0 });
+      k.cyl(0.0205, 0.0235, 0.052, {
+        at: [x, TOP + 0.002, 0.004],
+        base: true,
+        seg: 16,
+        kind: 'lacquer',
+        color: mixColor('amber', 'canvas', 0.5),
+        rough: 0.08,
+        snow: 0,
+      });
       k.cyl(0.0235, 0.025, 0.012, { at: [x, TOP + 0.054, 0.004], base: true, seg: 16, open: true, kind: 'ice', color: 'ice', snow: 0 });
       if (d === 2) k.tube([[x + 0.022, TOP + 0.052, 0.004], [x + 0.042, TOP + 0.045, 0.004], [x + 0.04, TOP + 0.018, 0.004], [x + 0.021, TOP + 0.013, 0.004]], 0.0027, { seg: 7, steps: 12, kind: 'ice', color: 'ice', snow: 0 }); // prettier-ignore
     }
@@ -102,14 +111,30 @@ function table(k, ctx, ground) {
   pie(k, 0.13, -0.012, 'riverBlue', 0.18);
   pie(k, 0.6, 0.006, 'amber');
   // half a watermelon, because it is June
-  k.ball(0.046, { at: [0.3, TOP + 0.024, 0], rot: [-0.5, 0.4, 0], scale: [1.35, 0.52, 1], sub: d ? 2 : 1, kind: 'lacquer', color: 'pine', rough: 0.3, snow: 0 });
+  k.ball(0.046, {
+    at: [0.3, TOP + 0.024, 0],
+    rot: [-0.5, 0.4, 0],
+    scale: [1.35, 0.52, 1],
+    sub: d ? 2 : 1,
+    kind: 'lacquer',
+    color: 'pine',
+    rough: 0.3,
+    snow: 0,
+  });
   k.at([0.3, TOP + 0.024, 0], [-0.5, 0.4, 0], () => {
     k.cyl(0.0425, 0.0425, 0.004, { at: [0, 0.0225, 0], scale: [1.35, 1, 1], seg: d ? 28 : 18, kind: 'leaf', color: 'signal', snow: 0 });
     if (d)
       for (let i = 0; i < 22; i++) {
         const a = i * 2.4,
           q = 0.031 * Math.sqrt((i + 1) / 22);
-        k.box(0.0028, 0.0012, 0.0045, { at: [1.35 * sin(a) * q, 0.0251, cos(a) * q], rot: [0, a, 0], kind: 'lacquer', color: 'ink', snow: 0, bevel: 0 });
+        k.box(0.0028, 0.0012, 0.0045, {
+          at: [1.35 * sin(a) * q, 0.0251, cos(a) * q],
+          rot: [0, a, 0],
+          kind: 'lacquer',
+          color: 'ink',
+          snow: 0,
+          bevel: 0,
+        });
       }
   });
 
@@ -118,16 +143,41 @@ function table(k, ctx, ground) {
   for (let i = 0; i < 5; i++) {
     const x = -0.58 + i * 0.29,
       o = { h: BENCH.y };
-    list.push({ at: [x, 0, -BENCH.z], h: 0.1 * sin(i * 4), move: ['eat', 'sitwave', 'eat', 'sit', 'sitcheer'][i], t: i * 1.7, seed: 71 + i * 5, scale: i === 2 ? 0.86 : 1, o });
-    if (i !== 1) list.push({ at: [x + 0.03, 0, BENCH.z], h: Math.PI + 0.12 * sin(i * 3), move: i % 2 ? 'eat' : 'sit', t: i, seed: 102 + i * 7, scale: i === 4 ? 0.8 : 1, o });
+    list.push({
+      at: [x, 0, -BENCH.z],
+      h: 0.1 * sin(i * 4),
+      move: ['eat', 'sitwave', 'eat', 'sit', 'sitcheer'][i],
+      t: i * 1.7,
+      seed: 71 + i * 5,
+      scale: i === 2 ? 0.86 : 1,
+      o,
+    });
+    if (i !== 1)
+      list.push({
+        at: [x + 0.03, 0, BENCH.z],
+        h: Math.PI + 0.12 * sin(i * 3),
+        move: i % 2 ? 'eat' : 'sit',
+        t: i,
+        seed: 102 + i * 7,
+        scale: i === 4 ? 0.8 : 1,
+        o,
+      });
   }
-  list.push({ at: [-1.02, 0, 0.12], h: 1.7, move: 'lift', t: 0.4, seed: 140 }, { at: [1.0, 0, 0.16], h: -1.9, move: 'wave', t: 0.3, seed: 151 });
+  list.push(
+    { at: [-1.02, 0, 0.12], h: 1.7, move: 'lift', t: 0.4, seed: 140 },
+    { at: [1.0, 0, 0.16], h: -1.9, move: 'wave', t: 0.3, seed: 151 },
+  );
   bystanders(k, list.map((q) => ({ as: 'plain', ...q })), ground); // prettier-ignore
 
   // two poles, a string of lights, and a board for those who are too shy to sit down
   const poles = [-0.88, 0.88];
   for (const x of poles) post(k, x, 0, -0.05, 0.76, 0.0095, { round: true, color: 'weathered', kind: 'wood' });
-  lights(k, [poles[0], 0.74, 0], [poles[1], 0.74, 0], { n: 17, sag: 0.1, r: 0.0125, colors: ['lantern', 'signal', 'lantern', 'turquoise', 'lantern', 'amber'] });
+  lights(k, [poles[0], 0.74, 0], [poles[1], 0.74, 0], {
+    n: 17,
+    sag: 0.1,
+    r: 0.0125,
+    colors: ['lantern', 'signal', 'lantern', 'turquoise', 'lantern', 'amber'],
+  });
   sign(k, {
     at: [0, 0.052, 0.36],
     rot: [-0.12, 0, 0],

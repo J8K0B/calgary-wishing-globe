@@ -20,6 +20,7 @@ export default {
     const w = way(OUT - 0.85, {});
     h.lamp({ at: [w.x * 0.7, run.track.floor(OUT) + 0.55, w.z * 0.7], color: 'window', power: 0.6, radius: 1.1 });
 
+    const crackle = ctx.audio.loop('fire', { at: h.world([fire[0], fire[1] + 0.1, fire[2]]).toArray(), gain: 0.3 });
     solids(h, run);
 
     const sled = h.touch({
@@ -74,10 +75,11 @@ export default {
       id: 'sled-crowd',
       name: 'The people at the finish',
       meaning: 'They have come early to stand at the front, and they cheer for whoever comes.',
-      at: [line.x + 0.3, run.track.floor(LINE) + 0.25, line.z - 0.14],
-      r: 0.2,
+      at: [line.x + 0.08, run.track.floor(LINE) + 0.24, line.z - 0.05],
+      r: 0.24,
       order: 37,
-      focus: { dist: 1.6, az: -0.05, el: 0.2 },
+      // from over the finish line, before the spruce that stands there
+      focus: () => ({ dist: Math.min(1.34, 1.26 * Math.sqrt(Math.min(1, ctx.camera.aspect))), az: -0.09, el: 0.2 }),
       act() {
         run.joy = Math.max(run.joy, 3);
         ctx.audio.play('applause', { at: h.world([line.x, 0.2, line.z]).toArray(), gain: 0.4 });
@@ -99,7 +101,10 @@ export default {
         sled.at[1] = p[1];
         sled.at[2] = p[2];
       },
-      dispose: () => run.dispose(),
+      dispose() {
+        crackle?.stop();
+        run.dispose();
+      },
     };
   },
 };
@@ -130,6 +135,12 @@ function solids(h, run) {
   }
   way(LINE, q);
   for (const s of [-1, 1])
-    h.solid({ type: 'cyl', at: [q.x + Math.cos(q.h) * s * GATE.half, track.floor(LINE), q.z - Math.sin(q.h) * s * GATE.half], r: 0.025, h0: 0, h1: GATE.high + 0.1 });
+    h.solid({
+      type: 'cyl',
+      at: [q.x + Math.cos(q.h) * s * GATE.half, track.floor(LINE), q.z - Math.sin(q.h) * s * GATE.half],
+      r: 0.025,
+      h0: 0,
+      h1: GATE.high + 0.1,
+    });
   for (const c of run.crowd) h.solid({ type: 'cyl', at: [c.x, c.y, c.z], r: 0.055, h0: 0, h1: 0.4 * c.scale });
 }

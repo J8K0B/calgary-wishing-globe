@@ -1,10 +1,10 @@
-import { TABLE } from './table.js';
+import { FIRST, TABLE } from './table.js';
 
 // Keeps finished takes and sees to it that new ones are made. Every take has only so many plays in it; then the kitchen makes another
-// one with another seed, and the old one goes. Long and rare ones are made when they are wanted; what is not wanted any more is thrown out.
+// one with another seed, and the old one goes. What is made first stays for good. Long and rare ones come and go, and the one that nobody has wanted for longest goes first.
 // The kitchen (recipes/cook.worker.js) keeps the order book itself: a page that draws slowly answers only once a frame, and nobody should wait for that.
-const ROOM = 16e6; // bytes for sounds and loops; the wind, the snow and the echoes come on top (about 9 MB)
-const kept = (name) => /^~(ir|air|hush)/.test(name);
+const ROOM = 12e6, // bytes for what comes and goes; what stays (about 29 MB) and the loops that are running come on top
+  STAYS = new Set(FIRST);
 
 export class Larder {
   /** make(channels, rate) -> AudioBuffer */
@@ -23,6 +23,7 @@ export class Larder {
     this.cook = null;
     this.busy = false;
     this.closed = false;
+    this.playing = () => new Set(); // the buffers that sound just now: throwing them out would free nothing
     try {
       this.worker = new Worker(new URL('./recipes/cook.worker.js', import.meta.url), { type: 'module', name: 'sound' });
       this.worker.addEventListener('message', ({ data }) => this.arrive(data));
@@ -41,6 +42,10 @@ export class Larder {
     this.next();
   }
 
+  /** The kitchen has nothing to do. */
+  get idle() {
+    return !this.orders.size;
+  }
   shelf(name) {
     let s = this.shelves.get(name);
     if (!s) {
@@ -78,6 +83,10 @@ export class Larder {
       else this.waiting.set(name, [ok]);
       this.worker?.postMessage({ hurry: name });
     }).then(() => (this.shelves.get(name)?.takes.length ? this.take(name, now) : null));
+  }
+  /** These will be wanted until then, although nobody takes one just now. */
+  hold(names, until) {
+    for (const n of names) this.shelf(n).used = until;
   }
   /** Have these ready. */
   prepare(names) {
@@ -171,14 +180,18 @@ export class Larder {
     this.next();
   }
   tidy(keep) {
-    let kegs = 0;
-    for (const s of this.shelves.values()) if (kept(s.name)) for (const t of s.takes) kegs += t.size;
-    while (this.bytes - kegs > ROOM) {
-      let old = null;
-      for (const s of this.shelves.values()) if (s !== keep && s.takes.length && !kept(s.name) && (!old || s.used < old.used)) old = s;
-      if (!old) return;
-      for (const t of old.takes) this.bytes -= t.size;
-      old.takes.length = 0;
+    const playing = this.playing(),
+      loose = [...this.shelves.values()].filter(
+        (s) => s !== keep && s.takes.length && !STAYS.has(s.name) && !s.takes.some((t) => playing.has(t.buffer)),
+      ),
+      weigh = (s) => s.takes.reduce((n, t) => n + t.size, 0);
+    let all = loose.reduce((n, s) => n + weigh(s), 0);
+    for (const s of loose.sort((a, b) => a.used - b.used)) {
+      if (all <= ROOM) return;
+      const w = weigh(s);
+      all -= w;
+      this.bytes -= w;
+      s.takes.length = 0;
     }
   }
   close() {

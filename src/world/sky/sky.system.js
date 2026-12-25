@@ -40,8 +40,7 @@ export default {
       tmp = new Vector3(),
       up = [0, 0, 0],
       shade = [0, 0, 0],
-      sum = [0, 0, 0],
-      hz = [0, 0, 0];
+      sum = [0, 0, 0];
     const base = {
       night: 0,
       lamp: 0,
@@ -133,7 +132,8 @@ export default {
         for (let i = 0; i < 9; i++) V[i] *= k;
         const r = V[AT.shade] * 0.25 + V[AT.shade + 1] * 0.55 + V[AT.shade + 2] * 0.2,
           grey = 0.4 * arch * smoothstep(-7, 1, alt);
-        for (let i = 0; i < 3; i++) V[AT.shade + i] = lerp(V[AT.shade + i], r * ROOFED[i], grey) * (1 - 0.2 * arch * (1 - 0.6 * smoothstep(-4, -9, alt)));
+        for (let i = 0; i < 3; i++)
+          V[AT.shade + i] = lerp(V[AT.shade + i], r * ROOFED[i], grey) * (1 - 0.2 * arch * (1 - 0.6 * smoothstep(-4, -9, alt)));
       }
 
       // the key light: sun, then moon, then a breath of starlight; they hand over while it is weakest

@@ -12,8 +12,8 @@ export const words = () => ({
 });
 
 const { sin, cos, hypot, exp } = Math,
-  GOLD = [0xf4b92e, 0xeca51f, 0xf7ca4e, 0xe5931c, 0xd9b83c],
-  MANY = 190;
+  GOLD = [0xf4b92e, 0xefab26, 0xf7ca4e, 0xeea024, 0xdcbc42],
+  MANY = 320;
 
 /** Those that stand in the forest anyway, and with them the woods below the rock which nobody notices for the rest of the year. */
 export function given({ terrain }) {
@@ -27,11 +27,11 @@ export function given({ terrain }) {
       z = -cos(a) * d,
       y = terrain.heightAt(x, z),
       h = y - GROUND,
-      s = r.range(0.27, 0.46);
+      s = r.range(0.28, 0.5);
     if (h < 0.42 || h > 2 || hypot(x, z) > glassAt(y + 0.6 * s, 0.16) || !offTrail(x, z, 0.5)) continue;
     const line = 1.12 + 0.7 * (fbm3(a * 4, 7.7, 1.3, 2) - 0.5),
-      wood = smoothstep(0.42, 0.56, fbm3(x * 1.1 + 3, 5.5, z * 1.1, 2));
-    if (r() > wood * exp(-(((h - line) / 0.36) ** 2)) || out.some((q) => hypot(q[0] - x, q[2] - z) < 0.11 + 0.1 * s)) continue;
+      wood = smoothstep(0.4, 0.52, fbm3(x * 1.1 + 3, 5.5, z * 1.1, 2));
+    if (r() > wood * exp(-(((h - line) / 0.36) ** 2)) || out.some((q) => hypot(q[0] - x, q[2] - z) < 0.09 + 0.1 * s)) continue;
     out.push([x, y - 0.02, z, s, r.range(0.1, 0.5), r()]);
   }
   return out.map((t) => t.map((q) => Math.round(q * 1e4) / 1e4));

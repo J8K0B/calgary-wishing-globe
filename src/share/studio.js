@@ -51,7 +51,6 @@ export class Studio {
     };
     engine.tick = () => {};
     quality.paused = true;
-    ctx.ema.seal(true); // what leaves the globe never shows a wish
     touch.hover = touch.marked = null;
     ctx.u.uHoverAmt.value = 0;
     if (live) {
@@ -165,7 +164,7 @@ export class Studio {
     systems.snow?.prepass();
     return this;
   }
-  /** Shadows, the lake's mirror and fresh ink for the view as it is now. */
+  /** Shadows, the mirror of the river and fresh ink for the view as it is now. */
   #ready() {
     const { engine } = this.ctx;
     for (const f of engine.prepasses) f(0, engine.time);
@@ -239,7 +238,6 @@ export class Studio {
     quality.paused = was.paused;
     quality.settle(1200);
     touch.marked = was.marked;
-    ctx.ema.seal(false);
     if (engine.lost) return;
     if (live) {
       // measures the page afresh: it may have been turned meanwhile

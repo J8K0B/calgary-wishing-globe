@@ -1,7 +1,7 @@
 import { h } from '../ui/dom.js';
 
 // Handing things on: the device's own share sheet where there is one, else the clipboard or the downloads.
-/** The address of a globe. It holds an opaque id, and for a gift the friend's first name. Never anything about a wish. */
+/** The address of a globe. It holds an opaque id, and for a gift the friend's first name. Never anything about a vote. */
 export function globeUrl(shareId, to) {
   const u = new URL('.', location.href);
   u.search = u.hash = '';
@@ -13,7 +13,7 @@ export function globeUrl(shareId, to) {
 export const plain = (url) => url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
 
 /** How far the sender has come, for every message that leaves the globe. */
-export const tally = ({ count, total }) => `${count} of its ${total} stamps ${count === 1 ? 'is' : 'are'} in my book.`;
+export const tally = ({ count, total }) => (count ? `I have found ${count} of its ${total} secrets.` : `It has ${total} secrets.`);
 
 /** -> 'shared', 'copied', 'cancelled', or 'shown' where neither is allowed: then the text has to be selected by hand. */
 export async function pass({ title, text, url }) {

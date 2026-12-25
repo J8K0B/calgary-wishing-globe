@@ -1,4 +1,4 @@
-import { HAND, READ } from '../../core/ink.js';
+import { HAND, READ, SHOW } from '../../core/ink.js';
 import { ROCKING_C } from '../icons.js';
 import { cardById } from '../../rites/postcards.js';
 import { howler, range } from './cuts.js';
@@ -6,18 +6,23 @@ import { INK, Press } from './press.js';
 import { printed } from './pictures.js';
 
 // What the post is made of: the front of a postcard, the side with the address, the stamp and its postmark, and the envelope of a letter. All of it is canvas.
-//   front(id, width)          -> promise of a canvas of its own
+//   front(ctx, id, width, day)  -> promise of a canvas of its own           day: when it came, '2026-12-26'
 //   address(ctx, id, day)     -> the written side, as it is seen for a moment while the card turns over in the air
 //   envelope(ctx)             -> { front, back, ratio }
 //   stamp(width)   postmark(width, day)
 const { sin, cos, PI } = Math;
-const canvas = (w, h, cls) => Object.assign(document.createElement('canvas'), { width: Math.round(w), height: Math.round(h), className: cls ?? '' });
+const canvas = (w, h, cls) =>
+  Object.assign(document.createElement('canvas'), { width: Math.round(w), height: Math.round(h), className: cls ?? '' });
 const copy = (from, cls) => {
   const c = canvas(from.width, from.height, cls);
   c.getContext('2d').drawImage(from, 0, 0);
   return c;
 };
-export const front = async (id, width = 1200) => copy(await printed(id, width), 'card-front');
+export async function front(ctx, id, width = 1200, day = ctx.clock.dayKey()) {
+  const name = ctx.owner?.firstName || '';
+  await ctx.ink.loadGlyphs(name, SHOW);
+  return copy(await printed(id, width, { name, year: +day.slice(0, 4) }), 'card-front');
+}
 
 const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 
@@ -143,7 +148,14 @@ export function paw(c, x, y, k, turn = 0.2) {
   c.translate(x, y);
   c.rotate(turn);
   c.scale(k, k);
-  for (const [a, b, r, q, t] of [[0, 0.16, 0.26, 0.22, 0], [-0.33, -0.1, 0.11, 0.16, -0.4], [-0.12, -0.3, 0.115, 0.17, -0.12], [0.13, -0.3, 0.115, 0.17, 0.12], [0.34, -0.09, 0.11, 0.16, 0.4]]) { // prettier-ignore
+  for (const [a, b, r, q, t] of [
+    [0, 0.16, 0.26, 0.22, 0],
+    [-0.33, -0.1, 0.11, 0.16, -0.4],
+    [-0.12, -0.3, 0.115, 0.17, -0.12],
+    [0.13, -0.3, 0.115, 0.17, 0.12],
+    [0.34, -0.09, 0.11, 0.16, 0.4],
+  ]) {
+    // prettier-ignore
     c.beginPath();
     c.ellipse(a, b, r, q, t, 0, PI * 2);
     c.fill();
@@ -202,7 +214,16 @@ export async function envelope(ctx, width = 1000) {
   const edge = (p, odd) => {
     // the red and blue edge of a letter that has come a long way, even if it has only crossed the river
     const slant = (x, y, w, h) => p.poly([[x + 9, y], [x + w + 9, y], [x + w - 9, y + h], [x - 9, y + h]], 0), // prettier-ignore
-      down = (x, y, w, h) => p.poly([[x, y + 9], [x + w, y - 9], [x + w, y + h - 9], [x, y + h + 9]], 0);
+      down = (x, y, w, h) =>
+        p.poly(
+          [
+            [x, y + 9],
+            [x + w, y - 9],
+            [x + w, y + h - 9],
+            [x, y + h + 9],
+          ],
+          0,
+        );
     for (let i = odd; i < 20; i += 2) for (const y of [8, H - 28]) slant(24 + i * 43, y, 25, 20);
     for (let i = odd; i < 13; i += 2) for (const x of [8, W - 28]) down(x, 42 + i * 41, 20, 24);
   };
@@ -284,7 +305,12 @@ export async function envelope(ctx, width = 1000) {
   c.lineCap = c.lineJoin = 'round';
   c.scale(1.5, 1.5);
   c.translate(-32, -32);
-  for (const [dx, dy, color] of [[1.1, 1.3, 'rgba(255, 190, 160, 0.55)'], [-0.7, -0.8, 'rgba(70, 6, 4, 0.75)'], [0, 0, '#96190f']]) { // prettier-ignore
+  for (const [dx, dy, color] of [
+    [1.1, 1.3, 'rgba(255, 190, 160, 0.55)'],
+    [-0.7, -0.8, 'rgba(70, 6, 4, 0.75)'],
+    [0, 0, '#96190f'],
+  ]) {
+    // prettier-ignore
     c.save();
     c.translate(dx, dy);
     c.lineWidth = 6.2;

@@ -366,9 +366,9 @@ export function buildHound(k) {
     { body, head, jaw } = mould(),
     r = makeRng('hound'),
     pick = (...a) => a[D];
-  const c0 = pick(0.044, 0.0335, 0.0222),
-    c1 = pick(0.02, 0.0205, 0.0142),
-    c2 = pick(0.0245, 0.0165, 0.0094),
+  const c0 = pick(0.044, 0.0335, 0.0233),
+    c1 = pick(0.02, 0.0205, 0.0145),
+    c2 = pick(0.0245, 0.0165, 0.0097),
     low = 0.148,
     up = (y, z) => SEAM(y, z) > CUT - c2 * 0.55;
   hide(k, body, {

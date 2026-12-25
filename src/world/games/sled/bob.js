@@ -49,14 +49,32 @@ export function bob(k, b, ink) {
     [0.5, GREEN, 0.0012],
     [0.2, GOLD, 0.002],
   ])
-    k.sheet((u, v) => skin(PI + lerp(-r, r, u) * (1 - 0.35 * v), lerp(0.083, 0.252, v), out), k.d ? 4 : 1, [3, 6, 14][k.d], { exact: true, color, ...lack });
+    k.sheet((u, v) => skin(PI + lerp(-r, r, u) * (1 - 0.35 * v), lerp(0.083, 0.252, v), out), k.d ? 4 : 1, [3, 6, 14][k.d], {
+      exact: true,
+      color,
+      ...lack,
+    });
   // the floor they sit on, and the wall behind the last one
-  k.sheet((u, v) => [lerp(0.05, -0.05, u), 0.03, lerp(Z0 + 0.01, 0.1, v)], 1, 1, { exact: true, two: true, kind: 'metal', color: 'iron', snow: 0, ...b });
+  k.sheet((u, v) => [lerp(0.05, -0.05, u), 0.03, lerp(Z0 + 0.01, 0.1, v)], 1, 1, {
+    exact: true,
+    two: true,
+    kind: 'metal',
+    color: 'iron',
+    snow: 0,
+    ...b,
+  });
   if (k.d) {
     // a rim of rubber
     const rim = (s) => Array.from({ length: 12 }, (_, i) => skin(s * 1.92, lerp(Z0, 0.062, i / 11), 0.001));
     const arc = Array.from({ length: 5 }, (_, i) => skin(lerp(1.92, 2 * PI - 1.92, (i + 1) / 6), 0.074, 0.001));
-    k.tube([...rim(1), ...arc, ...rim(-1).reverse()], 0.0042, { seg: 6, steps: k.d === 2 ? 48 : 22, kind: 'leather', color: 'ink', snow: 0, ...b });
+    k.tube([...rim(1), ...arc, ...rim(-1).reverse()], 0.0042, {
+      seg: 6,
+      steps: k.d === 2 ? 48 : 22,
+      kind: 'leather',
+      color: 'ink',
+      snow: 0,
+      ...b,
+    });
   }
   // runners: two that steer, two that follow
   const steel = { kind: 'metal', color: 'silver', rough: 0.25, snow: 0, ...b };
@@ -66,7 +84,8 @@ export function bob(k, b, ink) {
       [-0.145, 0.17],
     ]) {
       k.sheet((u, v) => { const e = 2 * v - 1; return [s * 0.043, 0.0005 + 0.02 * u + 0.012 * max(0, e - 0.75) * 4 * (1 - u), z + (e * l) / 2]; }, 1, k.d ? 6 : 1, { exact: true, two: true, ...steel }); // prettier-ignore
-      if (k.d) for (const q of [-1, 1]) k.box(0.008, 0.014, 0.012, { at: [s * 0.043, 0.024, z + q * l * 0.3], bevel: 0, ...steel, color: 'iron' });
+      if (k.d)
+        for (const q of [-1, 1]) k.box(0.008, 0.014, 0.012, { at: [s * 0.043, 0.024, z + q * l * 0.3], bevel: 0, ...steel, color: 'iron' });
     }
   // handles: one on each side that folds away, and a frame at the back
   const bar = (pts) => k.tube(pts, 0.0045, { straight: true, seg: [6, 8, 9][k.d], ...steel, color: 'brass' });

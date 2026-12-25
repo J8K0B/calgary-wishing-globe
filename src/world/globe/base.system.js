@@ -138,7 +138,6 @@ export default {
     ctx.ink.loadGlyphs('Seen from this desk: 2027').then(reprint); // what lies on the desk is there before anybody has said a name
     give(ctx.memory.get('rewards'));
 
-    // Slow work, in slices, while the glass is still frosted: first what one sees first.
     /** To the paper label, near enough to read it. */
     const toLabel = () => {
       const { up, dist, el } = reading(engine.cssW, engine.cssH, ctx.ui?.inset);
@@ -146,6 +145,7 @@ export default {
     };
     let gone = false,
       done = false;
+    // Slow work, in slices, while the glass is still frosted: first what one sees first.
     (async () => {
       const art = await toolingTextures(nextFrame);
       if (gone) return;

@@ -337,6 +337,7 @@ const CHAPTERS = {
       touch = async () => {
         await page.mouse.move(w * 0.5, h * 0.3);
         await page.mouse.down();
+        await page.mouse.move(w * 0.5 + 40, h * 0.3 + 6, { steps: 3 }); // a drag and no tap, or whatever lies under it opens
         await page.mouse.up();
       };
     try {
@@ -360,10 +361,12 @@ const CHAPTERS = {
       ok('a hand on the globe stops it', !(await v.eval(() => ctx.walk.playing)) && /Back to the walk/.test(await v.text()));
       await v.eval(() => ctx.discover('chinook'));
       await v.shot('roaming');
+      const seen = await v.eval(() => ctx.eggs.has('under-the-roof')); // on a slow machine the brand may have come before the hand
       await v.open(`${s.base}/`, { walk: false });
       await v.entered();
       await page.click('.walk-lead');
-      ok('closed and opened again it goes on where it was', (await v.eval(() => ctx.walk.stop)) === 'under-the-roof');
+      const stop = await v.eval(() => ctx.walk.stop);
+      ok('closed and opened again it goes on where it was', stop === (seen ? 'vote' : 'under-the-roof'), stop);
       await v.until(() => ctx.eggs.has('under-the-roof'), 'the roof clears');
 
       await v.until(() => ctx.walk.stop === 'vote' && ctx.ui.panel === 'vote', 'the ballot opens by itself');
@@ -521,7 +524,7 @@ const CHAPTERS = {
         await s.api('PUT', '/ballot', { token: (await s.api('POST', '/visitors', { body: VOTER })).token, body: { use } });
       ok('four ballots are in the hat in time', (await s.api('GET', '/stats')).voterCount === 4 && Date.now() < at);
       await v.page.goto('about:blank');
-      await new Promise((r) => setTimeout(r, Math.max(0, at - Date.now()) + 3000));
+      await new Promise((r) => setTimeout(r, Math.max(0, at - Date.now()) + 125e3)); // for two minutes it still counts as live
 
       await v.open(`${s.base}/`);
       await v.entered();

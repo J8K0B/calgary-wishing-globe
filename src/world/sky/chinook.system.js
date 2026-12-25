@@ -161,7 +161,14 @@ export default {
       if (!trees?.length) return;
       const t = trees[r.int(0, trees.length - 1)],
         b = t.boughs[r.int(0, t.boughs.length - 1)];
-      poke(ctx, b.point(0.7, 0).toArray(), { reach: 0.06, power: 0.75 * strength, radius: 0.45, sound: 'snow.slide', gain: 0.3, rate: 1.3 });
+      poke(ctx, b.point(0.7, 0).toArray(), {
+        reach: 0.06,
+        power: 0.75 * strength,
+        radius: 0.45,
+        sound: 'snow.slide',
+        gain: 0.3,
+        rate: 1.3,
+      });
     }
 
     return {

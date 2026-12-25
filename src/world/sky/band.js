@@ -30,7 +30,13 @@ export function makeBand(ctx) {
   g.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3));
   g.setAttribute('aAt', new BufferAttribute(new Float32Array(at), 2));
   g.setIndex(ix);
-  const un = { uFrom: { value: 0 }, uRun: { value: 0 }, uShine: { value: 0 }, uColor: { value: new Color(1, 0.4, 0.1) }, uTime: ctx.u.uTime },
+  const un = {
+      uFrom: { value: 0 },
+      uRun: { value: 0 },
+      uShine: { value: 0 },
+      uColor: { value: new Color(1, 0.4, 0.1) },
+      uTime: ctx.u.uTime,
+    },
     mat = new ShaderMaterial({
       name: 'band-of-light',
       transparent: true,

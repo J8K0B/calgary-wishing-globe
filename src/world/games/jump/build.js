@@ -45,7 +45,9 @@ function tower(k, ctx, ground) {
       k.quad(ww, high * 0.56, { at, rot: [0, rot, 0], kind: 'window', color: 'window', aux: 0.25, snow: 0 });
       const n = k.d ? 5 : 2;
       for (let i = 0; i <= n; i++)
-        k.at(at, [0, rot, 0], () => block(k, 0.012, high * 0.58, 0.012, { at: [(i / n - 0.5) * ww, 0, 0.003], kind: 'paint', color: 'felt', bevel: 0 }));
+        k.at(at, [0, rot, 0], () =>
+          block(k, 0.012, high * 0.58, 0.012, { at: [(i / n - 0.5) * ww, 0, 0.003], kind: 'paint', color: 'felt', bevel: 0 }),
+        );
     }
     block(k, w + 0.13, 0.022, d + 0.13, { at: [0, high * 0.87, 0], ...BLUE, color: 'felt', bevel: 0.005 });
     cap(k, [0, high * 0.87 + 0.01, 0], w / 2 + 0.05, d / 2 + 0.05, 0.05, { round: 5, seed: 8 });
@@ -79,7 +81,8 @@ function tower(k, ctx, ground) {
       Z = [DECK.z - 0.2, DECK.z + 0.16];
     bar(k, [X, DECK.y + 0.13, Z[0]], [X, DECK.y + 0.13, Z[1]], 0.0036, STEEL);
     bar(k, [X, DECK.y + 0.07, Z[0]], [X, DECK.y + 0.07, Z[1]], 0.0026, STEEL);
-    for (let i = 0; i < 4; i++) bar(k, [X, DECK.y - 0.01, lerp(Z[0], Z[1], i / 3)], [X, DECK.y + 0.13, lerp(Z[0], Z[1], i / 3)], 0.003, STEEL);
+    for (let i = 0; i < 4; i++)
+      bar(k, [X, DECK.y - 0.01, lerp(Z[0], Z[1], i / 3)], [X, DECK.y + 0.13, lerp(Z[0], Z[1], i / 3)], 0.003, STEEL);
   }
   // stairs up the back, in flights
   if (!k.d) return;
@@ -104,7 +107,14 @@ function runway(k, ground) {
     yAt = (u) => run(max(z0, zAt(u))) + (zAt(u) < z0 ? 0 : 0);
   // the bed of the run and its snow
   k.sheet((u, v) => [lerp(-half, half, u), yAt(1 - v) + 0.004, zAt(1 - v)], 1, n, { exact: true, kind: 'snow', color: 'snow', aux: 1 });
-  k.sheet((u, v) => [lerp(half, -half, u), yAt(1 - v) - 0.026, zAt(1 - v)], 1, n, { exact: true, kind: 'wood', color: 'weathered', grain: 'v', snow: 0, shade: () => 0.6 });
+  k.sheet((u, v) => [lerp(half, -half, u), yAt(1 - v) - 0.026, zAt(1 - v)], 1, n, {
+    exact: true,
+    kind: 'wood',
+    color: 'weathered',
+    grain: 'v',
+    snow: 0,
+    shade: () => 0.6,
+  });
   // the table ends in a straight edge
   block(k, half * 2 + 0.03, 0.036, 0.012, { at: [0, RUN.y1 - 0.013, z1], kind: 'paint', color: 'wine', bevel: 0.002 });
   // boards along both sides, blue with a light edge
@@ -113,17 +123,27 @@ function runway(k, ground) {
       [s * (half + 0.004), 1],
       [s * (half + 0.014), -1],
     ])
-      k.sheet((u, v) => [x, yAt(s * o > 0 ? 1 - u : u) - 0.03 + v * 0.078, zAt(s * o > 0 ? 1 - u : u)], n, 1, { exact: true, ...BLUE, snow: 0.1 });
+      k.sheet((u, v) => [x, yAt(s * o > 0 ? 1 - u : u) - 0.03 + v * 0.078, zAt(s * o > 0 ? 1 - u : u)], n, 1, {
+        exact: true,
+        ...BLUE,
+        snow: 0.1,
+      });
     k.tube(Array.from({ length: n + 1 }, (_, i) => [s * (half + 0.009), yAt(i / n) + 0.049, zAt(i / n)]), 0.0065, { straight: true, seg: [11, 8, 7][k.d], kind: 'paint', color: 'felt', snow: 0.6 }); // prettier-ignore
     if (k.d) {
       const N = 9; // lamps along the way down
-      for (let i = 0; i < N; i++) bead(k, [s * (half + 0.009), yAt((i + 0.5) / N) + 0.06, zAt((i + 0.5) / N)], 0.0075, { phase: (i * 0.37) % 1 });
+      for (let i = 0; i < N; i++)
+        bead(k, [s * (half + 0.009), yAt((i + 0.5) / N) + 0.06, zAt((i + 0.5) / N)], 0.0075, { phase: (i * 0.37) % 1 });
     }
   }
   // two grooves for two skis
   if (k.d)
     for (const s of [-1, 1])
-      k.sheet((u, v) => [s * 0.026 + (u - 0.5) * 0.016, yAt(1 - v) + 0.0052, zAt(1 - v)], 1, n, { exact: true, kind: 'ice', color: mixColor('ice', 'sky', 0.4), snow: 0 });
+      k.sheet((u, v) => [s * 0.026 + (u - 0.5) * 0.016, yAt(1 - v) + 0.0052, zAt(1 - v)], 1, n, {
+        exact: true,
+        kind: 'ice',
+        color: mixColor('ice', 'sky', 0.4),
+        snow: 0,
+      });
   // the trestles
   const legs = k.d ? 6 : 4;
   for (let i = 0; i < legs; i++) {
@@ -158,7 +178,10 @@ function runway(k, ground) {
     for (let i = 0; i <= n; i += k.d === 2 ? 3 : 2) bar(k, [half + 0.082, run(zr(i / n)) - 0.012, zr(i / n)], rail[i], 0.0026, STEEL);
   }
   // the beam one sits on at the start
-  bar(k, [-half, run(START.z) + 0.075, START.z - 0.03], [half, run(START.z) + 0.075, START.z - 0.03], 0.0065, { kind: 'wood', color: 'board' });
+  bar(k, [-half, run(START.z) + 0.075, START.z - 0.03], [half, run(START.z) + 0.075, START.z - 0.03], 0.0065, {
+    kind: 'wood',
+    color: 'board',
+  });
 }
 
 // ---- the hill -------------------------------------------------------------------------------------
@@ -217,12 +240,31 @@ function judges(k, ctx, ground) {
       foot = min(ground(x - w / 2, z), ground(x + w / 2, z)) - 0.04;
     // a room on a plinth, one step lower than the last
     block(k, w, y - foot, step, { at: [x, (y + foot) / 2, z], kind: 'concrete', color: 'concrete', bevel: 0, snow: 0.2 });
-    block(k, w + 0.006, tall, step - 0.004, { at: [x, y + tall / 2, z], kind: 'paint', color: i % 2 ? 'felt' : 'canvas', grain: 'y', bevel: 0.003 });
-    k.quad(step * 0.7, tall * 0.42, { at: [x - w / 2 - 0.0045, y + tall * 0.6, z], rot: [0, -PI / 2, 0], kind: 'window', color: 'window', aux: 0.5, snow: 0 });
+    block(k, w + 0.006, tall, step - 0.004, {
+      at: [x, y + tall / 2, z],
+      kind: 'paint',
+      color: i % 2 ? 'felt' : 'canvas',
+      grain: 'y',
+      bevel: 0.003,
+    });
+    k.quad(step * 0.7, tall * 0.42, {
+      at: [x - w / 2 - 0.0045, y + tall * 0.6, z],
+      rot: [0, -PI / 2, 0],
+      kind: 'window',
+      color: 'window',
+      aux: 0.5,
+      snow: 0,
+    });
     block(k, w + 0.05, 0.012, step + 0.012, { at: [x - 0.012, y + tall + 0.004, z], rot: [0, 0, -0.06], ...BLUE, bevel: 0.003 });
     cap(k, [x - 0.012, y + tall + 0.009, z], w / 2 + 0.02, step / 2, 0.026, { seed: i * 3, rot: [0, 0, -0.06] });
     if (k.d) {
-      for (const s of [-1, 1]) block(k, 0.008, tall * 0.44, 0.007, { at: [x - w / 2 - 0.006, y + tall * 0.6, z + s * step * 0.35], kind: 'paint', color: 'riverBlue', bevel: 0 });
+      for (const s of [-1, 1])
+        block(k, 0.008, tall * 0.44, 0.007, {
+          at: [x - w / 2 - 0.006, y + tall * 0.6, z + s * step * 0.35],
+          kind: 'paint',
+          color: 'riverBlue',
+          bevel: 0,
+        });
       block(k, 0.012, 0.007, step * 0.78, { at: [x - w / 2 - 0.008, y + tall * 0.38, z], kind: 'paint', color: 'riverBlue', bevel: 0 });
     }
   }
@@ -231,7 +273,12 @@ function judges(k, ctx, ground) {
   if (k.d === 2)
     for (let i = 0; i < 12; i++) {
       const z = z0 - 0.05 + (i / 11) * step * (n - 0.3);
-      block(k, 0.05, 0.008, 0.03, { at: [x + w / 2 + 0.03, ground(x, z0) + 0.36 - ((z - z0) / step) * 0.075, z], kind: 'wood', color: 'board', bevel: 0 });
+      block(k, 0.05, 0.008, 0.03, {
+        at: [x + w / 2 + 0.03, ground(x, z0) + 0.36 - ((z - z0) / step) * 0.075, z],
+        kind: 'wood',
+        color: 'board',
+        bevel: 0,
+      });
     }
 }
 
@@ -266,7 +313,8 @@ function board(k, ctx, ground) {
     // a long cloth under it: whoever has jumped takes his skis off behind it
     k.sheet((u, v) => [(u - 0.5) * w * 0.98, foot * v, 0.02 + 0.006 * sin(u * 20) * (1 - v)], [3, 8, 22][k.d], [1, 2, 4][k.d], { exact: true, two: true, kind: 'cloth', color: 'turquoise', snow: 0.1, wind: (a, b) => clamp(0.12 - b * 0.5), tint: k.d ? (a) => (floor(a / 0.046 + 40) % 2 ? 'felt' : null) : undefined }); // prettier-ignore
     const N = k.d ? 9 : 5;
-    for (let i = 0; i < N; i++) bulb(k, [(i / (N - 1) - 0.5) * w, foot + high + 0.024, 0.026], 0.0095, 'lantern', { phase: (i * 0.37) % 1 });
+    for (let i = 0; i < N; i++)
+      bulb(k, [(i / (N - 1) - 0.5) * w, foot + high + 0.024, 0.026], 0.0095, 'lantern', { phase: (i * 0.37) % 1 });
   });
 }
 
@@ -289,7 +337,12 @@ function flags(k, ground) {
     b = [-halfAt(1.16) - 0.08, ground(-0.36, 1.16) + 0.4, 1.16],
     N = 11,
     at = (t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t) - 0.2 * t * (1 - t), lerp(a[2], b[2], t)];
-  cord(k, Array.from({ length: 9 }, (_, i) => at(i / 8)), 0.0018, 'felt');
+  cord(
+    k,
+    Array.from({ length: 9 }, (_, i) => at(i / 8)),
+    0.0018,
+    'felt',
+  );
   for (let i = 0; i < N; i++) {
     const p = at((i + 0.5) / N);
     k.sheet((u, v) => [(u - 0.5) * 0.036 * v, -0.044 * (1 - v), 0], 1, 1, { at: p, rot: [0, -0.9, 0], two: true, exact: true, kind: 'cloth', color: FLAGS[i % 5], snow: 0, wind: (x, y) => clamp(-y * 9), phase: (i * 0.21) % 1 }); // prettier-ignore

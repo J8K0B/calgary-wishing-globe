@@ -96,8 +96,15 @@ export function places(walk) {
   );
   along.sort((a, b) => a.s - b.s);
 
-  const from = ([sx, sz], list, s, step, by) => list.map(([x, z], i) => ({ x, z, s: s + i * step, leap: i < by ? 0 : by, stand: [sx, sz, atan2(x - sx, z - sz)] })),
-    ring = from(out(P, 0.12, 0.74), plaza.map((p) => out(P, ...p)), PLAZA, 0.11, 1), // there he overlooks the whole plaza
+  const from = ([sx, sz], list, s, step, by) =>
+      list.map(([x, z], i) => ({ x, z, s: s + i * step, leap: i < by ? 0 : by, stand: [sx, sz, atan2(x - sx, z - sz)] })),
+    ring = from(
+      out(P, 0.12, 0.74),
+      plaza.map((p) => out(P, ...p)),
+      PLAZA,
+      0.11,
+      1,
+    ), // there he overlooks the whole plaza
     last = from(out(D, 0, 0.6), doors, TO - 0.55, 0.05, 2),
     at = along.findIndex((p) => p.s > PLAZA);
   return [...along.slice(0, at), ...ring, ...along.slice(at), ...last];

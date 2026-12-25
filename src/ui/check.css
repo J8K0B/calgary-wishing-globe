@@ -78,6 +78,7 @@
     drop 1.1s var(--ease),
     sway 7s 1s ease-out;
   transition:
+    right 0.5s var(--ease),
     translate 0.7s cubic-bezier(0.5, 0, 0.4, 1),
     visibility 0.7s;
 }
@@ -90,6 +91,14 @@
 @media (orientation: landscape) {
   .hung {
     right: calc(var(--bar) + 1.6rem + var(--sr));
+  }
+}
+.shell:has(.back.there) .hung {
+  right: calc(10.6rem + var(--sr));
+} /* beside the way back out, not under it */
+@media (max-width: 540px) {
+  .shell:has(.back.there) .hung {
+    right: calc(4rem + var(--sr));
   }
 }
 @media (orientation: landscape) and (max-height: 540px) {

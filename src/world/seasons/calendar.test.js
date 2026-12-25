@@ -5,7 +5,14 @@ import { due } from './calendar.js';
 const id = (year, month, day) => due({ year, month, day })?.id ?? '';
 
 test('the Stampede keeps its own dates', () => {
-  for (const [y, d] of [[2022, 8], [2023, 7], [2024, 5], [2025, 4], [2026, 3]]) { // prettier-ignore
+  for (const [y, d] of [
+    [2022, 8],
+    [2023, 7],
+    [2024, 5],
+    [2025, 4],
+    [2026, 3],
+  ]) {
+    // prettier-ignore
     assert.equal(id(y, 7, d), 'stampede', `${y}`);
     assert.equal(id(y, 7, d + 9), 'stampede', `${y}`);
     assert.notEqual(id(y, 7, d - 1), 'stampede', `${y}`);

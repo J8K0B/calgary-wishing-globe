@@ -84,7 +84,7 @@ export function installPostcard(ctx) {
           lay(sheet.el.querySelector('canvas') ?? fig.firstChild);
         };
         sheet.into(fig).then(done);
-      } else front(c.id).then(lay);
+      } else front(ctx, c.id, 1200, day).then(lay);
     },
   });
 
@@ -134,7 +134,7 @@ export function installPostcard(ctx) {
               ),
             ),
           );
-          (q.kind === 'postcard' ? front(q.id, 360) : envelope(ctx, 360).then((e) => e.back)).then((c) => {
+          (q.kind === 'postcard' ? front(ctx, q.id, 360, q.day) : envelope(ctx, 360).then((e) => e.back)).then((c) => {
             pic.replaceChildren(c);
             api.fit();
           });

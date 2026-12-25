@@ -9,10 +9,10 @@ export const words = () => ({
   seen: 'Pale violet crocuses with yellow hearts stand in groups in the snow, on the banks of the river and below the Dome.',
 });
 
-const { sin, cos, PI } = Math,
+const { sin, cos, hypot, PI } = Math,
   VIOLET = [0x8f79d0, 0xa28fdb, 0x7c68c2, 0xb4a6e4],
-  // [x, z, how many, how far they spread]
-  PATCHES = [[2.2, 8.55, 26, 0.55], [-0.9, 8.45, 14, 0.35], [4.0, 3.0, 26, 0.6], [5.5, 6.6, 14, 0.4], [-4.9, 1.9, 22, 0.55], [-2.6, 3.35, 14, 0.4], [7.4, 5.6, 16, 0.45], [-6.9, 4.7, 18, 0.5], [6.1, -0.6, 14, 0.4], [-0.6, 5.65, 12, 0.35]]; // prettier-ignore
+  // [x, z, how many roots, how far they spread]
+  PATCHES = [[2.2, 8.55, 18, 0.55], [-0.9, 8.45, 10, 0.35], [4.0, 3.0, 18, 0.6], [5.5, 6.6, 10, 0.4], [-4.9, 1.9, 15, 0.55], [-2.6, 3.35, 10, 0.4], [7.4, 5.6, 11, 0.45], [-6.9, 4.7, 12, 0.5], [6.1, -0.6, 10, 0.4], [-0.6, 5.65, 9, 0.35]]; // prettier-ignore
 
 function beds(terrain) {
   const r = rng('crocus'),
@@ -22,8 +22,27 @@ function beds(terrain) {
       const x = cx + r.gauss() * wide * 0.55,
         z = cz + r.gauss() * wide * 0.55;
       if (!terrain.clear(x, z, { shore: 0.16, path: 0.4, edge: 0.45 }) || room(x, z) < 0.05) continue;
-      if (out.some((q) => Math.hypot(q.x - x, q.z - z) < 0.042)) continue;
-      out.push({ x, y: terrain.heightAt(x, z), z, s: r.range(0.75, 1.2), h: r() * TAU, lean: r.range(0.03, 0.26), open: r.range(0.12, 1), tone: r.int(0, 3), seed: r() });
+      if (out.some((q) => hypot(q.x - x, q.z - z) < 0.075)) continue;
+      // several from one root, and each leans its own way
+      const n = r.int(1, 4),
+        turn = r() * TAU,
+        tone = r.int(0, 3),
+        s = r.range(0.8, 1.2);
+      for (let j = 0; j < n; j++) {
+        const h = turn + j * 2.4,
+          out1 = n > 1 ? 0.016 : 0;
+        out.push({
+          x: x + sin(h) * out1,
+          y: terrain.heightAt(x, z),
+          z: z + cos(h) * out1,
+          s: s * r.range(0.78, 1.08),
+          h,
+          lean: n > 1 ? r.range(0.14, 0.44) : r.range(0.02, 0.2),
+          open: r.range(0.12, 1),
+          tone: (tone + (r() < 0.25 ? 1 : 0)) % 4,
+          seed: r(),
+        });
+      }
       i++;
     }
   return out;
@@ -51,12 +70,12 @@ function flower(k, q) {
           (u, v) => {
             const w = wide * Math.sin(PI * (0.14 + 0.8 * v)) ** 0.8 * (v > 0.99 ? 0.12 : 1),
               x = (u - 0.5) * 2 * w,
-              out = (0.003 + spread * smoothstep(0, 0.75, v) + 0.012 * q.open * v * v) * inner - 0.35 * (x * x) / wide,
+              out = (0.003 + spread * smoothstep(0, 0.75, v) + 0.012 * q.open * v * v) * inner - (0.35 * (x * x)) / wide,
               y = H + L * v * (1 - 0.22 * q.open * v) * inner;
             return [cos(a) * x + sin(a) * out, y, -sin(a) * x + cos(a) * out];
           },
+          [1, 2, 3][d],
           [1, 2, 4][d],
-          [1, 2, 5][d],
           { ...leaf, color: violet, shade: (x, y) => 0.78 + 0.36 * clamp((y - H) / L) },
         );
       }

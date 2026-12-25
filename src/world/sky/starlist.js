@@ -127,7 +127,12 @@ export const FIGURES = {
     stars: ['arneb', 'nihal'],
     lines: 'epsilon-lep mu-lep arneb nihal epsilon-lep|arneb zeta-lep eta-lep|nihal gamma-lep delta-lep zeta-lep',
   },
-  lyra: { name: 'Lyra', says: 'A small harp with one very bright star, Vega', stars: ['vega', 'sheliak', 'sulafat'], lines: 'vega sheliak sulafat vega' },
+  lyra: {
+    name: 'Lyra',
+    says: 'A small harp with one very bright star, Vega',
+    stars: ['vega', 'sheliak', 'sulafat'],
+    lines: 'vega sheliak sulafat vega',
+  },
   'northern-cross': {
     name: 'The Northern Cross',
     says: 'Some people see a swan that flies down the Milky Way',

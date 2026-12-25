@@ -258,7 +258,7 @@ export const IDLE = [
   [
     'name',
     'narrator',
-    'Somebody has trodden your name into the snow again, {n}. Nobody will say who. One of them has wet boots.',
+    'Your name is on the roof again, {n}, in fresh snow. Nobody will say who. One of them has wet boots.',
     (c) => c.mine && c.name > 0.3,
   ],
   [
@@ -308,8 +308,12 @@ export const REPLIES = {
   ],
   many: [['shakes-50', 'narrator', 'That was the fiftieth time, {n}. The bull on the buckle is counting too, and he is a light sleeper.']],
   dawn: [
-    ['dawn-1', 'narrator', 'It is getting light, {n}. Somebody has been out in the snow in big boots.', (c) => c.mine && !on(1, 1)(c)], // the first sunrise of the year has words of its own
+    ['dawn-1', 'narrator', 'It is getting light, {n}. Look at the roof. Somebody is up there again.', (c) => c.mine && !on(1, 1)(c)], // the first sunrise of the year has words of its own
     ['dawn-2', 'narrator', 'First light. The mountains get it before anybody else does.', (c) => !on(1, 1)(c)],
+  ],
+  roof: [
+    ['roof-1', 'narrator', 'Look at the roof, {n}. Somebody is up there, and they are writing something.'],
+    ['roof-2', 'narrator', 'Somebody is up on the roof. They are writing something.'],
   ],
   dusk: [
     ['dusk-1', 'narrator', 'There go the lights, {n}.'],

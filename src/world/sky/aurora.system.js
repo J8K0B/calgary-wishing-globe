@@ -291,7 +291,8 @@ export default {
             const { done } = self;
             self = null;
             newest = Math.min(newest, now - HANGS - 6);
-            for (let i = 0; i < N; i++) for (let j = 0; j < ROWS; j++) look[(i * ROWS + j) * 4] = Math.min(look[(i * ROWS + j) * 4], now - HANGS);
+            for (let i = 0; i < N; i++)
+              for (let j = 0; j < ROWS; j++) look[(i * ROWS + j) * 4] = Math.min(look[(i * ROWS + j) * 4], now - HANGS);
             aLook.needsUpdate = true;
             done(true);
           } else if (self.t > HANGS - 4 && from >= 1) {

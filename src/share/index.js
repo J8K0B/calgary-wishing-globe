@@ -1,17 +1,18 @@
 import { h, bdi, slot } from '../ui/dom.js';
 import { shareIcon } from './icons.js';
 import { liveCard } from './live.js';
+import { possessive } from '../../shared/names.js';
 import { copy, globeUrl, pass, plain, tally } from './send.js';
 import './share.css';
 
 // Showing somebody the globe. One slip with four ways, each one touch away:
-//   Link   the address of this globe; a friend sees the name on the plaque, the stamps, the lantern
-//   Card   a New Year card of this very moment, in two formats           (cards.js, card.js, print.js)
-//   Gift   shake one for a friend                                        (gift.js)
-//   Film   once round the globe, and without an end                      (films.js, film.js, mp4.js, webm.js)
-// studio.js is the photographer behind card and film. No page, picture or address made here knows anything about wishes.
+//   Link   the address of this globe; a friend sees the name on the buckle, the brands and the lamp
+//   Card   greetings from Calgary, with a picture of this very moment, in three formats    (cards.js, card.js, letters.js, print.js)
+//   Gift   shake one for a friend                                                          (gift.js)
+//   Film   once round the globe, and without an end                                        (films.js, film.js, mp4.js, webm.js)
+// studio.js is the photographer behind card and film. Nothing made here says how anybody voted, unless they tick a box on the card that it should.
 const VIEWS = {
-  card: { title: 'New Year card', jp: '年賀', load: () => import('./cards.js').then((m) => m.cardView) },
+  card: { title: 'Greeting card', load: () => import('./cards.js').then((m) => m.cardView) },
   gift: { title: 'For a friend', load: () => import('./gift.js').then((m) => m.giftView) },
   film: { title: 'A short film', load: () => import('./films.js').then((m) => m.filmView) },
 };
@@ -73,8 +74,8 @@ function ways(ctx, el, api) {
         'p',
         { class: 'faint' },
         mine
-          ? 'They see your name, your stamps and your lantern. Never a wish.'
-          : slot('This is {0}’s globe. Nobody can see a wish in it.', bdi(owner.firstName)),
+          ? 'They see your name, your brands and your lamp. Never your vote.'
+          : slot('This is {0}’s globe. How they voted is their secret.', bdi(owner.firstName)),
       ),
     );
   /** What became of the link: said on the button itself, where the finger is; the address stands below. */
@@ -96,7 +97,7 @@ function ways(ctx, el, api) {
         : '',
     );
     if (how === 'shown') getSelection()?.selectAllChildren(foot.firstChild);
-    ctx.audio.play('stamp', { gain: 0.25, caption: ' ' });
+    ctx.audio.play('paper', { gain: 0.35, caption: ' ' });
     api.fit();
   };
   const link = way('link', 'Link', mine ? 'opens your globe' : 'opens this globe', async () =>
@@ -104,11 +105,11 @@ function ways(ctx, el, api) {
       await pass(
         mine
           ? {
-              title: 'Fuji Wishing Globe',
-              text: `Look into my snow globe. ${tally(eggs)}`,
+              title: 'Calgary Wishing Globe',
+              text: `Look into my snow globe. The Saddledome is in it. ${tally(eggs)}`,
               url,
             }
-          : { title: 'Fuji Wishing Globe', text: `Look into ${owner.firstName}’s snow globe.`, url },
+          : { title: 'Calgary Wishing Globe', text: `Look into ${possessive(owner.firstName)} snow globe. The Saddledome is in it.`, url },
       ),
     ),
   );
@@ -138,13 +139,13 @@ function ways(ctx, el, api) {
       'button',
       { type: 'button', class: 'way way-card', onclick: open('card') },
       mini.el,
-      h('span', { class: 'way-text' }, h('b', { text: 'Card' }), h('span', { class: 'small', text: 'for New Year' })),
+      h('span', { class: 'way-text' }, h('b', { text: 'Card' }), h('span', { class: 'small', text: 'a postcard' })),
     );
   el.append(h('div', { class: 'ways' }, card, h('div', { class: 'way-list' }, link, gift, film)), foot);
   return mini.stop;
 }
 
-/** What a friend finds under "You're looking into Aiko's globe.": how far she has come, and her seal. */
+/** What a friend finds under "You're looking into Aiko's globe.": how far they have come, and their brand. */
 function friend(ctx) {
   const { owner, eggs, ui } = ctx;
   if (owner.mine) return;
@@ -153,16 +154,23 @@ function friend(ctx) {
   if (!p) return;
   if (Number.isFinite(owner.brandCount)) {
     const since = new Date(owner.since),
-      when = Number.isNaN(+since) ? '' : `, since ${since.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}`;
-    p.after(h('p', { class: 'visiting-count small' }, h('b', { text: `${owner.brandCount} of ${eggs.total}` }), ` stamps${when}`));
+      when = Number.isNaN(+since) ? '' : `, since ${new Intl.DateTimeFormat('en-CA', { day: 'numeric', month: 'long' }).format(since)}`;
+    p.after(
+      h(
+        'p',
+        { class: 'visiting-count small' },
+        h('b', { text: `${owner.brandCount} of ${eggs.total}` }),
+        ` ${owner.brandCount === 1 ? 'brand' : 'brands'}${when}`,
+      ),
+    );
   }
-  const cv = h('canvas', { width: 108, height: 108, class: 'visiting-seal', 'aria-hidden': 'true' });
+  const cv = h('canvas', { width: 112, height: 112, class: 'visiting-brand', 'aria-hidden': 'true' });
   strip.append(cv);
-  strip.classList.add('sealed');
-  import('../ui/book/seal.js')
+  strip.classList.add('branded');
+  import('../ui/book/burn.js')
     .then(async (m) => {
-      await ctx.ink.loadGlyphs(m.initial(owner.firstName));
-      m.drawHanko(m.pen(cv), { name: owner.firstName, x: 54, y: 54, size: 94 });
+      await ctx.ink.loadGlyphs(m.letterOf(owner.firstName));
+      m.ownPatch(cv.getContext('2d'), { name: owner.firstName, x: 56, y: 56, size: 104 });
     })
     .catch(() => cv.remove());
 }

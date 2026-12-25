@@ -95,7 +95,6 @@ class Magpie {
     this.nth = 0;
     this.shine = 2;
     this.ready = false;
-    this.body = { get x() { return body.p.x; } }; // prettier-ignore
     this.touch = ctx.touch.add({
       id: 'magpie',
       name: 'Magpie',

@@ -69,7 +69,15 @@ export function osier(k, b) {
         p.copy(at);
         side.set(Math.sin(q) * s, 0.15, Math.cos(q) * s);
         d3.copy(way).addScaledVector(side, 0.62).normalize();
-        stem(o, r, d === 2 ? 2 : 1, len * r.range(0.3, 0.46) * (1.2 - t * 0.5), half * 0.66, { c: red, tip: 0.35, tug: 0.24, w0: w * t, w1: w * 1.25, s0: 0.95, s1: 1.25 });
+        stem(o, r, d === 2 ? 2 : 1, len * r.range(0.3, 0.46) * (1.2 - t * 0.5), half * 0.66, {
+          c: red,
+          tip: 0.35,
+          tug: 0.24,
+          w0: w * t,
+          w1: w * 1.25,
+          s0: 0.95,
+          s1: 1.25,
+        });
       }
       p.copy(at);
       d3.copy(way);
@@ -77,7 +85,13 @@ export function osier(k, b) {
   }
   put(k, o, { kind: 'needle', color: 'signal', phase });
   if (k.cast) return;
-  drift(k, [b.x, 0, b.z], [b.r * 0.62, 0.03 + b.h * 0.09, b.r * 0.56], { aux: 0.1, lump: 0.5, seg: 12, phase, ground: (x, z) => b.y + lie(b, x, z) - 0.008 });
+  drift(k, [b.x, 0, b.z], [b.r * 0.62, 0.03 + b.h * 0.09, b.r * 0.56], {
+    aux: 0.1,
+    lump: 0.5,
+    seg: 12,
+    phase,
+    ground: (x, z) => b.y + lie(b, x, z) - 0.008,
+  });
 }
 
 /** Wild rose, the flower of Alberta, as it stands in the snow: a tangle of arching brown canes hung with red hips, each with a cap of snow. */
@@ -106,7 +120,16 @@ export function briar(k, b) {
       [2, 4, 6][d],
       len,
       [0.0052, 0.003, 0.0022][d],
-      { c, tip: 0.4, pull: [Math.sin(b0) * 0.5, -0.75, Math.cos(b0) * 0.5], tug: [0.55, 0.34, 0.24][d], kink: 0.14, w1: 0.07, s0: 0.6, s1: 1.1 },
+      {
+        c,
+        tip: 0.4,
+        pull: [Math.sin(b0) * 0.5, -0.75, Math.cos(b0) * 0.5],
+        tug: [0.55, 0.34, 0.24][d],
+        kink: 0.14,
+        w1: 0.07,
+        s0: 0.6,
+        s1: 1.1,
+      },
       (j, t) => {
         if (t > 0.35 && r() < [0.9, 0.55, 0.5][d]) hips.push([p.x + r.range(-0.006, 0.006), p.y + 0.006, p.z + r.range(-0.006, 0.006)]);
       },
@@ -166,9 +189,26 @@ export function fescue(k, b) {
       d3.set(Math.sin(a) * 0.26, 1, Math.cos(a) * 0.26).normalize();
       stem(o, r, 2, b.h * r.range(1.5, 1.9), 0.0014, { c: mix('straw', 'canvasDark', 0.4), tip: 0.7, w1: 0.26, tug: 0.05, kink: 0.05 });
       for (let j = 0; j < (d === 2 ? 6 : 2); j++)
-        needle(o, p.x, p.y - j * 0.008, p.z, Math.sin(a + j * 2) * 0.35, 0.93, Math.cos(a + j * 2) * 0.35, 0.02, d === 2 ? 0.0022 : 0.0036, { c: mix('straw', 'hay', 0.5), tip: 0.3, w0: 0.26, w1: 0.3 });
+        needle(
+          o,
+          p.x,
+          p.y - j * 0.008,
+          p.z,
+          Math.sin(a + j * 2) * 0.35,
+          0.93,
+          Math.cos(a + j * 2) * 0.35,
+          0.02,
+          d === 2 ? 0.0022 : 0.0036,
+          { c: mix('straw', 'hay', 0.5), tip: 0.3, w0: 0.26, w1: 0.3 },
+        );
     }
   put(k, o, { kind: 'needle', color: 'straw', phase });
   if (k.cast) return;
-  drift(k, [b.x, 0, b.z], [b.r * 0.34, b.h * 0.5, b.r * 0.3], { aux: 0.12, lump: 0.6, seg: 10, phase, ground: (x, z) => b.y + lie(b, x, z) - 0.006 });
+  drift(k, [b.x, 0, b.z], [b.r * 0.34, b.h * 0.5, b.r * 0.3], {
+    aux: 0.12,
+    lump: 0.6,
+    seg: 10,
+    phase,
+    ground: (x, z) => b.y + lie(b, x, z) - 0.006,
+  });
 }

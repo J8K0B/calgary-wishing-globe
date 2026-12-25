@@ -32,7 +32,13 @@ export function paved(x, z) {
 export function boards(out = 0, n = 6) {
   const { x, z, corner: c, mid } = RINK,
     pts = [];
-  for (const [sx, sz, from] of [[1, 1, 0], [-1, 1, PI / 2], [-1, -1, PI], [1, -1, PI * 1.5]]) // prettier-ignore
+  for (const [sx, sz, from] of [
+    [1, 1, 0],
+    [-1, 1, PI / 2],
+    [-1, -1, PI],
+    [1, -1, PI * 1.5],
+  ])
+    // prettier-ignore
     for (let i = 0; i <= n; i++) {
       const a = from + (i / n) * (PI / 2);
       pts.push([sx * (x - c) + cos(a) * (c + out), mid + sz * (z - c) + sin(a) * (c + out), cos(a), sin(a)]);

@@ -13,11 +13,13 @@ import { Task, play } from './lib/task.js';
 // and keep looking at it: first there are rings, as if somebody very heavy were walking on the bank, then the light in the mirror turns older, and then it is there,
 // upside down, and drinks. Look up and there is nobody. But the rings are real, in the place where it dips its bill.
 const HOLD = 5.5, // seconds of looking
-  SIZE = 3.9,
-  SLOW = 0.5, //     so much more slowly does something that large move
-  POST = { x: 1.12, z: 4.86, h: -0.66 }, // where it stands to drink: before the doors, its bill over the open water
-  COMES = 1.7; //    from so far back
+  SIZE = 2.6, //     the model is as large as a dog
+  SLOW = 0.55, //    so much more slowly does something move that is as long as a bus
+  POST = { x: 0.82, z: 5.52, h: -0.95 }, // where it stands to drink: before the doors, its forefeet at the edge and its bill over the open water
+  COMES = 1.3; //    from so far back
 const { sin, cos, hypot } = Math;
+/** A place on it: so far before the middle, so high over the water. */
+const on = (d, up) => [POST.x + sin(POST.h) * d, WATER + up, POST.z + cos(POST.h) * d];
 
 class Neighbour {
   constructor(ctx, rig) {
@@ -190,7 +192,7 @@ function nearFirst(g) {
   const p = g.attributes.position,
     i = g.index.array,
     n = i.length / 3,
-    to = [0.67, -0.23, 0.7],
+    to = [0.86, -0.36, 0.36],
     d = new Float32Array(n),
     order = Array.from({ length: n }, (_, k) => k),
     was = i.slice();
@@ -223,11 +225,7 @@ export default {
       told = 0,
       moulds = true;
     // where its mirror image is looked for: head, shoulders, back
-    const PLACES = [
-      [0.42, WATER + 0.35, 5.75],
-      [0.75, WATER + 1.0, 5.35],
-      [1.2, WATER + 1.35, 4.7],
-    ];
+    const PLACES = [on(0.85, 0.6), on(0.3, 0.6), on(-0.2, 0.85)];
     /** Is the eye resting on the water where the neighbour would be, from near enough? */
     function gaze() {
       const m = ctx.systems.river?.mirror,
@@ -251,7 +249,7 @@ export default {
     ctx.eggs.define('coast-line', async () => {
       const stage = ctx.ceremony.begin('coast-line', 30),
         tall = clamp((1 / Math.sqrt(ctx.camera.aspect) - 1) / 0.47);
-      if (stage) await ctx.rig.flyTo({ at: [0.75, WATER + lerp(0.05, 0.12, tall), 6.05], dist: lerp(2.45, 2.7, tall), az: 0.14, el: lerp(0.25, 0.22, tall), seconds: 4.5 }); // prettier-ignore
+      if (stage) await ctx.rig.flyTo({ at: [lerp(0.72, 0.4, tall), WATER, 6.25], dist: lerp(2.6, 3.1, tall), az: 0.24, el: 0.41, seconds: 4.5 }); // prettier-ignore
       forced = 40;
       if (!it.want) it.come();
       setTimeout(() => ctx.ceremony.end('coast-line'), 9000);

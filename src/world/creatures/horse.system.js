@@ -4,7 +4,7 @@ import { makeRig } from '../../core/rig.js';
 import { extend } from '../../core/services.js';
 import { ANCHORS } from '../../core/layout.js';
 import { angleDelta, clamp, damp, lerp, makeRng, smoothstep as ss } from '../../core/random.js';
-import { H, HORSE_BONES, SEAT, SIZE, buildHorse, dropHorse, stand } from './beasts/horse.js';
+import { H, HORSE_BONES, SEAT, buildHorse, dropHorse, stand } from './beasts/horse.js';
 import { HORSE, bow, munch, nicker, paw, rest, snort, stroked, toss } from './beasts/horse-moves.js';
 import { Quad } from './beasts/quad.js';
 import { Paths } from './lib/path.js';
@@ -88,7 +88,13 @@ class Horse {
         d = 0.06 + 0.3 * sqrt(r()),
         p = sin(a) * d * 0.7,
         q = cos(a) * d;
-      press(b.x + p * cos(b.h) + q * sin(b.h), b.z - p * sin(b.h) + q * cos(b.h), b.h + r.range(-0.5, 0.5), i % 2 ? 1 : -1, r.range(0.45, 0.85));
+      press(
+        b.x + p * cos(b.h) + q * sin(b.h),
+        b.z - p * sin(b.h) + q * cos(b.h),
+        b.h + r.range(-0.5, 0.5),
+        i % 2 ? 1 : -1,
+        r.range(0.45, 0.85),
+      );
     }
     for (const l of b.legs) press(l.at.x, l.at.z, l.yaw, l.side, 1);
   }
@@ -477,7 +483,10 @@ function carrot(ctx) {
       const off = 0.42 * (1 - e) ** 1.4;
       show = damp(show, left, 14, dt);
       mesh.visible = show > 0.02;
-      mesh.position.copy(to).addScaledVector(from, 0.006 + off + 0.0675 * show).addScaledVector(UP, -0.012 - 0.1 * (1 - e));
+      mesh.position
+        .copy(to)
+        .addScaledVector(from, 0.006 + off + 0.0675 * show)
+        .addScaledVector(UP, -0.012 - 0.1 * (1 - e));
       mesh.scale.set(1, 1, 1);
       mesh.lookAt(w.copy(mesh.position).sub(from));
       mesh.translateZ(-0.0675 * (1 - show) * 0.2);

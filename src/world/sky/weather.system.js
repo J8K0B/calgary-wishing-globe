@@ -15,7 +15,7 @@ const KINDS = {
   calm: { falling: 0.42, wind: 0.2, haze: 0.0036, mist: 0.0, clouds: 0.6, rows: 0.34, lens: 0.0, gloom: 0.0, crisp: 0, arch: 0 },
   flurry: { falling: 1.0, wind: 0.7, haze: 0.028, mist: 0.02, clouds: 0.0, rows: 0.0, lens: 0.0, gloom: 0.62, crisp: 0, arch: 0 },
   clear: { falling: 0.02, wind: 0.14, haze: 0.0012, mist: 0.0, clouds: 0.24, rows: 0.0, lens: 1.0, gloom: 0.0, crisp: 1, arch: 0 },
-  mist: { falling: 0.1, wind: 0.08, haze: 0.007, mist: 0.26, clouds: 0.5, rows: 0.0, lens: 0.0, gloom: 0.08, crisp: 0, arch: 0 },
+  mist: { falling: 0.1, wind: 0.08, haze: 0.012, mist: 0.3, clouds: 0.5, rows: 0.0, lens: 0.0, gloom: 0.08, crisp: 0, arch: 0 },
   chinook: { falling: 0.0, wind: 0.8, haze: 0.001, mist: 0.0, clouds: 0.0, rows: 0.0, lens: 0.0, gloom: 0.0, crisp: 0, arch: 1 },
 };
 const KEYS = Object.keys(KINDS.calm);

@@ -244,6 +244,10 @@ export class Voices {
       src.disconnect();
     };
   }
+  /** The buffers that are sounding now. */
+  playing() {
+    return new Set(this.live.flatMap((v) => v.sources.map((s) => s.buffer)));
+  }
   /** Fade out and give the strip back. */
   drop(v, seconds = 0.04) {
     if (v.gone) return;

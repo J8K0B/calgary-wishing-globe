@@ -1,7 +1,7 @@
 // One set on the floor of the Dome, with all that belongs to it: its geometry in three details, its people, lamps, touchables, loops and writing. uses.system.js says
 // when it comes and goes, and where in the ripple it is. Whatever a set makes with the `ctx` it is given is entered here, so that it is silent and untouchable while the
 // set is away, and nothing of it is left when the set is thrown away.
-import { Group, Matrix4, Mesh, Quaternion, Vector3 } from 'three';
+import { Group, HalfFloatType, Matrix4, Mesh, Quaternion, Vector3, WebGLRenderTarget } from 'three';
 import { DOME, GROUND } from '../../../../core/layout.js';
 import { Ink } from '../../../../core/ink.js';
 import { Kit, compose } from '../../../../core/kit.js';
@@ -21,7 +21,9 @@ const AT = Object.freeze({ x: DOME.x, y: GROUND, z: DOME.z, h: DOME.h }),
   LAND = GROUND + 0.1, // the camera aims no lower than this, and stands no lower than AIR (core/camera)
   AIR = GROUND + 0.21,
   NEARER = [1, 0.85, 0.72, 0.6],
+  PATIENCE = 2500, // ms a set waits for its shaders at most
   _d = new Vector3();
+let stamp = null;
 
 export class Room {
   constructor(ctx, id, forge, { idea, stands, dim }) {
@@ -43,6 +45,13 @@ export class Room {
     this.off = []; //    what to undo when it is thrown away
     this.keep = { touch: [], lamps: [], loops: [], steam: [] };
     this.others = []; // things with a shader of their own, which cannot take part in the ripple
+    this.off.push(
+      ctx.bus.on('context:restored', () => {
+        this.linked = false;
+        this.ink?.paintAll();
+        if (this.active) this.rehearse();
+      }),
+    );
     this.plan = new Plan();
     this.own = own(this.plan.texture);
     this.ctx = this.twin(ctx);
@@ -66,7 +75,7 @@ export class Room {
     const managed = (list, start) => {
       const it = { start, live: null };
       list.push(it);
-      if (room.active) it.live = start();
+      if (room.heard) it.live = start();
       return it;
     };
     const drop = (list, it) => {
@@ -154,7 +163,6 @@ export class Room {
     ink.rt.texture.name = `ink:${this.id}`;
     Object.defineProperty(ink, 'fontsReady', { get: () => outer.ink.fontsReady, set() {} });
     this.fonts = outer.ink.fontsReady;
-    this.off.push(outer.bus.on('context:restored', () => ink.paintAll()));
     // letters that came later than the first writing. What is there stays until then, so nothing goes blank in between
     const late = () => {
       for (const id of ink.regions.keys()) ink.paint(id);
@@ -172,6 +180,26 @@ export class Room {
       Array.from(ink.dirty, () => () => this.gone || ink.flush(1)),
       true,
     );
+  }
+  /** Its shaders. The engine leaves out of the picture whatever has none yet, and then the ice would come after the players. Behind the frost main.js sees to that. */
+  async link() {
+    const { engine, renderer, camera, scene, entered } = this.outer,
+      { h } = this;
+    if (this.linked || !entered || !engine.programs || engine.lost) return;
+    this.linked = true;
+    const all = [...Object.values(h.meshes), ...this.people.map((c) => c.bodies?.mesh).filter(Boolean)];
+    h.group.traverse((o) => o.material && all.push(o));
+    await engine.alone(() => {
+      const was = renderer.getRenderTarget();
+      renderer.setRenderTarget((stamp ??= new WebGLRenderTarget(8, 8, { type: HalfFloatType }))); // for the screen itself they would be others
+      renderer.compile({ traverse: (f) => all.forEach(f), traverseVisible() {} }, camera, scene);
+      renderer.setRenderTarget(was);
+    });
+    await engine.programs.settled(PATIENCE);
+  }
+  /** Everything that has to be there before it comes up. What is there already costs nothing. */
+  rehearse() {
+    return Promise.all([this.paint(), this.link()]);
   }
   /** Once a frame: what is written anew. */
   write() {
@@ -237,7 +265,7 @@ export class Room {
   }
   lamp(l) {
     const it = this.outer.lights.add(l);
-    it.set({ on: this.active });
+    it.set({ on: !!this.heard });
     this.keep.lamps.push(it);
     return it;
   }
@@ -357,7 +385,8 @@ export class Room {
     );
     await Promise.all(this.people.map((c) => c.ready));
     await written;
-    await this.paint(); // and what setup() has added
+    if (this.gone) return null;
+    await this.rehearse(); // with what setup() has added
     if (this.gone) return null;
     this.stood = true;
     for (const c of this.people) if (c.bodies) this.upload(c.bodies.mesh);
@@ -425,25 +454,32 @@ export class Room {
       console.error(`[uses] "${this.id}" ${what}`, e);
     }
   }
+  /** Its lamps, loops and steam. Under a closed roof they rest as well. */
+  stir(on) {
+    const { lamps, loops, steam } = this.keep;
+    this.volume = -1; // how loud, update() says
+    for (const l of lamps) l.set({ on });
+    for (const list of [loops, steam])
+      for (const it of list) {
+        if (on) it.live ??= it.start();
+        else {
+          it.live?.stop();
+          it.live = null;
+        }
+      }
+  }
   /** It is the one that shall stand from now on. */
   enter() {
     this.active = true;
     this.heard = true;
     this.show(true);
-    for (const l of this.keep.lamps) l.set({ on: true });
-    for (const list of [this.keep.loops, this.keep.steam]) for (const it of list) it.live ??= it.start();
     this.ask('enter');
   }
   /** Something else is on its way. */
   leave() {
     if (!this.heard) return;
     this.heard = false;
-    for (const l of this.keep.lamps) l.set({ on: false });
-    for (const list of [this.keep.loops, this.keep.steam])
-      for (const it of list) {
-        it.live?.stop();
-        it.live = null;
-      }
+    this.stir(false);
     this.ask('leave');
   }
   /** And has covered it. */
@@ -464,6 +500,7 @@ export class Room {
   show(on) {
     const seen = on && this.active;
     if (this.h) this.h.group.visible = seen;
+    if (this.heard) this.stir(seen);
     if (seen) return;
     this.shown = -1;
     for (const m of Object.values(this.h?.meshes ?? {})) m.visible = false;
@@ -518,7 +555,7 @@ export class Room {
     const volume = Math.round(this.loud * 12);
     if (volume !== this.volume) {
       this.volume = volume;
-      for (const it of this.keep.loops) it.live?.set({ gain: it.gain() * this.loud });
+      for (const it of this.keep.loops) it.live?.set({ gain: (it.gain() * volume) / 12 });
     }
   }
   tap(p) {

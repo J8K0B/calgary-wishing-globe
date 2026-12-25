@@ -30,8 +30,8 @@ export const DUCKBILL = {
   press: 0,
   kneel: 0.04,
   neckAt: [0.42, 0.3],
-  graze: [0.74, 0.52, -0.2],
-  stoop: [0.052, 0.1, 0],
+  graze: [0.3, 0.22, -0.25], // it drinks with its neck stretched out before it, not between its feet
+  stoop: [0.07, 0.06, -0.03],
   earTurn: 0,
   /** Held out straight behind, a balance to the neck: it swings after every step, late and slowly. */
   tail(q, i, T, last, dt, { A, mv, t }) {
@@ -62,7 +62,8 @@ else {
   s.dq += .00012*f.yzw*330.*a + .00045*m.yzw*75.*b + .0009*w.yzw*vec3(30., 105., 30.)*smoothstep(.52, .8, w.x)*b;
 }`,
     final: /* glsl */ `
-{ float k = pow(1. - clamp(dot(n, v), 0., 1.), 3.); outgoingLight += (uSkyColor*.22*(1. - uNight) + vec3(.55,.50,.34)*.30*uNight)*k + s.albedo*.10*uNight; }
+{ // by day it stands in the sun. At night it is a dark shape before the lit windows, with a thin line of light round it
+  float k = pow(1. - clamp(dot(n, v), 0., 1.), 3.); outgoingLight = outgoingLight*mix(1.12, .42, uNight) + (uSkyColor*.25*(1. - uNight) + vec3(.60,.52,.34)*.42*uNight)*k; }
 diffuseColor.a = uShow;`,
     uniforms: u,
   });

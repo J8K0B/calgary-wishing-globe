@@ -1,4 +1,14 @@
-import { BufferAttribute, DynamicDrawUsage, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, ShaderMaterial, CustomBlending, OneFactor, OneMinusSrcAlphaFactor } from 'three';
+import {
+  BufferAttribute,
+  DynamicDrawUsage,
+  InstancedBufferAttribute,
+  InstancedBufferGeometry,
+  Mesh,
+  ShaderMaterial,
+  CustomBlending,
+  OneFactor,
+  OneMinusSrcAlphaFactor,
+} from 'three';
 import { DOME_R, HORIZON_Y } from '../../core/astro.js';
 import { GLSL_NOISE } from '../../core/glsl.js';
 import { LAYER } from '../../core/layers.js';
@@ -131,7 +141,11 @@ export default {
         row = i % 3;
       return {
         kind: steer ? 0 : q === RIDERS - 1 ? 2 : 1,
-        back: steer ? 0.2 * Math.floor(i / 3) + 0.062 * row + r.range(-0.03, 0.03) : q === RIDERS - 1 ? LATE : 1.24 + 0.17 * q + r.range(-0.02, 0.02),
+        back: steer
+          ? 0.2 * Math.floor(i / 3) + 0.062 * row + r.range(-0.03, 0.03)
+          : q === RIDERS - 1
+            ? LATE
+            : 1.24 + 0.17 * q + r.range(-0.02, 0.02),
         up: steer ? (row - 1) * 0.122 + r.range(-0.02, 0.02) : (q % 2 ? 0.075 : -0.055) + r.range(-0.02, 0.02),
         size: steer ? r.range(0.8, 0.98) : 1,
         rate: r.range(0.93, 1.07),

@@ -44,7 +44,15 @@ function balloon() {
       }
     }
   const box = (x, yy, z, w, h, d, part, c) => {
-    for (const [nx, ny, nz] of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]) { // prettier-ignore
+    for (const [nx, ny, nz] of [
+      [1, 0, 0],
+      [-1, 0, 0],
+      [0, 1, 0],
+      [0, -1, 0],
+      [0, 0, 1],
+      [0, 0, -1],
+    ]) {
+      // prettier-ignore
       const a = [ny, nz, nx],
         b = [nz, nx, ny],
         q = [-1, 1].flatMap((s) => [-1, 1].map((k) => v(x + ((nx + a[0] * s + b[0] * k) * w) / 2, yy + ((ny + a[1] * s + b[1] * k) * h) / 2, z + ((nz + a[2] * s + b[2] * k) * d) / 2, [nx, ny, nz], c, s, part))); // prettier-ignore
@@ -53,7 +61,13 @@ function balloon() {
   };
   box(0, -0.13, 0, 0.105, 0.075, 0.085, 1, 0.2); // the basket, with a leather rim
   box(0, -0.0895, 0, 0.112, 0.012, 0.092, 1, 0.6);
-  for (const [sx, sz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) { // prettier-ignore
+  for (const [sx, sz] of [
+    [1, 1],
+    [1, -1],
+    [-1, 1],
+    [-1, -1],
+  ]) {
+    // prettier-ignore
     // the lines from the basket up to the mouth
     const a = [sx * 0.05, -0.09, sz * 0.04],
       b = [sx * 0.04, 0.075, sz * 0.036],
@@ -61,12 +75,20 @@ function balloon() {
     ix.push(q[0], q[1], q[2], q[1], q[3], q[2]);
   }
   // two who enjoy the view
-  for (const [x, z, c] of [[-0.022, 0.012, 0.3], [0.024, -0.006, 0.4]]) { // prettier-ignore
+  for (const [x, z, c] of [
+    [-0.022, 0.012, 0.3],
+    [0.024, -0.006, 0.4],
+  ]) {
+    // prettier-ignore
     box(x, -0.078, z, 0.026, 0.04, 0.02, 1, c);
     box(x, -0.05, z, 0.018, 0.02, 0.018, 1, 0.75);
   }
   // the flame: two crossed leaves
-  for (const [x, z] of [[1, 0], [0, 1]]) { // prettier-ignore
+  for (const [x, z] of [
+    [1, 0],
+    [0, 1],
+  ]) {
+    // prettier-ignore
     const q = [v(-0.026 * x, -0.028, -0.026 * z, [0, 1, 0], -1, 0, 2), v(0.026 * x, -0.028, 0.026 * z, [0, 1, 0], 1, 0, 2), v(-0.026 * x, 0.15, -0.026 * z, [0, 1, 0], -1, 1, 2), v(0.026 * x, 0.15, 0.026 * z, [0, 1, 0], 1, 1, 2)]; // prettier-ignore
     ix.push(q[0], q[1], q[2], q[1], q[3], q[2]);
   }

@@ -191,7 +191,9 @@ export default {
     let lip = null,
       coming = null,
       show = 0,
-      pause = null; // [seconds, done], see wait
+      late = 0,
+      last = 0,
+      pause = null; // [seconds, done, show], see wait
     const ready = () =>
       (coming ??= import('./poster/moustache.js')
         .then(async ({ Moustache }) => {
@@ -220,8 +222,17 @@ export default {
         console.error('[moustache]', e);
       }
     }
-    /** Seconds of the picture's own time. False when something else has begun meanwhile. */
-    const wait = (s) => new Promise((done) => (pause = [s, done, show]));
+    /** Resolves false when it has been called for once more meanwhile. A slow machine takes several of these steps in one picture. */
+    const wait = (s) => {
+      if (late >= s) {
+        late -= s;
+        return true;
+      }
+      return new Promise((done) => {
+        pause = [s - late, done, show];
+        late = 0;
+      });
+    };
     ctx.eggs.define(LIP, async () => {
       show++;
       await ready();
@@ -290,9 +301,14 @@ export default {
         return state;
       },
       update(dt) {
-        if (pause && (pause[0] -= dt) <= 0) {
-          const [, done, mine] = pause;
+        // breath fades by the clock on the wall, however long a frame takes, and so whoever draws in it goes by the same one
+        const now = performance.now(),
+          real = flags.still ? dt : Math.max(dt, Math.min(0.25, (now - last) / 1000));
+        last = now;
+        if (pause && (pause[0] -= real) <= 0) {
+          const [left, done, mine] = pause;
           pause = null;
+          late = Math.min(0.5, -left);
           done(mine === show);
         }
         if (lip?.on) {

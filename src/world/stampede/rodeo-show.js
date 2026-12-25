@@ -97,6 +97,7 @@ export class Life {
     this.base = new Float64Array(12);
     this.step = 0; //      strides of the bronc
     this.legs = 0; //      how much it walks: 0 stands
+    this.thud = 0; //      it has just come down
     this.bucks = 0; //     how much of it is bucking
     this.gate = { a: 0, v: 0 };
     this.board = { a: 0, v: 0, turn: 0 };
@@ -238,7 +239,7 @@ export class Life {
           ctx.vapour.puff({ at: this.hoof, count: 3, size: 0.05, spread: 0.2, color: 'snow', seconds: 0.8, opacity: 0.55 });
         }
         ctx.audio.play('hoof', { at: this.hoof, gain: 0.7, rate: l ? 0.86 : 0.74, caption: '' });
-        this.thud = 1;
+        this.thud = l ? 1 : 2; // which hooves came down: hind, fore
       }
       this.lastBuck = b.u;
     } else {

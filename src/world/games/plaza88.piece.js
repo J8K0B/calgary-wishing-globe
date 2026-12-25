@@ -26,10 +26,27 @@ export default {
       { audio, bus } = ctx,
       level = h.at.y + RINK.y,
       centre = h.world([0, RINK.y, MID]).toArray();
-    h.api.rink = { y: RINK.y, inside, part: (s) => skaters.part(s), line: (...a) => ice.line(...a), stand: (...a) => ice.stand(...a), skaters, h };
+    h.api.rink = {
+      y: RINK.y,
+      inside,
+      part: (s) => skaters.part(s),
+      line: (...a) => ice.line(...a),
+      stand: (...a) => ice.stand(...a),
+      skaters,
+      h,
+    };
     skaters.practise(72);
-    const smoke = ctx.vapour.plume({ at: h.world(chimney()).toArray(), rise: 0.42, size: 0.035, rate: 0.8, color: 'canvas', opacity: 0.34, spread: 0.12 });
+    const smoke = ctx.vapour.plume({
+      at: h.world(chimney()).toArray(),
+      rise: 0.42,
+      size: 0.035,
+      rate: 0.8,
+      color: 'canvas',
+      opacity: 0.34,
+      spread: 0.12,
+    });
 
+    const blades = audio.loop('rink', { at: centre, gain: 0.4 });
     // ---- a finger on the ice --------------------------------------------------------------------------------------
     const touch = {
       star: h.touch({
@@ -58,11 +75,11 @@ export default {
     h.touch({
       id: 'plaza-skaters',
       name: 'Three on skates',
-      meaning: 'A gentleman, a chair with a child behind it, and an aeroplane.',
+      meaning: 'A gentleman, a chair with a child behind it, and an airplane.',
       at: [-0.45, 0.2, MID],
       r: 0.2,
       order: 31,
-      focus: { dist: 2.3, az: h.at.h - 0.1, el: 0.36, clear: 1.2, aim: h.world([0, 0.16, MID]).toArray() },
+      focus: { dist: 2.05, az: h.at.h + 0.2, el: 0.6, clear: 1.2, aim: h.world([0, 0.12, MID]).toArray() }, // over the lamp by the walk
       act() {
         skaters.greet();
         audio.play('skate', { at: centre, gain: 0.3 });
@@ -119,15 +136,16 @@ export default {
       }
       return [x, z];
     };
-    const what = () => (function* () {
-      const eight = isEight(line) || (now - before.at < 9 && isTwo(before.line, line));
-      if (eight) {
-        ctx.say('An eight!', { who: 'crowd', seconds: 1.8, fresh: 1 });
-        return yield* star.finale(found);
-      }
-      if (line.length > 40 && !asked.n++) ctx.say('Was that a number? She knows a good one with two rounds.', { who: 'crowd', fresh: 5 });
-      yield* line.length > 40 ? star.spinning(1.7, 0.4) : star.rest(0.6);
-    })();
+    const what = () =>
+      (function* () {
+        const eight = isEight(line) || (now - before.at < 9 && isTwo(before.line, line));
+        if (eight) {
+          ctx.say('An eight!', { who: 'crowd', seconds: 1.8, fresh: 1 });
+          return yield* star.finale(found);
+        }
+        if (line.length > 40 && !asked.n++) ctx.say('Was that a number? She knows a good one with two rounds.', { who: 'crowd', fresh: 5 });
+        yield* line.length > 40 ? star.spinning(1.7, 0.4) : star.rest(0.6);
+      })();
     const found = () => {
       const at = star.world();
       ctx.discover('figure-eight', { at });
@@ -175,7 +193,11 @@ export default {
       skaters.part(16);
       star.play('show', star.rest(9));
       await ctx.rig.flyTo({ at: h.world([0, 0.1, MID + 0.02]), dist: 2.2, az: h.at.h + 0.08, el: 0.86, r: 0.5 });
-      if (ctx.walk.leg === leg) await star.play('show', star.own(0.165, () => star.finale(found)));
+      if (ctx.walk.leg === leg)
+        await star.play(
+          'show',
+          star.own(0.165, () => star.finale(found)),
+        );
       ctx.ceremony.end('figure-eight');
     });
 
@@ -195,6 +217,7 @@ export default {
         for (const f of off) f();
         brick.dispose();
         smoke.stop();
+        blades?.stop();
         skaters.dispose();
         ice.dispose();
       },

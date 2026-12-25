@@ -31,10 +31,7 @@ const pins = (c, { h }) => {
       c.fill();
     },
     star = (color, n, R, q) =>
-      fill(
-        color,
-        ...Array.from({ length: n * 2 }, (_, i) => [sin((i * PI) / n) * (i % 2 ? q : R), -cos((i * PI) / n) * (i % 2 ? q : R)]),
-      );
+      fill(color, ...Array.from({ length: n * 2 }, (_, i) => [sin((i * PI) / n) * (i % 2 ? q : R), -cos((i * PI) / n) * (i % 2 ? q : R)]));
   disc(0, 'riverBlue', () => {
     fill('felt', [-17, 11], [-7, -9], [-2, 0], [5, -13], [17, 11]);
     fill('sky', [5, -13], [9, -4], [5, -1], [2, -6]);

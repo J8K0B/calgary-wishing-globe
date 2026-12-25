@@ -78,7 +78,7 @@ export function mp4({ w, h, fps, chunks, description, colour }) {
         box(
           'mdia',
           full('mdhd', 0, zeros(8), u32(scale), u32(long), u16(0x55c4), u16(0)),
-          full('hdlr', 0, zeros(4), text('vide'), zeros(12), text('Fuji\0')),
+          full('hdlr', 0, zeros(4), text('vide'), zeros(12), text('Calgary\0')),
           box(
             'minf',
             full('vmhd', 1, zeros(8)),

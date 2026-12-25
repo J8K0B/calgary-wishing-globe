@@ -1,4 +1,15 @@
-import { ClampToEdgeWrapping, Color, DataTexture, LinearFilter, LinearMipmapLinearFilter, Mesh, RedFormat, UnsignedByteType, Vector2, Vector4 } from 'three';
+import {
+  ClampToEdgeWrapping,
+  Color,
+  DataTexture,
+  LinearFilter,
+  LinearMipmapLinearFilter,
+  Mesh,
+  RedFormat,
+  UnsignedByteType,
+  Vector2,
+  Vector4,
+} from 'three';
 import { Kit } from '../../../core/kit.js';
 import { col } from '../../../core/palette.js';
 import { ARCH, PILLAR, RINK, boards } from './shape.js';
@@ -8,7 +19,8 @@ import { ARCH, PILLAR, RINK, boards } from './shape.js';
 // in the colours of what they wear.
 //
 //   ice.line(x, z, x2, z2, depth)     a skate from here to there, in the frame of the plaza
-//   ice.stand(i, x, z, look)          somebody to mirror: look { top, legs, head: colours, tall, wide }. Without a look nobody
+//   ice.stand(i, x, z, look)          somebody to mirror: look { top, legs, head: colours, tall, wide }. Without a look nobody. Wider than .09 is a bear: legs are
+//                                     its fur, top is what it wears, head its hat
 const W = 640,
   LONG = 1.68, //   the part of the plaza that the lines are kept for
   WIDE = 1.02,
@@ -159,8 +171,13 @@ function material(ctx, uniforms) {
           vec4 w = uWho[i]; if (w.z < .01) continue;
           vec2 d = w.xy - o; float t = dot(d, r.xz)/max(rr, 1e-4); if (t < -.02 || t > best) continue;
           float y = r.y*t/w.z, off = length(d - r.xz*t), s = .004 + .02*t, wide = w.w*(y < .43 ? .72 : y < .77 ? 1.12 - .35*(y - .43) : y < .81 ? .4 : .74);
-          float a = smoothstep(wide + s, wide - s, off)*smoothstep(1.04, .98, y); if (a < .02) continue;
-          best = t; c = vec4((y < .43 ? uLegs[i] : y < .79 ? uTop[i] : uHead[i])*light, a);
+          bool bear = w.w > .09; // round below, a round head, and a brim. Fur has no hard edge
+          if (bear) s = .012 + .06*t, wide = w.w*(y < .58 ? sqrt(max(0., 1. - pow((y - .29)/.36, 2.))) : y < .83 ? .84*sqrt(max(0., 1. - pow((y - .71)/.2, 2.))) : y < .88 ? 1.2 : .56);
+          float a = smoothstep(wide + s, wide - s, off)*smoothstep(1.04, .98, y);
+          if (bear) a *= mix(smoothstep(.12, .42, off/w.w), 1., smoothstep(.09, .19, y)); // two legs
+          if (a < .02) continue;
+          vec3 look = bear ? (y > .83 ? uHead[i] : y > .16 && y < .55 ? uTop[i] : uLegs[i]) : y < .43 ? uLegs[i] : y < .79 ? uTop[i] : uHead[i];
+          best = t; c = vec4(look*light, a);
         }
         return c;
       }`,

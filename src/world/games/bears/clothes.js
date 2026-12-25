@@ -7,7 +7,7 @@ import { HAT_AT, WAIST, trunk } from './anatomy.js';
 import { PINS, ink } from './ink.js';
 
 // What they wear. Hidy: a felt hat with a wild rose of Alberta on it, a blue vest, a wide blue skirt with a white ruffle under it, a rose kerchief. Howdy: a very big hat with
-// the pins of 1988 on its band, a leather vest lined with fleece, a blue bandana with dots, a belt with a brass buckle.
+// the pins of 1988 on its band, a leather vest lined with fleece, a blue bandana with dots, a belt with a brass buckle. On the ice both of them strap on skates.
 //
 // Felt, suede and fleece are drawn by bears/look.js, which tells them apart by the phase of `cloth`.
 const { sin, cos, abs, PI, max, exp } = Math;
@@ -52,6 +52,7 @@ export function dress(ctx, k, B, { she, M, bodyAt, r }) {
     belt(k, B, (a, y, lift) => M.body.cast([0, y, 0], [sin(a), 0, cos(a)], lift, 0.3), bodyAt);
     bandana(ctx, k, B, form, r);
   }
+  skates(k, B, M, she);
 }
 
 // ---- hats -----------------------------------------------------------------------------------------
@@ -194,7 +195,11 @@ function rose(k, B, r) {
         (u, v) => {
           const w = 0.0112 * Math.sqrt(clamp(sin(clamp(u * 0.8 + 0.07) * PI))),
             x = 0.0018 + u * len * (1 - 0.13 * exp(-((v / 0.35) ** 2)) * u * u);
-          return [cos(a) * x - sin(a) * v * w, sin(a) * x + cos(a) * v * w, lean * (1 - (1 - u) ** 2) + 0.0036 * v * v * u - 0.003 * u ** 4];
+          return [
+            cos(a) * x - sin(a) * v * w,
+            sin(a) * x + cos(a) * v * w,
+            lean * (1 - (1 - u) ** 2) + 0.0036 * v * v * u - 0.003 * u ** 4,
+          ];
         },
         d === 2 ? 4 : 2,
         d === 2 ? 4 : 2,
@@ -246,7 +251,17 @@ function pins(ctx, k, B) {
     H = shapeOf(o),
     to = worn([-0.12, 0, 0.06]);
   // [which, way round, height on the crown, size]
-  for (const [i, a, t, q] of [[1, 0.08, 0.17, 0.0105], [0, 0.52, 0.2, 0.009], [5, -0.42, 0.16, 0.0085], [2, 0.93, 0.13, 0.0088], [6, -0.86, 0.19, 0.0095], [3, 0.3, 0.47, 0.0085], [7, -0.24, 0.43, 0.0088], [4, 0.74, 0.44, 0.0082]]) { // prettier-ignore
+  for (const [i, a, t, q] of [
+    [1, 0.08, 0.17, 0.0105],
+    [0, 0.52, 0.2, 0.009],
+    [5, -0.42, 0.16, 0.0085],
+    [2, 0.93, 0.13, 0.0088],
+    [6, -0.86, 0.19, 0.0095],
+    [3, 0.3, 0.47, 0.0085],
+    [7, -0.24, 0.43, 0.0088],
+    [4, 0.74, 0.44, 0.0082],
+  ]) {
+    // prettier-ignore
     const at = to(H.side(a, t, t < 0.3 ? 0.0042 : 0.0012)),
       Z = norm(add(at, to(H.side(a, t - 0.05, -0.02)), -1));
     pin(k, B.hat, picture, i, at, Z, q);
@@ -274,11 +289,15 @@ function vest(k, B, on, bodyAt, { open, low, color, hem, she }) {
   const nu = [5, 10, 18][d],
     nv = [1, 3, 6][d];
   for (const s of [1, -1]) {
-    lay(k, grid((u, v) => at(s, u, v), nu, nv, { inside: () => [0, 0.24, 0], uv: (u, v) => [v * 0.11, u * 0.27] }), {
-      ...stuff,
-      bones,
-      shade: (x, y) => lerp(0.86, 1, smoothstep(0.17, 0.25, y)),
-    });
+    lay(
+      k,
+      grid((u, v) => at(s, u, v), nu, nv, { inside: () => [0, 0.24, 0], uv: (u, v) => [v * 0.11, u * 0.27] }),
+      {
+        ...stuff,
+        bones,
+        shade: (x, y) => lerp(0.86, 1, smoothstep(0.17, 0.25, y)),
+      },
+    );
     if (!d) continue;
     // over the shoulder, close to the neck
     const strap = grid(
@@ -304,7 +323,11 @@ function vest(k, B, on, bodyAt, { open, low, color, hem, she }) {
     const m = d === 2 ? 1 : 0.45;
     edge(line((t) => at(s, 0, t, 0.001), Math.round(10 * m)));
     edge(line((t) => at(s, t, 0, 0.001), Math.round(18 * m)));
-    if (!she) edge(line((t) => at(s, lerp(0.21, 0.72, t), 1, -0.001), Math.round(14 * m)), 0.92);
+    if (!she)
+      edge(
+        line((t) => at(s, lerp(0.21, 0.72, t), 1, -0.001), Math.round(14 * m)),
+        0.92,
+      );
     else if (d === 2) edge(line((t) => at(s, lerp(0.16, 0.74, t), 1, 0.0004), 14));
     if (d < 2) continue;
     if (she) {
@@ -353,7 +376,14 @@ function belt(k, B, on, bodyAt) {
   lay(k, pose(oval, at, X, Z, Y.map((e) => -e)), { ...brass, bones }); // prettier-ignore
   if (d < 2) return;
   // on it a paw, worked in relief
-  for (const [x, q, w] of [[0, -0.0024, 0.0052], [-0.0072, 0.0036, 0.0024], [-0.0026, 0.0066, 0.0026], [0.0026, 0.0066, 0.0026], [0.0072, 0.0036, 0.0024]]) // prettier-ignore
+  for (const [x, q, w] of [
+    [0, -0.0024, 0.0052],
+    [-0.0072, 0.0036, 0.0024],
+    [-0.0026, 0.0066, 0.0026],
+    [0.0026, 0.0066, 0.0026],
+    [0.0072, 0.0036, 0.0024],
+  ])
+    // prettier-ignore
     k.ball(w, { at: add(add(add(at, X, x), Y, q), Z, 0.0028), scale: [1, 0.9, 0.42], sub: 0, ...brass, color: 'goldLeaf', skin: () => bones });
 }
 
@@ -382,7 +412,8 @@ function skirt(ctx, k, B, on) {
     n = [13, 39, 78][d],
     m = [2, 4, 6][d],
     hem = ink(ctx, 'hem');
-  const wrap = (fn, nu, nv, o = {}) => grid((u, v) => fn(u * TAU, clamp(v)), nu, nv, { wrap: true, uv: (u, v) => [v * 0.13, u * 0.85], ...o });
+  const wrap = (fn, nu, nv, o = {}) =>
+    grid((u, v) => fn(u * TAU, clamp(v)), nu, nv, { wrap: true, uv: (u, v) => [v * 0.13, u * 0.85], ...o });
   const outer = wrap((a, v) => at(a, v, FOLD), n, m, { inside: (u, v, p) => [0, p[1] + 0.03, 0.011] });
   outer.t = [];
   for (let j = 0; j <= m; j++) for (let i = 0; i <= n; i++) outer.t.push(((i / n) * 3) % 1.0001, 1 - j / m);
@@ -429,12 +460,61 @@ function skirt(ctx, k, B, on) {
   );
 }
 
+// ---- one night in six ------------------------------------------------------------------------------
+/** How far they lift whoever stands on them. */
+export const SKATE = 0.021;
+/** Skates to strap under a paw: a steel runner that curls up before the toes, a bed of wood, two straps. Their bones are tiny when nobody skates (bear.js). */
+function skates(k, B, M, she) {
+  const { d } = k,
+    x = 0.0608,
+    leather = she ? cloth(ROSE_DEEP, 0.35) : suede(SADDLE),
+    steel = { kind: 'metal', rough: 0.24, snow: 0, color: 'steel' };
+  for (const [i, s] of [1, -1].entries()) {
+    const bone = B[s > 0 ? 'skateL' : 'skateR'],
+      foot = M.feet[i];
+    k.box(0.0046, 0.0125, 0.114, { at: [s * x, 0.0063 - SKATE, 0.013], bevel: d === 2 ? 0.001 : 0, ...steel, bone });
+    if (!d) continue;
+    k.box(0.048, 0.009, 0.108, { at: [s * x, -0.0032, 0.013], kind: 'wood', color: 'cedarwood', grain: 'z', bevel: d === 2 ? 0.0022 : 0, snow: 0, bone });
+    const n = d === 2 ? 11 : 6,
+      curl = Array.from({ length: n + 1 }, (_, j) => {
+        const a = lerp(-1.75, 3.5, j / n),
+          q = lerp(0.0165, 0.0058, j / n);
+        return [s * x, 0.0002 + sin(a) * q, 0.0985 + cos(a) * q];
+      });
+    lay(k, strand([[s * x, 0.0022 - SKATE, 0.064], [s * x, 0.0032 - SKATE, 0.082], ...curl], 0.0027, d === 2 ? 6 : 4), { ...steel, bones: bone }); // prettier-ignore
+    // one strap over the toes, one round the ankle; `way`: from where, and which way, for u along the strap
+    const strap = (way, nu, wide, wrap) =>
+      lay(
+        k,
+        grid(
+          (u, v) => {
+            const [from, dir] = way(u, (v - 0.5) * wide);
+            return foot.cast(from, dir, 0.0044 * (1 - 0.6 * (abs(v - 0.5) * 2) ** 6), 0.1);
+          },
+          nu,
+          d === 2 ? 2 : 1,
+          { wrap, inside: () => [s * x, 0.014, 0.012], uv: (u, v) => [u * 0.16, v * wide] },
+        ),
+        { ...leather, bones: bone },
+      );
+    const over = (a) => [s * sin(a), cos(a), 0];
+    strap((u, z) => [[s * 0.0625, 0.01, 0.038 + z], over(lerp(-1.75, 1.75, u))], d === 2 ? 14 : 7, 0.0125, false);
+    strap((u, y) => [[s * 0.0585, 0.034 + 0.007 * cos(u * TAU) + y, 0.001], [sin(u * TAU), 0, cos(u * TAU)]], d === 2 ? 18 : 9, 0.011, true); // prettier-ignore
+    if (d < 2) continue;
+    const put = (at) => k.ball(0.0052, { at, scale: [1, 1, 1], sub: 1, ...brass, bone });
+    put(foot.cast([s * 0.0625, 0.01, 0.038], over(0.75), 0.0052, 0.1));
+    put(foot.cast([s * 0.0585, 0.0375, 0.001], [s * 0.9, 0, 0.42], 0.0052, 0.1));
+  }
+}
+
 // ---- round the neck --------------------------------------------------------------------------------
 /** The way round the neck, under the chin. */
-const collar = (form, lift, front = 0) => (a) => {
-  const y = 0.3045 - (0.0165 + front) * smoothstep(-0.35, 1, cos(a));
-  return form.cast([0, y, 0], [sin(a), 0, cos(a)], lift, 0.3);
-};
+const collar =
+  (form, lift, front = 0) =>
+  (a) => {
+    const y = 0.3045 - (0.0165 + front) * smoothstep(-0.35, 1, cos(a));
+    return form.cast([0, y, 0], [sin(a), 0, cos(a)], lift, 0.3);
+  };
 function roll(k, B, form, color, r0, o = {}) {
   const { d } = k,
     n = [9, 18, 30][d],
@@ -454,7 +534,13 @@ function kerchief(k, B, form, M, r) {
     X = norm(cross([0, 1, 0], Z)),
     Y = cross(Z, X);
   k.ball(0.0086, { at, scale: [1, 0.9, 0.9], sub: 1, ...cloth(ROSE, 0.35), bone: B.chest });
-  for (const [a, len, w] of [[-0.75, 0.036, 0.0145], [-1.95, 0.03, 0.013], [0.55, 0.02, 0.011], [2.75, 0.019, 0.011]]) { // prettier-ignore
+  for (const [a, len, w] of [
+    [-0.75, 0.036, 0.0145],
+    [-1.95, 0.03, 0.013],
+    [0.55, 0.02, 0.011],
+    [2.75, 0.019, 0.011],
+  ]) {
+    // prettier-ignore
     const tail = len > 0.025,
       raw = pad(
         (u, v) => {
@@ -487,7 +573,12 @@ function bandana(ctx, k, B, form, r) {
       const a = lerp(-0.98, 0.98, u),
         top = ring(a * (1 - v * 0.86)),
         y = lerp(top[1] - 0.003, 0.226, v * (1 - 0.35 * abs(u * 2 - 1) ** 2)),
-        p = form.cast([0, y, 0], [sin(a * (1 - v * 0.9)), 0, cos(a * (1 - v * 0.9))], 0.0092 + 0.003 * sin(u * 9 + v * 4) * v + 0.004 * v, 0.3);
+        p = form.cast(
+          [0, y, 0],
+          [sin(a * (1 - v * 0.9)), 0, cos(a * (1 - v * 0.9))],
+          0.0092 + 0.003 * sin(u * 9 + v * 4) * v + 0.004 * v,
+          0.3,
+        );
       return p;
     },
     raw = grid((u, v) => at(clamp(u), clamp(v)), nu, nv, { inside: () => [0, 0.26, -0.05], uv: (u, v) => [v * 0.07, u * 0.12] });
@@ -508,7 +599,11 @@ function bandana(ctx, k, B, form, r) {
   k.ball(0.0092, { at: b, sub: 1, ...cloth('turquoise', 0.35), bone: B.chest });
   for (const s of [1, -1]) {
     const o = pad(
-      (u, v) => [b[0] + s * (0.004 + u * 0.02) + v * 0.002, b[1] - u * 0.028 - v * s * 0.004, b[2] - 0.004 - 0.004 * sin(u * 3) + v * 0.007 * u],
+      (u, v) => [
+        b[0] + s * (0.004 + u * 0.02) + v * 0.002,
+        b[1] - u * 0.028 - v * s * 0.004,
+        b[2] - 0.004 - 0.004 * sin(u * 3) + v * 0.007 * u,
+      ],
       d === 2 ? 4 : 2,
       2,
       0.001,

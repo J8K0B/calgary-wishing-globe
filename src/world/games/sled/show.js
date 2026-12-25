@@ -21,7 +21,20 @@ const HEAD = 0.36; // where one looks at a person
 /** One of the four. A scene moves him: a place in the frame of the piece, or a seat in the sled. */
 class Man {
   constructor(run, i) {
-    Object.assign(this, { run, i, x: 0, y: 0, z: 0, h: 0, sit: 0, move: fireside, t: 0, steps: 0, scale: 1, o: { seed: (i * 0.618 + 0.2) % 1, side: 0, look: 0 } });
+    Object.assign(this, {
+      run,
+      i,
+      x: 0,
+      y: 0,
+      z: 0,
+      h: 0,
+      sit: 0,
+      move: fireside,
+      t: 0,
+      steps: 0,
+      scale: 1,
+      o: { seed: (i * 0.618 + 0.2) % 1, side: 0, look: 0 },
+    });
   }
   stand(x, y, z, h) {
     this.x = x;
@@ -39,7 +52,20 @@ class Man {
 export class Run {
   constructor(ctx, h) {
     const ground = groundOf(ctx, h);
-    Object.assign(this, { ctx, h, ground, track: course(ground), joy: 0, gasp: 0, held: 0, first: 0, warm: 0, idle: 0, busy: false, gone: false });
+    Object.assign(this, {
+      ctx,
+      h,
+      ground,
+      track: course(ground),
+      joy: 0,
+      gasp: 0,
+      held: 0,
+      first: 0,
+      warm: 0,
+      idle: 0,
+      busy: false,
+      gone: false,
+    });
     this.men = CREW.map((_, i) => new Man(this, i));
     this.sled = { s: READY, w: 0, yaw: 0, own: 0, flat: 0 };
     const [at, turn] = deckAt(this.track);
@@ -63,7 +89,16 @@ export class Run {
         q = way(lerp(OUT + 0.12, OUT + 1.2, u), {}),
         x = lerp(ax, bx, f % 1) - cos(q.h) * side * off,
         z = lerp(az, bz, f % 1) + sin(q.h) * side * off;
-      return { i: i + 4, x, z, y: ground(x, z) + 0.012, h: q.h + (side * PI) / 2, scale, late: ((i * 0.618) % 1) * 1.6, o: { seed: (i * 0.618) % 1, turn: 0, up: 0, joy: 0, gasp: 0 } };
+      return {
+        i: i + 4,
+        x,
+        z,
+        y: ground(x, z) + 0.012,
+        h: q.h + (side * PI) / 2,
+        scale,
+        late: ((i * 0.618) % 1) * 1.6,
+        o: { seed: (i * 0.618) % 1, turn: 0, up: 0, joy: 0, gasp: 0 },
+      };
     });
     this.w = new Vector3();
     this.m = new Matrix4();
@@ -137,7 +172,7 @@ export class Run {
     return new Promise((done) => (this.done = done));
   }
   *over(seconds, fn) {
-    for (let a = 0; a < seconds; ) {
+    for (let a = 0; a < seconds;) {
       a = min(seconds, a + this.dt);
       fn(a / seconds, this.dt);
       yield;
@@ -156,7 +191,9 @@ export class Run {
       side = [1, -1, 0, 0]; // the pilot at its left, the second at its right, two behind
     // the shortest way to the left handle goes round the tail
     const via = [[-0.02, 0.36], null, [0.14, 0.33], [0.2, 0.3]].map((p) => p && this.from(...p, new Vector3()));
-    yield* this.over(0.5, (u) => men.forEach((m) => m.act(fireside, this.t, { look: lerp(0, m.i % 2 ? 0.7 : -0.7, smoothstep(0, 0.6, u)) })));
+    yield* this.over(0.5, (u) =>
+      men.forEach((m) => m.act(fireside, this.t, { look: lerp(0, m.i % 2 ? 0.7 : -0.7, smoothstep(0, 0.6, u)) })),
+    );
     yield* this.over(1.35, (u) => {
       men.forEach((m, i) => {
         const [bx, bz] = BARS[i],
@@ -320,7 +357,13 @@ export class Run {
         m.h += angleDelta(m.h, aim) * (1 - Math.exp(-dt * 9));
         m.stand(x, p.y, z, m.h);
         m.steps += d / 0.17;
-        m.act(home, m.steps, { side: side[i], k: smoothstep(0, 0.1, q) * smoothstep(1, 0.9, q), wave: 0, look: 0, tall: side[i] ? 0.8 : 0.3 });
+        m.act(home, m.steps, {
+          side: side[i],
+          k: smoothstep(0, 0.1, q) * smoothstep(1, 0.9, q),
+          wave: 0,
+          look: 0,
+          tall: side[i] ? 0.8 : 0.3,
+        });
       });
     });
     // THE WALK
@@ -346,7 +389,13 @@ export class Run {
           wave = side[i] ? smoothstep(0.32 + i * 0.12, 0.42 + i * 0.12, u) * smoothstep(0.9, 0.8, u) : 0;
         m.steps += step;
         m.stand(p.x, p.y, p.z, way(sled.s, Q).h);
-        m.act(home, m.steps, { side: side[i], k: 0.35 + 0.65 * ease, wave, look: 0.75 * sin(a * 0.8 + i * 1.7) * smoothstep(0.08, 0.25, u), tall: (side[i] ? 0.86 : 0.3) + 0.12 * smoothstep(0.2, 0.6, u) });
+        m.act(home, m.steps, {
+          side: side[i],
+          k: 0.35 + 0.65 * ease,
+          wave,
+          look: 0.75 * sin(a * 0.8 + i * 1.7) * smoothstep(0.08, 0.25, u),
+          tall: (side[i] ? 0.86 : 0.3) + 0.12 * smoothstep(0.2, 0.6, u),
+        });
       });
       if ((claps -= dt) < 0) {
         claps = 1.5;
@@ -380,7 +429,14 @@ export class Run {
     this.joy = max(this.joy, 7);
     yield* this.over(6.5, (u) => {
       // as one stands there: 0 is at the left end, 1 at the right one
-      men.forEach((m, i) => m.act(proud, u * 6.5, { l: i ? 1 : 0, r: i === 1 ? 0 : 1, k: smoothstep(0, 0.08, u) * (1 - 0.6 * smoothstep(0.75, 0.95, u)), look: 0.2 * sin(u * 9 + i) }));
+      men.forEach((m, i) =>
+        m.act(proud, u * 6.5, {
+          l: i ? 1 : 0,
+          r: i === 1 ? 0 : 1,
+          k: smoothstep(0, 0.08, u) * (1 - 0.6 * smoothstep(0.75, 0.95, u)),
+          look: 0.2 * sin(u * 9 + i),
+        }),
+      );
     });
     this.busy = false;
     this.warm = 0;
@@ -393,7 +449,16 @@ export class Run {
       side = [1, -1, 0, 0],
       at = this.where(0.15);
     ctx.audio.play('gust', { at, gain: 0.3 });
-    for (const x of [-0.12, 0, 0.12]) ctx.vapour.puff({ at: [at[0] + x, at[1], at[2] + 0.1], count: 14, size: 0.09, spread: 0.4, color: 'snow', seconds: 1.9, opacity: 0.85 });
+    for (const x of [-0.12, 0, 0.12])
+      ctx.vapour.puff({
+        at: [at[0] + x, at[1], at[2] + 0.1],
+        count: 14,
+        size: 0.09,
+        spread: 0.4,
+        color: 'snow',
+        seconds: 1.9,
+        opacity: 0.85,
+      });
     yield* this.over(0.45, () => {});
     this.rest();
     const fire = men.map(({ x, z, h }) => ({ x, z, h }));

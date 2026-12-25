@@ -21,7 +21,22 @@ const { sin, atan, atan2, hypot, min, max, PI } = Math;
 /** One of those who jump. A scene moves him by hand: x, y, z in the frame of the hill, turn, pitch (nose down), roll, pose, u, o. */
 class Flyer {
   constructor(hill, i, look) {
-    Object.assign(this, { hill, i, look, x: 0, y: 0, z: 0, turn: 0, pitch: 0, roll: 0, pose: wait, u: 0, scale: 1, on: false, busy: false });
+    Object.assign(this, {
+      hill,
+      i,
+      look,
+      x: 0,
+      y: 0,
+      z: 0,
+      turn: 0,
+      pitch: 0,
+      roll: 0,
+      pose: wait,
+      u: 0,
+      scale: 1,
+      on: false,
+      busy: false,
+    });
     this.o = { t: 0, pitch: 0, pose: wait };
     this.gen = null;
   }
@@ -40,7 +55,7 @@ class Flyer {
     }
   }
   *over(seconds, fn) {
-    for (let a = 0; a < seconds; ) {
+    for (let a = 0; a < seconds;) {
       a = min(seconds, a + this.dt);
       fn(a / seconds, this.dt);
       yield;
@@ -128,7 +143,17 @@ export class Hill {
     this.waiting();
     this.crowd = CROWD.map(({ at: [x, z], scale = 1 }, i) => {
       const w = h.world([x, 0, z]);
-      return { i: i + 3, x: w.x, y: ctx.terrain.heightAt(w.x, w.z) + 0.012, z: w.z, lx: x, lz: z, h: z > 3 ? PI - x * 0.5 : atan2(-x, -0.28), scale, o: { seed: (i * 0.618) % 1, turn: 0, up: 0, joy: 0 } };
+      return {
+        i: i + 3,
+        x: w.x,
+        y: ctx.terrain.heightAt(w.x, w.z) + 0.012,
+        z: w.z,
+        lx: x,
+        lz: z,
+        h: z > 3 ? PI - x * 0.5 : atan2(-x, -0.28),
+        scale,
+        o: { seed: (i * 0.618) % 1, turn: 0, up: 0, joy: 0 },
+      };
     });
     this.put = { x: 0, y: 0, z: 0, h: 0, lean: 0, move: skis, t: 0, scale: 1, o: null };
     this.w = new Vector3();

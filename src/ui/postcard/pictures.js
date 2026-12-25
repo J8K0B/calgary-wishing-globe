@@ -1,30 +1,100 @@
-import { GREET, SIT, STROLL, WALK, coyote, cyclist, dome, figure, flakes, massif, poplar, range, ripples, skyline, spruce, tower, twinkle, wood } from './cuts.js';
+import {
+  GREET,
+  SIT,
+  STROLL,
+  WALK,
+  coyote,
+  cyclist,
+  dome,
+  figure,
+  massif,
+  poplar,
+  range,
+  ripples,
+  skyline,
+  spruce,
+  tower,
+  twinkle,
+  wood,
+} from './cuts.js';
 import { H, M, Press, W } from './press.js';
+import { PERSONAL, STORIES } from './stories.js';
 import { makeRng } from '../../core/random.js';
 
-// The fronts of the postcards from Calgary. Each is a few strong shapes in three to five inks, printed when somebody wants to see it:
+// The fronts of the postcards from Calgary. Each is a few strong shapes in a handful of inks, printed when somebody wants to see it:
 //   picture('two-rivers', 900)  -> canvas, so many pixels wide
+//   picture('bricks', 900, { name: 'Riley', year: 2027 })      two of them are made for one person (stories.js)
 const { sin, cos, PI } = Math;
 const L = M - 6,
   R = W - M + 6;
-/** A row of points, uneven like the edge of a wood. */
-const rough = (name, x0, x1, n, f) => {
-  const r = makeRng(name);
-  return range(n, (i, u) => [x0 + (x1 - x0) * u, f(u, r, i)]);
-};
 
-const PICTURES = {
+const PLACES = {
   // ---- the Bow from the left, the Elbow from the right, and what lies between them
   'two-rivers'(s) {
-    const back = massif([[10, 176, -90, 110], [120, 184, 20, 220], [318, 170, 210, 430], [505, 176, 400, 600], [610, 190, 540, 690], [800, 182, 700, 900]], 262, { seed: 'far' }),
+    const back = massif(
+        [
+          [10, 176, -90, 110],
+          [120, 184, 20, 220],
+          [318, 170, 210, 430],
+          [505, 176, 400, 600],
+          [610, 190, 540, 690],
+          [800, 182, 700, 900],
+        ],
+        262,
+        { seed: 'far' },
+      ),
       alps = massif(
-        [[60, 150, -60, 190], [872, 142, 760, 990], [240, 128, 110, 360], [756, 150, 660, 850], [420, 116, 300, 560], [530, 158, 450, 620], [150, 158, 60, 250], [340, 160, 260, 430]],
+        [
+          [60, 150, -60, 190],
+          [872, 142, 760, 990],
+          [240, 128, 110, 360],
+          [756, 150, 660, 850],
+          [420, 116, 300, 560],
+          [530, 158, 450, 620],
+          [150, 158, 60, 250],
+          [340, 160, 260, 430],
+        ],
         262,
         { seed: 'two-rivers' },
       ),
-      town = [[L, 250], [180, 244], [450, 250], [700, 244], [R, 250], [R, 300], [780, 312], [670, 344], [570, 392], [500, 438], [456, 456], [416, 424], [344, 362], [236, 314], [110, 292], [L, 286]],
-      left = [[L, 340], [96, 346], [186, 380], [232, 434], [222, 500], [172, 560], [150, H + 20], [L, H + 20]],
-      right = [[R, 372], [800, 384], [718, 420], [672, 474], [676, 536], [716, 580], [734, H + 20], [R, H + 20]];
+      town = [
+        [L, 250],
+        [180, 244],
+        [450, 250],
+        [700, 244],
+        [R, 250],
+        [R, 300],
+        [780, 312],
+        [670, 344],
+        [570, 392],
+        [500, 438],
+        [456, 456],
+        [416, 424],
+        [344, 362],
+        [236, 314],
+        [110, 292],
+        [L, 286],
+      ],
+      left = [
+        [L, 340],
+        [96, 346],
+        [186, 380],
+        [232, 434],
+        [222, 500],
+        [172, 560],
+        [150, H + 20],
+        [L, H + 20],
+      ],
+      right = [
+        [R, 372],
+        [800, 384],
+        [718, 420],
+        [672, 474],
+        [676, 536],
+        [716, 580],
+        [734, H + 20],
+        [R, H + 20],
+      ];
     const lands = (p) => p.blob(town).box(L, 246, R, 34).blob(left).blob(right),
       D = [650, 326, 214],
       tents = (p, f) => [[62, 470, 62], [122, 446, 50], [106, 520, 72]].forEach((t) => f(p, ...t)); // prettier-ignore
@@ -128,7 +198,12 @@ const PICTURES = {
     });
     s.print('ink', (p) => {
       skyline(p, ...CITY, 'all');
-      p.ground([[L, 552], [200, 556], [500, 550], [R, 556]]);
+      p.ground([
+        [L, 552],
+        [200, 556],
+        [500, 550],
+        [R, 556],
+      ]);
       p.away(() => {
         skyline(p, ...CITY, 'windows', { lit: 0.6 });
         tower(p, X, Y, T, 'all');
@@ -162,7 +237,13 @@ const PICTURES = {
       alps.shade(p);
       p.away(() => dome(p, ...D, 'all'));
       dome(p, ...D, 'shade');
-      p.ground([[L, 446], [240, 436], [450, 438], [660, 436], [R, 446]]);
+      p.ground([
+        [L, 446],
+        [240, 436],
+        [450, 438],
+        [660, 436],
+        [R, 446],
+      ]);
       p.away(() => {
         p.chatter(L, 456, W, 140, { n: 34, long: [60, 180], thick: [1.4, 3.2] });
         eights(p);
@@ -233,7 +314,13 @@ const PICTURES = {
       });
     });
     s.print('denim', (p) => {
-      p.ground([[L, 378], [220, 374], [450, 378], [700, 373], [R, 378]]);
+      p.ground([
+        [L, 378],
+        [220, 374],
+        [450, 378],
+        [700, 373],
+        [R, 378],
+      ]);
       p.away(() => ripples(p, [[450, 380, 1500], [450, 470, 1500], [450, 590, 1500]], { rows: 34, w: 3.4, share: 0.12 })); // prettier-ignore
       p.box(276, 400, 352, 92).box(200, 490, 500, 80);
       p.away(() => p.type('MEET ME', 450, 482, 88, { gap: 4 }).type('IN THE MIDDLE', 450, 562, 74, { gap: 3 }));
@@ -284,7 +371,10 @@ const PICTURES = {
       });
     });
     s.print('rose', (p) => {
-      p.ribbon(arch, arch.map(([x, y]) => [x, y + 40]));
+      p.ribbon(
+        arch,
+        arch.map(([x, y]) => [x, y + 40]),
+      );
       p.away(() => {
         alps.all(p);
         p.chatter(L, 170, W, 160, { n: 20, long: [60, 200], thick: [1.6, 4] });
@@ -402,6 +492,7 @@ const PICTURES = {
     });
   },
 };
+const PICTURES = { ...PLACES, ...STORIES };
 const west = (p) => p.type('LOOK WEST', 450, 124, 96, { gap: 8 });
 /** A blade under a boot: at the joint, turned. */
 const skate = (p, x, y, h, [a, b], turn) => p.at(x + a * h, y - b * h, () => p.poly([[-0.06, 0], [0.095, 0], [0.1, -0.012], [0.075, -0.014], [0.07, -0.03], [-0.03, -0.045], [-0.04, -0.014], [-0.06, -0.012]], 0), { k: h, turn }); // prettier-ignore
@@ -415,13 +506,49 @@ function man(p, part) {
     Y,
     () => {
       if (part === 'body') {
-        p.blob([[-84, 2], [-92, -44], [-60, -96], [0, -112], [62, -92], [90, -40], [80, 2], [0, 10]]);
-        p.blob([[-46, -92], [-56, -132], [-34, -170], [6, -182], [46, -164], [60, -126], [48, -88], [4, -80]]);
+        p.blob([
+          [-84, 2],
+          [-92, -44],
+          [-60, -96],
+          [0, -112],
+          [62, -92],
+          [90, -40],
+          [80, 2],
+          [0, 10],
+        ]);
+        p.blob([
+          [-46, -92],
+          [-56, -132],
+          [-34, -170],
+          [6, -182],
+          [46, -164],
+          [60, -126],
+          [48, -88],
+          [4, -80],
+        ]);
         p.blob([[-26, -170], [-34, -204], [-12, -232], [20, -238], [50, -220], [56, -190], [38, -166], [6, -160]]); // prettier-ignore
       } else if (part === 'shade') {
-        p.blob([[30, 4], [66, -30], [70, -76], [90, -40], [82, 2]]);
-        p.blob([[26, -88], [46, -112], [46, -156], [60, -126], [48, -88]]);
-        p.blob([[26, -164], [42, -186], [40, -224], [56, -190], [38, -166]]);
+        p.blob([
+          [30, 4],
+          [66, -30],
+          [70, -76],
+          [90, -40],
+          [82, 2],
+        ]);
+        p.blob([
+          [26, -88],
+          [46, -112],
+          [46, -156],
+          [60, -126],
+          [48, -88],
+        ]);
+        p.blob([
+          [26, -164],
+          [42, -186],
+          [40, -224],
+          [56, -190],
+          [38, -166],
+        ]);
       } else if (part === 'ink') {
         p.disc(-4, -208, 4.4, 5.4).disc(22, -210, 4.4, 5.4);
         for (const [x, y] of [[-14, -180], [-6, -186], [4, -188], [14, -187], [23, -183]]) p.disc(x, y, 2.7); // prettier-ignore
@@ -440,7 +567,15 @@ function man(p, part) {
         p.away(() => {
           for (const x of [70, 96, 124, 152]) p.bar(x, -206, x + 4, -146, 4);
         });
-      } else if (part === 'nose') p.poly([[8, -202], [60, -190], [8, -192]], 0);
+      } else if (part === 'nose')
+        p.poly(
+          [
+            [8, -202],
+            [60, -190],
+            [8, -192],
+          ],
+          0,
+        );
     },
     { k: 1 },
   );
@@ -466,20 +601,20 @@ const lay = (key, it) => {
   made.set(key, it);
   return it;
 };
-/** Prints a front at once, or finds it among those that lie there already. */
-export function picture(id, width = 900) {
+/** Prints a front at once, or finds it among those that lie there already. who: { name, year }, for the cards that are made for one person. */
+export function picture(id, width = 900, who = {}) {
   const s = new Press(width, id);
-  PICTURES[id]?.(s);
+  PICTURES[id]?.(s, who);
   return s.el;
 }
 const pause = () => new Promise((r) => (window.requestIdleCallback ? requestIdleCallback(r, { timeout: 90 }) : setTimeout(r, 24)));
 /** The same, one ink at a time, while the globe goes on moving. Resolves with a canvas that belongs to everybody: draw it, do not put it anywhere. */
-export function printed(id, width = 1200) {
-  const key = `${id} ${width}`;
+export function printed(id, width = 1200, who = {}) {
+  const key = [id, width, ...(PERSONAL.has(id) ? [who.name, who.year] : [])].join(' ');
   if (made.has(key)) return made.get(key);
   const s = new Press(width, id);
   s.jobs = [];
-  PICTURES[id]?.(s);
+  PICTURES[id]?.(s, who);
   const it = s.proof(pause);
   return width < 600 ? it : lay(key, it); // a small one is drawn once and stays where it is
 }

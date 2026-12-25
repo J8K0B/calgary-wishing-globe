@@ -314,6 +314,12 @@ export class Tape {
         dF = (F1 - F) / STEP;
         dA = (A1 - A) / STEP;
         S = read(rasp, u, t);
+        // silence costs nothing
+        if (!A && !A1) {
+          ph += (F * STEP) / rate;
+          i += STEP - 1;
+          continue;
+        }
       }
       F += dF;
       A += dA;
@@ -363,6 +369,11 @@ export class Tape {
         even = sqrt(2 * (1 - G * G)); // as loud with many overtones as with few
         S = read(rough, u, t);
         B = read(breath, u, t);
+        if (!A && !A1) {
+          p = (p + (F * STEP) / rate) % 1;
+          i += STEP - 1;
+          continue;
+        }
       }
       F += dF;
       A += dA;
@@ -409,7 +420,8 @@ export class Tape {
         res = [];
       let lp = 0,
         k = 0,
-        air = 0;
+        air = 0,
+        rest = 0;
       for (let i = 0; i < N; i++) {
         if (i % STEP === 0) {
           const u = i / N,
@@ -420,6 +432,12 @@ export class Tape {
             const wob = 1 + trill * sin(TAU * (4.6 + 1.6 * w.r1) * t + TAU * w.r2) + trill * 0.8 * (r() - 0.5);
             w.i = (w.f * (typeof line === 'function' ? line(u, t, w) : line) * wob) / rate;
             sum += w.a;
+          }
+          // nobody here has anything to say just now, and the last word has died away
+          rest = sum < 1e-6 && all.every((w) => w.d * STEP < 1e-6) ? rest + 1 : 0;
+          if (rest > 16) {
+            i += STEP - 1;
+            continue;
           }
           air = (read(breath, u, t) * sum) / sqrt(all.length);
           k = 1 - exp((-TAU * read(dark, u, t)) / rate);

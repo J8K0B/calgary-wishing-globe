@@ -11,11 +11,13 @@ const bend = (t) => 40.5 + 47.5 * abs(t) ** 1.9 + 3 * t,
   over = (t) => 9.5 * Math.sqrt(max(0, 1 - t * t)), // the rim is a circle, and we look at it a little from above
   near = (t) => [t * 120, over(t) - bend(t)], // t from -1 to 1
   far = (t) => [t * 120, -over(t) - bend(t)],
-  arc = (f, a = -1, b = 1, n = 40) => range(n + 1, (_, u) => f(sin((Math.asin(a) + (Math.asin(b) - Math.asin(a)) * u)))),
-  down = (by, k = 0.012) => (t) => {
-    const [x, y] = near(t);
-    return [x * (1 - k), y + by];
-  };
+  arc = (f, a = -1, b = 1, n = 40) => range(n + 1, (_, u) => f(sin(Math.asin(a) + (Math.asin(b) - Math.asin(a)) * u))),
+  down =
+    (by, k = 0.012) =>
+    (t) => {
+      const [x, y] = near(t);
+      return [x * (1 - k), y + by];
+    };
 const foot = () => [[103, 0], [-103, 1]]; // prettier-ignore
 export function dome(p, x, y, w, part, o = {}) {
   p.at(x, y, () => DOME[part](p, o), { k: w / 240 });
@@ -108,7 +110,7 @@ const houseOf = (b) => {
   if (b.bow) return [[b.x, 0], [b.x, b.bow - 5], [b.x + 4, b.bow - 2], [b.x + b.w * 0.5, b.bow], [b.x + b.w - 4, b.bow - 2], [b.x + b.w, b.bow - 5], [b.x + b.w, 0]]; // prettier-ignore
   return [[b.x, 0], ...b.top.map(([x, y]) => [b.x + x, y]), [b.x + b.w, 0]];
 };
-export const SKYLINE = 332; // how wide it is where its highest house is 100
+/** 332 wide where its highest house is 100. */
 export function skyline(p, x, y, h, part, o = {}) {
   p.at(
     x,
@@ -178,7 +180,9 @@ export function massif(peaks, foot, { seed = 'rockies', light = 1, rugged = 1 } 
         }),
       west = slope(-1),
       east = slope(1),
-      ridge = [0.09, 0.2, 0.31, 0.44, 0.58, 0.74, 0.9, 1].map((t, i) => at(t, (i & 1 ? r.range(0.1, 0.27) : r.range(-0.22, -0.04)) * light)),
+      ridge = [0.09, 0.2, 0.31, 0.44, 0.58, 0.74, 0.9, 1].map((t, i) =>
+        at(t, (i & 1 ? r.range(0.1, 0.27) : r.range(-0.22, -0.04)) * light),
+      ),
       cuts = [0.16, 0.27, 0.4, 0.52, 0.64].map((t, i) => {
         const k = r.range(0.32, 0.5) + 0.12 * (i & 1);
         return [...at(t, k), ...at(min(0.98, t + r.range(0.2, 0.32)), k + r.range(0.12, 0.28)), r.range(1.3, 2.6) * size];
@@ -187,7 +191,13 @@ export function massif(peaks, foot, { seed = 'rockies', light = 1, rugged = 1 } 
         const k = r.range(-0.72, -0.38);
         return [...at(t, k), ...at(min(0.97, t + r.range(0.16, 0.28)), k - r.range(0.05, 0.16)), r.range(0.9, 1.7) * size];
       });
-    return { all: [[x, y], ...east, ...[...west].reverse()], shade: [[x, y], ...east, ...[...ridge].reverse()], edge: [[x, y], ...west], cuts, cracks };
+    return {
+      all: [[x, y], ...east, ...[...west].reverse()],
+      shade: [[x, y], ...east, ...[...ridge].reverse()],
+      edge: [[x, y], ...west],
+      cuts,
+      cracks,
+    };
   });
   return {
     all(p) {

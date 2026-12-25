@@ -41,7 +41,7 @@ const SCENES = [
   { name: 'music', day: DAY, at: '19:20', act: { use: 'music' }, wait: 9 },
   { name: 'breakfast', day: DAY, at: '10:30', act: { use: 'breakfast' }, wait: 9 },
   { name: 'ballot', day: DAY, at: '16:20', act: { open: 'vote' }, wait: 8 },
-  { name: 'downtown', day: EVE, at: '17:20', act: { fly: { at: [0.6, -1.1, -5.6], dist: 9.5, az: 0.1, el: 0.15 } } },
+  { name: 'downtown', day: EVE, at: '17:20', act: { fly: { at: [0.6, 0.2, -5.6], dist: 8.5, az: 0.1, el: 0.13 } } },
   { name: 'midway', day: DAY, at: '18:10', act: near('wheel', { dist: 6.4 }) },
   { name: 'rodeo', day: DAY, at: '14:30', act: { fly: { at: [-7.1, -2.75, 2.4], dist: 4.2, az: -0.35, el: 0.36 } } },
   { name: 'plaza', day: DAY, at: '15:40', act: { fly: { at: [6.4, -2.5, 1.8], dist: 5.4, az: 0.5, el: 0.24 } } },
@@ -165,10 +165,11 @@ await Promise.all(
                   : ctx.rig.flyTo({ ...(t ? { at: t.at, az: t.az, el: t.el } : {}), ...o }));
               }
               if (use) {
-                const [x, y, z] = ctx.dome.floor;
+                const [x, y, z] = ctx.dome.floor,
+                  wide = innerWidth > innerHeight; // a phone goes nearer, or half of the picture is roof
                 await Promise.all([
                   ctx.dome.show(use, { seconds: 600 }),
-                  ctx.rig.flyTo({ at: [x, y + 0.25, z], dist: 5.4, az: 0.1, el: 0.52 }),
+                  ctx.rig.flyTo({ at: [x, y + 0.25, z], dist: wide ? 5.4 : 4.6, az: 0.1, el: wide ? 0.52 : 0.42 }),
                 ]);
               }
               if (egg) await ctx.eggs.trigger(egg);

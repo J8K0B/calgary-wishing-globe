@@ -30,7 +30,10 @@ export function build(k, ctx, h) {
 /** Where the deck is, for k.at(). */
 export const deckAt = (T) => {
   const q = way(READY);
-  return [[q.x, T.floor(READY), q.z], [0, q.h + PI, 0]];
+  return [
+    [q.x, T.floor(READY), q.z],
+    [0, q.h + PI, 0],
+  ];
 };
 
 /** A place in the slice at s: `a` to the right of the middle, `up` over the floor. */
@@ -130,7 +133,10 @@ function sides(k, T, ground) {
       y0 = foot(s, 1);
     if (k.d) {
       const q = way(s, Q);
-      k.at([q.x, T.floor(s), q.z], [0, q.h, 0], () =>
+      k.at(
+        [q.x, T.floor(s), q.z],
+        [0, q.h, 0],
+        () =>
         k.extrude([[0, y0], [0.05, y0], [0.014, b], [0, b]], 0.012, { at: [-a - 0.022, 0, 0], rot: [0, PI, 0], ...WHITE, bevel: 0, snow: 0.2 }), // prettier-ignore
       );
     }
@@ -190,7 +196,8 @@ function deck(k, ctx) {
   }
   // a rail where it is a long way down
   const rail = (pts) => {
-    for (const y of k.d ? [0.075, 0.145] : [0.145]) for (let i = 0; i + 1 < pts.length; i++) bar(k, [pts[i][0], y, pts[i][1]], [pts[i + 1][0], y, pts[i + 1][1]], 0.0042, STEEL);
+    for (const y of k.d ? [0.075, 0.145] : [0.145])
+      for (let i = 0; i + 1 < pts.length; i++) bar(k, [pts[i][0], y, pts[i][1]], [pts[i + 1][0], y, pts[i + 1][1]], 0.0042, STEEL);
     if (k.d) for (const [x, z] of pts) bar(k, [x, -0.01, z], [x, 0.147, z], 0.0048, STEEL);
   };
   rail([[0.19, -0.255], [0.37, -0.255], [0.545, -0.255], [0.545, -0.02], [0.545, 0.22], [0.545, 0.455]]); // prettier-ignore
@@ -198,7 +205,8 @@ function deck(k, ctx) {
   // down to the others
   if (k.d) {
     const n = k.d === 2 ? 9 : 5;
-    for (let i = 0; i < n; i++) block(k, 0.105, 0.008, 0.045, { at: [-0.245, -0.03 - (i + 0.5) * (0.5 / n), -0.32 - (i + 0.5) * (0.3 / n)], ...wood, bevel: 0.002 });
+    for (let i = 0; i < n; i++)
+      block(k, 0.105, 0.008, 0.045, { at: [-0.245, -0.03 - (i + 0.5) * (0.5 / n), -0.32 - (i + 0.5) * (0.3 / n)], ...wood, bevel: 0.002 });
     for (const x of [-0.302, -0.19]) bar(k, [x, -0.02, -0.3], [x, -0.54, -0.62], 0.007, { ...wood });
     bar(k, [-0.302, 0.147, -0.3], [-0.302, -0.38, -0.62], 0.004, STEEL);
     bar(k, [-0.302, -0.38, -0.62], [-0.302, -0.54, -0.62], 0.0045, STEEL);
@@ -219,7 +227,14 @@ function hut(k, ctx) {
   wall({ at: [x, high / 2, f + d], rot: [0, PI, 0], w, h: high, n: 11, seed: 7 });
   for (const q of [-1, 1]) wall({ at: [x + (q * w) / 2, high / 2, z], rot: [0, (q * PI) / 2, 0], w: d, h: high, n: 7, seed: 9 + q });
   // a lamp burns inside, and one sees in as far as the dark goes
-  k.quad(w - 0.03, high - 0.02, { at: [x, high / 2, f + d - 0.02], rot: [0, PI, 0], kind: 'wood', color: 'walnut', shade: () => 0.55, snow: 0 });
+  k.quad(w - 0.03, high - 0.02, {
+    at: [x, high / 2, f + d - 0.02],
+    rot: [0, PI, 0],
+    kind: 'wood',
+    color: 'walnut',
+    shade: () => 0.55,
+    snow: 0,
+  });
   for (const q of [-1, 1]) k.quad(d - 0.02, high - 0.02, { at: [x + q * (w / 2 - 0.012), high / 2, z], rot: [0, (-q * PI) / 2, 0], kind: 'wood', color: 'walnut', shade: () => 0.6, snow: 0 }); // prettier-ignore
   k.quad(w, d, { at: [x, 0.002, z], rot: [-PI / 2, 0, 0], kind: 'wood', color: 'board', shade: () => 0.6, snow: 0 });
   bulb(k, [x, high - 0.07, z], 0.014, 'lantern');
@@ -234,7 +249,8 @@ function hut(k, ctx) {
     });
   const e = [x - w / 2 - 0.03, x + w / 2 + 0.03];
   for (const X of e) icicles(k, [X, high - 0.012, z - d / 2 - 0.03], [X, high - 0.012, z + d / 2 + 0.03], 8, 0.05, X * 9);
-  for (const q of [-1, 1]) for (const r of [-1, 1]) block(k, 0.022, high, 0.022, { at: [x + (q * w) / 2, high / 2, z + (r * d) / 2], ...BLUE, bevel: 0.003 });
+  for (const q of [-1, 1])
+    for (const r of [-1, 1]) block(k, 0.022, high, 0.022, { at: [x + (q * w) / 2, high / 2, z + (r * d) / 2], ...BLUE, bevel: 0.003 });
   // windows on three sides, and what it is over the one that looks at the plaza
   for (const [at, turn] of [
     [[x - w / 2 - 0.008, 0.215, z], -PI / 2],
@@ -275,7 +291,8 @@ function fire(k) {
     // it glows through the holes
     for (let i = 0; i < 9; i++) {
       const a = (i / 9) * PI * 2;
-      for (const y of [0.034, 0.086]) k.quad(0.011, 0.011, { at: [sin(a) * 0.0512, y, cos(a) * 0.0512], rot: [0, a, 0], kind: 'flame', color: 'amber', snow: 0 });
+      for (const y of [0.034, 0.086])
+        k.quad(0.011, 0.011, { at: [sin(a) * 0.0512, y, cos(a) * 0.0512], rot: [0, a, 0], kind: 'flame', color: 'amber', snow: 0 });
     }
     // wood for the rest of the evening
     const r = rng('sled:logs');
@@ -293,7 +310,13 @@ function finish(k, ctx, T, ground) {
     for (let j = 0; j < 2; j++)
       for (let i = 0; i < n; i++)
         k.sheet((u, v) => put(T, LINE + (j - 1 + v) * 0.036, lerp(-0.155, 0.155, (i + u) / n), 0.0016), 1, 1, { exact: true, kind: 'ice', color: (i + j) % 2 ? 'ink' : 'felt', rough: 0.25, snow: 0 }); // prettier-ignore
-  else k.sheet((u, v) => put(T, LINE + (v - 0.5) * 0.07, lerp(-0.155, 0.155, u), 0.002), 1, 1, { exact: true, kind: 'ice', color: 'riverBlue', snow: 0 });
+  else
+    k.sheet((u, v) => put(T, LINE + (v - 0.5) * 0.07, lerp(-0.155, 0.155, u), 0.002), 1, 1, {
+      exact: true,
+      kind: 'ice',
+      color: 'riverBlue',
+      snow: 0,
+    });
   // the gate over it
   const q = way(LINE),
     y0 = T.floor(LINE);
@@ -301,7 +324,8 @@ function finish(k, ctx, T, ground) {
     const { half, high } = GATE;
     for (const s of [-1, 1]) {
       k.cyl(0.017, 0.015, high + 0.14, { at: [s * half, (high + 0.14) / 2 - 0.06, 0], seg: 10, ...WHITE });
-      if (k.d) for (let i = 0; i < 5; i++) k.cyl(0.0182, 0.0176, 0.03, { at: [s * half, 0.07 + i * 0.115, 0], seg: 10, open: true, ...BLUE });
+      if (k.d)
+        for (let i = 0; i < 5; i++) k.cyl(0.0182, 0.0176, 0.03, { at: [s * half, 0.07 + i * 0.115, 0], seg: 10, open: true, ...BLUE });
       k.ball(0.022, { at: [s * half, high + 0.095, 0], kind: 'goldleaf', color: 'gold', sub: k.d });
     }
     const front = ctx.ink.region('sled:finish', 256, 58, written('FINISH', { color: 'felt', ground: 'riverBlue', fill: 0.86 })),
@@ -313,7 +337,8 @@ function finish(k, ctx, T, ground) {
     for (const s of [-1, 1]) block(k, w, 0.011, 0.03, { at: [0, high + (s * tall) / 2, 0], kind: 'paint', color: 'amber', bevel: 0.002 });
     cap(k, [0, high + tall / 2 + 0.005, 0], w / 2, 0.016, 0.018, { seed: 4 });
     const N = k.d ? 11 : 6;
-    for (let i = 0; i < N; i++) bulb(k, [lerp(-w / 2, w / 2, i / (N - 1)), high - tall / 2 - 0.018, 0.012], 0.0095, 'lantern', { phase: (i * 0.37) % 1 });
+    for (let i = 0; i < N; i++)
+      bulb(k, [lerp(-w / 2, w / 2, i / (N - 1)), high - tall / 2 - 0.018, 0.012], 0.0095, 'lantern', { phase: (i * 0.37) % 1 });
   });
   // where it stops at the latest: straw, and behind it a bank of snow
   const e = way(LONG);

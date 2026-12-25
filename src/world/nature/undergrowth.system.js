@@ -141,7 +141,13 @@ export default {
           z = az + (bz - az) * t + uz * s + ux * o * bank;
         } while (riverField(x, z) < 0.24 && o < 2.2);
         o += r.range(0, 0.22);
-        const b = plant('osier', ax + (bx - ax) * t + ux * s - uz * o * bank, az + (bz - az) * t + uz * s + ux * o * bank, R, R * r.range(1.35, 1.9));
+        const b = plant(
+          'osier',
+          ax + (bx - ax) * t + ux * s - uz * o * bank,
+          az + (bz - az) * t + uz * s + ux * o * bank,
+          R,
+          R * r.range(1.35, 1.9),
+        );
         if (!b) continue;
         list.push(b);
         e++;

@@ -6,7 +6,7 @@ import { help, learn, plane, sat, stroll, totter } from './poses.js';
 import { Star } from './star.js';
 
 // Who is on the ice: she who practises in the middle (star.js), and round her, all the same way as it is done, a gentleman with his hands on his back, a woman who
-// is an aeroplane, and a child behind a chair. Now and then the aeroplane comes down. The gentleman stops, holds out a hand, and on they go.
+// is an airplane, and a child behind a chair. Now and then the airplane comes down. The gentleman stops, holds out a hand, and on they go.
 //
 //   skaters.part(seconds)     make room: they stand at the edge and watch      skaters.joy = seconds: everybody claps
 //   skaters.away = true       all four step off the ice and watch from the bricks, for as long as somebody else has it
@@ -53,7 +53,15 @@ const skirt = (k, b) =>
       { two: true, kind: 'cloth', color: 'wine', snow: 0, wind: (x, y) => clamp((0.21 - y) * 5) * 0.35, ...b },
     ),
   rose = (k, b) => {
-    k.ball(0.0085, { at: [0.027, 0.396, -0.012], sub: 1, lump: k.d === 2 ? { amp: 0.002, freq: 180, seed: 2 } : undefined, kind: 'cloth', color: 'signal', snow: 0, ...b });
+    k.ball(0.0085, {
+      at: [0.027, 0.396, -0.012],
+      sub: 1,
+      lump: k.d === 2 ? { amp: 0.002, freq: 180, seed: 2 } : undefined,
+      kind: 'cloth',
+      color: 'signal',
+      snow: 0,
+      ...b,
+    });
     k.ball(0.005, { at: [0.031, 0.387, -0.016], scale: [0.5, 1.2, 1], sub: 1, kind: 'leaf', color: 'pineLight', snow: 0, ...b });
   },
   /** Pins, traded with people from everywhere. */
@@ -61,7 +69,14 @@ const skirt = (k, b) =>
     const list = ['amber', 'turquoise', 'signal', 'felt', 'riverBlue', 'goldLeaf', 'wine'];
     for (let i = 0; i < 9; i++) {
       const a = -1.5 + i * 0.36;
-      k.ball(0.0036, { at: [sin(a) * 0.0315, 0.4045 + (i % 2) * 0.008, cos(a) * 0.0375], sub: 1, kind: 'lacquer', color: list[i % 7], snow: 0, ...b });
+      k.ball(0.0036, {
+        at: [sin(a) * 0.0315, 0.4045 + (i % 2) * 0.008, cos(a) * 0.0375],
+        sub: 1,
+        kind: 'lacquer',
+        color: list[i % 7],
+        snow: 0,
+        ...b,
+      });
     }
   },
   /** A kitchen chair, borrowed. */
@@ -138,7 +153,10 @@ export class Skaters {
     }
     if (this.away && star.name === 'free') {
       const p = lap(-0.1, this.bays()[3] * round(-0.1), {});
-      star.play('aside', star.aside(p.x, p.z, () => this.joy > 0));
+      star.play(
+        'aside',
+        star.aside(p.x, p.z, () => this.joy > 0),
+      );
     } else if (!this.away && star.name === 'aside') star.play('free', star.free());
   }
   /** Places at the edge to stand and watch, none of them before the eyes of somebody who comes from the walk: shares of a whole round. */
@@ -146,7 +164,14 @@ export class Skaters {
     const R = RINK.corner - 0.055,
       q = (R * PI) / 2,
       L = 4 * (A + B) + 4 * q;
-    return [2 * A + q * 0.75, 2 * A + q + 2 * B + q * 0.35, 2 * A + 2 * q + 2 * B + 0.1, 4 * A + 2 * q + 2 * B - 0.06, 4 * A + 2 * q + 2 * B + q * 0.7, 4 * A + 3 * q + 4 * B + q * 0.2].map((s) => s / L);
+    return [
+      2 * A + q * 0.75,
+      2 * A + q + 2 * B + q * 0.35,
+      2 * A + 2 * q + 2 * B + 0.1,
+      4 * A + 2 * q + 2 * B - 0.06,
+      4 * A + 2 * q + 2 * B + q * 0.7,
+      4 * A + 3 * q + 4 * B + q * 0.2,
+    ].map((s) => s / L);
   }
   update(dt, t) {
     const { ctx, folk, star, ice, h } = this,
@@ -224,7 +249,8 @@ export class Skaters {
     q.h = q.h == null ? want : q.h + angleDelta(q.h, want) * (1 - Math.exp(-dt * (q.stand ? 5 : 10)));
     q.lean = damp(q.lean, at.bend && !q.stand ? -0.5 * q.v * q.v - 0.04 : 0, 4, dt);
     if (q.v > 0.02 && q.x !== x0) {
-      if (q === this.kid) for (const s of [-1, 1]) ice.line(x0 + nx * 0.017 * s, z0 + nz * 0.017 * s, q.x + nx * 0.017 * s, q.z + nz * 0.017 * s, 0.2);
+      if (q === this.kid)
+        for (const s of [-1, 1]) ice.line(x0 + nx * 0.017 * s, z0 + nz * 0.017 * s, q.x + nx * 0.017 * s, q.z + nz * 0.017 * s, 0.2);
       else if (abs(x0 - q.x) + abs(z0 - q.z) < 0.1) ice.line(x0, z0, q.x, q.z, 0.2 + 0.26 * abs(sin(q.f * TAU)));
     }
     let move = q.act ?? q.pose,
@@ -235,7 +261,7 @@ export class Skaters {
       time = t + q.i;
       if (q === this.kid && this.joy <= 0) move = holds;
     }
-    q.o.k = q.act ? q.k ?? 1 : clamp(q.v * 3.4);
+    q.o.k = q.act ? (q.k ?? 1) : clamp(q.v * 3.4);
     q.o.t = t;
     q.o.hand = q.hand ?? 0;
     q.o.hi = !q.act && this.hi > 0 ? smoothstep(0, 0.4, this.hi) * smoothstep(2.6, 2.2, this.hi) : 0;
@@ -269,7 +295,7 @@ export class Skaters {
       q.bay = open.shift();
     }
   }
-  /** The aeroplane comes down, and the gentleman helps it up again. */
+  /** The airplane comes down, and the gentleman helps it up again. */
   tumble(dt) {
     const { fall: f, wing: w, gent: g } = this;
     if (this.apart > 0) return;

@@ -16,6 +16,23 @@ const HIDY = 0,
   HOWDY = 1;
 const CALM = { grin: 0.2, open: 0, wide: 0, squint: 0, brow: 0, tilt: 0, nod: 0, shut: 0 },
   GLAD = { grin: 1, open: 0.35, wide: 0.1, squint: 0, brow: 0.5, tilt: 0, nod: 0, shut: 0 };
+/** How the paws of two who dance take hold: fingers, palm, elbow. */
+const HOLD = {
+  out: [
+    [0.5, 0.5, 0.7],
+    [-0.4, 0, 0.9],
+  ],
+  waist: [
+    [-0.35, 0.1, 1],
+    [-1, 0, -0.3],
+    [1, 0.1, -0.2],
+  ],
+  shoulder: [
+    [-0.1, 0.55, 1],
+    [-0.3, -1, 0.3],
+    [1, 0, -0.2],
+  ],
+};
 const v = new Vector3(),
   w = new Vector3();
 
@@ -472,10 +489,10 @@ export class Duet {
       mz = (a.led.z + b.led.z) / 2,
       y = b.ground;
     v.set(mx + n.x * 0.205 + f.x * 0.01, y + 0.315 + bob, mz + n.z * 0.205 + f.z * 0.01);
-    b.reach(0, v, [0.5, 0.5, 0.7], [-0.4, 0, 0.9]);
-    a.reach(1, v, [0.5, 0.5, 0.7], [-0.4, 0, 0.9]);
-    b.reach(1, w.set(a.led.x - n.x * 0.1 - f.x * 0.05, y + 0.2, a.led.z - n.z * 0.1 - f.z * 0.05), [-0.35, 0.1, 1], [-1, 0, -0.3], [1, 0.1, -0.2]);
-    a.reach(0, w.set(b.led.x - n.x * 0.085 + f.x * 0.075, y + 0.3, b.led.z - n.z * 0.085 + f.z * 0.075), [-0.1, 0.55, 1], [-0.3, -1, 0.3], [1, 0, -0.2]);
+    b.reach(0, v, HOLD.out[0], HOLD.out[1]);
+    a.reach(1, v, HOLD.out[0], HOLD.out[1]);
+    b.reach(1, w.set(a.led.x - n.x * 0.1 - f.x * 0.05, y + 0.2, a.led.z - n.z * 0.1 - f.z * 0.05), ...HOLD.waist);
+    a.reach(0, w.set(b.led.x - n.x * 0.085 + f.x * 0.075, y + 0.3, b.led.z - n.z * 0.085 + f.z * 0.075), ...HOLD.shoulder);
   }
   /** Over there the snow is fresh. They let themselves fall. */
   *angels() {
@@ -513,7 +530,7 @@ export class Duet {
           w: (b.scale * 192) / (192 * 1.55),
           h: (b.scale * 192) / (192 * 1.62),
           heading: b.h,
-          depth: wings ? 0.2 : 0.24,
+          depth: wings ? 0.44 : 0.5,
         });
       };
     b.goalH = h.at.h + (i ? -0.05 : 0.05);
@@ -675,7 +692,8 @@ export class Duet {
       b.hands('shy');
       b.feel({ ...CALM, open: 0.3, nod: 0.08 });
       yield 0.5;
-      if (b.near < 4) ctx.vapour.puff({ at: b.eyes(v).toArray(), count: 4, size: 0.04, spread: 0.1, color: 'snow', seconds: 1.3, opacity: 0.22 });
+      if (b.near < 4)
+        ctx.vapour.puff({ at: b.eyes(v).toArray(), count: 4, size: 0.04, spread: 0.1, color: 'snow', seconds: 1.3, opacity: 0.22 });
       yield 0.8;
     } else if (k < 0.82) {
       b.jump(0.5);
@@ -695,7 +713,8 @@ export class Duet {
       b.p.kick('hat', 'y', 0.16);
       b.p.kick('hips', 'rx', 2.6);
       ctx.audio.play('breath', { at: this.at, gain: 0.4, rate: 1.7, caption: 'A bear sneezes' });
-      if (b.near < 5) ctx.vapour.puff({ at: b.eyes(v).toArray(), count: 6, size: 0.05, spread: 0.2, color: 'snow', seconds: 1, opacity: 0.35 });
+      if (b.near < 5)
+        ctx.vapour.puff({ at: b.eyes(v).toArray(), count: 6, size: 0.05, spread: 0.2, color: 'snow', seconds: 1, opacity: 0.35 });
       yield 0.4;
     }
     b.hands('hang');

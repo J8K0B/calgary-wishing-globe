@@ -49,7 +49,13 @@ export function fly(b, u, { t = 0 } = {}) {
 /** As he flies: upright, on nothing, rowing the air with both arms. u: how far he has opened up */
 export function row(b, u, { t = 0 } = {}) {
   const a = t * TAU * 1.55;
-  plant(b, lerp(0.12, 0.3 + 0.1 * sin(t * 4.3), u), lerp(1.3, 0.42 + 0.22 * sin(t * 6.1), u), lerp(1.7, 0.62 + 0.26 * sin(t * 6.1 + 1), u), 0.12);
+  plant(
+    b,
+    lerp(0.12, 0.3 + 0.1 * sin(t * 4.3), u),
+    lerp(1.3, 0.42 + 0.22 * sin(t * 6.1), u),
+    lerp(1.7, 0.62 + 0.26 * sin(t * 6.1 + 1), u),
+    0.12,
+  );
   b.root.rz = 0.13 * u * sin(t * 3.7);
   b.chest.rx = lerp(0.9, 0.12, u);
   b.chest.rz = 0.1 * u * sin(t * 5.3);
@@ -66,7 +72,8 @@ export function land(b, u, { t = 0, wild = 0 } = {}) {
   b.root.rz = 0.1 * wild * sin(t * 6.1);
   b.chest.rx = 0.5 * deep + 0.06;
   b.head.rx = -0.4 * deep - 0.05;
-  for (const q of [-1, 1]) arm(b, q, lerp(0.35, 1.45, max(deep, wild)) + 0.6 * wild * sin(t * 11 + q), 0.15 + 0.6 * wild * cos(t * 11 + q), 0.12);
+  for (const q of [-1, 1])
+    arm(b, q, lerp(0.35, 1.45, max(deep, wild)) + 0.6 * wild * sin(t * 11 + q), 0.15 + 0.6 * wild * cos(t * 11 + q), 0.12);
 }
 /** Both arms up, on skis: that was me. */
 export function hurrah(b, t, { k = 1, seed = 0 } = {}) {
@@ -92,7 +99,14 @@ export function wipe(b, u, { t = 0 } = {}) {
   const on = smoothstep(0, 0.14, u) * smoothstep(1, 0.86, u),
     side = smoothstep(0.44, 0.56, u) * 2 - 1,
     c = u * TAU * 7;
-  arm(b, -1, lerp(0.2, -0.14 - 0.06 * side + 0.05 * sin(c), on), lerp(0.3, 1.4 + 0.05 * cos(c), on), lerp(1.15, 1.98 + 0.07 * cos(c), on), -0.42 * on);
+  arm(
+    b,
+    -1,
+    lerp(0.2, -0.14 - 0.06 * side + 0.05 * sin(c), on),
+    lerp(0.3, 1.4 + 0.05 * cos(c), on),
+    lerp(1.15, 1.98 + 0.07 * cos(c), on),
+    -0.42 * on,
+  );
   b.head.rx = 0.1 - 0.06 * on;
   b.head.ry = -0.12 * side * on;
 }
@@ -107,7 +121,13 @@ export function ready(b, u, { t = 0 } = {}) {
 /** From the deck over on to the beam. u 0..1 */
 export function hop(b, u, { tilt = 0.7 } = {}) {
   const q = smoothstep(0.45, 1, u);
-  plant(b, -tilt * q, lerp(0.2 + 0.7 * sin(min(1, u * 2.2) * Math.PI), 1.42, q), lerp(0.3 + 0.9 * sin(min(1, u * 2.2) * Math.PI), 1.5, q), 0.08);
+  plant(
+    b,
+    -tilt * q,
+    lerp(0.2 + 0.7 * sin(min(1, u * 2.2) * Math.PI), 1.42, q),
+    lerp(0.3 + 0.9 * sin(min(1, u * 2.2) * Math.PI), 1.5, q),
+    0.08,
+  );
   for (const s of [-1, 1]) arm(b, s, lerp(1.2 * sin(u * Math.PI) + 0.2, 0.24, q), lerp(0.2, -0.3, q), 0.2);
   b.chest.rx = 0.15;
 }

@@ -15,7 +15,7 @@ import { Ease, gaze, hello, hurrah, jog, light, spot, stretch, time, warm } from
 // night and are gone in the morning.
 //
 //   torches.lit                 how many burn          torches.all(seconds)    all of them, from the glass to the doors
-//   await torches.relay()       the whole evening in a quarter of a minute       torches.on(what)    called with 'off', 'doors', 'last'
+//   await torches.relay()       the whole evening in a quarter of a minute       torches.on(what)    called with 'off', 'by', 'doors', 'last'
 const { sin, cos, abs, min, max, floor, ceil, hypot, atan2, PI } = Math,
   MINUTE = 60e3,
   DAWN = 17 * 60, //     minutes before the stroke at which the stakes are there,
@@ -27,6 +27,8 @@ const { sin, cos, abs, min, max, floor, ceil, hypot, atan2, PI } = Math,
   GLOW = mixColor('ember', 'lantern', 0.6);
 /** What one does while a minute passes. */
 const ACTS = [gaze, spot, time, stretch, hello, spot, warm, gaze, time],
+  AFTER = [hello, gaze, hurrah, spot, hello, time], // when all of them burn
+  REST = [hello, gaze, hurrah, hello, spot],
   FAST = new Set([jog, spot, hurrah]);
 
 /** White as snow, with a red cap: that winter one could see them come from afar. */
@@ -35,7 +37,25 @@ const RUNNER = { seed: 88, as: 'plain', hero: true, skin: 0xb77a50, hair: 0x2418
 export class Torches {
   constructor(ctx) {
     const { path } = ctx.systems.ground;
-    Object.assign(this, { ctx, path, spots: places(path), up: 0, want: 0, count: 0, held: 0, t: 0, dt: 0, seen: false, busy: false, h: 0, steps: 0, near: false });
+    Object.assign(this, {
+      ctx,
+      path,
+      spots: places(path),
+      up: 0,
+      want: 0,
+      count: 0,
+      held: 0,
+      t: 0,
+      dt: 0,
+      hi: 0,
+      hailed: -999,
+      flying: 0,
+      seen: false,
+      busy: false,
+      h: 0,
+      steps: 0,
+      near: false,
+    });
     this.born = new Float64Array(ALL).fill(Infinity);
     for (const p of this.spots) p.y = ctx.terrain.heightAt(p.x, p.z);
     const [x, z] = this.spots[0].stand;
@@ -70,7 +90,15 @@ export class Torches {
       l.set({ on: false });
       return l;
     });
-    this.cast = new Cast(ctx, { name: 'torch:runner', people: [RUNNER], centre: this.at.toArray(), radius: 0.3, near: 4.2, nose: 1.7, far: 40 });
+    this.cast = new Cast(ctx, {
+      name: 'torch:runner',
+      people: [RUNNER],
+      centre: this.at.toArray(),
+      radius: 0.3,
+      near: 4.2,
+      nose: 1.7,
+      far: 40,
+    });
     this.ease = new Ease(Object.keys(BONES));
     this.hand = this.cast.joints.names.indexOf('foreR') * 12;
     const pose = (b, t, o) => {
@@ -92,6 +120,7 @@ export class Torches {
     const s = from && this.sparks.find((q) => q.i < 0);
     if (!s) return this.catch(i, loud);
     const p = this.spots[i];
+    this.flying++;
     s.i = i;
     s.t = 0;
     s.loud = loud;
@@ -114,6 +143,7 @@ export class Torches {
   clear() {
     this.born.fill(Infinity);
     this.count = 0;
+    this.flying = 0;
     for (const s of this.sparks) s.i = -1;
     for (const l of this.lamps ?? []) l.set({ on: false });
   }
@@ -126,14 +156,34 @@ export class Torches {
   }
 
   // ---- the runner ----------------------------------------------------------------------------------
-  /** Where he is and what he does. o: for the pose. */
-  him(x, z, h, act, t, o) {
+  /** Where he is and what he does; the rest is for the pose. */
+  him(x, z, h, act, t, k = 1, u = 0, look = 0, up = 0.2) {
+    const { o } = this.put;
+    if (this.hi > 0 && act !== jog && act !== light) {
+      act = hello;
+      t = this.t;
+      k = 1;
+    }
     this.at.set(x, this.ctx.terrain.heightAt(x, z) + 0.004, z);
     this.h += angleDelta(this.h, h) * (this.seen ? 1 - Math.exp(-this.dt * 7) : 1);
     this.act = act;
     this.put.t = t;
-    Object.assign(this.put.o, { k: 1, u: 0, look: 0, up: 0.2 }, o);
+    o.k = k;
+    o.u = u;
+    o.look = look;
+    o.up = up;
     this.here = true;
+  }
+  greet() {
+    this.hi = 2.2;
+  }
+  /** He comes by the two bears at their gate, and they wave. */
+  hail() {
+    const { at, ctx } = this,
+      b = ctx.bears.at;
+    if (this.t - this.hailed < 150 || hypot(at.x - b[0], at.z - b[2]) > 1.25) return;
+    this.hailed = this.t;
+    if (!ctx.bears.busy) ctx.bears.wave();
   }
   /** m: minutes until the stroke. Everything follows from the clock, so it does not matter when somebody begins to look. */
   minute(m) {
@@ -141,10 +191,10 @@ export class Torches {
       n = this.due(m);
     if (n >= ALL) {
       const since = (1 - m) * 60,
-        [x, z] = spots[ALL - 1].stand,
-        glad = since < 7 || (m < 0.05 && m > -1.2);
-      const act = glad ? hurrah : [hello, gaze, hurrah, spot, hello, time][floor(since / 9) % 6];
-      return this.him(x, z, ANCHORS.doors.h + (act === hello ? 0.2 : 0), act, t, act === hurrah ? { k: glad ? 1 : 0.45 } : null);
+        { stand } = spots[ALL - 1],
+        glad = since < 7 || (m < 0.05 && m > -1.2),
+        act = glad ? hurrah : AFTER[floor(since / 9) % 6];
+      return this.him(stand[0], stand[1], ANCHORS.doors.h + (act === hello ? 0.2 : 0), act, t, act === hurrah && !glad ? 0.45 : 1);
     }
     const a = m > 88 ? 30 : (ceil(m) - m) * 60, // seconds since the last one caught
       [x1, z1, h1] = spots[n].stand,
@@ -153,23 +203,33 @@ export class Torches {
       from = 4.6,
       go = far / 0.34,
       { leap } = spots[n],
-      idle = leap != null ? h1 : h1 + PI;
-    if (n && a < from) return spots[n - 1].leap == null && a < 1 ? this.him(x0, z0, h0, light, t, { u: 1 - a }) : this.him(x0, z0, h0 + (spots[n - 1].leap == null ? PI : 0), hurrah, t, { k: 0.6 * smoothstep(from, 2.6, a) }); // prettier-ignore
+      doors = spots[n].s > TO - 0.6,
+      idle = doors ? ANCHORS.doors.h : leap != null ? h1 : h1 + PI; // before the doors he looks back along the walk
+    if (n && a < from) {
+      const by = spots[n - 1].leap == null; // he stands beside it, with his back to the walk
+      return by && a < 1
+        ? this.him(x0, z0, h0, light, t, 1, 1 - a)
+        : this.him(x0, z0, h0 + (by ? PI : 0), hurrah, t, 0.6 * smoothstep(from, 2.6, a));
+    }
     if (a < from + go && far > 0.02) {
       const u = (a - from) / go;
-      return this.him(lerp(x0, x1, u), lerp(z0, z1, u), atan2(x1 - x0, z1 - z0), jog, (u * far) / 0.36, { up: 0.1 });
+      this.hail();
+      return this.him(lerp(x0, x1, u), lerp(z0, z1, u), atan2(x1 - x0, z1 - z0), jog, (u * far) / 0.36, 1, 0, 0, 0.1);
     }
-    if (a > 57.4) return leap != null ? this.him(x1, z1, h1, hurrah, 0, { k: smoothstep(57.4, 59, a) }) : this.him(x1, z1, h1, light, t, { u: smoothstep(57.4, 59.4, a) });
+    if (a > 57.4)
+      return leap != null
+        ? this.him(x1, z1, h1, hurrah, 0, smoothstep(57.4, 59, a))
+        : this.him(x1, z1, h1, light, t, 1, smoothstep(57.4, 59.4, a));
     const act = ACTS[(n * 4 + floor((a + (n % 5)) / 8.5) * 2) % ACTS.length],
       eye = this.ctx.camera.position,
       look = clamp(angleDelta(idle, atan2(eye.x - x1, eye.z - z1)), -0.9, 0.9);
-    this.him(x1, z1, idle, act, t, { look });
+    this.him(x1, z1, idle, act, t, 1, 0, look);
   }
   due(m) {
     return m > 88 ? 0 : min(ALL, 89 - ceil(max(m, 0.5)));
   }
   *over(seconds, fn) {
-    for (let a = 0; a < seconds; ) {
+    for (let a = 0; a < seconds;) {
       a = min(seconds, a + this.dt);
       fn(a / seconds, this.dt);
       yield;
@@ -189,24 +249,31 @@ export class Torches {
     const { path, spots, tip } = this,
       V = new Vector3();
     this.clear();
+    this.hailed = -999;
     let s = FROM,
       v = 0;
     const p = path.at(s, 0, {});
     this.seen = false;
     yield* this.over(1.3, () => this.him(p.x, p.z, atan2(p.tx, p.tz), spot, this.t));
     this.on?.('off');
-    let doors = false;
+    let doors = false,
+      by = false;
     while (s < TO) {
       v = min(SPEED, v + this.dt * 1.7, 0.16 + (TO - s) * 2.4);
       s += v * this.dt;
       path.at(s, 0.09 * sin(s * 1.4), p);
       this.steps += (v * this.dt) / 0.46;
-      this.him(p.x, p.z, atan2(p.tx, p.tz), jog, this.steps, { up: 0.24 });
+      this.him(p.x, p.z, atan2(p.tx, p.tz), jog, this.steps, 1, 0, 0, 0.24);
+      this.hail();
       for (let i = 0; i < ALL - 2; i++) {
         const q = spots[i];
         if (q.s > s + 0.1 || this.born[i] < Infinity) continue;
-        const by = q.leap ? spots[i - q.leap] : null;
-        this.light(i, by ? V.set(by.x, by.y + HIGH + 0.05, by.z) : tip, i % 3 ? 0 : 0.17);
+        const from = q.leap ? spots[i - q.leap] : null;
+        this.light(i, from ? V.set(from.x, from.y + HIGH + 0.05, from.z) : tip, i % 3 ? 0 : 0.17);
+      }
+      if (!by && s > 2.55) {
+        by = true;
+        this.on?.('by');
       }
       if (!doors && s > TO - 2.9) {
         doors = true;
@@ -216,7 +283,7 @@ export class Torches {
     }
     // before the doors he turns round, and the last two are the ones beside him
     const h = ANCHORS.doors.h;
-    yield* this.over(0.75, (u) => this.him(p.x, p.z, h, hurrah, 0, { k: smoothstep(0.1, 0.9, u) }));
+    yield* this.over(0.75, (u) => this.him(p.x, p.z, h, hurrah, 0, smoothstep(0.1, 0.9, u)));
     this.light(ALL - 2, tip, 0.4);
     yield* this.over(0.45, () => this.him(p.x, p.z, h, hurrah, 0));
     this.light(ALL - 1, tip, 0.6);
@@ -228,12 +295,12 @@ export class Torches {
     this.stop?.(true);
     this.stop = null;
     this.held = 100;
-    yield* this.over(7, (u) => this.him(p.x, p.z, h, hurrah, this.t, { k: 1 - 0.5 * smoothstep(0.7, 1, u) }));
+    yield* this.over(7, (u) => this.him(p.x, p.z, h, hurrah, this.t, 1 - 0.5 * smoothstep(0.7, 1, u)));
     this.busy = false;
     // and there he stays for a while
     for (let a = 0; this.held > 0; a += this.dt) {
-      const act = [hello, gaze, hurrah, hello, spot][floor(a / 7) % 5];
-      this.him(p.x, p.z, h, act, this.t, act === hurrah ? { k: 0.5 } : null);
+      const act = REST[floor(a / 7) % 5];
+      this.him(p.x, p.z, h, act, this.t, act === hurrah ? 0.5 : 1);
       yield;
     }
   }
@@ -247,13 +314,14 @@ export class Torches {
     this.t = t;
     this.here = false;
     this.held = max(0, this.held - dt);
+    this.hi = max(0, this.hi - dt);
     if (this.gen) {
       if (this.gen.next().done) this.gen = null;
     } else if (tonight && !this.wave) {
       this.build();
       this.want = 1;
       const n = m < WARM ? this.due(m) : 0;
-      if (this.count + this.sparks.filter((q) => q.i >= 0).length > n) this.clear(); // after a rehearsal
+      if (this.count + this.flying > n) this.clear(); // after a rehearsal
       for (let i = 0; i < n; i++) {
         if (this.born[i] < Infinity) continue;
         const fresh = this.near && i === n - 1; // not those that were lit while nobody was here
@@ -286,7 +354,7 @@ export class Torches {
     const eye = ctx.camera.position,
       on = this.up > 0;
     stakes.visible = on;
-    flames.visible = on && (this.count > 0 || this.sparks.some((q) => q.i >= 0));
+    flames.visible = on && this.count + this.flying > 0;
     // how fine: by the one that is nearest
     if (on) {
       let d = 1e9;
@@ -311,7 +379,10 @@ export class Torches {
     for (let i = 0; i < ALL; i++) {
       const p = spots[i],
         age = t - born[i],
-        u = age > 0 ? smoothstep(0, 0.35, age) * (1 + 1.1 * Math.exp(-age * 3.2) * smoothstep(0, 0.2, age)) * smoothstep(0.25, 0.75, this.up) : 0, // it flares up, and settles
+        u =
+          age > 0
+            ? smoothstep(0, 0.35, age) * (1 + 1.1 * Math.exp(-age * 3.2) * smoothstep(0, 0.2, age)) * smoothstep(0.25, 0.75, this.up)
+            : 0, // it flares up, and settles
         y = u * (1 + 0.13 * sin(t * 6.7 + i * 2.1) + 0.09 * sin(t * 11.3 + i * 4.7)),
         w = u * (1 - 0.06 * sin(t * 6.7 + i * 2.1)),
         o = i * 16;
@@ -322,8 +393,9 @@ export class Torches {
       a[o + 14] = p.z;
       a[o + 15] = 1;
     }
-    sparks.forEach((s, j) => {
-      const o = (ALL + j) * 16;
+    for (let j = 0; j < SPARKS; j++) {
+      const s = sparks[j],
+        o = (ALL + j) * 16;
       let size = 0;
       if (s.i >= 0) {
         const p = spots[s.i],
@@ -336,12 +408,17 @@ export class Torches {
         if (u >= 1) {
           const i = s.i;
           s.i = -1;
+          this.flying--;
           this.catch(i, s.loud);
         }
       }
       a[o] = a[o + 5] = a[o + 10] = size;
-    });
+    }
     flames.instanceMatrix.needsUpdate = true;
+  }
+  row(m, q) {
+    q += this.hand;
+    return m[q] * TIP[0] + m[q + 1] * TIP[1] + m[q + 2] * TIP[2] + m[q + 3];
   }
   runner() {
     const { cast, at, put, ctx, tip } = this,
@@ -352,15 +429,15 @@ export class Torches {
       this.glow?.off();
       this.glow = null;
     } else {
-      Object.assign(put, { x: at.x, y: at.y, z: at.z, h: this.h });
+      put.x = at.x;
+      put.y = at.y;
+      put.z = at.z;
+      put.h = this.h;
       cast.centre.copy(at);
       cast.put(0, put);
       this.seen = true;
       // where his flame is, and the light it throws
-      const [x, y, z] = TIP,
-        r = this.hand,
-        row = (q) => m[r + q] * x + m[r + q + 1] * y + m[r + q + 2] * z + m[r + q + 3];
-      tip.set(row(0), row(4) + 0.03, row(8));
+      tip.set(this.row(m, 0), this.row(m, 4) + 0.03, this.row(m, 8));
       if (!this.glow && ctx.u.uLamp.value > 0.15) this.glow = ctx.lights.glow();
       if (this.glow) {
         const f = ctx.u.uLamp.value * (0.62 + 0.07 * sin(this.t * 9.1) + 0.05 * sin(this.t * 15.7));

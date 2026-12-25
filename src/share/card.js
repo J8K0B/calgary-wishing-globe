@@ -1,328 +1,346 @@
-import { SHOW, READ, fitText } from '../core/ink.js';
-import { hashString, makeRng, TAU } from '../core/random.js';
-import { INK, SOFT, enso, gold, grain, lucky, mist, sheet, sun, washi } from './print.js';
+import { HAND, READ, SHOW, wrapText } from '../core/ink.js';
+import { useById } from '../../shared/uses.js';
+import { WEIGHT, lay, ownBrand } from '../ui/book/brands.js';
+import { letterOf } from '../ui/book/burn.js';
+import { sheet, shade, tooth } from './print.js';
+import { massif, spruce, wood } from '../ui/postcard/cuts.js';
+import { Press } from '../ui/postcard/press.js';
+import { Word } from './letters.js';
 
-// The New Year card (nengajo), composed like a printed one: the globe stands on washi before the first sun, the greeting is
-// brushed down the right side, and under it are the name with its seal, both dates, the stamps and the lottery number that
-// every real New Year card carries. It never says anything about a wish: nothing here knows whether there is one.
+// The card one sends: "Greetings from CALGARY", printed from nine blocks, and before the mountains, in the snow, the visitor's own globe as it stands on the desk
+// now. A line in their own words under it, their name, and if they like a ticket that says what they voted for.
 export const FORMATS = {
-  '4:5': { w: 1440, h: 1800, label: 'Post', tall: false },
-  '9:16': { w: 1080, h: 1920, label: 'Story', tall: true },
+  '4:5': { w: 1440, h: 1800, label: 'Post', note: '4 to 5' },
+  '9:16': { w: 1080, h: 1920, label: 'Story', note: '9 to 16' },
+  '3:2': { w: 1800, h: 1200, label: 'Print', note: '6 by 4 inches' },
 };
-const RTL = /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufeff]/;
-const dateText = (d) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+/** How the card begins. `year` is what it says by itself in the first two weeks of January. */
+export const HAILS = { greetings: 'Greetings from', christmas: 'Merry Christmas from', year: 'Happy New Year from' };
+export const LINE = 'Wish you were here.';
 
-/** Where things are, in pixels of the card. globe: middle and width of what stands on the paper. hail: the box of the greeting. */
-const PLAN = {
+/** Where things are. A card is 900 wide here, whatever its size. globe: its middle, its top, its width. word: see letters.js. */
+export const PLAN = {
   '4:5': {
-    m: 96,
-    top: 150,
-    globe: [614, 936, 1036],
-    sun: [392, 456, 306],
-    hail: [1230, 268, 1084],
-    era: [1066, 34],
-    foot: 1560,
-    name: [600, 150],
-    t: 46,
-    mist: [
-      [-60, 334, 330],
-      [-60, 380, 560],
-      [-60, 426, 420],
-      [60, 472, 400],
-    ],
-    mist2: [
-      [1130, 1236, 400],
-      [980, 1282, 600],
-      [1080, 1328, 500],
-    ],
+    high: 1125,
+    word: { x: 450, y: 420, w: 772, high: 314, low: 204 },
+    hail: [450, 125, 76],
+    horizon: 800,
+    peaks: 556,
+    globe: [450, 413, 540],
+    trees: [[52, 886, 150], [118, 858, 104], [774, 846, 112], [846, 866, 170]],
+    ice: 970, //                       below this the snow is left white, to write on
+    line: { x: 62, y: 1040, w: 460, size: 60, rows: 2 },
+    name: { x: 838, y: 1036, w: 270, size: 100 },
+    small: 1086,
+    ticket: [732, 890, 250],
   },
   '9:16': {
-    m: 78,
-    top: 262,
-    globe: [540, 1078, 924],
-    sun: [262, 512, 250],
-    hail: [814, 392, 400],
-    era: [566, 30],
-    foot: 1640,
-    name: [430, 128],
-    t: 42,
-    mist: [
-      [-60, 440, 210],
-      [-60, 482, 390],
-      [-60, 524, 290],
-      [40, 566, 270],
-    ],
-    mist2: [
-      [860, 1322, 400],
-      [740, 1364, 500],
-      [820, 1406, 400],
-    ],
+    high: 1600,
+    word: { x: 450, y: 560, w: 772, high: 330, low: 214 },
+    hail: [450, 254, 80],
+    horizon: 1040,
+    peaks: 730,
+    globe: [450, 552, 640],
+    trees: [[52, 1186, 150], [118, 1135, 104], [774, 1113, 112], [846, 1152, 170], [46, 1612, 232], [142, 1604, 160], [862, 1612, 248], [752, 1606, 140], [664, 1600, 90], [226, 1602, 100]],
+    ice: 1212,
+    line: { x: 70, y: 1298, w: 440, size: 62, rows: 2 },
+    name: { x: 830, y: 1294, w: 280, size: 106 },
+    small: 1352,
+    ticket: [716, 1136, 262],
   },
-};
+  '3:2': {
+    high: 600,
+    word: { x: 450, y: 284, w: 790, high: 214, low: 136 },
+    hail: [450, 84, 50],
+    horizon: 408,
+    peaks: 300,
+    globe: [672, 268, 296],
+    trees: [[846, 446, 74], [872, 462, 100], [44, 422, 56]],
+    ice: 424,
+    line: { x: 56, y: 488, w: 420, size: 48, rows: 2 },
+    name: { x: 58, y: 546, w: 210, size: 54, left: true },
+    small: 568,
+    ticket: [470, 366, 176],
+  },
+}; // prettier-ignore
+const ORDER = ['gold', 'rust', 'ice', 'sky', 'denim', 'pine', 'red', 'night', 'ink'];
+const { PI, max, min, round } = Math;
 
-/** ctx: owner, clock, eggs, ink. shot: { picture, outline, box, whole }, whole: the globe on nothing; otherwise a view from inside. */
-export async function composeCard(ctx, format, shot) {
-  const { w, h, tall } = FORMATS[format],
-    p = PLAN[format],
+/** The largest size at which a text goes into one row, or else into two even ones, which are a little smaller. */
+function rowsOf(c, text, { w, size, rows }, face) {
+  const type = (s) => (c.font = `500 ${s}px ${face}`),
+    wide = (s, t) => (type(s), c.measureText(t).width);
+  const one = min(size, (size * w) / max(1, wide(size, text)));
+  if (rows < 2 || one > size * 0.72) return { lines: [text], size: max(one, size * 0.5) };
+  for (let s = size * 0.87; ; s *= 0.95) {
+    type(s);
+    let lines = wrapText(c, text, w);
+    if ((lines.length > rows || lines.some((l) => c.measureText(l).width > w)) && s > size * 0.45) continue;
+    // as narrow as it goes without another row: then the rows are even
+    for (let v = w * 0.97; v > w * 0.4; v *= 0.97) {
+      const more = wrapText(c, text, v);
+      if (more.length > lines.length || more.some((l) => c.measureText(l).width > v)) break;
+      lines = more;
+    }
+    return { lines: lines.slice(0, rows + 1), size: s };
+  }
+}
+const dateText = (d) =>
+  new Intl.DateTimeFormat('en-CA', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Etc/GMT+6' }).format(d);
+
+/** Everything on the card but the globe, as a print of nine blocks still to be proofed. gh: how tall the globe will be. words: false leaves out all that is written by hand. */
+export function blocks(ctx, format, { hail = 'greetings', line = LINE, words = true, width = FORMATS[format].w, gh = 0 } = {}) {
+  const plan = PLAN[format],
     { owner, clock, eggs } = ctx,
     name = owner.firstName,
-    seed = owner.shareId || name,
-    k = tall ? 0.8 : 1,
-    date = clock.date();
-  const [seal, { work }] = await Promise.all([import('../ui/book/seal.js'), import('../ui/book/work.js')]),
-    brush = async (job) => seal.toCanvas(await work(job), job.w, job.h);
-  await Promise.all([
-    ctx.ink.loadGlyphs(`謹賀新年令和九元旦未富士お玉くじ組 ${name}${seal.initial(name)}`),
-    document.fonts.load(`600 40px ${READ}`, 'A2組'),
-  ]).catch(() => {});
-  const card = washi(w, h, seed),
+    word = new Word(plan.word),
+    H = plan.high,
+    foot = plan.horizon,
+    up = foot - plan.peaks,
+    said = HAILS[hail] ?? HAILS.greetings,
+    mark = ownBrand(eggs.own?.style ?? 'rocking', eggs.own?.letter || letterOf(name)),
+    s = new Press(width, `greetings ${format}`, { w: 900, h: H }),
+    [gx, gy, gw] = plan.globe,
+    far = massif([[20, foot - up * 0.6, -90, 130], [214, foot - up * 0.72, 100, 330], [470, foot - up * 0.6, 340, 600], [676, foot - up * 0.74, 560, 800], [880, foot - up * 0.66, 770, 1000]], foot, { seed: 'card far' }),
+    near = massif([[100, foot - up * 0.86, -40, 236], [306, foot - up * 0.56, 200, 420], [598, foot - up * 0.52, 480, 700], [806, foot - up, 650, 950]], foot, { seed: 'card near' }); // prettier-ignore
+  gh ||= gw * 1.01;
+  s.jobs = [];
+  for (const ink of ORDER)
+    s.print(ink, (p) => {
+      const { c, r } = p;
+      if (ink === 'gold') {
+        p.rays(gx, gy + gh * 0.44, gw * 0.3, 1500, 44, { share: 0.5 });
+        p.away(() => {
+          far.all(p);
+          near.all(p);
+          p.box(0, foot - 3, 900, H);
+        });
+      }
+      if (ink === 'denim') {
+        far.shade(p, { line: 1.6, cracks: false });
+        p.away(() => {
+          near.all(p);
+          p.chatter(0, foot - up, 900, up, { n: 26, long: [30, 90], thick: [0.8, 1.8], tilt: 0.7 });
+        });
+        near.shade(p, { line: 2 });
+      }
+      if (ink === 'ice') {
+        // snow is what is not printed: only its shadows are
+        p.chatter(0, foot + 12, 900, plan.ice - foot - 12, { n: round((plan.ice - foot) / 4), long: [50, 190], thick: [1.4, 4] });
+        if (H - plan.small > 90) p.chatter(0, plan.small + 26, 900, H - plan.small - 60, { n: 22, long: [60, 200], thick: [1.6, 4.4] });
+        const t = min(1, up / 200);
+        p.blob([[-20, foot + 5], [150, foot - 2], [330, foot + 7], [560, foot + 2], [760, foot + 8], [920, foot], [920, foot + 13 * t], [700, foot + 22 * t], [420, foot + 15 * t], [180, foot + 20 * t], [-20, foot + 16 * t]]); // prettier-ignore
+      }
+      if (ink === 'pine') {
+        const t = min(1, up / 240);
+        wood(p, [[-10, foot + 4], [140, foot + 3], [262, foot + 6]], 46 * t, { seed: 'card west' }); // prettier-ignore
+        wood(p, [[640, foot + 6], [780, foot + 3], [912, foot + 5]], 50 * t, { seed: 'card east' }); // prettier-ignore
+        for (const [x, y, q] of plan.trees) spruce(p, x, y, q, r);
+      }
+      word.clear(p);
+      word.print(p, ink);
+      if (!words) return;
+      if (ink === 'night') {
+        hang(p, said, ...plan.hail, word);
+        const when = dateText(clock.date?.() ?? new Date(clock.now())),
+          where = ctx.site ?? location.host;
+        if (plan.name.left) p.type(`${when}   ${where}`, plan.name.x, plan.small, 14, { face: READ, align: 'left', wide: 400 });
+        else p.type(when, 62, plan.small, 17, { face: READ, align: 'left' }).type(where, 838, plan.small, 17, { face: READ, align: 'right', wide: 420 }); // prettier-ignore
+      }
+      if (ink === 'denim') {
+        const { lines, size } = rowsOf(c, line, { ...plan.line, w: min(plan.line.w, signature(c).room) }, HAND);
+        lines.forEach((t, i) => p.type(t, plan.line.x, plan.line.y - (lines.length - 1 - i) * size * 0.92, size, { face: HAND, weight: 500, align: 'left' })); // prettier-ignore
+      }
+      if (ink === 'red') {
+        const { x, y, w: wide, size, left } = plan.name,
+          { a, long, b, at } = signature(c);
+        p.type(name, x, y, size, { face: HAND, weight: 500, align: left ? 'left' : 'right', wide });
+        p.line([[a - 6, y + size * 0.16], [a + long * 0.4, y + size * 0.11], [a + long + 4, y + size * 0.14]], size * 0.035); // prettier-ignore
+        brand(p, mark, at, y - size * 0.24, b);
+      }
+    });
+  /** The name, its brand beside it, and the room they leave for the line. */
+  function signature(c) {
+    const { x, w: wide, size, left } = plan.name;
+    c.font = `500 ${size}px ${HAND}`;
+    const long = min(wide, c.measureText(name).width),
+      a = left ? x : x - long,
+      b = size * 0.82,
+      at = left ? a + long + b * 0.95 : a - b * 0.85;
+    return { a, long, b, at, room: left ? 900 : at - b * 0.75 - plan.line.x };
+  }
+  return s;
+}
+
+/**
+ * ctx: owner, clock, eggs, ink. shot: { picture, outline, box, whole }, whole: the globe on nothing; otherwise a view from inside.
+ * hail: which of HAILS, line: the visitor's words, tell: the ballot, if the card may say what they voted for.
+ */
+export async function composeCard(ctx, format, shot, { hail, line, tell = null, pause = async () => {} } = {}) {
+  const { w, h } = FORMATS[format],
+    plan = PLAN[format],
+    [gx, gy, gw] = plan.globe,
+    gh = gw * (shot.whole ? shot.box.h / shot.box.w : 1);
+  await ctx.ink.loadGlyphs(`${HAILS[hail] ?? ''}${line}${ctx.owner.firstName}${tell?.idea ?? ''}`);
+  const s = blocks(ctx, format, { hail, line, gh });
+  await s.proof(pause);
+  const card = s.el,
     c = card.getContext('2d'),
-    { m, foot } = p,
-    R = w - m;
+    k = w / 900;
   c.imageSmoothingQuality = 'high';
-  c.textBaseline = 'alphabetic';
-
-  sun(c, ...p.sun, { seed });
-  mist(c, p.mist, p.t, 1);
-  mist(c, p.mist2, p.t, 2);
-  // no gold in the writing
-  gold(c, w, h, {
-    seed,
-    many: 5200,
-    s: k * 1.1,
-    where: (x, y) =>
-      0.55 * Math.max(0, 1 - (x + y * 1.1) * 1.75) ** 1.4 +
-      0.5 * Math.max(0, 1 - (1 - x + (1 - y) * 1.5) * 1.8) ** 1.3 +
-      near(p, x * w, y * h) -
-      (y * h > foot - 80 * k && x * w < R + 12 && y * h < foot + 212 * k ? 9 : 0),
-  });
-
-  const [gx, gy, gw] = p.globe;
+  c.save();
+  c.scale(k, k);
   if (shot.whole) {
     const g = sheet(shot.picture.width, shot.picture.height),
-      d = g.getContext('2d');
+      d = g.getContext('2d'),
+      b = shot.box,
+      z = gw / b.w,
+      x = gx - (b.x + b.w / 2) * z,
+      y = gy - b.y * z,
+      low = gy + gh;
     d.drawImage(shot.picture, 0, 0);
     d.globalCompositeOperation = 'destination-in';
     d.drawImage(shot.outline, 0, 0);
-    const b = shot.box,
-      z = gw / b.w,
-      x = gx - (b.x + b.w / 2) * z,
-      y = gy - (b.y + b.h / 2) * z,
-      low = y + (b.y + b.h) * z;
-    shade(c, gx + gw * 0.07, low - gw * 0.05, gw * 0.64, gw * 0.105, 0.36);
-    shade(c, gx + gw * 0.01, low - gw * 0.045, gw * 0.5, gw * 0.06, 1); // the light comes from the window on the left
+    c.globalCompositeOperation = 'multiply';
+    shade(c, gx + gw * 0.06, low - gw * 0.05, gw * 0.62, gw * 0.1, 0.5);
+    shade(c, gx + gw * 0.02, low - gw * 0.04, gw * 0.5, gw * 0.055, 0.9);
+    c.globalCompositeOperation = 'source-over';
     c.drawImage(g, x, y, g.width * z, g.height * z);
     g.width = 0;
-  } else {
-    // from inside: a round window in the paper, and one turn of a brush about it
-    const r = gw * 0.44,
-      cx = gx - gw * 0.012,
-      cy = gy - gw * 0.012;
-    c.save();
-    c.beginPath();
-    c.arc(cx, cy, r, 0, TAU);
-    c.clip();
-    c.drawImage(shot.picture, cx - r, cy - r, r * 2, r * 2);
-    const g = c.createRadialGradient(cx, cy, r * 0.9, cx, cy, r);
-    g.addColorStop(0, 'rgba(20,14,10,0)');
-    g.addColorStop(1, 'rgba(20,14,10,.34)');
-    c.fillStyle = g;
-    c.fillRect(cx - r, cy - r, r * 2, r * 2);
-    c.restore();
-    enso(c, cx, cy, r + gw * 0.012, gw * 0.05, { seed });
-  }
-
-  // the greeting, down the right side; beside it, small, the first day of the ninth year of Reiwa. All of it hangs from one line, and the ink itself ends at the margin
-  const [, hw, hh] = p.hail,
-    hail = await brush(tall ? block('謹賀新年', seal, hw, hh) : seal.brushJob('謹賀新年', { W: hw, H: hh, seed: 12, dry: 0.72 })),
-    hb = inked(hail);
-  c.drawImage(hail, R - hb.x - hb.w, p.top - hb.y);
-  hail.width = 0;
-  const [ex, es] = p.era;
-  c.fillStyle = INK;
-  const yy = p.top + es * 4;
-  c.textBaseline = 'alphabetic';
-  seal.drawStamp(c, { shape: 'square', text: '未', x: ex, y: yy + es * 1.75, size: es * 1.95, seed: 9, load: 1.1, turn: 0.03 });
-
-  // under the globe: on the left what is printed, on the right who sends it
-  const [nw, nh] = p.name,
-    sealed = nh * 0.84,
-    rtl = RTL.test(name),
-    sign = await brush(signature(name, seal, nw, nh)),
-    used = inked(sign),
-    gap = 24 * k;
-  c.drawImage(sign, rtl ? R - used.x - used.w : R - sealed - gap - used.x - used.w, foot + 4 * k - nh / 2);
-  sign.width = 0;
-  seal.drawHanko(c, { name, x: rtl ? R - used.w - gap - sealed / 2 : R - sealed / 2, y: foot + 4 * k, size: sealed });
-  const left = R - used.w - sealed - gap - 56 * k - m,
-    small = 27 * k,
-    big = (tall ? 48 : 46) * k,
-    title = '2027, the Year of the Sheep',
-    wish = clock.turned ? 'A happy New Year to you.' : 'Come back when the year turns.';
-  c.font = `600 ${big}px ${READ}`;
-  const narrow = left < c.measureText(title).width * 0.72; // beside a long name everything takes two lines
-  const lines = narrow
-    ? [
-        ['2027, the Year', big * 0.92, INK, 600, -44],
-        ['of the Sheep', big * 0.92, INK, 600, 0],
-        [dateText(date), small, SOFT, 400, 44],
-        [wish, small, INK, 400, 117],
-      ]
-    : [
-        [title, big, INK, 600, 0],
-        [dateText(date), small, SOFT, 400, 45],
-        [wish, small, INK, 400, 84],
-      ];
-  c.textAlign = 'left';
-  for (const [t, size, tone, weight, dy] of lines) {
-    c.fillStyle = tone;
-    const q = Math.min(size, fitText(c, t, left, size, READ, weight));
-    c.font = `${weight} ${q}px ${READ}`;
-    c.fillText(t, m, foot + dy * k);
-  }
-
-  // the last line, as on every card from the post office: a number for the New Year lottery
-  const y = foot + (narrow ? 193 : 160) * k;
-  c.strokeStyle = 'rgba(29,26,24,.4)';
-  c.lineWidth = 1.4 * k;
-  c.beginPath();
-  c.moveTo(m, y - 40 * k);
-  c.lineTo(R, y - 40 * k);
-  c.stroke();
-  c.fillStyle = SOFT;
-  c.font = `400 ${22 * k}px ${READ}`;
-  c.fillText('お年玉くじ', m, y);
-  const lot = c.measureText('お年玉くじ').width;
-  c.font = `600 ${25 * k}px ${READ}`;
-  c.fillText(`B2027組 ${lucky(seed)}`, m + lot + 16 * k, y);
-  const count = `${eggs.count} of ${eggs.total}`,
-    cw = c.measureText(count).width,
-    mid = w / 2 + 40 * k;
-  c.fillStyle = INK;
-  c.fillText(count, mid - cw / 2 + 24 * k, y);
-  seal.drawStamp(c, { shape: 'gourd', text: '福', x: mid - cw / 2 - 6 * k, y: y - 9 * k, size: 46 * k, seed: 3, load: 1.15 });
-  c.fillStyle = SOFT;
-  c.font = `400 ${22 * k}px ${READ}`;
-  c.textAlign = 'right';
-  c.fillText(ctx.site ?? location.host, R, y);
-  grain(c, w, h, 0.32);
+  } else inside(c, shot.picture, gx, gy + gw / 2, gw * 0.47);
+  if (tell) ticket(c, tell, tell.number, ...plan.ticket, k);
+  c.restore();
+  tooth(c, w, h);
   return card;
 }
-/** Gold dust gathers along the mist. */
-const near = (p, x, y) => {
-  let best = 0;
-  for (const rows of [p.mist, p.mist2])
-    for (const [bx, by, bw] of rows) {
-      const dx = Math.max(bx - x, 0, x - bx - bw),
-        dy = Math.max(by - y, 0, y - by - p.t),
-        d = Math.hypot(dx, dy);
-      if (d > 0) best = Math.max(best, 0.75 * Math.max(0, 1 - d / (p.t * 2.2)) ** 2);
-    }
-  return best;
-};
-/** Four characters as a block of two columns, right to left. */
-function block(text, seal, W, H) {
-  const jobs = [text.slice(0, 2), text.slice(2)].map((t, i) => seal.brushJob(t, { W: Math.round(W / 2), H, seed: 12 + i, dry: 0.62 })),
-    mask = new Uint8Array(W * H),
-    boxes = [],
-    half = Math.round(W / 2);
-  jobs.forEach((j, i) => {
-    const ox = i ? 0 : W - half;
-    for (let y = 0; y < H; y++) mask.set(j.mask.subarray(y * j.w, y * j.w + Math.min(j.w, half)), y * W + ox);
-    for (const b of j.boxes) boxes.push([b[0] + ox, b[1], b[2] + ox, b[3]]);
-  });
-  return { ...jobs[0], w: W, h: H, mask, boxes, dry: 0.56 };
-}
-const graphemes = (t) => {
-  t = t.normalize('NFC');
-  return typeof Intl !== 'undefined' && Intl.Segmenter
-    ? [...new Intl.Segmenter('en', { granularity: 'grapheme' }).segment(t)].map((g) => g.segment)
-    : [...t];
-};
-/** A name in one breath: Latin letters stand closer than the brush font sets them, and none quite like its neighbour. */
-function signature(name, seal, W, H) {
-  if (!/^[\p{Script=Latin}\p{Script=Cyrillic}\p{Script=Greek}\p{M}\s’'.-]+$/u.test(name))
-    return seal.lineJob(name, { W, H, seed: 5, dry: 0.44 });
-  const cv = sheet(W, H),
-    c = cv.getContext('2d', { willReadFrequently: true }),
-    letters = graphemes(name),
-    r = makeRng(hashString(name)),
-    F = 100;
-  c.font = `400 ${F}px ${SHOW}`;
-  c.fillStyle = c.strokeStyle = '#fff';
-  c.lineJoin = 'round';
-  const ink = letters.map((ch) => {
-      const q = c.measureText(ch);
-      return {
-        l: q.actualBoundingBoxLeft,
-        r: q.actualBoundingBoxRight,
-        a: q.actualBoundingBoxAscent,
-        d: q.actualBoundingBoxDescent,
-        w: q.width,
-      };
-    }),
-    air = 13;
-  let x = 0;
-  const at = ink.map((q, i) => {
-    if (!letters[i].trim()) {
-      x += 30;
-      return x;
-    }
-    const p = x + q.l;
-    x += q.l + q.r + air;
-    return p;
-  });
-  const wide = x - air,
-    a = Math.max(62, ...ink.map((q) => q.a)),
-    d = Math.max(4, ...ink.map((q) => q.d)),
-    z = Math.min((W * 0.95) / wide, (H * 0.8) / (a + d), (H * 0.8) / 88);
-  c.translate(W / 2, H / 2);
-  c.rotate(-0.028);
-  c.scale(z, z);
-  c.translate(-wide / 2, (a - d) / 2);
-  c.lineWidth = 2.2;
-  letters.forEach((ch, i) => {
-    c.save();
-    c.translate(at[i], (r() - 0.5) * 4);
-    c.rotate((r() - 0.5) * 0.05);
-    const q = 0.97 + r() * 0.07;
-    c.scale(q, q);
-    c.strokeText(ch, 0, 0);
-    c.fillText(ch, 0, 0);
-    c.restore();
-  });
-  const px = c.getImageData(0, 0, cv.width, cv.height).data,
-    mask = new Uint8Array(px.length / 4);
-  for (let i = 0; i < mask.length; i++) mask[i] = px[i * 4 + 3];
-  return {
-    kind: 'write',
-    w: cv.width,
-    h: cv.height,
-    mask,
-    boxes: [[0, 0, cv.width, cv.height]],
-    seed: 5,
-    dry: Math.max(0.14, Math.min(0.5, 0.68 - letters.length * 0.03)),
-    unit: Math.max(24, z * 70),
-    across: true,
-  };
-}
 
-/** A soft shadow on paper. */
-function shade(c, x, y, rx, ry, a) {
+/** Handwriting that lies in the saddle: it hangs a little, as the roof does. (x, y): the middle of its foot. */
+function hang(p, text, x, y, size, word) {
+  const { c } = p;
   c.save();
-  c.translate(x, y);
-  c.scale(1, ry / rx);
-  const g = c.createRadialGradient(0, 0, rx * 0.2, 0, 0, rx);
-  g.addColorStop(0, `rgba(52,33,22,${a})`);
-  g.addColorStop(0.6, `rgba(52,33,22,${a * 0.45})`);
-  g.addColorStop(1, 'rgba(52,33,22,0)');
-  c.fillStyle = g;
-  c.fillRect(-rx, -rx, rx * 2, rx * 2);
+  c.font = `500 ${size}px ${HAND}`;
+  size *= min(1, 515 / c.measureText(text).width);
+  c.font = `500 ${size}px ${HAND}`;
+  c.textAlign = 'left';
+  c.textBaseline = 'alphabetic';
+  const long = c.measureText(text).width,
+    line = (a) => y + (word.top(a) - word.top(x)) * 0.62;
+  for (let i = 0, last = 0; i < text.length; i++) {
+    const at = c.measureText(text.slice(0, i + 1)).width, // as the whole is written, with the joins between the letters
+      wide = at - last,
+      mid = x - long / 2 + last + wide / 2;
+    c.save();
+    c.translate(mid, line(mid));
+    c.rotate(Math.atan((line(mid + 4) - line(mid - 4)) / 8));
+    c.fillText(text[i], -wide / 2, 0);
+    c.restore();
+    last = at;
+  }
   c.restore();
 }
+
+/** A brand, stamped on with a rubber one: in the ink of the block. */
+function brand(p, { strokes, glyph }, x, y, size) {
+  const { c } = p,
+    z = size / 100;
+  c.save();
+  c.translate(x, y);
+  c.rotate(-0.06);
+  c.scale(z, z);
+  c.lineWidth = WEIGHT;
+  c.lineCap = c.lineJoin = 'round';
+  c.beginPath();
+  lay(c, strokes);
+  c.stroke();
+  if (glyph) {
+    const [gx, gy, gh, turn = 0] = glyph.seat;
+    p.type(glyph.ch, gx, gy + gh * 0.36, gh, { face: SHOW, turn: (turn * PI) / 180 });
+  }
+  c.restore();
+}
+
+/** From inside: a round picture, and a lasso about it. */
+function inside(c, picture, x, y, r) {
+  c.save();
+  c.beginPath();
+  c.arc(x, y, r, 0, PI * 2);
+  c.clip();
+  c.drawImage(picture, x - r, y - r, r * 2, r * 2);
+  const g = c.createRadialGradient(x, y, r * 0.88, x, y, r);
+  g.addColorStop(0, 'rgba(20,14,10,0)');
+  g.addColorStop(1, 'rgba(20,14,10,.4)');
+  c.fillStyle = g;
+  c.fillRect(x - r, y - r, r * 2, r * 2);
+  c.restore();
+  const thick = r * 0.062,
+    n = round((PI * 2 * r) / (thick * 0.62));
+  c.save();
+  c.shadowColor = 'rgba(40,24,10,.5)';
+  c.shadowBlur = thick * 1.4;
+  c.shadowOffsetY = thick * 0.6;
+  c.lineWidth = thick * 1.02;
+  c.strokeStyle = '#6d4a24';
+  c.beginPath();
+  c.arc(x, y, r, 0, PI * 2);
+  c.stroke();
+  c.restore();
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * PI * 2;
+    c.save();
+    c.translate(x + Math.cos(a) * r, y + Math.sin(a) * r);
+    c.rotate(a + 0.62);
+    c.fillStyle = i % 3 ? '#d9b478' : '#e8cb95';
+    c.beginPath();
+    c.ellipse(0, 0, thick * 0.6, thick * 0.25, 0, 0, PI * 2);
+    c.fill();
+    c.restore();
+  }
+}
+
+/** The ticket that tells: what the visitor voted for, and the number of their lamp. (x, y): its middle, w: its width. */
+function ticket(c, { use, idea }, number, x, y, w, k) {
+  const h = w * 0.46,
+    s = new Press(round(w * k * 1.5), 'ticket', { w: 300, h: 138, margin: 0 }),
+    title = use === 'own' && idea ? idea : (useById[use]?.title ?? ''),
+    face = use === 'own' && idea ? HAND : SHOW;
+  s.print('red', (p) => {
+    p.box(56, 10, 236, 27);
+    p.away(() => p.type('THIS ONE GETS MY VOTE', 174, 29.5, 16.5, { face: READ, weight: 600, gap: 0.6, wide: 216 }));
+    p.c.lineWidth = 1.6;
+    p.c.strokeRect(56, 10, 236, 118);
+    p.type(number ? `No. ${number}` : 'ONE VOTE', 33, 69, 19, { face: SHOW, turn: -PI / 2, wide: 104 });
+  });
+  s.print('night', (p) => {
+    const { lines, size } = rowsOf(p.c, title, { w: 214, size: face === SHOW ? 33 : 40, rows: 2 }, face);
+    lines.forEach((t, i) => p.type(t, 174, 90 + size * 0.05 + (i - (lines.length - 1) / 2) * size * 1.02, size, { face }));
+  });
+  const e = s.el.getContext('2d'),
+    q = s.k;
+  e.save();
+  e.scale(q, q);
+  e.globalCompositeOperation = 'destination-out';
+  const hole = (a, b, r) => {
+    e.beginPath();
+    e.arc(a, b, r, 0, PI * 2);
+    e.fill();
+  };
+  for (let i = 0; i <= 15; i++) for (const a of [0, 300]) hole(a, (138 * i) / 15, 3);
+  for (let i = 0; i < 12; i++) hole(48, 8 + i * 11.2, 1.5);
+  e.restore();
+  c.save();
+  c.translate(x, y);
+  c.rotate(-0.075);
+  c.shadowColor = 'rgba(30,18,8,.55)';
+  c.shadowBlur = 14 * k;
+  c.shadowOffsetY = 5 * k;
+  c.drawImage(s.el, -w / 2, -h / 2, w, h);
+  c.restore();
+  s.el.width = 0;
+}
+
 /** The box that holds everything drawn on a canvas. */
 export function inked(cv, least = 20) {
-  const q = Math.max(1, Math.floor(Math.max(cv.width, cv.height) / 256)),
+  const q = max(1, Math.floor(max(cv.width, cv.height) / 256)),
     t = sheet(cv.width / q, cv.height / q),
     c = t.getContext('2d', { willReadFrequently: true });
   c.drawImage(cv, 0, 0, t.width, t.height);

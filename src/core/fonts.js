@@ -17,9 +17,11 @@ import '@fontsource/caveat/500.css';
 const FACES = { Sancreek: ['400'], 'Zilla Slab': ['400', '600'], Caveat: ['500'] };
 const loaded = () => [...document.fonts].filter((f) => f.status === 'loaded').length;
 
+/** families: names of families, or a font stack as in ink.js. */
 export async function glyphs(text, families = Object.keys(FACES)) {
   const before = loaded(),
-    faces = families.flatMap((f) => (FACES[f] ?? ['400']).map((w) => `${w} 48px "${f}"`));
+    names = typeof families === 'string' ? Object.keys(FACES).filter((f) => families.includes(f)) : families,
+    faces = names.flatMap((f) => (FACES[f] ?? ['400']).map((w) => `${w} 48px "${f}"`));
   await Promise.all(faces.map((f) => document.fonts.load(f, text || 'A'))).catch(() => {}); // the system's own face will have to do
   return loaded() > before;
 }

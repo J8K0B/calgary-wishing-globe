@@ -1,7 +1,7 @@
 import { TAU, clamp, noise3, rng } from '../../core/random.js';
 import { READ, SHOW, fitText } from '../../core/ink.js';
 import { css } from '../../core/palette.js';
-import { bale, bar, block, cap, crate, heap, icicles, part, planks, post, rope, sack, wagonWheel } from './lib/parts.js';
+import { bale, bar, block, cap, crate, heap, icicles, part, planks, post, sack, wagonWheel } from './lib/parts.js';
 import { lantern, sign, written } from './lib/lights.js';
 
 // Three barns for three chuckwagons. Each has the colours of its wagon on the doors and its name over them.
@@ -9,7 +9,7 @@ import { lantern, sign, written } from './lib/lights.js';
 //   TEAMS                   the wagons: name, colours, and what is said when one of them wins       barn(k, i, I)      number i, its front at z = +0.25
 //   yard(k, I, ground)      what stands about before the barns                                      horn(k, I)         the klaxon on its post, its bell toward +z; bulb(k): what one squeezes
 //   board(ctx)              the slate with the last race on it; paint it again with { order }
-const { sin, cos, PI, abs, sqrt, max, hypot } = Math;
+const { sin, cos, PI, abs, max, hypot } = Math;
 export const TEAMS = [
   {
     id: 'chinook',

@@ -37,7 +37,11 @@ export function grow(ctx, place, i) {
     tame(
       [-DOWN / H, 0, 0.12, 0.27, 0.42, 0.56, 0.7, 0.85, 1].map((f) => {
         const k = f <= 0 ? 0 : f;
-        return new Vector3(x - x * inward * k * H + r.range(-0.045, 0.045) * k * H, y + f * H, z - z * inward * k * H + r.range(-0.045, 0.045) * k * H);
+        return new Vector3(
+          x - x * inward * k * H + r.range(-0.045, 0.045) * k * H,
+          y + f * H,
+          z - z * inward * k * H + r.range(-0.045, 0.045) * k * H,
+        );
       }),
     ),
     false,
@@ -49,23 +53,21 @@ export function grow(ctx, place, i) {
     girth = (t) => R * (1 - 0.93 * Math.pow(t, 0.82));
   /** Distance of the bark from the heart of the trunk. */
   const bark = (t, a, h) => {
-    let q = girth(t) * (1 + l(t, a) + 0.05 * Math.cos(5 * a + k0 + t * 6)) + R * 0.5 * Math.exp(-Math.max(0, h) / 0.075) * (0.55 + 0.45 * Math.cos(5 * a + k0));
+    let q =
+      girth(t) * (1 + l(t, a) + 0.05 * Math.cos(5 * a + k0 + t * 6)) +
+      R * 0.5 * Math.exp(-Math.max(0, h) / 0.075) * (0.55 + 0.45 * Math.cos(5 * a + k0));
     if (owl && Math.abs(h - HOLE.y) < 0.3) {
       const e = away(a, h);
       q += 0.02 * Math.exp(-Math.pow((e - 1.22) / 0.2, 2)) - 0.068 * (1 - smoothstep(0.8, 1.03, e)); // its lip has healed into a roll
     }
     return q;
   };
-  const add = (pts, r0, r1, lvl, o) => limbs.push({ pts: tame(pts), r0, r1, lvl, w0: sway(pts[0].y - y, lvl - 1), w1: sway(pts.at(-1).y - y, lvl), ...o });
+  const add = (pts, r0, r1, lvl, o) =>
+    limbs.push({ pts: tame(pts), r0, r1, lvl, w0: sway(pts[0].y - y, lvl - 1), w1: sway(pts.at(-1).y - y, lvl), ...o });
   /** Leave p along d, turned to the side by a and lifted. */
   const fork = (d, a, lift) => {
     const s = new Vector3().crossVectors(d, UP).normalize();
-    return d
-      .clone()
-      .multiplyScalar(Math.cos(a))
-      .addScaledVector(s, Math.sin(a))
-      .addScaledVector(UP, lift)
-      .normalize();
+    return d.clone().multiplyScalar(Math.cos(a)).addScaledVector(s, Math.sin(a)).addScaledVector(UP, lift).normalize();
   };
   const twigs = (p, d, n, w) => {
     for (let e = 0; e < n; e++) {
@@ -87,11 +89,32 @@ export function grow(ctx, place, i) {
     add(arm, R1, R1 * 0.22, 1, { flare: R1 * 0.5 });
     for (let q = 1; q < arm.length; q++) {
       const u = q / (arm.length - 1),
-        d = arm[q].clone().sub(arm[q - 1]).normalize();
+        d = arm[q]
+          .clone()
+          .sub(arm[q - 1])
+          .normalize();
       for (let e = 0; e < (q === arm.length - 1 ? 2 : 1); e++) {
-        const sub = wander(r, arm[q], fork(d, ((q + e) % 2 ? 1 : -1) * r.range(0.5, 0.95), r.range(-0.1, 0.3)), len * lerp(0.55, 0.32, u) * r.range(0.7, 1.2), 4, 0.2, UP, 0.2);
+        const sub = wander(
+          r,
+          arm[q],
+          fork(d, ((q + e) % 2 ? 1 : -1) * r.range(0.5, 0.95), r.range(-0.1, 0.3)),
+          len * lerp(0.55, 0.32, u) * r.range(0.7, 1.2),
+          4,
+          0.2,
+          UP,
+          0.2,
+        );
         add(sub, Math.max(0.0052, R1 * lerp(0.42, 0.24, u)), 0.0032, 2);
-        for (let m = 1; m < sub.length; m++) twigs(sub[m], sub[m].clone().sub(sub[m - 1]).normalize(), m === sub.length - 1 ? 2 : r() < 0.6 ? 1 : 0, 1);
+        for (let m = 1; m < sub.length; m++)
+          twigs(
+            sub[m],
+            sub[m]
+              .clone()
+              .sub(sub[m - 1])
+              .normalize(),
+            m === sub.length - 1 ? 2 : r() < 0.6 ? 1 : 0,
+            1,
+          );
       }
     }
   }
@@ -100,9 +123,34 @@ export function grow(ctx, place, i) {
   for (let j = 0; j < 3; j++) {
     const t = lerp(0.2, 0.42, r()),
       az = owl ? HOLE.a + Math.PI + r.range(-1.3, 1.3) : r() * TAU;
-    add(wander(r, leader.getPointAt(t), new Vector3(Math.sin(az), 0.35, Math.cos(az)), girth(t) + r.range(0.03, 0.09), 2, 0.15), 0.011, 0.007, 2, { tint: 'weathered' });
+    add(
+      wander(r, leader.getPointAt(t), new Vector3(Math.sin(az), 0.35, Math.cos(az)), girth(t) + r.range(0.03, 0.09), 2, 0.15),
+      0.011,
+      0.007,
+      2,
+      { tint: 'weathered' },
+    );
   }
-  return { i, x, y, z, H, R, L, owl, leader, bark, girth, limbs, tips, sway, phase: r(), centre: leader.getPointAt(0.66), radius: H * 0.48, ground: (u, v) => ctx.terrain.heightAt(u, v) - 0.006 };
+  return {
+    i,
+    x,
+    y,
+    z,
+    H,
+    R,
+    L,
+    owl,
+    leader,
+    bark,
+    girth,
+    limbs,
+    tips,
+    sway,
+    phase: r(),
+    centre: leader.getPointAt(0.66),
+    radius: H * 0.48,
+    ground: (u, v) => ctx.terrain.heightAt(u, v) - 0.006,
+  };
 }
 
 function build(k, t) {
@@ -114,7 +162,8 @@ function build(k, t) {
   if (d === 0) rows.push(0, 0.08, 0.35, 0.7, 1);
   else {
     const fine = d === 2 ? 0.05 : 0.14;
-    for (let h = 0; h < L; h += owl && Math.abs(h - DOWN - HOLE.y) < 0.2 ? (d === 2 ? 0.013 : 0.03) : h < 0.3 ? fine * 0.55 : fine) rows.push(h / L);
+    for (let h = 0; h < L; h += owl && Math.abs(h - DOWN - HOLE.y) < 0.2 ? (d === 2 ? 0.013 : 0.03) : h < 0.3 ? fine * 0.55 : fine)
+      rows.push(h / L);
     rows.push(1);
   }
   const hole = owl && d > 0,
@@ -141,7 +190,16 @@ function build(k, t) {
     }),
     { kind, color, phase, snow: 0.8, aux: 0 },
   );
-  drawLimbs(k, t.limbs, { kind, color: mix('stone', 'aspen', 0.4), dark: 'weathered', frost: 0.55, phase, snow: 0.011, thin: 0.017, swell: 0.08 });
+  drawLimbs(k, t.limbs, {
+    kind,
+    color: mix('stone', 'aspen', 0.4),
+    dark: 'weathered',
+    frost: 0.55,
+    phase,
+    snow: 0.011,
+    thin: 0.017,
+    swell: 0.08,
+  });
   if (k.cast || !d) return;
   foot(k, {
     name: `poplar${t.i}`,
@@ -159,7 +217,16 @@ function build(k, t) {
   const o = raw();
   for (const [p, q] of t.tips) {
     const w = t.sway(p.y - t.y, 3);
-    needle(o, p.x, p.y, p.z, q.x, q.y, q.z, 0.017, 0.0036, { c: mix('rust', 'bark', 0.35), tip: 0.12, w0: w, w1: w, s0: 0.9, s1: 1.2, g0: 0.6, g1: 1 });
+    needle(o, p.x, p.y, p.z, q.x, q.y, q.z, 0.017, 0.0036, {
+      c: mix('rust', 'bark', 0.35),
+      tip: 0.12,
+      w0: w,
+      w1: w,
+      s0: 0.9,
+      s1: 1.2,
+      g0: 0.6,
+      g1: 1,
+    });
   }
   put(k, o, { kind: 'needle', color: 'rust', phase });
 }
@@ -256,7 +323,12 @@ export default {
         recipe: ['poplar', i],
         near: 1.9,
         mid: 6,
-        solid: (k) => put(k, sweep(t.leader, (u) => t.girth(u), { seg: 5, n: 2 }), { kind: 'poplarBark' }),
+        solid: (k) =>
+          put(
+            k,
+            sweep(t.leader, (u) => t.girth(u), { seg: 5, n: 2 }),
+            { kind: 'poplarBark' },
+          ),
       });
       ctx.colliders.add({ type: 'cyl', at: [t.x, t.y, t.z], r: t.R * 1.3, h0: 0, h1: t.H * 0.8 });
     }

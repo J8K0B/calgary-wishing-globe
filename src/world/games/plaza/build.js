@@ -5,6 +5,7 @@ import { bar, block, cap, groundOf, heap, hoop, icicles, planks, post } from '..
 import { bead, bulb, lantern, lights } from '../../stampede/lib/lights.js';
 import { ARCH, BRICK, FLOOR, PILLAR, RINK, YOURS, boards, inside, paved, row, unswept } from './shape.js';
 import { beside, cell, ink, yours } from './ink.js';
+import { peg } from '../lib/peg.js';
 
 // Olympic Plaza as it stands: a floor of bricks with names in them, the ice with its stone edge, a row of open arches behind it with a bulb wherever there is
 // room for one, the podium where the medals were handed out, a warm hut, two benches, and lights strung over everything.
@@ -103,7 +104,15 @@ function floorOf(k, ctx, ground) {
       }
       if (!written) delete raw.t;
       const snow = own ? 0 : clamp(unswept(cx, cz) + (noise3(cx * 5, 3, cz * 5) - 0.5) * 0.5) * (0.85 + 0.3 * r());
-      k.emit(raw, { kind: 'stone', color, snow: min(1, 0.1 + snow), rough: 0.8, phase: r(), ink: written ? (own ? mine : names) : undefined, engrave: written });
+      k.emit(raw, {
+        kind: 'stone',
+        color,
+        snow: min(1, 0.1 + snow),
+        rough: 0.8,
+        phase: r(),
+        ink: written ? (own ? mine : names) : undefined,
+        engrave: written,
+      });
     }
   // sand between them, and the bed they lie in
   k.sheet((u, v) => [lerp(-X, X, u) * 0.985, y - 0.0045, lerp(z1, z0, v) * 0.985], 2, 2, { kind: 'earth', color: mixColor('path', 'soil', 0.5), snow: 0.5, shade: () => 0.8, exact: true }); // prettier-ignore
@@ -171,15 +180,26 @@ function edge(k) {
 function arches(k, ctx, ground) {
   const { n, w, spring, r, top, deep } = ARCH,
     steps = [6, 9, 16][k.d],
-    curve = (R, from = 0, to = PI) => Array.from({ length: steps + 1 }, (_, i) => [cos(lerp(from, to, i / steps)) * R, spring + sin(lerp(from, to, i / steps)) * R]);
+    curve = (R, from = 0, to = PI) =>
+      Array.from({ length: steps + 1 }, (_, i) => [cos(lerp(from, to, i / steps)) * R, spring + sin(lerp(from, to, i / steps)) * R]);
   for (let i = 0; i < n; i++) {
     const x = (i - (n - 1) / 2) * w,
       { z, h } = row(x);
     k.at([x, 0, z], [0, h, 0], () => {
-      k.extrude([...curve(r), [-w / 2 - 0.004, spring], [-w / 2 - 0.004, top], [w / 2 + 0.004, top], [w / 2 + 0.004, spring]], deep, { ...STONE, bevel: k.d === 2 ? 0.004 : 0 });
+      k.extrude([...curve(r), [-w / 2 - 0.004, spring], [-w / 2 - 0.004, top], [w / 2 + 0.004, top], [w / 2 + 0.004, spring]], deep, {
+        ...STONE,
+        bevel: k.d === 2 ? 0.004 : 0,
+      });
       if (k.d) {
         // round the arch a moulding, and a keystone
-        hoop(k, r + 0.013, [0.011, deep / 2 + 0.008], { at: [0, spring, 0], arc: PI, around: [6, 12, 22], sides: [4, 4, 4], ...STONE, flat: true });
+        hoop(k, r + 0.013, [0.011, deep / 2 + 0.008], {
+          at: [0, spring, 0],
+          arc: PI,
+          around: [6, 12, 22],
+          sides: [4, 4, 4],
+          ...STONE,
+          flat: true,
+        });
         block(k, 0.034, 0.05, deep + 0.026, { at: [0, spring + r + 0.02, 0], ...STONE, bevel: 0.004 });
       }
       // the cornice and its snow
@@ -266,11 +286,33 @@ function podium(k, ctx) {
     block(k, W - 0.002, y, 0.12, { at: [x, FLOOR.y + y / 2, z], ...white });
     if (k.d) {
       const U = (n.u1 - n.u0) / 3;
-      k.quad(0.042, 0.042, { at: [x, FLOOR.y + y - 0.026, z + 0.0608], kind: 'paint', color: 'felt', ink: { ...n, u0: n.u0 + U * i, u1: n.u0 + U * (i + 1) }, snow: 0 });
+      k.quad(0.042, 0.042, {
+        at: [x, FLOOR.y + y - 0.026, z + 0.0608],
+        kind: 'paint',
+        color: 'felt',
+        ink: { ...n, u0: n.u0 + U * i, u1: n.u0 + U * (i + 1) },
+        snow: 0,
+      });
     }
   }
   // the best place is taken
-  person(k, { at: [0, FLOOR.y + 0.115, z], h: 0.12, seed: 63, as: 'winter', scale: 0.64, move: 'cheer', t: 0.32, topColor: 'amber', hatColor: 'riverBlue', hat: 'toque', beard: '', locks: 'long', glasses: false });
+  if (!k.d) peg(k, { at: [0, FLOOR.y + 0.115, z], scale: 0.64, top: 'amber', hat: 'riverBlue' });
+  else
+    person(k, {
+      at: [0, FLOOR.y + 0.115, z],
+      h: 0.12,
+      seed: 63,
+      as: 'winter',
+      scale: 0.64,
+      move: 'cheer',
+      t: 0.32,
+      topColor: 'amber',
+      hatColor: 'riverBlue',
+      hat: 'toque',
+      beard: '',
+      locks: 'long',
+      glasses: false,
+    });
 }
 
 // ---- the hut --------------------------------------------------------------------------------------
@@ -288,7 +330,14 @@ function hut(k, ctx, ground) {
       block(k, w - 0.012, eaves - y0, d - 0.012, { at: [0, (eaves + y0) / 2, 0], kind: 'wood', color: 'walnut', grain: 'x', bevel: 0 });
       for (let j = 0; j < rows; j++) {
         const y = y0 + (j + 0.5) * s,
-          o = { kind: 'wood', color: mixColor(log, 'weathered', noise3(j * 3.1, 2, 5) * 0.8), seg: k.d === 2 ? 9 : 10, steps: 1, straight: true, snow: 0.35 };
+          o = {
+            kind: 'wood',
+            color: mixColor(log, 'weathered', noise3(j * 3.1, 2, 5) * 0.8),
+            seg: k.d === 2 ? 9 : 10,
+            steps: 1,
+            straight: true,
+            snow: 0.35,
+          };
         for (const q of [-1, 1]) {
           k.tube([[-w / 2 - 0.028, y, (q * d) / 2], [w / 2 + 0.028, y, (q * d) / 2]], s * 0.52, o); // prettier-ignore
           k.tube([[(q * w) / 2, y + s * 0.5, -d / 2 - 0.028], [(q * w) / 2, y + s * 0.5, d / 2 + 0.028]], s * 0.52, o); // prettier-ignore
@@ -329,10 +378,31 @@ function hut(k, ctx, ground) {
     if (k.d) {
       k.ball(0.0055, { at: [-0.077, y0 + 0.125, f + 0.009], sub: 1, kind: 'metal', color: 'brass', snow: 0 });
       // a wreath on the door
-      hoop(k, 0.02, [0.007, 0.006], { at: [-0.115, y0 + 0.178, f + 0.009], around: [6, 10, 18], kind: 'leaf', color: 'pineLight', snow: 0.4, wob: 0.003 });
-      if (k.d === 2) for (let i = 0; i < 6; i++) bead(k, [-0.115 + cos(i * 1.05) * 0.02, y0 + 0.178 + sin(i * 1.05) * 0.02, f + 0.0165], 0.003, { kind: 'lacquer', color: 'crimson', phase: 0.2 });
+      hoop(k, 0.02, [0.007, 0.006], {
+        at: [-0.115, y0 + 0.178, f + 0.009],
+        around: [6, 10, 18],
+        kind: 'leaf',
+        color: 'pineLight',
+        snow: 0.4,
+        wob: 0.003,
+      });
+      if (k.d === 2)
+        for (let i = 0; i < 6; i++)
+          bead(k, [-0.115 + cos(i * 1.05) * 0.02, y0 + 0.178 + sin(i * 1.05) * 0.02, f + 0.0165], 0.003, {
+            kind: 'lacquer',
+            color: 'crimson',
+            phase: 0.2,
+          });
     }
-    block(k, 0.27, 0.098, 0.01, { at: [0.0, eaves + 0.05, d / 2 + 0.064], rot: [-0.1, 0, 0], kind: 'paint', color: 'riverBlue', ink: ink(ctx, 'hut'), bevel: 0.002, glow: 0.05 });
+    block(k, 0.27, 0.098, 0.01, {
+      at: [0.0, eaves + 0.05, d / 2 + 0.064],
+      rot: [-0.1, 0, 0],
+      kind: 'paint',
+      color: 'riverBlue',
+      ink: ink(ctx, 'hut'),
+      bevel: 0.002,
+      glow: 0.05,
+    });
     if (k.d) {
       for (const q of [-1, 1]) bar(k, [q * 0.11, eaves + 0.02, d / 2 + 0.058], [q * 0.11, eaves + 0.0, d / 2], 0.003);
       lantern(k, [-0.2, 0.15, f + 0.022], 0.055);
@@ -340,7 +410,8 @@ function hut(k, ctx, ground) {
       // skates for hire, on a rail under the window
       block(k, 0.17, 0.008, 0.03, { at: [0.075, 0.093, f + 0.014], kind: 'wood', color: 'board', bevel: 0.002 });
       const N = k.d === 2 ? 5 : 3;
-      for (let i = 0; i < N; i++) boot(k, [0.075 + ((i + 0.5) / N - 0.5) * 0.16, 0.082, f + 0.024], ['felt', 'leatherDark', 'riverBlue', 'felt', 'ink'][i]);
+      for (let i = 0; i < N; i++)
+        boot(k, [0.075 + ((i + 0.5) / N - 0.5) * 0.16, 0.082, f + 0.024], ['felt', 'leatherDark', 'riverBlue', 'felt', 'ink'][i]);
       // wood for the stove
       woodpile(k, [w / 2 + 0.055, y0 + 0.02, 0.02]);
     }
@@ -374,7 +445,12 @@ function woodpile(k, at) {
       for (let i = 0; i < 7 - (j % 2); i++) {
         if (k.d < 2 && (i + j) % 2) continue;
         const q = 0.0155 + 0.003 * noise3(i * 2.1, j * 3.7, 1);
-        k.cyl(q, q, 0.075, { at: [0, j * 0.028, -0.1 + (i + (j % 2) / 2) * 0.033], rot: [0, 0, PI / 2], ...o, phase: (i * 0.3 + j * 0.17) % 1 });
+        k.cyl(q, q, 0.075, {
+          at: [0, j * 0.028, -0.1 + (i + (j % 2) / 2) * 0.033],
+          rot: [0, 0, PI / 2],
+          ...o,
+          phase: (i * 0.3 + j * 0.17) % 1,
+        });
       }
     cap(k, [0, 0.1, 0], 0.036, 0.11, 0.024, { seed: 3 });
   });
@@ -386,17 +462,41 @@ function seats(k, ground) {
     const y = max(ground(x, z), FLOOR.y);
     k.at([x, y, z], [0, h, 0], () => {
       for (const s of [-1, 1]) block(k, 0.05, 0.085, 0.09, { at: [s * l * 0.34, 0.0425, 0], ...STONE, bevel: 0.006 });
-      planks(k, { at: [0, 0.095, 0], rot: [-PI / 2, 0, 0], w: l, h: 0.105, n: 3, t: 0.016, along: 'x', color: 'cedarwood', other: 'board', seed: x * 9 });
+      planks(k, {
+        at: [0, 0.095, 0],
+        rot: [-PI / 2, 0, 0],
+        w: l,
+        h: 0.105,
+        n: 3,
+        t: 0.016,
+        along: 'x',
+        color: 'cedarwood',
+        other: 'board',
+        seed: x * 9,
+      });
     });
   };
   bench(-0.98, -0.12, PI / 2 + 0.12, 0.4);
   bench(0.62, 0.52, PI + 0.3, 0.34);
   // one laces up, one has done enough for today
   const seat = 0.105 + FLOOR.y;
+  if (!k.d) {
+    peg(k, { at: [-0.97, seat - 0.11, -0.2], h: PI / 2 + 0.1, top: 'turquoise', hat: 'wine', sit: true });
+    peg(k, { at: [-0.985, seat - 0.11, 0], h: PI / 2 + 0.35, top: 'denim', hat: 'felt', sit: true });
+    return;
+  }
   person(k, { at: [-0.97, seat - 0.11, -0.2], h: PI / 2 + 0.1, seed: 21, as: 'winter', move: 'sit', t: 1, o: { h: 0.11 }, topColor: 'turquoise', top: 'parka', trim: 'wine', hat: 'toque', hatColor: 'wine', feet: 'skates', footColor: 'felt' }); // prettier-ignore
   person(k, { at: [-0.985, seat - 0.11, 0.0], h: PI / 2 + 0.35, seed: 5, as: 'western', move: lacing, topColor: 'denim', top: 'coat', hatColor: 'felt', feet: 'skates', footColor: 'ink', hands: 'leather' }); // prettier-ignore
   // his boots wait under the bench
-  if (k.d) for (const s of [0, 0.034]) k.ball(0.015, { at: [-1.03 - s * 0.2, FLOOR.y + 0.011, 0.055 + s], scale: [1.6, 0.8, 0.8], sub: 2, kind: 'leather', color: 'leather', snow: 0.3 });
+  for (const s of [0, 0.034])
+    k.ball(0.015, {
+      at: [-1.03 - s * 0.2, FLOOR.y + 0.011, 0.055 + s],
+      scale: [1.6, 0.8, 0.8],
+      sub: 2,
+      kind: 'leather',
+      color: 'leather',
+      snow: 0.3,
+    });
   // a shovel for the ice, left standing in a bank of snow
   k.at([1.0, 0.09, 0.74], [0.2, 0.6, 0.16], () => {
     k.tube([[0, 0, 0], [0, 0.3, 0]], 0.0055, { straight: true, steps: 1, seg: 8, kind: 'wood', color: 'board' }); // prettier-ignore

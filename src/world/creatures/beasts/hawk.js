@@ -105,8 +105,8 @@ const plumage = (x, y, z, i, nx, ny) => {
   let c = mix3(C.back, C.cream, low);
   const row = z * 210,
     drop = Math.sin(row) * Math.sin(ax * 400 + (Math.floor(row / Math.PI) % 2) * 1.57),
-    belt = bump(z, -0.004, 0.021);
-  c = mix3(c, C.dark, low * (0.42 * belt + (0.06 + 0.5 * belt) * ss(0, 0.6, drop)));
+    belt = bump(z, 0.012, 0.019);
+  c = mix3(c, C.dark, low * (0.38 * belt + (0.05 + 0.6 * belt) * ss(0, 0.6, drop)));
   if (z > 0.066) {
     c = mix3(c, C.head, 0.85 * ss(0.001, 0.0085, y));
     c = mix3(c, C.dark, 0.5 * ss(0.0165, 0.0205, y));

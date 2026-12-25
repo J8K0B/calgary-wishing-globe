@@ -39,18 +39,27 @@ export function scarf(k, at, r, a, [one, two], phase = 0.5) {
     R = r + 0.012;
   k.at(at, [0, a, 0], () => {
     const end = (s, l, rows) =>
-      k.sheet((u, v) => [(u - 0.5) * 0.036 + s * (0.01 + 0.012 * (1 - v)), (v - 1) * l, R + 0.012 + 0.008 * sin(v * 3)], d === 2 ? 4 : 1, rows, {
-        ...wool,
-        color: one,
-        tint: (x, y) => (floor((y + 1.0001) / 0.0195) % 2 ? one : two),
-        wind: (x, y) => 0.6 * clamp(-y / l),
-      });
+      k.sheet(
+        (u, v) => [(u - 0.5) * 0.036 + s * (0.01 + 0.012 * (1 - v)), (v - 1) * l, R + 0.012 + 0.008 * sin(v * 3)],
+        d === 2 ? 4 : 1,
+        rows,
+        {
+          ...wool,
+          color: one,
+          tint: (x, y) => (floor((y + 1.0001) / 0.0195) % 2 ? one : two),
+          wind: (x, y) => 0.6 * clamp(-y / l),
+        },
+      );
     if (!d) {
       k.cyl(R + 0.016, R + 0.016, 0.052, { seg: 20, open: true, ...wool, color: one });
       for (const [s, l] of [[-1, 0.15], [1, 0.11]]) end(s, l, 2); // prettier-ignore
       return;
     }
-    for (const [y, c] of [[-0.011, one], [0.012, two]]) // prettier-ignore
+    for (const [y, c] of [
+      [-0.011, one],
+      [0.012, two],
+    ])
+      // prettier-ignore
       k.tube(
         Array.from({ length: 13 }, (_, i) => [sin((i / 13) * TAU) * R, y + 0.004 * sin((i / 13) * TAU + y * 90), cos((i / 13) * TAU) * R]),
         0.0128,
@@ -61,7 +70,11 @@ export function scarf(k, at, r, a, [one, two], phase = 0.5) {
     end(1, 0.117, d === 2 ? 12 : 6);
     if (d < 2) return;
     // the fringe
-    for (const [s, l] of [[-1, 0.156], [1, 0.117]]) // prettier-ignore
+    for (const [s, l] of [
+      [-1, 0.156],
+      [1, 0.117],
+    ])
+      // prettier-ignore
       for (let i = 0; i < 6; i++)
         k.cyl(0.0014, 0.0018, 0.02, {
           at: [((i + 0.5) / 6 - 0.5) * 0.036 + s * 0.022, -l - 0.009, R + 0.012],
@@ -97,7 +110,10 @@ export function whiteHat(k, at, rot, s = 1) {
     n = [16, 26, 60][d],
     felt = { kind: 'cloth', color: 'felt', rough: 0.96, snow: 0.35, phase: 0.35 },
     up = ([x, y, z]) => [x, HAT.high - y, z],
-    crown = (t, out = 0) => (a) => up(crownAt(a, t, out)), // t: 0 on top .. 1 where the brim begins
+    crown =
+      (t, out = 0) =>
+      (a) =>
+        up(crownAt(a, t, out)), // t: 0 on top .. 1 where the brim begins
     brim = (q) => (a) => up(brimAt(a, q)),
     lid = (q) => (a) => {
       const [x, y, z] = up(crownAt(a, 0)),
@@ -116,12 +132,17 @@ export function whiteHat(k, at, rot, s = 1) {
       ][d]; // prettier-ignore
       skin(k, n, [...list[0].map(brim), ...list[1].map((t) => crown(t)), ...list[2].map(lid)], felt);
       const band = (t, out) => crown(t, out);
-      skin(k, n, d ? [band(0.955, 0.001), band(0.945, 0.008), band(0.79, 0.008), band(0.78, 0.001)] : [band(0.97, 0.006), band(0.76, 0.006)], {
-        kind: 'leather',
-        color: 'leatherDark',
-        snow: 0,
-        phase: 0.2,
-      });
+      skin(
+        k,
+        n,
+        d ? [band(0.955, 0.001), band(0.945, 0.008), band(0.79, 0.008), band(0.78, 0.001)] : [band(0.97, 0.006), band(0.76, 0.006)],
+        {
+          kind: 'leather',
+          color: 'leatherDark',
+          snow: 0,
+          phase: 0.2,
+        },
+      );
       if (d)
         k.tube(
           Array.from({ length: d === 2 ? 72 : 28 }, (_, i, m = d === 2 ? 72 : 28) => up(brimAt((i / m) * TAU, 1))),

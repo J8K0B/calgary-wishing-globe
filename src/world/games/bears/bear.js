@@ -4,7 +4,7 @@ import { Act, Arm, Puppet } from '../../creatures/lib/puppet.js';
 import { Looks, puppet, puppetSkin } from '../../creatures/lib/skin.js';
 import { ARM, BONES, HEAD } from './anatomy.js';
 import { BEAR_SURFACE } from './look.js';
-import { rim } from './clothes.js';
+import { SKATE, rim } from './clothes.js';
 import { settle } from './ink.js';
 import { build } from './model.js';
 
@@ -133,7 +133,9 @@ export class Bear {
       const g = ctx.works?.take(who, d);
       if (g) ctx.works.shelf.set(`${who}:${d}`, settle(ctx, g)); // and back for the rig
     }
-    this.a = puppet(ctx, { name: who, bones: BONES, build: (k, B) => build(ctx, k, B, who), lod: [2.7, 7], shadowDetail: 1 }, this.skin, { scale });
+    this.a = puppet(ctx, { name: who, bones: BONES, build: (k, B) => build(ctx, k, B, who), lod: [2.7, 7], shadowDetail: 1 }, this.skin, {
+      scale,
+    });
     this.root = this.a.root;
     this.root.rotation.order = 'YXZ';
     const p = (this.p = new Puppet(this.a));
@@ -310,7 +312,11 @@ export class Bear {
       const q = i ? -1 : 1,
         up = max(0, -lift * q) * st,
         spread = this.lie * lerp(0.03, 0.34, this.sweep) * q;
-      p.aim(`leg${s}`, 'rx', 0.56 * sin(f) * q * st - 1.24 * this.seat - this.tip * 0.9 - (this.skating ? 0.1 * q * sin(f) : 0) - this.air * 0.35 * q);
+      p.aim(
+        `leg${s}`,
+        'rx',
+        0.56 * sin(f) * q * st - 1.24 * this.seat - this.tip * 0.9 - (this.skating ? 0.1 * q * sin(f) : 0) - this.air * 0.35 * q,
+      );
       p.aim(`leg${s}`, 'rz', -0.85 * roll * (1 - this.lie) + spread + (this.skating ? 0.06 * q : 0) + 0.24 * q * this.seat);
       p.aim(`leg${s}`, 'y', 0.017 * up);
       p.aim(`foot${s}`, 'rx', -0.36 * sin(f) * q * st - 0.45 * up + this.air * 0.5 - 0.15 * this.lie);
@@ -343,10 +349,18 @@ export class Bear {
     a.update(ctx.camera);
     this.puffs -= dt;
     if (this.puffs < 0 && this.near < 3.4) {
-      // one sees that it is cold
+      // one sees that it is cold. Beside the snout, never before the eyes
       this.puffs = r() * 5 + (this.talking > 0 ? 0.7 : 3.4);
-      v1.set(0.03, 0.002, 0.17).applyMatrix4(a.bones.head.matrixWorld);
-      ctx.vapour.puff({ at: [v1.x, v1.y, v1.z], count: 3, size: 0.045, spread: 0.1, color: 'snow', seconds: 1.7, opacity: 0.12 });
+      v1.set(r() < 0.5 ? 0.045 : -0.045, -0.018, 0.13).applyMatrix4(a.bones.head.matrixWorld);
+      ctx.vapour.puff({
+        at: [v1.x, v1.y, v1.z],
+        count: 3,
+        size: 0.026,
+        spread: 0.055,
+        color: 'snow',
+        seconds: 1.5,
+        opacity: 0.12,
+      });
     }
   }
   travel(dt) {
@@ -406,14 +420,24 @@ export class Bear {
     const floor = led?.y ?? this.stand?.(this.x, this.z),
       y = floor ?? ctx.terrain.heightAt(this.x, this.z);
     this.swept = floor != null;
-    this.ground = (this.stand ? damp(this.ground - this.shoe, y, 22, dt) : y) + (this.shoe = damp(this.shoe, this.skating ? 0.012 * this.scale : 0, 12, dt));
+    this.ground =
+      (this.stand ? damp(this.ground - this.shoe, y, 22, dt) : y) +
+      (this.shoe = damp(this.shoe, this.skating ? SKATE * this.scale : 0, 12, dt));
   }
   print(s) {
     const c = cos(this.h),
       n = sin(this.h),
       x = 0.058 * s * this.scale,
       z = 0.01 * this.scale;
-    this.ctx.snow.stamp({ x: this.x + x * c + z * n, z: this.z - x * n + z * c, r: 0.043 * this.scale, depth: 0.55, h: this.h, shape: 'paw', side: s });
+    this.ctx.snow.stamp({
+      x: this.x + x * c + z * n,
+      z: this.z - x * n + z * c,
+      r: 0.043 * this.scale,
+      depth: 0.55,
+      h: this.h,
+      shape: 'paw',
+      side: s,
+    });
     if (this.near < 3.5) this.ctx.audio.play('step.snow', { at: [this.x, this.ground, this.z], gain: 0.16, rate: this.she ? 1.25 : 1.05 });
   }
   /** Skirt, kerchief, tail: they come after. */

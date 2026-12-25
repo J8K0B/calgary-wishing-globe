@@ -44,14 +44,14 @@ export function yourBrick(ctx, h) {
     if (s.found) return;
     s.found = true;
     ctx.discover('your-brick', { at });
-    ctx.say(`${nameOf(ctx)}, between ${BESIDE[0]} and ${BESIDE[1]}. A brick was $19.88 in 1988.`, { fresh: 6 });
+    ctx.say(`${nameOf(ctx)}, between ${BESIDE[0]} and ${BESIDE[1]}. Good company.`, { fresh: 12 }); // after the line of the brand
   }
   const touch = h.touch({
     id: 'your-brick',
     get name() {
       return `A brick that says ${nameOf(ctx)}`;
     },
-    meaning: 'It cost $19.88 in 1988, and it is still in its place.',
+    meaning: 'In 1988 a name in the plaza cost $19.88.',
     at: [YOURS.x, FLOOR.y + 0.01, YOURS.z],
     r: 0.07,
     hidden: true,

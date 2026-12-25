@@ -1,8 +1,41 @@
 import { clamp, lerp, makeRng, smoothstep, TAU } from '../../../core/random.js';
 import { Flesh } from '../../creatures/beasts/flesh.js';
 import { grid, strand } from '../../creatures/lib/sculpt.js';
-import { add, claw, compact, cross, dot, eyeAxes, eyeball, lay, lid, lock, mix3, norm, pad, pose, scatter } from '../../creatures/lib/parts.js';
-import { BONES, C, CORNER, ER, EYE, FINGERS, HAND, NOSE, TOES, armWeights, cheekWeights, coatAt, flow, jawWeights, sculpt, seam } from './anatomy.js';
+import {
+  add,
+  claw,
+  compact,
+  cross,
+  dot,
+  eyeAxes,
+  eyeball,
+  lay,
+  lid,
+  lock,
+  mix3,
+  norm,
+  pad,
+  pose,
+  scatter,
+} from '../../creatures/lib/parts.js';
+import {
+  BONES,
+  C,
+  CORNER,
+  ER,
+  EYE,
+  FINGERS,
+  HAND,
+  NOSE,
+  TOES,
+  armWeights,
+  cheekWeights,
+  coatAt,
+  flow,
+  jawWeights,
+  sculpt,
+  seam,
+} from './anatomy.js';
 import { dress } from './clothes.js';
 import { ELSEWHERE } from './ink.js';
 
@@ -143,17 +176,25 @@ function mouth(k, d, B, M) {
     faceAt = cheekWeights(B),
     ink = { kind: 'skin', rough: 0.45, snow: 0, phase: 0.2, color: C.line },
     line = Array.from({ length: n + 1 }, (_, i) => at(lerp(-CORNER, CORNER, i / n)));
-  lay(k, strand(line, (t) => r * (1 - 0.5 * Math.abs(t * 2 - 1) ** 3), [3, 4, 5][d]), { ...ink, bones: (x, y, z) => faceAt(x, y, z) });
+  lay(
+    k,
+    strand(line, (t) => r * (1 - 0.5 * Math.abs(t * 2 - 1) ** 3), [3, 4, 5][d]),
+    { ...ink, bones: (x, y, z) => faceAt(x, y, z) },
+  );
   if (!d) return;
   const top = M.head.cast([0, NOSE[1] - 0.013, 0.06], [0, 0, 1], 0.0001, 0.1);
   lay(k, strand([top, mix3(top, at(0), 0.5), at(0)], r * 0.85, [3, 3, 4][d]), { ...ink, bones: B.head });
   // the corners: a small fold on each side makes it a smile
   for (const s of [1, -1]) {
     const c = at(s * CORNER);
-    lay(k, claw(add(c, [s * -0.001, -0.0034, 0.0006]), add(c, [s * 0.0018, 0.0044, -0.0014]), r * 0.8, [s * 0.0014, 0, 0], [3, 3, 4][d], 3), {
-      ...ink,
-      bones: s > 0 ? B.cheekL : B.cheekR,
-    });
+    lay(
+      k,
+      claw(add(c, [s * -0.001, -0.0034, 0.0006]), add(c, [s * 0.0018, 0.0044, -0.0014]), r * 0.8, [s * 0.0014, 0, 0], [3, 3, 4][d], 3),
+      {
+        ...ink,
+        bones: s > 0 ? B.cheekL : B.cheekR,
+      },
+    );
   }
   const at0 = [0, 0.3425, 0.0635],
     hollow = grid(
@@ -179,7 +220,11 @@ function mouth(k, d, B, M) {
   });
   if (d < 2) return;
   const tongue = pad(
-    (u, v) => [v * 0.0165 * Math.sqrt(1 - Math.max(0, u - 0.4) ** 2 * 2.6), 0.3345 - 0.0016 * (1 - v * v) - 0.0015 * u * u, 0.046 + u * 0.033],
+    (u, v) => [
+      v * 0.0165 * Math.sqrt(1 - Math.max(0, u - 0.4) ** 2 * 2.6),
+      0.3345 - 0.0016 * (1 - v * v) - 0.0015 * u * u,
+      0.046 + u * 0.033,
+    ],
     5,
     4,
     0.006,

@@ -27,7 +27,9 @@ export function buildOwl(k, B) {
     tint: (x, y, z) => {
       if (z < 0.03 || Math.abs(x) > 0.35) return mottle(x, y, z);
       const bar = Math.sin(y * 62 + 1.1 * Math.sin(x * 11) + 2 * down(x, y, z, 5));
-      return bar > 0.42 ? mix('walnut', 'weathered', 0.3 + 0.4 * down(x, y, z)) : mix('canvasDark', 'rawhide', 0.25 + 0.6 * down(x, y, z, 9));
+      return bar > 0.42
+        ? mix('walnut', 'weathered', 0.3 + 0.4 * down(x, y, z))
+        : mix('canvasDark', 'rawhide', 0.25 + 0.6 * down(x, y, z, 9));
     },
     shade: (x, y, z) => lerp(0.45, 1, clamp(0.75 + y * 0.9)) * lerp(0.7, 1, clamp(z * 2 + 0.6)),
   });
@@ -51,7 +53,8 @@ export function buildOwl(k, B) {
       sub: 3,
       color: 'weathered',
       phase: 0.3,
-      tint: (x, y, z) => (Math.round(y * 11 + z * 3) % 2 === 0 && down(x, y, z, 14) > 0.5 ? mix('canvasDark', 'weathered', 0.4) : mottle(x, y, z, 11)),
+      tint: (x, y, z) =>
+        Math.round(y * 11 + z * 3) % 2 === 0 && down(x, y, z, 14) > 0.5 ? mix('canvasDark', 'weathered', 0.4) : mottle(x, y, z, 11),
       shade: (x, y) => lerp(0.5, 1, clamp(y * 1.4 + 0.75)),
     });
   // feathered toes on the sill
@@ -59,7 +62,15 @@ export function buildOwl(k, B) {
     k.ball(0.09, { ...body, at: [s * 0.13, 0.04, 0.33], scale: [1, 0.62, 1.2], sub: 2, color: 'canvasDark' });
     if (k.d === 2)
       for (const e of [-1, 0, 1])
-        k.ball(0.026, { at: [s * 0.13 + e * 0.045, 0.02, 0.43], scale: [0.7, 0.8, 1.6], sub: 1, kind: 'lacquer', color: 'ink', snow: 0, bone: B.body });
+        k.ball(0.026, {
+          at: [s * 0.13 + e * 0.045, 0.02, 0.43],
+          scale: [0.7, 0.8, 1.6],
+          sub: 1,
+          kind: 'lacquer',
+          color: 'ink',
+          snow: 0,
+          bone: B.body,
+        });
   }
   k.at([0, 1.1, 0.02], () => head(k, B));
 }
@@ -130,9 +141,27 @@ function head(k, B) {
       bone: B.head,
       tint: (x, y, z) => (z > 0 && Math.hypot(x - s * 0.008, y) < 0.036 ? 'black' : mix('amber', 'goldLeaf', 0.5)),
     });
-    k.ball(0.013, { at: [s * EYE[0] - 0.014, EYE[1] + 0.03, EYE[2] + 0.066], sub: 1, kind: 'paint', color: 'snow', glow: 0.12, snow: 0, bone: B.head });
+    k.ball(0.013, {
+      at: [s * EYE[0] - 0.014, EYE[1] + 0.03, EYE[2] + 0.066],
+      sub: 1,
+      kind: 'paint',
+      color: 'snow',
+      glow: 0.12,
+      snow: 0,
+      bone: B.head,
+    });
   }
-  k.ball(0.05, { at: [0, -0.07, 0.375], rot: [0.5, 0, 0], scale: [0.66, 1.45, 0.85], sub: 2, kind: 'lacquer', color: mix('ink', 'steel', 0.25), snow: 0, phase: 0, bone: B.head });
+  k.ball(0.05, {
+    at: [0, -0.07, 0.375],
+    rot: [0.5, 0, 0],
+    scale: [0.66, 1.45, 0.85],
+    sub: 2,
+    kind: 'lacquer',
+    color: mix('ink', 'steel', 0.25),
+    snow: 0,
+    phase: 0,
+    bone: B.head,
+  });
   // eyelids: caps that roll down over the eyes, about the line through both
   for (const s of [-1, 1])
     k.lathe(

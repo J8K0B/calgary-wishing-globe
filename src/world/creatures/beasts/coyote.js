@@ -417,9 +417,9 @@ export function buildCoyote(k) {
       t = -0.0119 + 0.0012 * ss(0.05, 0.036, s) + 0.0012 * ss(0.08, 0.096, s);
     return clamp(0.5 + ((up - t) / 0.04) * 2.0);
   };
-  const c0 = pick(0.0315, 0.024, 0.0145),
+  const c0 = pick(0.0315, 0.024, 0.015),
     c1 = pick(0.0158, 0.0138, 0.0094),
-    c2 = pick(0.0165, 0.0112, 0.0063),
+    c2 = pick(0.0165, 0.0112, 0.0064),
     low = 0.148,
     up = (y, z) => SEAM(y, z) > CUT - c2 * 0.55;
   hide(k, body, {

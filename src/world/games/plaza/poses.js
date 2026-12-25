@@ -71,8 +71,22 @@ export function landed(b, u) {
 export function spin(b, q) {
   const over = max(0, q * 2 - 1),
     draw = Math.min(1, q * 2);
-  arm(b, 1, mix(mix(1.5, 0.25, draw), 2.95, over), mix(0.3, 0.75, draw) * (1 - over), mix(mix(0.1, 1.9, draw), 0.35, over), -0.5 * draw * (1 - over));
-  arm(b, -1, mix(mix(1.5, 0.25, draw), 2.95, over), mix(0.3, 0.75, draw) * (1 - over), mix(mix(0.1, 1.9, draw), 0.35, over), -0.5 * draw * (1 - over));
+  arm(
+    b,
+    1,
+    mix(mix(1.5, 0.25, draw), 2.95, over),
+    mix(0.3, 0.75, draw) * (1 - over),
+    mix(mix(0.1, 1.9, draw), 0.35, over),
+    -0.5 * draw * (1 - over),
+  );
+  arm(
+    b,
+    -1,
+    mix(mix(1.5, 0.25, draw), 2.95, over),
+    mix(0.3, 0.75, draw) * (1 - over),
+    mix(mix(0.1, 1.9, draw), 0.35, over),
+    -0.5 * draw * (1 - over),
+  );
   leg(b, 1, 0.02, 0.06);
   leg(b, -1, mix(0.9, 0.12, draw), mix(0.7, 0.4, draw), mix(0.5, -0.12, draw));
   b.chest.rx = -0.05 * over;
@@ -122,7 +136,7 @@ export function learn(b, t) {
   b.chest.rx = 0.26;
   b.head.rx = -0.16;
 }
-/** Arms like an aeroplane, because one can. */
+/** Arms like an airplane, because one can. */
 export function plane(b, t, { k = 1 } = {}) {
   const s = sin(t * TAU);
   MOVES.skate(b, t, { k: 0.55 * k });

@@ -76,7 +76,11 @@ export default {
         if (c.lengthSq() > R_IN * R_IN) from = q > 0 ? -b - Math.sqrt(q) + 0.05 : l;
         const near = over.near * slant - 0.35,
           far = over.far * slant + 0.35;
-        if ((near < from || field.march(c, way, from, near) === Infinity) && field.march(c, way, Math.max(from, far), l - 0.75) === Infinity) return true;
+        if (
+          (near < from || field.march(c, way, from, near) === Infinity) &&
+          field.march(c, way, Math.max(from, far), l - 0.75) === Infinity
+        )
+          return true;
       }
       return false;
     }
@@ -246,7 +250,13 @@ export default {
     /** Over the river, with the whole range before one: the sun comes up on the left, the Three Sisters stand on the right, and the Dome lies below in the dark. */
     function overlook() {
       const tall = smoothstep(1.25, 0.6, camera.aspect);
-      return { at: [0, lerp(-0.4, -0.1, tall), 0], az: lerp(0.17, 0.02, tall), el: lerp(0.1, 0.12, tall), dist: 9.1, fov: lerp(56, 74, tall) };
+      return {
+        at: [0, lerp(-0.4, -0.1, tall), 0],
+        az: lerp(0.17, 0.02, tall),
+        el: lerp(0.1, 0.12, tall),
+        dist: 9.1,
+        fov: lerp(56, 74, tall),
+      };
     }
     async function firstLight(seconds, natural) {
       const { ceremony } = ctx,
@@ -283,7 +293,8 @@ export default {
         if (!mine()) return;
         ctx.discover(me);
         if (due()) ctx.memory.set(me, true);
-        if (!ctx.walk.playing) ctx.say(`The first sunrise of ${dawn.getFullYear()}. The mountains had it first.`, { kind: 'note', seconds: 8 });
+        if (!ctx.walk.playing)
+          ctx.say(`The first sunrise of ${dawn.getFullYear()}. The mountains had it first.`, { kind: 'note', seconds: 8 });
         await wait(3 * k);
         if (!mine()) return;
         // then it comes down to the city, and the Dome answers

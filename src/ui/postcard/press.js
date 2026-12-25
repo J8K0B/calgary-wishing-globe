@@ -1,6 +1,6 @@
 import { makeRng } from '../../core/random.js';
 import { SHOW } from '../../core/ink.js';
-import { bar, cut, disc, star } from '../icons.js';
+import { disc } from '../icons.js';
 import { stockTile, wornTile } from '../paper.js';
 
 // A small letterpress. A picture is printed from a handful of blocks, one ink after the other, the pale ones first. The inks are thin: where two of them lie
@@ -146,14 +146,39 @@ export class Pen {
     ]);
   }
   star(x, y, n, r1, r2, turn = -90) {
-    return this.path(star(x, y, n, r1, r2, turn));
+    const { c } = this;
+    c.beginPath();
+    for (let i = 0; i < n * 2; i++) {
+      const a = ((turn + (i * 180) / n) * PI) / 180,
+        r = i & 1 ? r2 : r1;
+      c[i ? 'lineTo' : 'moveTo'](x + cos(a) * r, y + sin(a) * r);
+    }
+    c.closePath();
+    c.fill();
+    return this;
   }
-  /** One stroke of the V-tool, pointed at both ends. */
+  /** One stroke of the V-tool, pointed at both ends: w wide in the middle, bent aside by `bend`. */
   furrow(x1, y1, x2, y2, w = 3, bend = 0) {
-    return this.path(cut(x1, y1, x2, y2, w, bend));
+    const { c } = this,
+      l = hypot(x2 - x1, y2 - y1) || 1,
+      nx = -(y2 - y1) / l,
+      ny = (x2 - x1) / l,
+      mx = (x1 + x2) / 2 + nx * bend * 2,
+      my = (y1 + y2) / 2 + ny * bend * 2;
+    c.beginPath();
+    c.moveTo(x1, y1);
+    c.quadraticCurveTo(mx + nx * w, my + ny * w, x2, y2);
+    c.quadraticCurveTo(mx - nx * w, my - ny * w, x1, y1);
+    c.closePath();
+    c.fill();
+    return this;
   }
+  /** A blunt bar, w1 wide at its beginning and w2 at its end. */
   bar(x1, y1, x2, y2, w1 = 4, w2 = w1) {
-    return this.path(bar(x1, y1, x2, y2, w1, w2));
+    const l = hypot(x2 - x1, y2 - y1) || 1,
+      nx = -(y2 - y1) / l / 2,
+      ny = (x2 - x1) / l / 2;
+    return this.poly([[x1 + nx * w1, y1 + ny * w1], [x2 + nx * w2, y2 + ny * w2], [x2 - nx * w2, y2 - ny * w2], [x1 - nx * w1, y1 - ny * w1]], 0); // prettier-ignore
   }
   /** An arm, a leg, a branch: round at both ends, r1 and r2 thick there. */
   limb(x1, y1, x2, y2, r1, r2 = r1) {

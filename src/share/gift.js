@@ -2,8 +2,8 @@ import { h, s, bdi, slot, uid } from '../ui/dom.js';
 import { checkFirstName } from '../../shared/names.js';
 import { copy, globeUrl, pass, plain, tally } from './send.js';
 
-// Shake one for a friend. The shake is the wrapping: write a name, shake the globe by whatever means, and a pochibukuro (the small
-// envelope New Year gifts come in) is tied up with their name on it. The link greets them: "Aiko shook this globe for you, Ben."
+// Shake one for a friend. The shake is the wrapping: write a name, shake the globe by whatever means, and a parcel in brown paper is tied up, with their name on
+// the tag. The link greets them: "Aiko shook this globe for you, Ben."
 export function giftView(ctx, el, api) {
   const { owner, bus } = ctx,
     id = uid('gift'),
@@ -115,11 +115,11 @@ export function giftView(ctx, el, api) {
       h(
         'div',
         { class: 'gift-done' },
-        envelope(friend, ctx.calm),
+        parcel(friend, ctx.calm),
         h('div', {}, done, told, field, h('div', { class: 'acts' }, give, by, again)),
       ),
     );
-    ctx.audio.play('paper', { gain: 0.5, caption: 'paper is folded, a cord is tied' });
+    ctx.audio.play('paper.fold', { gain: 0.6, caption: 'paper is folded, a cord is tied' });
     api.fit();
     done.focus({ preventScroll: true }); // the next Tab is Send it
   }
@@ -127,7 +127,7 @@ export function giftView(ctx, el, api) {
     for (const f of off) f?.();
   };
 }
-/** Whom the visitor shook a globe for, so that a friend's lantern can hang beside their own. Only here, on this device. */
+/** Whom the visitor shook a globe for. Only here, on this device. */
 function remember(ctx, name) {
   const old = ctx.memory.get('gifts', []) || [],
     key = name.toLocaleLowerCase();
@@ -135,50 +135,45 @@ function remember(ctx, name) {
   ctx.bus.emit('gift', { name });
 }
 
-/** The envelope: washi, a red band, the name down the middle or across, and the red and white cord that ties itself. */
-function envelope(name, calm) {
-  const east = /^[\u3005-\u30ff\u3400-\u9fff\uac00-\ud7af\s・ー]+$/.test(name),
-    n = [...name].length,
-    cord = 'M4 118 C28 113 48 116 59 117 M116 118 C92 113 72 116 61 117',
+/** The parcel: brown paper, a red and white cord that ties itself with a bow as wide as a lasso, and a luggage tag with the name. */
+function parcel(name, calm) {
+  const n = [...name].length,
+    cord = 'M66 26 C67 60 65 104 66 134 M8 78 C44 81 92 75 126 79',
     bow =
-      'M60 117 C40 92 18 96 24 111 C29 121 48 119 60 117 C72 119 91 121 96 111 C102 96 80 92 60 117 M60 117 C52 128 44 137 33 146 M60 117 C68 128 76 137 87 146';
-  const label = east
-    ? [...name].slice(0, 6).map((ch, i, a) =>
-        s(
-          'text',
-          {
-            x: 60,
-            y: 60 + (i - (a.length - 1) / 2) * Math.min(24, 66 / a.length),
-            'text-anchor': 'middle',
-            'dominant-baseline': 'central',
-            'font-size': Math.min(24, 62 / a.length),
-            lang: 'ja',
-          },
-          ch,
-        ),
-      )
-    : s(
+      'M66 78 C50 52 20 52 26 68 C31 80 52 80 66 78 C80 80 101 80 106 68 C112 52 82 52 66 78 M66 78 C58 90 50 97 38 103 M66 78 C73 92 82 98 95 101',
+    size = Math.min(25, 132 / Math.max(4, n));
+  return s(
+    'svg',
+    { class: calm ? 'parcel' : 'parcel tying', viewBox: '0 0 134 150', width: 124, height: 139, 'aria-hidden': 'true', focusable: 'false' },
+    s('path', { class: 'parcel-side', d: 'M8 30 L20 14 L119 13 L126 28 Z' }),
+    s('path', { class: 'parcel-front', d: 'M8 30 L126 28 L126 132 Q67 137 9 133 Z' }),
+    s('path', { class: 'parcel-fold', d: 'M20 14 L66 27 L119 13 M8 30 L66 27 L126 28 M66 14 L66 27' }),
+    s('path', { class: 'parcel-cord white', d: cord, pathLength: 100 }),
+    s('path', { class: 'parcel-cord red', d: cord, pathLength: 100 }),
+    s('path', { class: 'parcel-cord white bow', d: bow, pathLength: 100 }),
+    s('path', { class: 'parcel-cord red bow', d: bow, pathLength: 100 }),
+    s('circle', { class: 'parcel-knot', cx: 66, cy: 78, r: 4.4 }),
+    s(
+      'g',
+      { class: 'parcel-tag' },
+      s('path', { class: 'parcel-string', d: 'M66 80 C56 88 44 92 30 104' }),
+      s('path', {
+        class: 'parcel-paper',
+        'fill-rule': 'evenodd',
+        d: 'M16 104 L30 94 L118 94 L118 130 L30 130 L16 120 Z M30.500 112 a3.200 3.200 0 1 0 -6.400 0 a3.200 3.200 0 1 0 6.400 0 Z',
+      }),
+      s(
         'text',
         {
-          x: 60,
-          y: 66,
+          x: 74,
+          y: 112 + size * 0.3,
           'text-anchor': 'middle',
-          'font-size': Math.min(27, 150 / Math.max(3, n)),
+          'font-size': size,
+          textLength: n > 14 ? 80 : null,
           direction: /[\u0590-\u08ff]/.test(name) ? 'rtl' : 'ltr',
         },
         name,
-      );
-  return s(
-    'svg',
-    { class: calm ? 'pochi' : 'pochi tying', viewBox: '0 0 120 168', width: 104, height: 146, 'aria-hidden': 'true', focusable: 'false' },
-    s('path', { class: 'pochi-back', d: 'M11 7 Q60 4 109 7 L110 161 Q60 164 10 161 Z' }),
-    s('path', { class: 'pochi-flap', d: 'M11 7 Q60 4 109 7 L108.500 24 Q60 30 11 24 Z' }),
-    s('path', { class: 'pochi-sun', d: 'M10 134 Q36 104 74 128 T110 132 L110 161 Q60 164 10 161 Z' }),
-    s('g', { class: 'pochi-name' }, label),
-    s('path', { class: 'pochi-cord white', d: cord, pathLength: 100 }),
-    s('path', { class: 'pochi-cord red', d: cord, pathLength: 100 }),
-    s('path', { class: 'pochi-cord white bow', d: bow, pathLength: 100 }),
-    s('path', { class: 'pochi-cord red bow', d: bow, pathLength: 100 }),
-    s('circle', { class: 'pochi-knot', cx: 60, cy: 117, r: 4.2 }),
+      ),
+    ),
   );
 }

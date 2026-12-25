@@ -8,7 +8,8 @@ import { Box3, BufferAttribute, BufferGeometry, Sphere, Vector3 } from 'three';
 import { Kit } from '../../../../core/kit.js';
 import { flags } from '../../../../core/flags.js';
 
-const SLICE = 6, //    milliseconds of a picture
+const SLICE = 6, //    milliseconds of a picture,
+  SHARE = 0.15, //   or this part of it, where every picture takes long anyway
   LINGER = 40e3, // the worker goes home when there has been nothing to do for so long
   PATIENCE = 9000;
 const nextFrame = () => new Promise((r) => (document.hidden ? setTimeout(r, 30) : requestAnimationFrame(() => r())));
@@ -52,14 +53,15 @@ export class Forge {
     this.running = true;
     const { engine } = this.ctx;
     while (this.list.length) {
-      const t = performance.now();
+      const t = performance.now(),
+        slice = Math.max(SLICE, SHARE * (engine.stats?.ms || 0));
       do {
         try {
           this.list.shift()();
         } catch (e) {
           console.error('[uses]', e);
         }
-      } while (this.list.length && performance.now() - t < SLICE);
+      } while (this.list.length && performance.now() - t < slice);
       do await nextFrame();
       while (engine.hold || engine.lost);
     }

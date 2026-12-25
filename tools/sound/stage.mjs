@@ -1,11 +1,11 @@
 // node tools/sound/stage.mjs      The stage without a sound card: an AudioContext of cardboard whose clock is turned by hand, and the real kitchen in a real thread.
 // It is as strict as a browser (a level that is not a number, a cable pulled twice, a source started twice: all of them throw), so what passes here does
 // not fail there. Checked: silence before the first touch, never more than 24 voices, every strip given back, both songs from end to end, an hour of the night, the
-// room a sound is in, a warm day, the last minutes of the year, mute, captions.
+// room a sound is in, the shelves when every loop runs, a warm day, the last minutes of the year, mute, captions.
 import assert from 'node:assert/strict';
 import { Worker as Thread } from 'node:worker_threads';
 import { MAX } from '../../src/audio/voices.js';
-import { FIRST, LOOPS, TABLE } from '../../src/audio/table.js';
+import { FIRST, LATER, LOOPS, TABLE } from '../../src/audio/table.js';
 import { PHRASES, SONGS, TEETH, hz } from '../../src/audio/tune.js';
 import { DOME, GROUND } from '../../src/core/layout.js';
 import { Sound } from '../../src/audio/sound.js';
@@ -229,7 +229,8 @@ assert([...at.keys()].indexOf('coyote.yip') < 8, 'who waits for a sound is serve
 assert(s.air.n, 'the wind does not blow');
 await pass(3);
 assert(s.loops[0].voice, 'the loop asked for beforehand did not start');
-const ready = `${at.size} sounds were ready ${Math.max(...at.values())} ms after the first touch, the wind after ${at.get('~hush.2')} ms`,
+const by = (list) => Math.max(...list.map((n) => at.get(n))),
+  ready = `${FIRST.length} sounds were ready ${by(FIRST)} ms after the first touch, the wind after ${at.get('~hush.2')} ms, the horn after ${at.get('goal.horn')} ms, the ${LATER.length} big ones after ${by(LATER)} ms`,
   // the river, the city and the skaters have a strip each for as long as they can be heard
   places = () => s.air.places.filter((l) => l.voice).length,
   all = () => s.voices.strips.length - places();
@@ -269,7 +270,7 @@ assert.equal(free(), all() - 1);
 await pass(4);
 assert.equal(free(), all(), 'a loop that was played, not looped, goes on');
 // ---- the box: every note once, in time and in tune, slower at the end; and wound up again on the way
-const tune = async (name, wind) => {
+const tune = async (name, wind, busy) => {
   s.prepare(name);
   await cooked();
   const { notes, when } = SONGS[name],
@@ -281,6 +282,12 @@ const tune = async (name, wind) => {
   if (wind) {
     await pass(wind);
     s.play('key.wind');
+    await cooked();
+  }
+  // it is midnight, and the whole town wants something: a tooth that waits for its one high note must not be thrown out meanwhile
+  if (busy) {
+    await pass(busy);
+    s.prepare(Object.keys(TABLE));
     await cooked();
   }
   await pass(60);
@@ -299,7 +306,7 @@ const tune = async (name, wind) => {
 };
 const once = await tune('musicbox.tune', 0),
   again = await tune('musicbox.tune', 12),
-  auld = await tune('musicbox.auld', 0);
+  auld = await tune('musicbox.auld', 0, 5);
 assert.equal(once.length, SONGS['musicbox.tune'].notes.length, 'notes were lost');
 assert.equal(auld.length, SONGS['musicbox.auld'].notes.length, 'notes of the old year were lost');
 assert(once[once.length - 1] > 41 && once[once.length - 1] < 46);
@@ -353,6 +360,11 @@ assert((await strike('puck.hit', inside)).cut > 3 * walled.cut);
 assert(s.air.n.out.value < 0.4 * windy, 'the wind blows through the roof');
 stand([0, 0, 8]);
 await pass(4);
+// what cracks will be mended, and that sound takes a while to make
+s.play('glass.crack');
+await cooked();
+assert(s.larder.shelf('glass.mend').takes.length, 'nobody has thought of the silver');
+await pass(4);
 // a whoosh with a place is a swish of air, without one the whole globe is shaken
 s.play('whoosh', { at: street });
 s.play('whoosh');
@@ -372,6 +384,32 @@ await pass(0.2);
 race.voice.sources.forEach((x, i) => assert(Math.abs(x.playbackRate.value / legs[i] - 1.5) < 0.01, 'the horses do not run faster'));
 race.stop();
 await pass(1);
+// ---- the finished globe: every loop there is runs, and people ask for one of everything. What was made first is still there after that, above all the horn,
+// which nobody can wait for. (It once was not: the loops had filled the shelves, and at midnight the horn had to be made first and came to nothing.)
+const town = Object.keys(LOOPS).map((n) => s.loop(n, { at: street, gain: 0.3 }));
+await pass(0.2);
+await cooked();
+await pass(0.2);
+assert(
+  town.every((l) => l.voice),
+  `silent: ${town.filter((l) => !l.voice).map((l) => l.name)}`,
+);
+for (const n of Object.keys(TABLE)) {
+  s.prepare(n);
+  await cooked();
+}
+for (const n of FIRST) assert(s.larder.shelf(n).takes.length, `${n} was thrown out`);
+for (const l of town) for (const [n] of LOOPS[l.name]) assert(s.larder.shelf(n).takes.length, `${n} is playing and was thrown out`);
+s.play('goal.horn', { at: inside });
+assert(
+  s.voices.live.some((v) => v.name === 'goal.horn'),
+  'a goal, and no horn',
+);
+const most = s.larder.bytes;
+assert(most < 66e6, `${(most / 1e6).toFixed(0)} MB of sounds are kept`);
+for (const l of town) l.stop();
+await pass(9);
+assert.equal(free(), all());
 // ---- a warm wind that lasts all day; while somebody shows one, his is the one that is heard
 w.warm = 0.7;
 s.prepare('chinook');
@@ -468,7 +506,7 @@ await cooked();
 await pass(600); // a tune at a tenth of its speed, asked for a minute ahead
 assert.equal(free(), all(), 'abuse costs a strip');
 assert.equal(s.loops.length, 0);
-assert(s.larder.bytes < 28e6, `${(s.larder.bytes / 1e6).toFixed(0)} MB of sounds are kept`);
+assert(s.larder.bytes < 66e6, `${(s.larder.bytes / 1e6).toFixed(0)} MB of sounds are kept`);
 // ---- silence, sleep, and what is read instead
 s.setMuted(true);
 assert(s.muted && !s.ready && s.mixer.master.gain.value === 0);
@@ -532,6 +570,7 @@ assert(none.muted && !none.ready);
 console.log(
   `the stage holds: ${ready};`,
   `${once.length} notes in the tune, ${again.length} when it is wound up on the way, ${auld.length} for the old year;`,
+  `${(most / 1e6).toFixed(0)} MB of sound when every loop runs;`,
   `in an hour of the night ${Object.entries(night)
     .map(([n, k]) => `${n} ${k}`)
     .join(', ')}`,

@@ -427,4 +427,3 @@ export default {
   '~hum.1': { seconds: 9.8, slow: 4, stereo: true, make: hum },
   '~hum.2': { seconds: 7.7, slow: 4, stereo: true, make: hum },
 };
-export { burn };

@@ -80,11 +80,17 @@ class Hound {
         hidden: true,
         enabled: () => self.shown,
         act: () => self.tapped(),
-        focus: () => ({ dist: self.outside ? 1.7 : 1.35, az: angleDelta(0, body.h) * 0.86, el: self.outside ? 0.16 : 0.42 }),
+        focus: () => {
+          const [x, y, z] = self.touch.at,
+            az = angleDelta(0, body.h) * 0.86;
+          if (self.outside) return { dist: 1.7, az, el: 0.16 };
+          return { aim: [x + sin(body.h) * 0.1, y - 0.2, z + cos(body.h) * 0.1], dist: 1.65, az, el: 0.4 }; // there is a good deal of tongue under the dog
+        },
       },
       of = (o) => ctx.touch.add(Object.defineProperties(o, Object.getOwnPropertyDescriptors(say)));
     this.touch = of({ id: 'hound', at: [0, -9, 0], r: 0.12, order: 98 });
     this.touch2 = of({ id: 'hound-tongue', at: [0, -9, 0], r: 0.08, order: 99 });
+    this.both = [this.touch, this.touch2];
     this.paths = new Paths(ctx);
     this.sit();
   }
@@ -360,7 +366,12 @@ class Hound {
     if (this.gone < 0.01) this.gone = 0;
     if (on !== frame.visible) frame.visible = tongue.mesh.visible = on;
     if (!on) {
-      this.touch.at[1] = this.touch2.at[1] = -9;
+      // whoever sets out for him from the desk, before he can be seen, wants to know where he is
+      for (const { at } of this.both) {
+        at[0] = o.x + b.x * s;
+        at[1] = o.y + (b.y + 0.32) * s;
+        at[2] = o.z + b.z * s;
+      }
       this.lit = 0;
       return;
     }

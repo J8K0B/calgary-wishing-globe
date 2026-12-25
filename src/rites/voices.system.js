@@ -217,7 +217,7 @@ export default {
         next = ctx.flags.egg ? came + 60 : Infinity;
       }),
       bus.on('memory:cleared', () => book && ctx.entered && open()),
-      bus.on('trodden', ({ dawn } = {}) => dawn && reply('dawn', { within: 12 })),
+      bus.on('trodden', ({ dawn } = {}) => reply(dawn ? 'dawn' : 'roof', { within: 16 })),
       bus.on('shake', ({ strength = 1 } = {}) => {
         if (!book || strength < 0.45) return;
         if (ctx.shaker.total === 50) reply('many', { within: 60 });

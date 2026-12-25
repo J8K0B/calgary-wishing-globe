@@ -139,7 +139,7 @@ export class Star {
   }
   /** Something with a beginning and an end. fn(u, dt) */
   *over(seconds, fn) {
-    for (let a = 0; a < seconds; ) {
+    for (let a = 0; a < seconds;) {
       a = min(seconds, a + this.dt);
       fn(a / seconds, this.dt);
       yield;
@@ -153,7 +153,9 @@ export class Star {
     this.back = false;
     // she leaves in the direction in which she is going
     const k = min(0.12, this.v * 0.2);
-    this.trail.through(k > 0.03 ? [this.x, this.z, this.x + sin(this.h) * k, this.z + cos(this.h) * k, ...list] : [this.x, this.z, ...list]);
+    this.trail.through(
+      k > 0.03 ? [this.x, this.z, this.x + sin(this.h) * k, this.z + cos(this.h) * k, ...list] : [this.x, this.z, ...list],
+    );
   }
   toCamera() {
     const c = this.ctx.camera.position,
@@ -222,7 +224,11 @@ export class Star {
   }
   *spiral() {
     const s = this.x > 0 ? -1 : 1;
-    this.way([this.x + s * 0.2, MID - 0.09, this.x + s * 0.42, MID, this.x + s * 0.52, MID + 0.06].map((v, i) => (i % 2 ? v : clamp(v, -0.5, 0.5))));
+    this.way(
+      [this.x + s * 0.2, MID - 0.09, this.x + s * 0.42, MID, this.x + s * 0.52, MID + 0.06].map((v, i) =>
+        i % 2 ? v : clamp(v, -0.5, 0.5),
+      ),
+    );
     this.v = max(this.v, 0.3);
     const all = this.trail.long;
     while (this.s < all - 0.02) {

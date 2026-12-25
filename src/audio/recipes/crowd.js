@@ -14,11 +14,8 @@ const between = (a, b, f) => a.map(([hz, w], i) => [hz + (b[i][0] - hz) * f, w +
 /** Groups of people from the left side to the right one. */
 const row = (n, wide = 0.95, more = () => ({})) =>
   Array.from({ length: n }, (_, i) => ({ i, pan: n > 1 ? wide * ((2 * i) / (n - 1) - 1) : 0, ...more(i) }));
-/** Men, women and children, talking or (k) calling. */
-const someone =
-  (k = 1) =>
-  (r) =>
-    k * (r() < 0.5 ? r.range(98, 142) : r() < 0.85 ? r.range(170, 236) : r.range(250, 300));
+/** Men, women and children, talking. */
+const someone = (r) => (r() < 0.5 ? r.range(98, 142) : r() < 0.85 ? r.range(170, 236) : r.range(250, 300));
 
 /** Two hands: flat, cupped or in mittens, a few of each kept ready. */
 function hands(T, { mitts = 0 } = {}) {
@@ -58,7 +55,7 @@ function murmur(T) {
   T.throng(0, L, {
     groups,
     n: 4,
-    pitch: someone(),
+    pitch: someone,
     line: (u, t, w) => 1 + 0.13 * Math.sin(TAU * (0.21 + 0.3 * w.r1) * t + 9 * w.r2) + 0.05 * Math.sin(TAU * 1.3 * t * (0.7 + w.r3)),
     // they talk for a while and listen for a while; four or five syllables a second
     level: (u, t, w) =>

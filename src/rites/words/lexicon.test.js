@@ -74,7 +74,7 @@ test('the name of whoever types it', () => {
   assert.equal(says('noor'), null, 'somebody else’s means nothing here');
   assert.equal(says('Zoë', 'Zoë'), 'name');
   assert.equal(says('zoe', 'Zoë'), 'name');
-  assert.equal(says('さくら', 'さくら'), 'name');
+  assert.equal(says('علي', 'علي'), 'name');
   assert.equal(typed('jo', 'Jo'), 'name');
   assert.equal(says('coat', 'Jo'), null);
   assert.equal(says('hat', 'Hat'), 'name', 'a name comes before everything else');

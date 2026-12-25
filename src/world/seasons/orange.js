@@ -18,7 +18,8 @@ const AT = { x: 1.8, z: 8.5, h: 0.25 },
 function fence(k, ground) {
   const { d } = k,
     wood = { kind: 'wood', color: 'weathered', snow: 0.8 };
-  for (const x of [-0.84, -0.28, 0.28, 0.84]) post(k, x, -0.012, ground(x, 0) - 0.05, ground(x, 0) + 0.3, 0.017, { round: true, color: 'weathered' });
+  for (const x of [-0.84, -0.28, 0.28, 0.84])
+    post(k, x, -0.012, ground(x, 0) - 0.05, ground(x, 0) + 0.3, 0.017, { round: true, color: 'weathered' });
   for (const y of [0.135, RAIL])
     k.tube([[-0.9, ground(-0.9, 0) + y, 0.008], [0, ground(0, 0) + y + 0.004, 0.012], [0.9, ground(0.9, 0) + y, 0.008]], 0.0115, { seg: d === 2 ? 10 : 8, steps: d ? 10 : 2, ...wood }); // prettier-ignore
   SHIRTS.forEach(([x, s], i) => {

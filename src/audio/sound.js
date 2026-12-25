@@ -1,4 +1,4 @@
-import { TABLE, LOOPS, FIRST, ALSO } from './table.js';
+import { TABLE, LOOPS, FIRST, LATER, ALSO } from './table.js';
 import { Mixer } from './mixer.js';
 import { Voices, Loop } from './voices.js';
 import { Larder } from './larder.js';
@@ -40,6 +40,7 @@ export class Sound {
     this.last = 0;
     this.down = false;
     this.fresh = false;
+    this.leisure = false;
   }
   get ready() {
     return this.awake && !this.off;
@@ -87,6 +88,7 @@ export class Sound {
       chs.forEach((c, i) => b.copyToChannel(c, i));
       return b;
     });
+    this.larder.playing = () => this.voices.playing();
     this.air = new Air(this.voices, this.larder);
     this.box = new Box(this.voices, this.larder);
     this.larder.prepare(FIRST);
@@ -181,6 +183,7 @@ export class Sound {
       this.box.prepare();
       this.box.rewind(this.ac.currentTime);
     }
+    if (name === 'glass.crack') this.larder.prepare(['glass.mend']); // somebody will come and mend it
     const now = this.ac.currentTime,
       take = this.larder.take(name, now),
       o = {
@@ -309,6 +312,10 @@ export class Sound {
     for (const l of this.loops) l.update(this.voices, this.larder, now);
     this.box.update(now);
     this.voices.update(now);
+    if (!this.leisure && this.larder.idle) {
+      this.leisure = true;
+      this.larder.prepare(LATER);
+    }
   }
   dispose() {
     clearTimeout(this.timer);

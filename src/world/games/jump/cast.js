@@ -25,12 +25,31 @@ const goggles = (k, b) =>
 /** His: two thick round panes, white with his own breath. */
 const thick = (k, b) => {
   for (const s of [-1, 1]) {
-    k.ball(0.0152, { at: [s * 0.0148, 0.3775, 0.0335], scale: [1, 1, 0.46], rot: [0, s * 0.3, 0], sub: k.d === 2 ? 3 : 2, kind: 'skin', color: 'snow', rough: 0.12, snow: 0, ...b });
+    k.ball(0.0152, {
+      at: [s * 0.0148, 0.3775, 0.0335],
+      scale: [1, 1, 0.46],
+      rot: [0, s * 0.3, 0],
+      sub: k.d === 2 ? 3 : 2,
+      kind: 'skin',
+      color: 'snow',
+      rough: 0.12,
+      snow: 0,
+      ...b,
+    });
     if (k.d)
       k.tube(Array.from({ length: 12 }, (_, i) => [s * 0.0148 + cos((i / 12) * TAU) * 0.0155, 0.3775 + sin((i / 12) * TAU) * 0.0155, 0.0345 - s * cos((i / 12) * TAU) * 0.0046]), 0.0028, { closed: true, seg: 6, steps: k.d === 2 ? 22 : 12, kind: 'skin', color: 'riverBlue', rough: 0.4, snow: 0, ...b }); // prettier-ignore
     if (k.d === 2) {
       // a wiped corner to look through, and round cheeks under it
-      k.ball(0.0036, { at: [s * 0.0128, 0.3752, 0.0402], scale: [1.1, 1, 0.3], sub: 2, kind: 'skin', color: 'ink', rough: 0.1, snow: 0, ...b });
+      k.ball(0.0036, {
+        at: [s * 0.0128, 0.3752, 0.0402],
+        scale: [1.1, 1, 0.3],
+        sub: 2,
+        kind: 'skin',
+        color: 'ink',
+        rough: 0.1,
+        snow: 0,
+        ...b,
+      });
       k.ball(0.0075, { at: [s * 0.0195, 0.3575, 0.0262], scale: [1, 0.85, 0.5], sub: 2, kind: 'skin', color: 0xe89a86, snow: 0, ...b });
     }
   }
@@ -41,7 +60,10 @@ const thick = (k, b) => {
 const suit = (seed, topColor, trim, a, c, own) => ({ seed, as: 'plain', top: 'shirt', topColor, trim, legColor: topColor, feet: 'boots', footColor: 'ink', hands: trim, hat: '', locks: 'short', scarf: '', belt: '', glasses: false, beard: '', wide: 0.9, size: 1, carry: { root: ski(a, c), head: (k, b) => (helmet(trim, topColor)(k, b), goggles(k, b)) }, ...own }); // prettier-ignore
 
 export const EAGLE = { seed: 88, as: 'plain', skin: 0xf0c4a8, hair: 0x6b4629, top: 'parka', topColor: 'amber', trim: 'riverBlue', legColor: 'riverBlue', feet: 'boots', footColor: 'leatherDark', hands: 'signal', hat: '', locks: 'short', scarf: 'turquoise', belt: '', glasses: false, beard: '', wide: 1.12, size: 1.04, carry: { root: ski('turquoise', 'amber'), head: (k, b) => (helmet('felt', 'riverBlue')(k, b), thick(k, b)) } }; // prettier-ignore
-export const JUMPERS = [suit(12, 'wine', 'felt', 'amber', 'ink', { name: 'Lena' }), suit(29, 'riverBlue', 'amber', 'wine', 'felt', { name: 'Kofi' })];
+export const JUMPERS = [
+  suit(12, 'wine', 'felt', 'amber', 'ink', { name: 'Lena' }),
+  suit(29, 'riverBlue', 'amber', 'wine', 'felt', { name: 'Kofi' }),
+];
 
 /** A small flag to wave. */
 const flag = (color, k0) => (k, b) => {

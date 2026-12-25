@@ -9,7 +9,8 @@
 //     shine: ['snow', .5],               // what the floor throws back of the light over it: ice does, dark boards do not
 //     sound: [['crowd.murmur', .4]],     // loops that are heard while it stands, and how loud
 //     lod: [2.4, 9],                     // as for any piece
-//     write(ctx, h) {},                  // reserve what is written on it: ctx.ink is an atlas of this set alone, 1024 x 1024 (ink: 512 for another size)
+//     write(ctx, h) {},                  // reserve what is written on it: ctx.ink is an atlas of this set alone, 1024 x 1024 (ink: 512 for another size). All of it
+//                                        // is painted before anybody sees the set
 //     static(k, ctx, h) {},              // everything that keeps still, in the frame of the building (shape.js): the floor lies at FLOOR.y, free are FLOOR.r and FLOOR.height.
 //                                        // Made in a worker if it can be: it may use ctx.ink.region('id') of what write() has reserved, and no other service
 //     setup(ctx, h) {                    // what moves. h is the handle of a piece (core/stage.js), with more: see below
@@ -28,10 +29,11 @@
 //   h.mesh, h.touch, h.lamp, h.solid, h.world, h.dir, h.group       as for any piece
 //
 // `ctx` is not quite the one everybody else has. What a set makes with it (materials, touchables, lamps, loops, steam, listeners) comes and goes with the set and is
-// thrown away with it, and works only while it stands. Neon, windows and bulbs burn in here at noon as well. Everything built with h.mesh, h.folk and ctx.mat folds
+// thrown away with it, and works only while it stands and somebody can look in. Neon, windows and bulbs burn in here at noon as well. Everything built with h.mesh, h.folk and ctx.mat folds
 // and unfolds in the ripple that changes one set for another; a shader of your own can do that too (RIPPLE in house.js), or it waits until the ripple has passed.
 //
 //   node tools/shot.mjs --systems sky,ground,uses --query "use=music" --views "t=0/-3.2/-.6 el=34 d=5 fov=36"       looks at one without the building around it
+//   node --test src/world/dome/uses/lib/*.test.js                                                                  sends hundreds of random wishes through the frame
 import { AT_REST, USES, useById } from '../../../shared/uses.js';
 import { DOME, GROUND } from '../../core/layout.js';
 import { extend } from '../../core/services.js';
@@ -86,7 +88,7 @@ export default {
       }
       r.asked = time;
       const there = await r.ready;
-      await there?.paint(); // whatever was written anew since it was last seen
+      await there?.rehearse(); // whatever has got lost or been written anew since it was last seen
       return there;
     }
     /** Thrown away, longest unseen first, when memory is short. The ice and what the visitor has chosen stay. */
@@ -125,7 +127,10 @@ export default {
       ctx.dome.crowd.fill(r.def.crowd ?? 0.6, seconds);
       ctx.dome.board((typeof r.def.board === 'function' ? r.def.board(r.live) : r.def.board) ?? null, Infinity);
     };
-    ctx.bus.on('changeover:done', () => rings.length && host(rings[0], 6));
+    ctx.bus.on('changeover:done', () => {
+      const r = rings.find((q) => q.heard);
+      if (r) host(r, 6);
+    });
     const announce = (r, by) => {
       ctx.dome.use = r.id;
       host(r, r.long === QUICK ? 1.2 : 2.5);
@@ -135,12 +140,12 @@ export default {
     };
     /** Nobody can look in: then it simply stands there. */
     function jump(w) {
-      for (const r of rings.splice(0)) if (r !== w.room) r.leave();
-      const was = w.room.on > 0;
+      for (const r of rings.splice(0)) if (r !== w.room) r.vanish();
       rings.push(w.room);
       w.room.way = WAY;
       w.room.dir = 1;
-      if (!was) w.room.enter();
+      if (!w.room.heard) w.room.enter();
+      w.room.show(seen);
       place();
       announce(w.room, w.by);
     }
@@ -162,7 +167,13 @@ export default {
         top = rings[0];
       if (!w) return;
       if (top === w.room) {
-        top.dir = 1;
+        if (top.dir < 0) {
+          // it was on its way back already
+          rings[1]?.leave();
+          top.dir = 1;
+          top.enter();
+          announce(top, w.by);
+        }
         if (top.way >= WAY) {
           wish = null;
           w.done(true);

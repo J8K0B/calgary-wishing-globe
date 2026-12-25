@@ -34,6 +34,7 @@ class Bench {
     return Promise.resolve(this.take(name));
   }
   prepare() {}
+  hold() {}
   close() {}
 }
 export async function render({

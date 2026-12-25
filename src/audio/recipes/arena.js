@@ -1,4 +1,4 @@
-import { TAU, hill, path } from './dsp.js';
+import { TAU, hill } from './dsp.js';
 
 // The Dome from the inside: a horn, a sheet of ice, and whatever stands on the floor tonight.
 
@@ -408,7 +408,7 @@ export default {
       [4, 12].forEach((i) => snare(0.01 + i * S));
       [7, 9, 15].forEach((i) => snare(0.01 + i * S, 0.22));
       // and one round the kit
-      [16, 17, 18, 19].forEach((i, n) => snare(0.01 + i * S * 1, 0.55 + 0.12 * n));
+      [16, 17, 18, 19].forEach((i, n) => snare(0.01 + i * S, 0.55 + 0.12 * n));
       [20, 21, 22, 23].forEach((i, n) => tom(0.01 + i * S, 196, 0.62 + 0.06 * n, -0.5));
       [24, 25, 26, 27].forEach((i, n) => tom(0.01 + i * S, 147, 0.7 + 0.06 * n, 0.05));
       [28, 29, 30, 31].forEach((i, n) => tom(0.01 + i * S, 98, 0.8 + 0.07 * n, 0.6));
@@ -421,4 +421,3 @@ export default {
     },
   },
 };
-export { at, path };

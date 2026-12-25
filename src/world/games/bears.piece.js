@@ -4,6 +4,7 @@
 //   ctx.bears.dance()                a two-step, once round. Resolves when the hats are on again
 //   ctx.bears.look(point | null)     where they look
 //   ctx.bears.at                     where they are
+//   ctx.bears.busy                   they are in the middle of something with a visitor
 //
 // They are built and moved in bears/: model.js and clothes.js, bear.js (one of them), duet.js (what they do together), place.js (where they stand).
 import { extend } from '../../core/services.js';
@@ -27,6 +28,9 @@ export default {
       wave: () => duet.play('notice', duet.notice()),
       dance: () => duet.play('dance', duet.dance()),
       look: (p) => (duet.told = p ?? null),
+      get busy() {
+        return ['greet', 'together', 'dance', 'trick'].includes(duet.scene) && duet.act.busy;
+      },
     });
     h.lamp({ at: [0, GATE.high - 0.12, GATE.z + 0.16], color: 'lantern', power: 0.62, radius: 0.85 });
     for (const s of [-1, 1]) h.solid({ type: 'cyl', at: [s * GATE.x, 0, GATE.z], r: 0.04, h0: 0, h1: GATE.high });
@@ -41,7 +45,13 @@ export default {
         r: 0.2,
         order: 9 + i,
         at: [b.x, h.at.y + 0.3, b.z],
-        focus: () => ({ dist: duet.outing.on ? 1.7 : 1.25, az: duet.mid.h + (i ? -0.16 : 0.16), el: duet.outing.on ? 0.24 : 0.1, aim: [b.x, b.ground + 0.33 * b.scale, b.z], front: 0.1 }),
+        focus: () => ({
+          dist: duet.outing.on ? Math.min(1.35, 1.42 * Math.sqrt(Math.min(1, ctx.camera.aspect))) : 1.25, // before the lamp at the edge of the plaza
+          az: duet.mid.h + (i ? -0.16 : 0.16),
+          el: duet.outing.on ? 0.09 : 0.1,
+          aim: [b.x, b.ground + 0.33 * b.scale, b.z],
+          front: 0.1,
+        }),
         act: () => void duet.greet(i),
         ...o,
       });
@@ -58,6 +68,20 @@ export default {
       if ((await duet.greet(0)) && ctx.walk.leg === leg) await duet.greet(1);
       duet.outing.release();
       ctx.ceremony.end('hidy-and-howdy');
+    });
+    h.touch({
+      id: 'bears-gate',
+      name: 'A board that says Gone skating',
+      meaning: 'Hidy and Howdy are over on the plaza, hand in hand.',
+      at: [0, GATE.high - 0.4, GATE.z + 0.05],
+      r: 0.14,
+      order: 11,
+      focus: { dist: 1.5, az: h.at.h, el: 0.08 },
+      enabled: () => duet.outing.on,
+      act() {
+        ctx.audio.play('chime', { at, gain: 0.2 });
+        ctx.say('They are over on the plaza. Follow the thumps.', { fresh: 4 });
+      },
     });
     const gone = h.mesh('away', (k) => away(k, ctx), { at: [0, GATE.high - 0.36, GATE.z + 0.036], cast: false });
     gone.visible = false;

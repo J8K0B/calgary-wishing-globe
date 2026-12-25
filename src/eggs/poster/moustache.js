@@ -9,49 +9,47 @@ import { GLSL_SHADE, look } from '../../world/globe/base/shade.js';
 // One mesh: about seventy locks, the body under them, and the comb. All of its moves happen in the vertex shader.
 // Its own space: x to the right, the tips at -1 and 1, y up, z away from the glass.
 
-// ---- its shape, for one half
-/** The middle line from under the nose (s = 0) to the tip (s = 1): a cubic curve. */
-const LINE = [
-  [0.02, 0.04],
-  [0.3, 0.3],
-  [0.7, 0.06],
-  [1, -0.34],
-];
-function spine(s) {
-  const q = 1 - s,
-    k = [q * q * q, 3 * q * q * s, 3 * q * s * s, s * s * s],
-    d = [-3 * q * q, 3 * q * q - 6 * q * s, 6 * q * s - 3 * s * s, 3 * s * s];
-  let x = 0,
-    y = 0,
-    dx = 0,
-    dy = 0;
-  LINE.forEach(([a, b], i) => {
-    x += a * k[i];
-    y += b * k[i];
-    dx += a * d[i];
-    dy += b * d[i];
-  });
-  const l = Math.hypot(dx, dy) || 1;
-  return { x, y, dx: dx / l, dy: dy / l };
-}
-/** Half its height there. It hangs over the lip, so most of it lies below the line. */
-const HIGH = [0.15, 0.225, 0.255, 0.245, 0.21, 0.155, 0.085, 0.018];
-function high(s) {
-  const f = clamp(s) * (HIGH.length - 1),
-    i = Math.min(HIGH.length - 2, Math.floor(f));
-  return lerp(HIGH[i], HIGH[i + 1], f - i);
-}
-/** A point of the body: s along it, v from its lower edge (-1) to the upper one, z from the glass (0) to the top (1). */
+// ---- its shape, for one half: everything between two cubic curves that part under the nose (s = 0) and meet again at the tip (s = 1)
+const OVER = [
+    [-0.012, 0.2],
+    [0.27, 0.45],
+    [0.74, 0.2],
+    [1, -0.38],
+  ],
+  UNDER = [
+    [-0.004, 0.03],
+    [0.07, -0.29],
+    [0.55, -0.33],
+    [0.95, -0.47],
+  ];
+const cubic = (c, s, i) => {
+  const q = 1 - s;
+  return q * q * q * c[0][i] + 3 * q * q * s * c[1][i] + 3 * q * s * s * c[2][i] + s * s * s * c[3][i];
+};
+/** A point of it. v: 1 along the upper curve, -1 along the lower one. Hair runs along s, with v nearly the same from the root to the end. */
 function at(s, v, z = 1) {
-  const p = spine(Math.min(s, 1)),
-    h = high(s),
-    over = Math.max(0, s - 1),
-    w = v * h * (v < 0 ? 1.28 : 0.9);
-  return [p.x + p.dx * over - p.dy * w, p.y + p.dy * over + p.dx * w, z * (0.05 + 0.92 * h) * Math.sqrt(Math.max(0, 1 - v * v * 0.94))];
+  const k = (v + 1) / 2,
+    e = clamp(s),
+    x = lerp(cubic(UNDER, e, 0), cubic(OVER, e, 0), k),
+    y = lerp(cubic(UNDER, e, 1), cubic(OVER, e, 1), k),
+    over = Math.max(0, s - 1);
+  return [x + over * 0.4, y - over * 0.8, z * (0.045 + 0.27 * thick(e) * Math.sqrt(Math.max(0, 1 - v * v * 0.92)))];
+}
+/** How much it stands out from the glass there, 0..1. */
+function thick(s) {
+  return Math.sin(Math.PI * clamp(0.16 + 0.8 * s)) ** 0.75;
+}
+/** The way the comb takes: along the middle. */
+function spine(s) {
+  const [x, y] = at(s, 0.1),
+    [a, b] = at(Math.min(1, s + 0.02), 0.1),
+    [c, d] = at(Math.max(0, s - 0.02), 0.1),
+    l = Math.hypot(a - c, b - d) || 1;
+  return { x, y, dx: (a - c) / l, dy: (b - d) / l };
 }
 
-const PER_HALF = 38,
-  STEPS = 8,
+const PER_HALF = 62,
+  STEPS = 7,
   ROWS = [-1.75, -0.62, 0.62, 1.75]; // round a lock, in radians from the top. Its back lies on the others and is left out
 
 function build() {
@@ -68,66 +66,62 @@ function build() {
   for (const side of [-1, 1]) {
     // the body: whoever looks between two locks looks into the dark of the third
     const first = pos.length / 3,
-      NS = 12,
+      NS = 9,
       NV = 6;
     for (let i = 0; i <= NS; i++)
       for (let j = 0; j <= NV; j++) {
-        const s = i / NS,
-          v = (j / NV) * 2 - 1,
-          p = at(s, v, 0.62),
-          c = spine(s),
-          n = [side * -c.dy * v * 0.8, c.dx * v * 0.8, 0.75];
-        put([side * c.x, c.y, 0], n, [side * (p[0] - c.x), p[1] - c.y, p[2]], [side * c.dx, c.dy, 0], 0.26, [0, 0, side * 0.5, s]);
+        const s = (i / NS) * 0.78,
+          v = ((j / NV) * 2 - 1) * (0.86 - 0.3 * (i / NS)),
+          p = at(s, v, 0.6),
+          root = at(0, v * 0.6, 0);
+        put([side * root[0], root[1], 0], [side * 0.2, 0.7 * v, 1], [side * (p[0] - root[0]), p[1] - root[1], p[2]], [side * 0.8, -0.6, 0], 0.3, [0, 0, side * 0.5, s]); // prettier-ignore
         if (i < NS && j < NV) {
           const a = first + i * (NV + 1) + j;
           quad(a, a + NV + 1, a + 1, a + NV + 2, side < 0);
         }
       }
-    // the locks, from the undermost to the topmost. They spring from the upper lip and hang outward, each one a little its own way
+    // the locks, the undermost first. The lower one lies, the farther out it springs
     for (let i = 0; i < PER_HALF; i++) {
       const layer = i / (PER_HALF - 1),
         seed = 0.04 + 0.95 * r(),
-        v0 = clamp((((i * 0.618034 + 0.13) % 1) * 2 - 1) * 0.96 + r.range(-0.06, 0.06), -0.97, 0.97),
-        s0 = Math.max(0, lerp(0.5, -0.03, layer ** 0.8) + r.range(-0.08, 0.08)) * (1 - 0.25 * Math.abs(v0)),
-        s1 = Math.min(1.05, s0 + r.range(0.46, 0.64) * (1 - 0.18 * layer)),
-        fat = r.range(0.05, 0.072) * (1 - 0.18 * Math.abs(v0)),
-        drift = r.range(-0.2, 0.16) - 0.1 * v0,
-        wave = r.range(0.02, 0.05),
-        turn = r() * 6.28;
-      const mid = (t) => {
-        const s = lerp(s0, s1, t),
-          p = at(s, clamp(v0 + drift * t + wave * 3 * Math.sin(t * 5 + turn), -1, 1), 0.66 + 0.34 * layer);
-        p[2] += 0.018 * Math.sin(t * Math.PI) + 0.01;
-        return p;
-      };
-      const base = pos.length / 3;
-      for (let k = 0; k <= STEPS; k++) {
+        v0 = clamp((((i * 0.618034 + 0.31) % 1) * 2 - 1) * 0.98 + r.range(-0.05, 0.05), -1, 1),
+        s0 = Math.max(0, lerp(0.56, -0.04, layer ** 0.85) + r.range(-0.07, 0.07)),
+        s1 = Math.min(1.06, s0 + r.range(0.4, 0.56)),
+        fat = r.range(0.034, 0.05),
+        drift = r.range(-0.26, 0.14) - 0.12 * v0,
+        bow = r.range(-0.1, 0.1),
+        hang = r.range(0, 0.075),
+        base = pos.length / 3,
+        line = Array.from({ length: STEPS + 1 }, (_, k) => {
+          const t = k / STEPS,
+            p = at(lerp(s0, s1, t), clamp(v0 + drift * t + bow * Math.sin(Math.PI * t), -1.04, 1.04), 0.6 + 0.4 * layer);
+          p[1] -= hang * t * t * t;
+          p[2] += 0.022 * Math.sin(Math.PI * t);
+          return p;
+        });
+      line.forEach((m, k) => {
         const t = k / STEPS,
-          s = lerp(s0, s1, t),
-          m = mid(t),
-          a = mid(Math.max(0, t - 0.03)),
-          b = mid(Math.min(1, t + 0.03)),
+          a = line[Math.max(0, k - 1)],
+          b = line[Math.min(STEPS, k + 1)],
           T = new Vector3(side * (b[0] - a[0]), b[1] - a[1], b[2] - a[2]).normalize(),
           across = new Vector3(0, 0, 1).cross(T).normalize(),
           up = T.clone().cross(across).normalize(),
-          rad = fat * Math.sin(Math.PI * (0.2 + 0.8 * t ** 0.85)) ** 0.62 * (t > 0.999 ? 0 : 1),
-          c = spine(Math.min(1, s)),
-          v = v0 + drift * t;
-        ROWS.forEach((w, j) => {
-          const sn = Math.sin(w),
-            cs = Math.cos(w),
+          rad = fat * Math.sin(Math.PI * (0.24 + 0.76 * t ** 0.9)) ** 0.7 * (k === STEPS ? 0 : 1);
+        ROWS.forEach((q, j) => {
+          const sn = Math.sin(q),
+            cs = Math.cos(q),
             o = across
               .clone()
               .multiplyScalar(sn)
-              .addScaledVector(up, cs * 0.8),
-            n = o.clone().multiplyScalar(0.85).add(new Vector3(side * -c.dy * v * 0.5, c.dx * v * 0.5, 0.42)).normalize(); // prettier-ignore
-          put([side * m[0], m[1], m[2]], n.toArray(), o.multiplyScalar(rad).toArray(), T.toArray(), lerp(0.34, 1, (0.35 + 0.65 * layer) * (0.5 + 0.5 * Math.max(0, cs))), [t, sn, side * seed, s]); // prettier-ignore
+              .addScaledVector(up, cs * 0.85),
+            n = o.clone().multiplyScalar(0.8).add(new Vector3(side * (0.5 * lerp(s0, s1, t) - 0.15), 0.55 * v0, 0.42)).normalize(); // prettier-ignore
+          put([side * m[0], m[1], m[2]], n.toArray(), o.multiplyScalar(rad).toArray(), T.toArray(), lerp(0.36, 1, (0.3 + 0.7 * layer) * (0.45 + 0.55 * Math.max(0, cs))), [t, sn, side * seed, lerp(s0, s1, t)]); // prettier-ignore
           if (k < STEPS && j < ROWS.length - 1) {
-            const q = base + k * ROWS.length + j;
-            quad(q, q + ROWS.length, q + 1, q + ROWS.length + 1, false);
+            const c = base + k * ROWS.length + j;
+            quad(c, c + ROWS.length, c + 1, c + ROWS.length + 1, false);
           }
         });
-      }
+      });
     }
   }
   // the comb, a barber's: x along its spine, y the way its teeth point, z its thickness
@@ -142,14 +136,14 @@ function build() {
       [[0, 1, 0], [[x0, y1, z * 0.5], [x1, y1, z * 0.5], [x0, y1, -z * 0.5], [x1, y1, -z * 0.5]]],
     ]) {
       const a = pos.length / 3;
-      for (const [x, y, w] of q) put([X(x, y), y, w], n, [0, 0, 0], [0, 0, 0], y > y0 ? 0.8 : 1, [0, 0, 1, 2]);
+      for (const [x, y, w] of q) put([X(x, y), y, w], [n[0] + (x > (x0 + x1) / 2 ? 0.25 : -0.25), n[1] + (y > y0 ? 0.35 : -0.55), n[2]], [0, 0, 0], [0, 0, 0], y > y0 ? 0.8 : 1, [0, 0, 1, 2]); // prettier-ignore
       quad(a, a + 1, a + 2, a + 3, false);
     }
   }; // prettier-ignore
-  box(-0.4, 0.4, -0.115, 0, 0.026);
-  const TEETH = 17;
+  box(-0.34, 0.34, -0.1, 0, 0.026);
+  const TEETH = 15;
   for (let i = 0; i < TEETH; i++) {
-    const x = lerp(-0.378, 0.378, i / (TEETH - 1)),
+    const x = lerp(-0.32, 0.32, i / (TEETH - 1)),
       w = i === 0 || i === TEETH - 1 ? 0.018 : 0.0115;
     box(x - w, x + w, -0.004, 0.2, 0.02, 0.45);
   }
@@ -177,14 +171,15 @@ void main(){
     float g = clamp(uGrow*1.5 - fract(own*7.31)*.5, 0., 1.); g = g*(2.-g)*1.3;
     vec3 d = side < 0. ? uDone[0] : uDone[1]; // how far the comb has come, how wild it is before it, and behind it
     float wild = mix(d.z, d.y, smoothstep(d.x - .02, d.x + .08, s))*along*along, near = exp(-pow((s - d.x)/.09, 2.))*step(.001, d.y - d.z);
-    p = position*vec3(1., 1., smoothstep(0., .5, uGrow)) + aOff*smoothstep(g, g - .3, along + .4*s*step(aHair.x, 0.)*step(abs(aHair.y), 0.));
-    p.xy += vec2(cos(a), sin(a))*wild*.17 + vec2(sin(a + uStir*5.), cos(a*1.3 + uStir*4.))*wild*.012; p.z += abs(sin(a*1.7))*wild*.12 + near*.05*along;
-    float o = max(abs(p.x) - .58, 0.)/.42; p.y += uCurl*.34*o*o; p.x -= side*uCurl*.13*o*o*o;
+    bool body = aHair.x + abs(aHair.y) <= 0.;
+    p = position*vec3(1., 1., smoothstep(0., .5, uGrow)) + aOff*(body ? smoothstep(.15, .95, uGrow) : smoothstep(g, g - .3, along));
+    p.xy += vec2(cos(a), sin(a))*wild*.20 + vec2(sin(a + uStir*5.), cos(a*1.3 + uStir*4.))*wild*.012; p.z += abs(sin(a*1.7))*wild*.12 + near*.05*along;
+    float o = along*along*smoothstep(.45, 1., s); p.y += uCurl*.17*o; p.x += side*uCurl*.05*o; // the ends turn up
     p.y += abs(p.x)*(side < 0. ? uTwitch.x : uTwitch.y);
     n = normal; t = aTan.xyz;
   }
-  float w = abs(p.x), way = p.x < 0. ? -1. : 1., f = uFlap*smoothstep(0., .5, w), c = cos(f), z = sin(f); // the halves as wings
-  p.z += w*z; p.x *= c; n = vec3(n.x*c - way*n.z*z, n.y, n.z*c + way*n.x*z);
+  float w = abs(p.x), f = uFlap*smoothstep(0., .5, w)*(p.x < 0. ? -1. : 1.), c = cos(f), z = sin(f); // the halves as wings
+  p = vec3(c*p.x - z*p.y, z*p.x + c*p.y, p.z + w*abs(z)*.35); n.xy = vec2(c*n.x - z*n.y, z*n.x + c*n.y); t.xy = vec2(c*t.x - z*t.y, z*t.x + c*t.y);
   vec3 q = (uT*p.x + uB*p.y)*uSize, up = normalize(uN*${R.toFixed(1)} + q*(1. - uFree)); // it follows the curve of the glass until it leaves it
   float high = ${(R + 0.015).toFixed(3)} + p.z*uSize;
   vP = mix(up*high, uN*high + q, uFree) + uMove;
@@ -214,10 +209,10 @@ void main(){
 const SPROUT = 1.35;
 /** The comb: which half, when it starts, how long it takes, and how wild the hair is behind it. */
 const PASSES = [
-  [0, 1.75, 0.62, 0.32],
-  [0, 2.66, 0.5, 0],
-  [1, 3.5, 0.62, 0.32],
-  [1, 4.41, 0.5, 0],
+  [0, 1.75, 0.62, 0.4],
+  [0, 2.66, 0.5, 0.2],
+  [1, 3.5, 0.62, 0.4],
+  [1, 4.41, 0.5, 0.2],
 ];
 const COMBED = 5.05,
   HORN = 5.35,
@@ -310,7 +305,7 @@ export class Moustache {
     // high in the sky over the Dome, where the glass is empty, and as wide as a hand draws
     const mid = rig.project([0, 3.4, 0], {}),
       dist = Math.max(6, ctx.camera.position.length() - R * 0.75),
-      wide = 2.75 / (2 * Math.tan((ctx.camera.fov * Math.PI) / 360) * dist), // half of it, in heights of the window
+      wide = 3.1 / (2 * Math.tan((ctx.camera.fov * Math.PI) / 360) * dist), // half of it, in heights of the window
       X = (x) => clamp(mid.x / (engine.cssW || 1), 0.3, 0.7) + (x * wide) / ctx.camera.aspect,
       Y = (y) => 1 - clamp(mid.y / (engine.cssH || 1), 0.3, 0.7) + y * wide;
     if (glass.frost <= 0 && !ctx.flags.still) {
@@ -360,7 +355,7 @@ export class Moustache {
     this.y.set(side * -c.dx * Math.cos(tilt), -c.dy * Math.cos(tilt), -Math.sin(tilt));
     if (side < 0) this.x.negate();
     this.z.crossVectors(this.x, this.y);
-    const h = 0.05 + high(clamp(s)) * 0.92,
+    const h = 0.045 + 0.27 * thick(s),
       k = 0.2 * size * (1 - lift * 0.4); // the tips of the teeth are where the hair is
     this.p.set(side * (c.x + c.dx * over), c.y + c.dy * over - 0.03, h * 0.45 + 0.05 + lift * 0.5).addScaledVector(this.y, -k * 0.72);
     this.p.y += lift * 0.3;
@@ -418,11 +413,11 @@ export class Moustache {
       return;
     }
     u.uFree.value = smooth(0, 0.3, gone);
-    u.uFlap.value = (0.62 * Math.sin(gone * 17 - 0.6) + 0.16) * smooth(0, 0.16, gone);
+    u.uFlap.value = (0.58 * Math.sin(gone * 17) + 0.3) * smooth(0, 0.12, gone);
     const f = Math.max(0, gone - 0.25);
     m.copy(u.uN.value)
       .multiplyScalar(1.2 * smooth(0, 0.5, gone) + f * 0.8)
-      .addScaledVector(u.uB.value, 5.2 * f * f + 1.4 * f + 0.35 * Math.sin(gone * 17 + 1))
+      .addScaledVector(u.uB.value, 5.2 * f * f + 1.4 * f - 0.3 * Math.sin(gone * 17 + 0.5) * smooth(0, 0.3, gone))
       .addScaledVector(u.uT.value, 3 * f * f * (u.uN.value.x > 0 ? -0.6 : 1));
   }
   /** held: nothing passes while somebody takes its picture. */

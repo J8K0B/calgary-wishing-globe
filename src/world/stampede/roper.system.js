@@ -84,7 +84,8 @@ export default {
         else mine = ctx.rig.taken;
       });
     }
-    function start({ fly = false } = {}) {
+    /** fly: the camera goes there at once. alone: on the night that belongs to the roper nobody has asked, and the camera stays where the visitor has put it. */
+    function start({ fly = false, alone = false } = {}) {
       if (T >= 0) return false;
       if (!ctx.ceremony.begin('fancy-roper', LONG + 15)) return false;
       T = 0;
@@ -98,7 +99,7 @@ export default {
       begun.copy(up ? F.at : ring);
       foot.copy(begun);
       raised = up;
-      calls = true;
+      calls = !alone;
       if (fly) watch();
       ctx.audio.prepare('rope', 'crowd.cheer', 'applause', 'whoop', 'crowd.murmur');
       ctx.audio.play('rope', { at: here, gain: 0.8, caption: 'A rope sings in the air' });
@@ -276,7 +277,7 @@ export default {
           roper.power = max(0.8 * grown, lit ? 0.22 : 0);
           if (turns >= need && turned < need && clock > rested && free()) start();
           // on the roper's own night nobody has to stir
-          else if (lit && !own && clock > 90 && free() && ctx.shaker.energy < 0.05 && !ctx.rig.busy) own = start();
+          else if (lit && !own && clock > 90 && free() && ctx.shaker.energy < 0.05 && !ctx.rig.busy) own = start({ alone: true });
           if (lit && !lamp) lamp = ctx.lights.glow?.();
         }
         turned = turns;

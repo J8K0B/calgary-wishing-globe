@@ -68,11 +68,12 @@ export default {
         space = e.type === 'keydown';
         swallow(e);
       },
+      onMenu = (e) => riding() && swallow(e), // a long press is what is asked for here
       letGo = () => {
         down.clear();
         space = false;
       };
-    const ears = [['pointerdown', onDown], ['pointermove', onMove], ['pointerup', onUp], ['pointercancel', onUp], ['keydown', onKey], ['keyup', onKey]]; // prettier-ignore
+    const ears = [['pointerdown', onDown], ['pointermove', onMove], ['pointerup', onUp], ['pointercancel', onUp], ['keydown', onKey], ['keyup', onKey], ['contextmenu', onMenu]]; // prettier-ignore
     for (const [n, fn] of ears) addEventListener(n, fn, { capture: true, passive: false });
     addEventListener('blur', letGo);
 
@@ -94,7 +95,7 @@ export default {
       if (watch) {
         // a picture that is higher than wide needs a step back to hold the whole ring
         const back = Math.min(1.5, max(1, 0.95 / ctx.camera.aspect) ** 0.75);
-        ctx.rig.flyTo({ at: world(0.08, 0.27, -0.1), dist: 2.4 * back, az: at.h - 0.12 - 0.25 * (back - 1), el: 0.2, seconds: 1.3 });
+        ctx.rig.flyTo({ at: world(0.08, 0.31, -0.1), dist: 2.4 * back, az: at.h - 0.12 - 0.25 * (back - 1), el: 0.2, seconds: 1.3 });
         mine = ctx.rig.taken;
         eyes = true;
       }
@@ -251,6 +252,11 @@ export default {
         ride.step(dt, down.size > 0 || space);
         life.update(dt, t);
         const b = ride.bronc;
+        // a phone feels it in the hand
+        if (life.thud) {
+          if (down.size && !ctx.calm) navigator.vibrate?.(8 * life.thud);
+          life.thud = 0;
+        }
         // the eye goes with the horse. Else it rests on whoever stands in the middle of the picture
         const out = eyes && ctx.rig.taken === mine && ride.phase !== 'wait',
           who = out ? (b.way === 'in' ? null : life.bronc.at) : amid();

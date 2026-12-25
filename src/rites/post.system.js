@@ -68,7 +68,7 @@ export default {
       const n = api.waiting;
       ctx.stage.pieces?.get('mailbox')?.api.flag?.(n > 0);
       const t = ctx.coyote.touch;
-      if (t && (n > 0) !== (order != null)) {
+      if (t && n > 0 !== (order != null)) {
         // while there is something, Tab finds it first
         if (n > 0) {
           order = t.order;
@@ -219,7 +219,7 @@ export default {
       if (ready.id === q.id) return ready.faces;
       const make = async () => {
         const { front, address, envelope } = await import('../ui/postcard/faces.js');
-        return q.kind === 'postcard' ? { front: await front(q.id), back: await address(ctx, q.id), ratio: 1.5 } : envelope(ctx);
+        return q.kind === 'postcard' ? { front: await front(ctx, q.id), back: await address(ctx, q.id), ratio: 1.5 } : envelope(ctx);
       };
       ready = { id: q.id, faces: make().catch((e) => console.error('[post]', e)) };
       return ready.faces;
@@ -244,7 +244,8 @@ export default {
     function lay() {
       if (!mine()) return;
       const had = read();
-      for (const c of CARDS.filter((c) => had[c.id]).sort((a, b) => (had[a.id] < had[b.id] ? -1 : 1))) bag.keep({ ...card(c.id), day: had[c.id] });
+      for (const c of CARDS.filter((c) => had[c.id]).sort((a, b) => (had[a.id] < had[b.id] ? -1 : 1)))
+        bag.keep({ ...card(c.id), day: had[c.id] });
     }
 
     const off = [

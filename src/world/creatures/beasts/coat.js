@@ -1,17 +1,17 @@
 import { BackSide, DoubleSide, Vector3, Vector4 } from 'three';
 
-// One material for horse, hawk, coyote, hound and jackrabbit. Light, snow, haze and shadows are the shared ones; what is drawn here is coat, hair, feather, eye and brocade.
+// One material for horse, hawk, coyote, hound and jackrabbit. Light, snow, haze and shadows are the shared ones; what is drawn here is coat, hair, feather, horn and eye.
 //
 // Vertex data comes from Kit. What the channels mean on a beast:
 //   kind 12 coat     aUv: which way the hair lies, packed, in the pose at rest; rough: length of the hair; move.x: distance to the edge of a white marking
 //                    (.5 = the edge, 1/8 unit wide); aux: height over the line between the lips (.5 = on it), drawn on the lips' side of uMouth; phase > .5: a tuft, aux 0 root .. 1 thin end
 //                    Grizzled, with black tips on its hairs: phase .4 says that aux is how much of that there is (and no lips); on a tuft it is the metal
-//   kind 11 lock     g.x along, g.y across in units; move.x: how far it swings; aux: 0 root .. 1 frayed end   kind 4 cord    g.x along, g.y turns; phase < .5 red and white, else red and gold
-//   kind 13 brocade  g: place on the cloth; move.x: distance from its edge / .06     kind 21 gold thread, kind 9 bells: move.x swings
+//   kind 11 lock     g.x along, g.y across in units; move.x: how far it swings; aux: 0 root .. 1 frayed end
+//   kind 9 bells and buckles, 21 gold thread: move.x swings
 //   kind 7 feather   g.x root 0..1 tip, g.y -1..1 across; move.x: how strongly barred; aux: bars / 12; metal: how much it shimmers (the magpie)     kind 25 eye  g: 1 = edge of the ball; phase .1 horse .3 a slit .36 coyote .45 jackrabbit and hound .5 hawk
 //   kind 22 horn and leather: phase .6 hoof with growth rings                        kind 5 paper, g 0..1: place on `page`, what is written on it (a rectangle of the ink atlas); outside of that it is blank
 export class Looks {
-  // a: x snow lying on it, y dissolved, z turned to paint, w shining eyes; mouth: the plane at whose corner the lips end, in the pose at rest
+  // a: x snow lying on it, y dissolved, z free, w shining eyes; mouth: the plane at whose corner the lips end, in the pose at rest
   constructor() {
     this.a = new Vector4(0, 0, 0, 0);
     this.fling = new Vector3();
@@ -40,7 +40,6 @@ const FRAG_PARS = /* glsl */ `
 in vec4 vCol; in vec2 vG; in vec3 vRMS; in vec4 vMv; in vec3 vT; in vec3 vD; flat in int vKind;
 uniform vec4 uBeast, uMouth, uPage; uniform vec3 uFling;
 vec3 gT = vec3(0.); float gGloss = 0., gSheen = 0.;
-const vec3 GOLD = vec3(.78,.50,.13);
 
 /** Single hairs on a curved skin: noise stretched along the hair, laid down in small patches so that the direction may turn. x: value 0..1, yz: slope along and across */
 vec3 strokes(vec3 q, vec3 D, vec3 X, float cell, vec2 f, float sd){
@@ -79,31 +78,6 @@ void lock(inout Surf s, vec2 g, vec3 p, vec3 n){
   s.dg += .00017*a*f.yz*vec2(36., 1250.) + .00052*b*c.yz*vec2(16., 360.); s.rough = .58; s.sss = .3;
   vec3 dx = dFdx(p), dy = dFdy(p); vec2 gx = dFdx(g), gy = dFdy(g); vec3 T = dx*gy.y - dy*gx.y; gT = normalize(T*sign(gx.x*gy.y - gx.y*gy.x + 1e-9) + n*(c.x - .5)*.4*length(T) + 1e-9); gGloss = 1.25;
 }
-/** 青海波: the sea in scales. y points to the crests; one wave is 2 wide. Returns the distance from the middle of the wave that lies on top. */
-float waves(vec2 u, out float id){
-  float r0 = ceil((u.y - 1.)/.5);
-  for (int i = 0; i < 5; i++) { float r = r0 + float(i), off = mod(r, 2.), cx = floor((u.x - off)*.5 + .5)*2. + off; float d = length(u - vec2(cx, r*.5)); if (d < 1.) { id = hash12(vec2(cx, r)); return d; } }
-  id = 0.; return 1.;
-}
-float seam(vec2 p, vec2 a, vec2 b){ vec2 q = p - a, d = b - a; return length(q - d*clamp(dot(q, d)/dot(d, d), 0., 1.)); }
-void brocade(inout Surf s, vec2 g){
-  float R = .0205, id, d = waves(vec2(g.y, -abs(g.x))/R, id), w = max(gPx/R, .02), ring = abs(fract(d*2.999 + .16) - .16)/3., gold = smoothstep(.036 + w*.6, .014, ring)*mix(.30, 1., lodf(.0085)), e = vMv.x*.06;
-  vec3 red = s.albedo*(.78 + .30*id); float band = smoothstep(.0235, .0225, e)*lodf(.02), line = smoothstep(.0014, .0006, abs(e - .0232))*lodf(.004);
-  vec2 c = vec2(g.x, g.y)/.0088; vec2 k = abs(fract(c) - .5); float star = smoothstep(.13, .06, abs(k.x - k.y))*smoothstep(.42, .36, max(k.x, k.y));
-  vec2 m = vec2(sign(g.x)*g.y, .198 - abs(g.x))/.054; float mr = length(m), mw = gPx/.054, disc = smoothstep(1. + mw, 1. - mw, mr); // on either flank a crest: 午, the horse, in a ring
-  float ink = min(min(seam(m, vec2(-.16, .66), vec2(-.47, .20)), seam(m, vec2(-.27, .41), vec2(.47, .41))), min(seam(m, vec2(-.62, -.05), vec2(.62, -.05)), seam(m, vec2(.04, .41), vec2(.04, -.68))));
-  float sewn = max(smoothstep(.088 + mw, .088 - mw, ink), smoothstep(.052 + mw, .052 - mw, abs(mr - .91)));
-  s.albedo = mix(red, vec3(.020,.040,.115), max(band, disc)); gold = mix(gold, star*lodf(.0070)*.9, band); gold = mix(max(gold, line), sewn, disc);
-  vec2 th = g*2600.; float weave = sin(th.x)*sin(th.y), a = lodf(.0026); s.albedo *= 1. + .16*weave*a; s.albedo = mix(s.albedo, GOLD*1.05*(.88 + .24*sin(th.x)*a), gold*.92);
-  s.metal = gold*.72; s.rough = mix(.80, .38, gold); s.height = .00055*gold*lodf(.004); s.dg += .00012*a*vec2(cos(th.x)*sin(th.y), sin(th.x)*cos(th.y))*2600.*.5; s.sss = .12;
-}
-void cordOf(inout Surf s, vec2 g){
-  bool white = vMv.y < .5; float t = g.x/.0135 + g.y, k = fract(t)*2., h = fract(k), a = lodf(.0065), prof = sin(3.14159*h), second = step(1., k);
-  vec3 one = s.albedo, two = white ? vec3(.86,.82,.74) : s.albedo*.62; s.albedo = mix(mix(one, two, .5), mix(one, two, second), a);
-  vec4 f = vnoised(vec3(g.x*160. - g.y*2., (h + second)*9., 3.)); float b = lodf(.0014);
-  s.albedo *= mix(1., .52 + .60*prof, a)*(1. + (f.x - .5)*.5*b); s.ao *= mix(1., .55 + .45*prof, a);
-  float dh = cos(3.14159*h)*3.14159*2.*.0011*a; s.dg += vec2(dh/.0135, dh); s.rough = .72; s.sss = .2;
-}
 void feather(inout Surf s, vec2 g, vec3 q, vec3 n){
   float sd = vMv.y, N = vMv.w*12., e = g.y, ae = abs(e), side = sign(e + 1e-5), a = lodf(.010), b = lodf(.0022);
   float t = g.x*N + ae*ae*.55 + (vnoise(vec3(g*vec2(9., 2.5), sd*30.)) - .5)*.55 + sd, bar = smoothstep(.50, .62, abs(fract(t) - .5)*2.*.5 + .27);
@@ -139,12 +113,10 @@ if (uBeast.y > .001 && hash12(gl_FragCoord.xy + fract(uTime)*17.) < uBeast.y*1.0
 s.albedo = vCol.rgb; s.rough = vRMS.x; s.metal = vRMS.y; g = vG;
 s.snowable = vRMS.z <= 0. || uBeast.x <= 0. ? 0. : min(1., vRMS.z*1.2)*smoothstep(-.10, .10, vnoise(q*24.)*.62 + vnoise(q*75.)*.38 - (1. - uBeast.x)*.92); // caught in the coat in clumps, not as a veil
 bool lining = !gl_FrontFacing; // The skins of body, legs and head only overlap. Where a stride draws them a hair's breadth apart one sees dark fur, not the snow behind.
-if (lining && (vKind != 12 || vMv.y > .5 || uBeast.y > .001 || uBeast.z > .001)) discard;
+if (lining && (vKind != 12 || vMv.y > .5 || uBeast.y > .001)) discard;
 if (lining) { s.albedo *= .45; s.rough = 1.; s.snowable = 0.; g = vec2(0.); }
 else if (vKind == 12) { coat(s, q, n); g = vec2(0.); }
 else if (vKind == 11) lock(s, g, p, n);
-else if (vKind == 13) brocade(s, g);
-else if (vKind == 4) cordOf(s, g);
 else if (vKind == 7) feather(s, g, q, n);
 else if (vKind == 25) { eyeOf(s, g, n, v, gPx); g = vec2(0.); }
 else if (vKind == 22) horn(s, g, q);
@@ -155,7 +127,6 @@ else if (vKind == 5) {
 else if (vKind == 10) s.snow = 1.;
 else { float t = vnoise(vec3(g.x*700., g.y*90., vMv.y*9.)); s.albedo *= mix(1., .80 + .40*t, lodf(.0022)); }
 if (vCol.a > .004) s.emissive += s.albedo * vCol.a * 5.;
-if (uBeast.z > 0.) s.snowable = 0.;
 `;
 const FINAL = /* glsl */ `
 if (gGloss > 0.) { // light runs along the hairs, and stands in the loose ones at the edge
@@ -167,11 +138,6 @@ if (gSheen > 0.) { // black feathers that turn blue, green and violet: a thin fi
   float nv = clamp(dot(n, v), 0., 1.), k = pow(1. - nv, 1.5), up = reflect(-v, n).y; vec3 c = vCol.rgb; c = mix(c, vec3(c.r*.6 + c.b*.34, c.g*.42, c.b*.95 + c.g*.35), k);
   vec3 lit = reflectedLight.directDiffuse / max(s.albedo, vec3(.004)); float sp = pow(clamp(dot(n, normalize(uSunDir + v)), 0., 1.), 10.);
   outgoingLight += c * gSheen * (mix(uGroundColor*.55, uSkyColor*1.1, smoothstep(-.25, .45, up))*(.55 + 1.1*k) + lit*(.05 + .30*sp)) * (.35 + .65*occ) * (1. - s.snow);
-}
-if (uBeast.z > 0.) { // from fur to paint: a line of light runs from tail to nose
-  float at = mix(-.62, .80, uBeast.z), done = smoothstep(.010, -.030, vQ.z - at), band = exp(-((vQ.z - at)/.030)*((vQ.z - at)/.030)), ink = smoothstep(.42, .20, dot(n, v));
-  vec3 paint = mix(s.albedo*1.12 + s.metal*GOLD*.35, vec3(.030,.017,.012), ink*.8) * (uSkyColor*1.0 + uSunColor*.26 + lanternLight(p, n)*.5);
-  outgoingLight = mix(outgoingLight, paint, done) + vec3(1.,.76,.34)*band*(1.5 - .8*uNight);
 }
 `;
 
