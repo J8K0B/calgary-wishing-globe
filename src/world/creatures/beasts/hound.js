@@ -366,7 +366,7 @@ export function buildHound(k) {
     { body, head, jaw } = mould(),
     r = makeRng('hound'),
     pick = (...a) => a[D];
-  const c0 = pick(0.044, 0.0335, 0.0247),
+  const c0 = pick(0.044, 0.0335, 0.0259),
     c1 = pick(0.02, 0.0205, 0.015),
     c2 = pick(0.0245, 0.0165, 0.0097),
     low = 0.148,

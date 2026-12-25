@@ -12,15 +12,15 @@ import {
 } from 'three';
 import { GLSL_SEEN } from './optics.js';
 
-// The Floating World: the finished picture is cut into blocks and printed.
+// The finished picture, cut into blocks and printed. The show poster has a press of its own (src/eggs/poster/press.js), and nothing loads this one.
 //
 //   lab     the picture at half size in a perceptual space
 //   flat    colour areas: a Kuwahara filter with soft sectors, which keeps edges and shapes them like the cut of a knife
 //   geo     nearness of everything, full size
 //   key     the key block: lines from bends in nearness, and the small dark and bright things
-//   print   one block per ink on mulberry paper, light inks first and the vermilion seal last
+//   print   one block per ink on poster stock, light inks first and the mark in the corner last
 //
-// Inks are transparent: a colour is the paper seen through a layer of ink, and a graded wash (bokashi) is that layer
+// Inks are transparent: a colour is the paper seen through a layer of ink, and a graded wash is that layer
 // growing thicker. All numbers in pixels are relative to a sheet 900 high.
 const INKS = [
   // [ink on paper, the colour of the scene it stands for, when its block is printed 0..1]. The first is the bare paper: snow.
@@ -184,7 +184,7 @@ void main(){
   col = mix(washi, col, inside);
   col = mix(col, vec3(.022,.018,.018), smoothstep(1.35,.55, abs(sd))*(.8+.2*vn(P*.03)));
 
-  // ---- title, signature and the red seal
+  // ---- title, signature and the mark in the corner
   vec2 tuv = (gl_FragCoord.xy - title.xy)/title.zw;
   if (all(greaterThan(tuv, vec2(0.))) && all(lessThan(tuv, vec2(1.)))) {
     vec3 tt = texture2D(tTitle, tuv).rgb; col = mix(col, washi*pow(ink[1]/ink[0], vec3(.55 + rub*.2)), tt.g*(.25+.75*smoothstep(0.,.3,inks)));

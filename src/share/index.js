@@ -145,7 +145,7 @@ function ways(ctx, el, api) {
   return mini.stop;
 }
 
-/** What a friend finds under "You're looking into Aiko's globe.": how far they have come, and their brand. */
+/** What a friend finds under "You're looking into Riley's globe.": how far they have come, and their brand. */
 function friend(ctx) {
   const { owner, eggs, ui } = ctx;
   if (owner.mine) return;

@@ -11,7 +11,8 @@ A snow globe with Calgary in it. The Saddledome stands in the middle, the Rockie
 ```
 index.html            page shell          harness.html + src/harness.js   viewer for single modules (development only)
 src/main.js           boot order          src/core/      engine, materials, kit, camera, input, clock, site plan: shared by everything
-src/world/globe/      glass, base, room   src/world/sky/      sky, light, weather, seasons
+src/world/globe/      glass, base, room   src/world/sky/      sky, light, weather
+src/world/seasons/    what changes with the time of year
 src/world/land/       terrain, Rockies, ground, rivers        src/world/snow/     flakes, snow map, shake
 src/world/dome/       the Saddledome: building, seats, roof, and uses/, what it can become
 src/world/plaza/      the hat, the marquee, the mailbox       src/world/city/     downtown, Tower, CTrain, Peace Bridge, street lamps, fireworks
@@ -262,17 +263,17 @@ The ids, what brings each one about, and the calls, events and sounds that serve
 
 ## Sounds (`ctx.audio`)
 
-`play(name, { at, gain, rate, delay, caption })` and `loop(name, { at, gain })`. Every sound has a default caption. Names, loudness and captions are in `src/audio/table.js`; the sounds are cooked in a worker from the recipes in `src/audio/recipes/`, and where a browser has no module workers the page cooks them itself, in idle time. `prepare(...names)` has long or rare sounds made ahead of time. `phrase()` in `src/audio/tune.js` gives the melody of the music box as notes. A name nobody has made yet is silent.
+`play(name, { at, gain, rate, delay, caption })` and `loop(name, { at, gain, rate })`. Every sound has a default caption. Names, loudness and captions are in `src/audio/table.js`; the sounds are cooked in a worker from the recipes in `src/audio/recipes/`, and where a browser has no module workers the page cooks them itself, in idle time. `prepare(...names)` has long or rare sounds made ahead of time. `phrase()` in `src/audio/tune.js` gives the melody of the music box as notes. A name nobody has made yet is silent.
 
-Loops: `wind` `snow` `river` `steam` `fire` `chinook` `crowd.murmur` `calliope` `griddle` `rink`.
+Loops: `wind` `snow` `river` `steam` `fire` `chinook` `crowd.murmur` `calliope` `griddle` `rink` `gallop` `wagon` `city`.
 Voices and hands: `crowd.cheer` `crowd.wave` `applause` `clap` `whoop`.
 Dome: `goal.horn` `organ` `puck.hit` `puck.post` `skate` `skate.stop` `house.on` `guitar` `choir` `drums` `bounce`.
-Hat and paper: `ticket.tear` `ticket.drop` `hat.tip` `paper` `paper.fold` `page` `pen` `brand` (hot iron on leather) `chime` `spark` `pop`.
-Stampede: `klaxon` `hoof` `gallop` `wagon` `chute` `bull.snort` `rope` `flapjack` `wheel.creak` `midway.bell` `coin.toss` `coin.land` `fortune.wake` `card`.
+Hat and paper: `ticket.tear` `ticket.drop` `hat.tip` `paper` `paper.fold` `page` `pen` `brush` `swish` `stamp` `brand` (hot iron on leather) `chime` `spark` `pop`.
+Stampede: `klaxon` `chute` `bull.snort` `rope` `flapjack` `wheel.creak` `midway.bell` `coin.toss` `coin.land` `fortune.wake` `card`.
 1988: `sled` `sled.tip` `ski` `ski.land` `torch`.
-City: `train.bell` `train.pass` `train.doors` `flame` `lift` `firework.launch` `firework.burst` `firework.crackle`.
+City: `train.bell` `train.pass` `train.far` `train.doors` `flame` `lift` `firework.launch` `firework.burst` `firework.crackle`.
 Animals: `coyote.yip` `coyote.howl` `magpie` `horse.nicker` `horse.hoof` `hawk.cry` `owl.hoot` `hound.bark` `hound.pant` `rabbit.thump` `splash` `rumble`.
-World: `step.snow` `ice.crack` `ice.knock` `ice.sing` `drop` `gust` `whoosh` `breath` `glass.tap` `glass.crack` `glass.mend` `creak` `key.wind` `snow.slide`.
+World: `step.snow` `ice.crack` `ice.knock` `ice.sing` `drop` `gust` `whoosh` `breath` `glass.tap` `glass.crack` `glass.mend` `creak` `key.wind` `snow.slide` `wood.knock` `bell.small` `bell.sleigh` `aurora`.
 Music box: `musicbox.tune` `musicbox.note` `musicbox.phrase`, and `musicbox.auld`.
 
 ## Interface (`ctx.ui`)

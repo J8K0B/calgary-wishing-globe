@@ -10,7 +10,8 @@
 //   turn     midnight: nobody knows anything before it, then the hat goes round, the letter, and the winner says what belongs in the prize
 //   late     a visitor who comes back after New Year sees midnight once, and never again; then the results
 //   alone    no server behind the page: the same visit with the keyboard, on the local store
-//   plain    a browser without WebGL 2: the printed page takes a ballot too, and tells whoever was drawn
+//   plain    a browser without WebGL 2, on a slow line: the printed page takes a ballot too, and tells whoever was drawn
+//   behind   a device that shows another day: the server says that the vote is over, and so does the slip
 //   offline  the server gone and the network off: the known visitor and a new one
 //   wire     what the page loads: no picture, model, sound or video file, nothing from elsewhere, how many bytes
 //
@@ -603,6 +604,11 @@ const CHAPTERS = {
           return kind.startsWith('webgl') ? null : get.call(this, kind, ...o);
         };
       });
+      let asked = 0;
+      await v.page.route('**/api/health', async (r) => {
+        if (!asked++) await new Promise((done) => setTimeout(done, 4000)); // nobody waits that long at the door
+        await r.continue().catch(() => {});
+      });
       await v.page.goto(`${s.base}/`, { waitUntil: 'load', timeout: 90000 });
       await v.page.fill('#plain-name', 'Riley');
       await v.page.locator('input[name=use][value=own]').evaluate((e) => e.click());
@@ -621,7 +627,36 @@ const CHAPTERS = {
       await v.until(() => document.querySelector('.plain-count'), 'midnight finds the page open, and the count appears');
       ok('whoever was drawn hears it here too', /It is yours\./.test(await v.text()), await v.text());
       await v.shot('count');
-      ok('no error in the console', v.logs.filter((l) => !/status of 4\d\d/.test(l)).length === 0, v.logs.slice(0, 4).join(' | '));
+      const logs = v.logs.filter((l) => !/status of 4\d\d|Error creating WebGL context/.test(l));
+      ok('no other error in the console', logs.length === 0, logs.slice(0, 4).join(' | '));
+    } finally {
+      await v.cx.close();
+      await s.stop();
+      s.clean();
+    }
+  },
+
+  async behind({ browser, ok, say }) {
+    const s = await serve({ changeover: new Date(Date.now() - 864e5).toISOString() }),
+      v = await Visitor.in(browser, 'behind', say);
+    try {
+      await v.cx.addInitScript(() => {
+        const now = Date.now.bind(Date);
+        Date.now = () => now() - 5 * 864e5;
+      });
+      await v.open(`${s.base}/`);
+      await v.name('Riley');
+      await v.until(() => ctx.ui.has('vote'), 'the ballot is there');
+      await v.eval(() => {
+        ctx.ui.open('vote');
+      });
+      const slip = v.page.locator('.slip:not(.leaving)');
+      await slip.locator('.door input[value=music]').evaluate((e) => e.click());
+      const answer = v.page.waitForResponse((r) => r.url().endsWith('/api/ballot'));
+      await slip.locator('.vote-act .btn.red').click();
+      ok('the server takes no ballot after the turn', (await answer).status() === 409 && !(await v.eval(() => ctx.clock.turned)));
+      await v.until(() => document.querySelector('.slip:not(.leaving)')?.dataset.view === 'over', 'the slip says so', null, 30000);
+      ok('and the slip says that the hat has gone round', /The hat has gone round/.test(await v.text()), await v.text());
     } finally {
       await v.cx.close();
       await s.stop();

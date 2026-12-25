@@ -158,7 +158,6 @@ export const TABLE = {
 export const ALSO = {
   hoof: 'horse.hoof',
   'snow.step': 'step.snow',
-  'fox.yip': 'coyote.yip',
   'bell.bead': 'bell.sleigh',
   dream: 'aurora',
 };

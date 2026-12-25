@@ -1,6 +1,6 @@
 import { makeRig } from '../../core/rig.js';
 import { extend } from '../../core/services.js';
-import { DOME, RING, SPRUCES, TRAILS } from '../../core/layout.js';
+import { DOME, POPLARS, RING, SPRUCES, TRAILS } from '../../core/layout.js';
 import { TAU, angleDelta, clamp, damp, makeRng, smoothstep as ss } from '../../core/random.js';
 import { wayField } from '../land/heightfield.js';
 import { groveOf } from '../nature/lib/grove.js';
@@ -100,7 +100,7 @@ class Hare {
   /** From which side one sees her face with the least grass and no tree before it, and without a glass wall behind one's back: { az, grass }. */
   view(dist) {
     const { x, z, h } = this.b,
-      low = SPRUCES.map((t) => [t.x, t.z, 0.6 * t.s]);
+      low = [...SPRUCES.map((t) => [t.x, t.z, 0.1 + 0.4 * Math.sqrt(t.s)]), ...POPLARS.map((t) => [t.x, t.z, 0.34])];
     for (const { id, centre, radius } of groveOf(this.ctx).items) {
       const lean = LEANS[id.split(':')[0]];
       if (lean) low.push([centre.x, centre.z, radius * lean]);

@@ -100,7 +100,7 @@ export const CATALOG = [
     title: 'Red Light',
     reads: 'Lazy G',
     riddle: 'There is a puck at centre ice. You know what to do.',
-    story: 'He shoots, he scores! That horn has woken up half of Ramsay.',
+    story: 'June 5, 2004, game six against Tampa Bay, two all. The whole city saw the puck go in. In here the lamp goes on.',
   },
   {
     id: 'the-hound',

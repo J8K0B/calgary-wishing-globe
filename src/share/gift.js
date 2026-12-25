@@ -3,7 +3,7 @@ import { checkFirstName } from '../../shared/names.js';
 import { copy, globeUrl, pass, plain, tally } from './send.js';
 
 // Shake one for a friend. The shake is the wrapping: write a name, shake the globe by whatever means, and a parcel in brown paper is tied up, with their name on
-// the tag. The link greets them: "Aiko shook this globe for you, Ben."
+// the tag. The link greets them: "Riley shook this globe for you, Sam."
 export function giftView(ctx, el, api) {
   const { owner, bus } = ctx,
     id = uid('gift'),

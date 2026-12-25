@@ -17,6 +17,7 @@ const WEATHER = [
   ['flurry', 'Flurry'],
   ['clear', 'Clear'],
   ['mist', 'Mist'],
+  ['chinook', 'Chinook'],
 ];
 const MM = [16, 135],
   STOP = [16, 1.2]; // ends of the two sliders

@@ -212,7 +212,7 @@ export function createServices(ctx) {
       ready: false,
       muted: true,
       play(/* name, { at, gain = 1, rate = 1, delay = 0, caption } */) {},
-      loop(/* name, { at, gain } */) {
+      loop(/* name, { at, gain = 1, rate = 1 } */) {
         return handle();
       },
       unlock: nothing,

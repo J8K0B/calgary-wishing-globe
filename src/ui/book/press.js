@@ -160,6 +160,19 @@ function away(mask, w, h) {
   return out;
 }
 
+/** How thick the strokes of a shape are, on the whole: what it covers against the length of its edge. */
+function strokes(mask, w, h) {
+  let area = 0,
+    edge = 1;
+  for (let y = 0; y < h - 1; y++)
+    for (let x = 0; x < w - 1; x++) {
+      const i = y * w + x;
+      area += mask[i];
+      edge += hypot(mask[i + 1] - mask[i], mask[i + w] - mask[i]);
+    }
+  return (2 * area) / edge;
+}
+
 // ---- the burn ----------------------------------------------------------------------------------------------------------------------
 /** bars: straight pieces [x0, y0, x1, y1, ...] in pixels of a picture w x h; width: of a bar; mask: a letter from a typeface, if there is one. Out come, in
  *  widths of a bar, the distance from the edge (negative inside) of every point, no further than `reach`, and the pressure of the iron, 0..1. */
@@ -197,11 +210,12 @@ export function field({ w, h, bars, width, mask = null, seed = 1, reach = 1.3 })
     lean = 0.16 + r() * 0.14,
     p = new Float32Array(w * h),
     k = 40 / width,
-    set = mask && away(mask, w, h);
+    set = mask && away(mask, w, h),
+    thin = set ? min(1, max(1, strokes(mask, w, h)) / width) : 1; // a letter of many thin strokes is burnt with a finer iron, or it would close up
   for (let y = 0; y < h; y++)
     for (let x = 0; x < w; x++) {
       const j = y * w + x,
-        s = set ? min(sqrt(d[j]), set[j] + width / 2) : sqrt(d[j]);
+        s = set ? min(sqrt(d[j]), set[j] / thin + width / 2) : sqrt(d[j]);
       if (s > far) {
         d[j] = 9;
         continue;

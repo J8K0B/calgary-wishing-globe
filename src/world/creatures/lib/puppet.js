@@ -282,7 +282,7 @@ export class Lens {
   }
   /** Every frame, after the camera. p: [x, y, z]; front: how much nearer its face is; on: is it there, and in sight. */
   step(p, front, on, dt) {
-    const { camera, view } = this.ctx;
+    const { camera, view, rig } = this.ctx;
     on &&= !this.told;
     if (!on && this.k < 0.002) {
       this.k = 0;
@@ -292,6 +292,9 @@ export class Lens {
       v4.set(p[0], p[1], p[2]).project(camera);
       on = Math.abs(v4.x) < 0.7 && Math.abs(v4.y) < 0.8;
       this.d = Math.max(0.12, v4.set(p[0], p[1], p[2]).applyMatrix4(camera.matrixWorldInverse).z * -1 - front);
+      // somebody who has flown to a thing wants to see that, and not who walks about behind it
+      const { path, follow } = rig.pilot ?? {};
+      if ((path ? path.end.follow : follow?.of) && view.focus < 0.7 * this.d) on = false;
     }
     this.k = damp(this.k, on ? 1 : 0, on ? 5 : 3, dt);
     if (view.inside) view.focus = lerp(view.focus, this.d, this.k);

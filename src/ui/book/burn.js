@@ -73,6 +73,25 @@ export function lie(mark, S, { seed = 1, margin = 0.2, crooked = 1 } = {}) {
   if (mark.glyph) out.mask = glyph(mark.glyph, S, out);
   return out;
 }
+/** Letters are made a little bolder, as the bars are bold. One of many strokes stays as it is: there is no room between them. */
+const plain = new Map();
+function boldFor(ch) {
+  if (!plain.has(ch)) {
+    const S = 64,
+      q = pen(canvas(S));
+    q.translate(S / 2, S / 2);
+    set(q, { ch, seat: [0, 0, 50] }, 0);
+    const a = q.getImageData(0, 0, S, S).data;
+    let area = 0,
+      edge = 1;
+    for (let i = 3; i < a.length - 4 * S; i += 4) {
+      area += a[i];
+      edge += Math.hypot(a[i + 4] - a[i], a[i + 4 * S] - a[i]);
+    }
+    plain.set(ch, (2 * area) / edge < 5.5);
+  }
+  return plain.get(ch) ? 0 : WEIGHT * 0.3;
+}
 /** A letter that is not in the alphabet of the iron comes from a typeface and sits where the brand has room for one. q: a pen in the brand's own measure. */
 function set(q, { ch, seat: [x, y, high, turn = 0, lean = 0] }, bold) {
   q.save();
@@ -99,7 +118,7 @@ function glyph(it, S, { at }) {
   q.translate(at.x, at.y);
   q.rotate(at.turn);
   q.scale(at.k, at.k);
-  set(q, it, WEIGHT * 0.3);
+  set(q, it, boldFor(it.ch));
   const a = q.getImageData(0, 0, S, S).data;
   return Uint8Array.from({ length: S * S }, (_, i) => a[i * 4 + 3]);
 }
@@ -156,7 +175,7 @@ function smith(mark, S, l) {
     q.lineWidth = width * WEIGHT;
     q.strokeStyle = q.fillStyle = style;
     q.stroke();
-    if (mark.glyph) set(q, mark.glyph, width * WEIGHT * 0.3);
+    if (mark.glyph) set(q, mark.glyph, width * boldFor(mark.glyph.ch));
     q.restore();
   };
   bars(2.4, 'rgb(255 120 30 / 0.10)');

@@ -233,7 +233,7 @@ export class Show {
       this.seat('hat', 3.6);
       hat.stir(TOSS - HAT + 1);
       this.tell(WORDS.chance);
-      ctx.coyote.sit(); // he had better be at his mailbox in time
+      ctx.coyote.sit(); // it had better be at the mailbox in time
     });
     await this.at(TOSS - 1.6, () => this.seat('toss', 2.2));
     await this.at(TOSS, () => {

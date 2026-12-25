@@ -5,11 +5,6 @@ export default (at) => ({
     (m, k) => m.buildHorse(k),
     { of: 'horse' },
   ),
-  fox: at(
-    () => import('./beasts/fox.js'),
-    (m, k) => m.buildFox(k),
-    { of: 'fox' },
-  ),
   hawk: at(
     () => import('./beasts/hawk.js'),
     (m, k) => m.buildHawk(k),

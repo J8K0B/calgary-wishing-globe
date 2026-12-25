@@ -273,9 +273,10 @@ export function installWalk(ctx) {
     if (!paper || mode !== 'hold') return;
     set('play');
     if (id !== VOTE.id || here() !== VOTE || ctx.me?.ballot) return;
-    // put down again: nobody is asked twice
+    // put down again: nobody is asked twice. The roof frosts over, so the camera goes back to where there is something to see
     tell({ ...VOTE, say: VOTE.waits });
     pressed = 0;
+    rig.home();
   });
   let photo = false; // there the visitor sets the hour
   bus.on('photo', ({ on }) => {

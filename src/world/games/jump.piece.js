@@ -56,7 +56,8 @@ export default {
       at: [JUDGES.x, hill.ground(JUDGES.x, JUDGES.z0) + 0.27, JUDGES.z0 + 0.25],
       r: 0.24,
       order: 34,
-      focus: { dist: 1.45, az: h.at.h - 1.05, el: 0.2 },
+      // a narrow screen stands farther back, where two spruces are: there it looks more from the front, past them
+      focus: () => (ctx.camera.aspect < 0.8 ? { dist: 1.2, az: h.at.h - 0.66, el: 0.24 } : { dist: 1.45, az: h.at.h - 1.05, el: 0.2 }),
       act() {
         hill.lift = 0;
         hill.cards(2.6);

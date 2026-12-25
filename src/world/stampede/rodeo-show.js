@@ -238,7 +238,7 @@ export class Life {
           ctx.snow.stamp({ x: this.hoof[0], z: this.hoof[2], r: 0.026, depth: 1, h, shape: 'hoof', side: i % 2 ? -1 : 1, cloven: false });
           ctx.vapour.puff({ at: this.hoof, count: 3, size: 0.05, spread: 0.2, color: 'snow', seconds: 0.8, opacity: 0.55 });
         }
-        ctx.audio.play('hoof', { at: this.hoof, gain: 0.7, rate: l ? 0.86 : 0.74, caption: '' });
+        ctx.audio.play('horse.hoof', { at: this.hoof, gain: 0.7, rate: l ? 0.86 : 0.74, caption: '' });
         this.thud = l ? 1 : 2; // which hooves came down: hind, fore
       }
       this.lastBuck = b.u;

@@ -30,14 +30,17 @@ test('three races: nobody touches anybody, everybody wins once, and all come hom
       const all = discs(race).flat();
       for (let i = 0; i < all.length; i++)
         for (let j = i + 1; j < all.length; j++)
-          for (const a of all[i]) for (const b of all[j]) {
-            const gap = Math.hypot(a[0] - b[0], a[1] - b[1]) - a[2] - b[2];
-            assert.ok(gap > -0.035, `${i} and ${j} touch by ${gap.toFixed(3)} after ${race.t.toFixed(1)} s`);
-          }
+          for (const a of all[i])
+            for (const b of all[j]) {
+              const gap = Math.hypot(a[0] - b[0], a[1] - b[1]) - a[2] - b[2];
+              assert.ok(gap > -0.035, `${i} and ${j} touch by ${gap.toFixed(3)} after ${race.t.toFixed(1)} s`);
+            }
     }
     assert.equal(first, winners[n]);
     // the new line begins where the old race has ended
-    discs(race).forEach((o, i) => o.forEach((l, j) => l.forEach((d, m) => assert.ok(Math.hypot(d[0] - last[i][j][m][0], d[1] - last[i][j][m][1]) < 0.03))));
+    discs(race).forEach((o, i) =>
+      o.forEach((l, j) => l.forEach((d, m) => assert.ok(Math.hypot(d[0] - last[i][j][m][0], d[1] - last[i][j][m][1]) < 0.03))),
+    );
   }
   assert.deepEqual([...winners].sort(), [0, 1, 2]);
 });

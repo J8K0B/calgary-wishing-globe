@@ -40,15 +40,19 @@ function lay(k, raw, o) {
   const { bones, paint, shade, loft, flow, aux } = o;
   let f = 0,
     e = 0;
-  put(k, { ...raw, p, n: N }, {
-    ...o,
-    bones: at(bones),
-    paint: at(paint),
-    shade: at(shade),
-    loft: loft && ((i) => loft(i, P[i * 3], P[i * 3 + 1], P[i * 3 + 2])),
-    flow: flow && ((x, y, z, nx, ny, nz) => (f++, flow(P[f * 3 - 3], P[f * 3 - 2], P[f * 3 - 1], nx, ny, nz))),
-    aux: typeof aux === 'function' ? () => (e++, aux(P[e * 3 - 3], P[e * 3 - 2], P[e * 3 - 1])) : aux,
-  });
+  put(
+    k,
+    { ...raw, p, n: N },
+    {
+      ...o,
+      bones: at(bones),
+      paint: at(paint),
+      shade: at(shade),
+      loft: loft && ((i) => loft(i, P[i * 3], P[i * 3 + 1], P[i * 3 + 2])),
+      flow: flow && ((x, y, z, nx, ny, nz) => (f++, flow(P[f * 3 - 3], P[f * 3 - 2], P[f * 3 - 1], nx, ny, nz))),
+      aux: typeof aux === 'function' ? () => (e++, aux(P[e * 3 - 3], P[e * 3 - 2], P[e * 3 - 1])) : aux,
+    },
+  );
 }
 
 // ---- the skeleton at rest -----------------------------------------------------------------------
@@ -966,7 +970,12 @@ const strap = (k, pts, w, th, o) => {
     a = pts[n - 1],
     b = pts[n],
     last = b.map((q, i) => lerp(a[i], q, 0.97)),
-    raw = lock([...pts.slice(0, n), last, b], () => w, () => th, { sides: o.sides ?? 4 });
+    raw = lock(
+      [...pts.slice(0, n), last, b],
+      () => w,
+      () => th,
+      { sides: o.sides ?? 4 },
+    );
   lay(k, raw, { kind: 'skin', color: TACK, rough: 0.5, phase: 0.3, snow: 0.35, ...o });
 };
 /** A small domed disc of metal or leather that lies at q and looks along dir. */
@@ -1191,9 +1200,19 @@ function dress(k, D, body, head, r, pick) {
     strap(k, Array.from({ length: N + 1 }, (_, i) => { const [a, b] = through(cheek, i / N); return on(a, s * b); }), W, 0.0026, onHead); // prettier-ignore
     if (!D) continue;
     const M = pick(0, 4, 8);
-    strap(k, Array.from({ length: M + 1 }, (_, i) => on(lerp(0.024, 0.035, i / M), s * lerp(1.28, 0, i / M))), W * 0.95, 0.0026, onHead);
+    strap(
+      k,
+      Array.from({ length: M + 1 }, (_, i) => on(lerp(0.024, 0.035, i / M), s * lerp(1.28, 0, i / M))),
+      W * 0.95,
+      0.0026,
+      onHead,
+    );
     strap(k, Array.from({ length: M + 1 }, (_, i) => on(lerp(0.01, 0.034, i / M), s * lerp(1.05, Math.PI, i / M), 0.0055)), W * 0.62, 0.002, onHead); // prettier-ignore
-    for (const [a, b] of [[0.026, 1.3], [0.188, 1.77]]) { // prettier-ignore
+    for (const [a, b] of [
+      [0.026, 1.3],
+      [0.188, 1.77],
+    ]) {
+      // prettier-ignore
       const q = on(a, s * b, 0.005);
       concho(k, D, q.slice(0, 3), q.slice(3), 0.0088, onHead);
     }

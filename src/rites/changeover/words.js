@@ -14,7 +14,7 @@ export const WORDS = {
   chance: 'And now the hat. Every ballot in it has the same chance.',
   toss: 'Up they go.',
   gold: 'One of them turns to gold. Nobody knows yet whose it is.',
-  howl: 'The coyote has it. He knows the way.',
+  howl: 'The coyote has it, and knows the way.',
   post: 'Stay a moment. There is post for everybody.',
 
   // for those who were not there

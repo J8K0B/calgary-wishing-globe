@@ -35,10 +35,29 @@ export default {
       cap(k, [s * HALF, y + HIGH + 0.05, Z], 0.017, 0.017, 0.013);
       heap(k, s * HALF, Z + 0.01, 0.075, 0.06, 0.028, ground);
       // the brace that has kept it upright since somebody backed a wagon into it
-      if (k.d) k.cyl(0.009, 0.009, 0.2, { at: [s * (HALF + 0.05), y + 0.085, Z], rot: [0, 0, s * 0.52], seg: 9, kind: 'wood', color: 'weathered', grain: 'y' });
+      if (k.d)
+        k.cyl(0.009, 0.009, 0.2, {
+          at: [s * (HALF + 0.05), y + 0.085, Z],
+          rot: [0, 0, s * 0.52],
+          seg: 9,
+          kind: 'wood',
+          color: 'weathered',
+          grain: 'y',
+        });
     }
     const y = ground(0, Z) + HIGH;
-    k.cyl(0.0155, 0.0145, HALF * 2 + 0.11, { at: [0, y, Z], rot: [0, 0, PI / 2], seg: 12, bevel: 0.003, kind: 'wood', color: 'cedarwood', grain: 'y', rough: 0.45, wob: 0.0025, snow: 0.2 });
+    k.cyl(0.0155, 0.0145, HALF * 2 + 0.11, {
+      at: [0, y, Z],
+      rot: [0, 0, PI / 2],
+      seg: 12,
+      bevel: 0.003,
+      kind: 'wood',
+      color: 'cedarwood',
+      grain: 'y',
+      rough: 0.45,
+      wob: 0.0025,
+      snow: 0.2,
+    });
     // snow lies on the rail, except where the reins have been
     for (const [a, b] of [[-0.29, -0.15], [0.02, 0.22]]) cap(k, [(a + b) / 2, y + 0.013, Z], (b - a) / 2, 0.012, 0.012); // prettier-ignore
     if (k.d) {
@@ -79,7 +98,9 @@ export default {
           Y = hz + cos(a) * 0.072 * r * q;
         return [X, ground(X, Y) + 0.042 * (1 - r * r) + (k.d ? 0.007 * sin(a * 11 + v * 9) * r : 0) - 0.002, Y];
       },
-      [8, 16, 30][k.d], [2, 4, 8][k.d], { kind: 'hay', color: 'straw', exact: true, snow: 0.15, rough: 0.9 }, // prettier-ignore
+      [8, 16, 30][k.d],
+      [2, 4, 8][k.d],
+      { kind: 'hay', color: 'straw', exact: true, snow: 0.15, rough: 0.9 }, // prettier-ignore
     );
     if (k.d === 2) {
       const r = k.rng;

@@ -144,25 +144,24 @@ export class Show {
     this.twelve = new Float64Array(12);
     // ---- wagons, barrels, people
     const I = ink(ctx),
-      B = barnInk(ctx),
-      p = (this.p = new Puppets(ctx, {
-        name: 'barns:wagons',
-        bones: ALL,
-        sphere,
-        build: (k) => {
-          for (let i = 0; i < 3; i++) {
-            build(k, i, i * PART.all, I);
-            drum(k, i, DRUM + i * 2);
-            drum(k, i, DRUM + i * 2 + 1);
-          }
-          onBone(k, GATE, () => post(k, I));
-          onBone(k, KLAXON, () => horn(k, B));
-          onBone(k, SQUEEZE, () => bulb(k));
-          onBone(k, VANE, () => vane(k));
-          this.cast.build(k);
-        },
-      }));
-    void p;
+      B = barnInk(ctx);
+    this.p = new Puppets(ctx, {
+      name: 'barns:wagons',
+      bones: ALL,
+      sphere,
+      build: (k) => {
+        for (let i = 0; i < 3; i++) {
+          build(k, i, i * PART.all, I);
+          drum(k, i, DRUM + i * 2);
+          drum(k, i, DRUM + i * 2 + 1);
+        }
+        onBone(k, GATE, () => post(k, I));
+        onBone(k, KLAXON, () => horn(k, B));
+        onBone(k, SQUEEZE, () => bulb(k));
+        onBone(k, VANE, () => vane(k));
+        this.cast.build(k);
+      },
+    });
     this.wagons = TEAMS.map((_, i) => ({
       i,
       roll: [0, 0, 0, 0],
@@ -192,6 +191,7 @@ export class Show {
       mid = (4.33 + 5.85) / 2;
     place(LINE, mid, o);
     p.move(GATE, stand(_m, o.x, ctx.terrain.heightAt(o.x, o.z), o.z, LINE - PI / 2));
+    this.gate = new Vector3(o.x, ctx.terrain.heightAt(o.x, o.z) + POST.low, o.z);
     this.lamps = SIDES.map((s) => {
       place(LINE, mid + s * POST.half, o);
       return ctx.lights.add({ at: [o.x, ctx.terrain.heightAt(o.x, o.z) + 1.0, o.z], color: 'lantern', power: 1.1, radius: 2.1 });
@@ -271,13 +271,13 @@ export class Show {
       this.press(sin(PI * min(1, this.squeeze)) ** 0.6);
     }
     if (this.away < 9 || abs(this.vane.v) > 0.3 || this.frame < 3) this.weather(dt, t);
-    this.start(dt);
+    this.start();
     const lazy = still && this.away > 7 && !flags.still && this.frame > 3;
     for (let i = 0; i < 3; i++) if (!lazy || this.frame % 12 === i * 4) this.team(race.teams[i], race.riders[i], lazy ? dt * 12 : dt, t);
     this.barrels(dt);
   }
   /** The stove, the leap into the saddle, and both of them backwards when everybody is home. */
-  start(dt) {
+  start() {
     const { race } = this,
       { t } = race;
     for (let i = 0; i < 3; i++) {
@@ -299,7 +299,6 @@ export class Show {
         m.bend = m.stove = m.aboard = m.hat = 0;
       }
     }
-    void dt;
   }
 
   team(o, r, dt, t) {
@@ -607,7 +606,7 @@ export class Show {
 
   /** Before the picture: who is in it, and how finely. */
   draw() {
-    const { ctx, bodies, herd, p, race } = this,
+    const { ctx, bodies, herd, p } = this,
       s = sight(ctx),
       bias = ctx.quality.s.lodBias,
       { want } = bodies;
@@ -625,9 +624,10 @@ export class Show {
     // what is far away throws a shadow too small to be missed
     if (near < 17) bodies.shadow(0, 14);
     else bodies.shadow(1, 0);
-    const level = near < 6.5 * bias ? 2 : near < 13 ? 1 : 0;
+    // the banner, the klaxon and the vane stay when the horses are off round the Dome
+    near = min(near, s.eye.distanceTo(this.gate), s.eye.distanceTo(this.klaxon), s.eye.distanceTo(this.vane.at));
+    const level = near < (p.detail === 2 ? 3.4 : 3.1) * bias ? 2 : near < 13 ? 1 : 0;
     if (p.detail !== level) p.show(level);
-    void race;
   }
   dispose() {
     this.bodies.dispose();

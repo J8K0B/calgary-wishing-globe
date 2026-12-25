@@ -689,7 +689,7 @@ function mouth(k, D, jaw, pick) {
     hi: [0.018, 0.296, 0.23],
     keep: (x, y, z) => unF(x, y, z)[0] > 0.014,
     paint: (x, y, z, i, nx, ny, nz) => mix3(C.cream, C.gum, ss(0.2, 0.6, ny * cT + nz * sT) + 0.8 * bump(unF(x, y, z)[1], -0.0112, 0.0012)),
-    white: () => 0,
+    white: (x, y, z, n) => mark(0.02 - 0.1 * (n[1] * cT + n[2] * sT) - 0.06 * bump(unF(x, y, z)[1], -0.0112, 0.0012)), // as white as the throat it goes over into
     flow: () => headward(-1, -0.2),
     long: 0.12,
     snow: 0,
@@ -765,7 +765,7 @@ function haunch(k, D, pick) {
     const c = new Flesh({ blend: 0.017, color: 'coyote' });
     c.ball([s * 0.0365, 0.06, -0.13], 0.037, { scale: [0.66, 1.14, 1.32], rot: [-0.42, 0, 0] });
     c.ball([s * 0.04, 0.039, -0.087], 0.0235, { scale: [0.76, 1.0, 1.24], rot: [0.35, 0, 0] });
-    const raw = c.skin(pick(0, 0.0215, 0.0145), [-0.08, 0, -0.192], [0.08, 0.114, -0.048]),
+    const raw = c.skin(pick(0, 0.0215, 0.0155), [-0.08, 0, -0.192], [0.08, 0.114, -0.048]),
       dir = turn([s * 0.1, -0.55, -0.6]);
     for (let v = 0; v < raw.p.length; v += 3) {
       const p = back([raw.p[v], raw.p[v + 1], raw.p[v + 2]]),

@@ -18,11 +18,6 @@ export const h = (tag, o = {}, ...kids) => fill(document.createElement(tag), o, 
 /** The same for SVG. */
 export const s = (tag, o = {}, ...kids) => fill(document.createElementNS(NS, tag), o, kids);
 
-/** Only the book still asks for it, and may drop it. */
-export const ja = (text, reading) => [
-  h('span', { class: 'ja', lang: 'ja', text }),
-  ...(reading ? [' ', h('i', { class: 'yomi', text: reading })] : []),
-];
 /** Something a visitor typed: keeps right-to-left names from disturbing the sentence around them. */
 export const bdi = (text) => h('bdi', { text });
 /** Text with {name}-like slots filled by nodes: slot('Welcome back, {0}.', bdi(name)) */

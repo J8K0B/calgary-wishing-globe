@@ -196,7 +196,7 @@ class Pool {
     const { win, old: f } = this,
       l = max(1, hypot((x - win.x) / win.rx, (z - win.z) / win.rz) / 0.6), // and that has to be well inside the window
       eye = [win.x + (x - win.x) / l, win.z + (z - win.z) / l];
-    this.visit = { eye, x: eye[0] - EYE * f.size, z: eye[1], state: 'come', t: 0 };
+    this.visit = { eye, x: eye[0] - EYE * f.size, z: eye[1], state: 'come', t: 0, took: 0 };
     f.x = f.home[0];
     f.z = f.home[1];
     f.h = UP + 0.15;
@@ -234,9 +234,9 @@ class Pool {
       mouth = 0.2 + 0.34 * max(0, sin(f.breath));
       // whoever has made only a small hole gets help from below: it nudges the ice, and the snow slides off
       if (g.t > 0.4 && g.t < 1.5) {
-        const [x, z] = g.eye,
-          took = ctx.river.rub({ x, z, r: lerp(0.06, 0.17, ss(0.4, 1.5, g.t)) });
-        if (!g.nudged && took > 0.05) {
+        const [x, z] = g.eye;
+        g.took += ctx.river.rub({ x, z, r: lerp(0.06, 0.17, ss(0.4, 1.5, g.t)) });
+        if (!g.nudged && g.took > 0.05) {
           g.nudged = true;
           ctx.audio.play('ice.knock', { at: [x, WATER, z], gain: 0.2, rate: 0.7, caption: 'A nose against the ice' });
           ctx.vapour.puff({ at: [x, WATER + 0.02, z], count: 7, size: 0.045, spread: 0.2, color: 'snow', seconds: 0.9, opacity: 0.4 });

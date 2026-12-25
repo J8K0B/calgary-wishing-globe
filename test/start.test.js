@@ -64,6 +64,11 @@ function begin(t, dataDir, env = {}) {
     }
     throw new Error(p.out);
   };
+  // what it says comes line by line, and through two pipes
+  p.says = async (words) => {
+    for (let i = 0; i < 1000 && p.exitCode === null && !words.test(p.out); i++) await new Promise((r) => setTimeout(r, 20));
+    assert.match(p.out, words);
+  };
   return p;
 }
 
@@ -73,7 +78,7 @@ test('npm start: page and API on one port, a clean end, and clear words when the
     port = await p.up(),
     base = `http://127.0.0.1:${port}`;
   assert.match(p.out, /The vote closes on January 1, 2027 at 12:00 a\.m\. in Calgary \(2027-01-01T06:00:00\.000Z\)\./);
-  assert.match(p.out, /Before the draw, please set SPONSOR_NAME, SPONSOR_CONTACT and RULES_URL\./);
+  await p.says(/Before the draw, please set SPONSOR_NAME, SPONSOR_CONTACT and RULES_URL\./);
   assert.deepEqual(Object.keys(JSON.parse((await rawRequest(`${base}/api/health`)).text)), ['ok', 'version']);
   assert.ok([200, 503].includes((await rawRequest(`${base}/`)).status));
   assert.equal((await rawRequest(`${base}/draw`)).status, 200);
@@ -101,7 +106,7 @@ test('npm start: who holds the draw is read from the environment, and the folder
   const slip = begin(t, dir, { ...said, CHANGEOVER_AT: '2020-01-01' }), // a slip of the pen, or somebody who wants to see New Year now
     port = await slip.up();
   assert.match(slip.out, /The vote closes on January 1, 2090/);
-  assert.match(slip.out, /A time that has passed does not end it early/);
+  await slip.says(/A time that has passed does not end it early/);
   const { text } = await rawRequest(`http://127.0.0.1:${port}/draw`);
   assert.match(text, /closes at midnight in Calgary, as 2090 begins/);
   assert.equal(JSON.parse((await rawRequest(`http://127.0.0.1:${port}/api/stats`)).text).closed, false);
