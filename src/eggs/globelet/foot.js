@@ -1,11 +1,11 @@
 import { BufferAttribute, BufferGeometry, Mesh, RingGeometry, ShaderMaterial, Vector2, Vector3 } from 'three';
 import { clamp, smoothstep } from '../../core/random.js';
 
-// What the tiny globe stands on: the lacquer of the big one, its gold waves and its sheep, and the brass plate with the visitor's
-// name, K times smaller. The same points, the same shaders, the same numbers, so whatever befalls the big base befalls this one:
-// another lacquer, a new name, a light that runs over the letters. Only the table is another: red felt instead of wood.
+// What the tiny globe stands on: the walnut and the tooled leather of the big one, and the buckle with the visitor's name, K times
+// smaller. The same points, the same shaders, the same numbers, so whatever befalls the big base befalls this one: another leather, a
+// new name, a light that runs over the silver, a bull that wakes. Only the table is another: red felt instead of wood.
 //
-// The stall has a simple base there, which is all one sees from farther off. It steps aside while this one stands in its place.
+// From farther off a simple foot is all one sees (stand.js). It steps aside while this one stands in its place.
 const NAMES = ['base', 'brass'];
 const vertex = (code) => /* glsl */ `
 uniform vec3 uEye;
@@ -77,19 +77,19 @@ function lighter(g, front) {
 }
 
 export class Foot {
-  /** shop: the stall as the stage knows it. */
-  constructor(ctx, at, K, front, shop) {
+  /** shop: the booth as the stage knows it. stand: what is there from farther off. */
+  constructor(ctx, at, K, front, shop, stand) {
     Object.assign(this, {
       ctx,
       at,
       K,
       front,
       shop,
+      stand,
       parts: null,
       ready: false,
       held: false,
       open: 0,
-      cut: null,
       own: { uEye: { value: new Vector3() }, uOpen: { value: 0 } },
     });
     const found = NAMES.map((n) => ctx.room.children.find((o) => o.name === n));
@@ -142,45 +142,25 @@ export class Foot {
   }
   /** Before each picture. on: near enough to tell the difference. eye: where the camera would stand before the big globe. */
   update(dt, on, eye) {
-    const { own, parts, ctx, shop } = this,
+    const { own, parts, ctx, stand } = this,
       was = this.open;
     this.hold(on && ctx.quality.s.triangles > 4e5);
     if (!this.ready) return;
-    on &&= shop?.shown === 2 && !!shop.geos[2];
     const k = (this.open = ctx.flags.still ? +on : clamp(was + (on ? dt : -dt) / 0.35));
     if (!k && !was) return;
     own.uOpen.value = smoothstep(0, 1, k);
     own.uEye.value.copy(eye.position);
     for (const m of parts) m.visible = k > 0;
-    if (k >= 1 !== was >= 1) this.#clear(k >= 1);
+    stand.open = k >= 1;
   }
-  /** The stage saves where things crowd, but not here, or the base would change to and fro. */
+  /** The stage saves where things crowd, but not here, or the shelf would change to and fro. */
   hold(on) {
     const { shop } = this;
     if (shop && on !== this.held && (!on || shop.force == null)) shop.force = (this.held = on) ? 2 : null;
   }
-  /** Put the simple base away: its triangles go to the end of the stall's list, where they can be left out. */
-  #clear(away) {
-    const g = this.shop.geos[2];
-    if (this.cut?.g !== g) {
-      const { at } = this,
-        a = g.index.array,
-        p = g.attributes.position,
-        stay = [],
-        go = [],
-        r = 0.0635,
-        mine = (i) => Math.hypot(p.getX(i) - at[0], p.getZ(i) - at[2]) < r && Math.abs(p.getY(i) - at[1] + 0.0325) < 0.0135;
-      for (let i = 0; i < a.length; i += 3) (mine(a[i]) && mine(a[i + 1]) && mine(a[i + 2]) ? go : stay).push(a[i], a[i + 1], a[i + 2]);
-      this.cut = { g, n: stay.length };
-      a.set(stay);
-      a.set(go, stay.length);
-      g.index.needsUpdate = true;
-    }
-    g.setDrawRange(0, away ? this.cut.n : Infinity);
-  }
   dispose() {
-    if (this.cut) this.#clear(false);
     this.hold(false);
+    this.stand.open = false;
     this.ready = false;
     for (const m of this.parts || []) {
       m.removeFromParent();

@@ -1,13 +1,12 @@
 import { h } from '../dom.js';
-import { READ } from '../../core/ink.js';
-import { scrap, stampsOf } from '../../share/print.js';
+import { factsOf, inked, mount, stub } from './frames.js';
 
 // Taking the picture. The globe is drawn once more, larger than the screen, and what lies in the frame is cut out of it, so the
 // picture holds exactly what was seen. Then a small print slides out at the edge, to be kept or passed on.
 const two = (n) => String(n).padStart(2, '0');
 
-/** rect: the frame in CSS pixels, or null for everything. Resolves to { blob, w, h, name }. */
-export async function takePicture(ctx, rect) {
+/** rect: the frame in CSS pixels, or null for everything. card: what is printed around it, see frames.js. Resolves to { blob, w, h, name }. */
+export async function takePicture(ctx, rect, card = null) {
   const { engine, quality, clock, u } = ctx,
     W = engine.cssW,
     H = engine.cssH,
@@ -31,35 +30,23 @@ export async function takePicture(ctx, rect) {
     cv.width = 0;
     cv = cut;
   }
-  await sign(ctx, cv).catch((e) => console.warn('[photo] unsigned', e));
+  try {
+    const facts = factsOf(ctx);
+    await inked(ctx, facts);
+    if (card) {
+      const whole = mount(cv, card, facts);
+      cv.width = 0;
+      cv = whole;
+    } else stub(cv, facts);
+  } catch (e) {
+    console.warn('[photo] a bare picture', e);
+  }
   const blob = await new Promise((r) => cv.toBlob(r, 'image/jpeg', 0.95)),
     t = clock.hours(),
-    out = { blob, w: cv.width, h: cv.height, name: `fuji-${clock.dayKey()}-${two(Math.floor(t))}${two(Math.floor((t % 1) * 60))}.jpg` };
+    out = { blob, w: cv.width, h: cv.height, name: `calgary-${clock.dayKey()}-${two(Math.floor(t))}${two(Math.floor((t % 1) * 60))}.jpg` };
   cv.width = 0;
   if (!blob) throw new Error('no picture');
   return out;
-}
-
-/** Whose globe it is, small in the lower corner, as on everything that leaves it: their seal, and how many stamps they have. */
-async function sign(ctx, cv) {
-  const { width: W, height: H } = cv,
-    c = cv.getContext('2d'),
-    u = Math.min(W, H),
-    size = 0.085 * u,
-    m = 0.035 * u,
-    name = ctx.owner.firstName,
-    { initial } = await import('../book/seal.js');
-  await ctx.ink.loadGlyphs(initial(name));
-  c.save();
-  c.font = `600 ${Math.round(size * 0.3)}px ${READ}`;
-  c.textAlign = 'right';
-  c.textBaseline = 'alphabetic';
-  c.fillStyle = '#f8f0de';
-  c.shadowColor = 'rgba(8,8,14,.85)';
-  c.shadowBlur = size * 0.16;
-  for (let i = 0; i < 2; i++) c.fillText(stampsOf(ctx), W - m - size * 1.18, H - m - size * 0.08); // twice, for the shadow: it may stand on snow
-  await scrap(c, name, W - m - size / 2, H - m - size / 2, size);
-  c.restore();
 }
 
 /** The print. Returns { el, close() }. */

@@ -1,20 +1,30 @@
 import { makeRng, fbm3, smoothstep } from '../core/random.js';
 
-// Washi, made in the browser: one seamless tile of paper with long mulberry fibres, and four strips that tear the edges.
-// They are handed to the stylesheet as custom properties (--washi, --bite-t/r/b/l); without them the paper is plain.
-const SIZE = 320,
-  EDGE = [520, 11]; // CSS pixels
+// Poster stock and printer's ink, made in the browser and handed to the stylesheet as custom properties:
+//   --stock  one seamless tile of straw board on clear ground, so that it lies on paper of any colour
+//   --worn   a mask of the same kind: where the wood type did not take the ink everywhere
+// Without them paper and type are plain, and nothing else is missing. For pictures there are the tiles themselves: stockTile(px), wornTile(px) -> canvas.
+const STOCK = 320,
+  WORN = 256; // CSS pixels, see style.css
 
-function tile(px) {
-  const c = Object.assign(document.createElement('canvas'), { width: px, height: px }).getContext('2d'),
+const canvas = (w, h = w) => Object.assign(document.createElement('canvas'), { width: w, height: h }).getContext('2d');
+
+/** Draws something at (x, y), no further than R from it, and once more on the other side of the tile when it reaches over a seam. */
+function seamless(size, x, y, R, draw) {
+  for (const u of [x - size, x, x + size])
+    for (const v of [y - size, y, y + size]) if (u + R > 0 && u - R < size && v + R > 0 && v - R < size) draw(u, v);
+}
+
+export function stockTile(px) {
+  const c = canvas(px),
     r = makeRng('paper'),
-    k = px / SIZE;
-  // cloudiness: a coarse periodic lattice, smoothly enlarged
-  const n = 10,
+    k = px / STOCK;
+  // cloudiness: a coarse periodic lattice, smoothly enlarged, lighter and darker than the paper it lies on
+  const n = 12,
     lattice = Array.from({ length: n * n }, () => r()),
     img = c.createImageData(px, px),
-    d = img.data;
-  const at = (x, y) => lattice[(y % n) * n + (x % n)],
+    d = img.data,
+    at = (x, y) => lattice[(y % n) * n + (x % n)],
     fade = (t) => t * t * (3 - 2 * t);
   for (let y = 0; y < px; y++) {
     const v = (y / px) * n,
@@ -23,121 +33,101 @@ function tile(px) {
     for (let x = 0; x < px; x++) {
       const u = (x / px) * n,
         x0 = Math.floor(u),
-        fx = fade(u - x0);
-      const a = at(x0, y0) * (1 - fx) + at(x0 + 1, y0) * fx,
-        b = at(x0, y0 + 1) * (1 - fx) + at(x0 + 1, y0 + 1) * fx;
-      const l = (a * (1 - fy) + b * fy - 0.5) * 11 + (r() - 0.5) * 5,
+        fx = fade(u - x0),
+        a = at(x0, y0) * (1 - fx) + at(x0 + 1, y0) * fx,
+        b = at(x0, y0 + 1) * (1 - fx) + at(x0 + 1, y0 + 1) * fx,
+        l = (a * (1 - fy) + b * fy - 0.5) * 0.5 + (r() - 0.5) * 0.75,
         i = (y * px + x) * 4;
-      d[i] = 236 + l;
-      d[i + 1] = 225 + l;
-      d[i + 2] = 201 + l * 0.8;
-      d[i + 3] = 255;
+      d[i] = l < 0 ? 104 : 255;
+      d[i + 1] = l < 0 ? 70 : 250;
+      d[i + 2] = l < 0 ? 28 : 232;
+      d[i + 3] = Math.abs(l) * (l < 0 ? 34 : 60);
     }
   }
   c.putImageData(img, 0, 0);
-  c.lineCap = 'round';
-  const fibre = (len, width, style) => {
-    let x = r() * px,
-      y = r() * px,
-      a = r() * 6.283;
-    const pts = [[x, y]],
-      bend = r.range(-0.5, 0.5);
-    for (let i = 0; i < 5; i++) {
-      a += bend + r.range(-0.45, 0.45);
-      x += (Math.cos(a) * len * k) / 5;
-      y += (Math.sin(a) * len * k) / 5;
-      pts.push([x, y]);
-    }
+  // chopped straw: short, stiff, lying every which way, most of it paler than the pulp
+  c.lineCap = 'butt';
+  const straw = (long, wide, style) => {
+    const a = r() * Math.PI,
+      bend = r.range(-0.2, 0.2),
+      dx = (Math.cos(a) * long * k) / 2,
+      dy = (Math.sin(a) * long * k) / 2;
     c.strokeStyle = style;
-    c.lineWidth = width * k;
-    for (const ox of [-px, 0, px])
-      for (const oy of [-px, 0, px]) {
-        // drawn nine times, so the tile has no seams
-        c.beginPath();
-        c.moveTo(pts[0][0] + ox, pts[0][1] + oy);
-        for (let i = 1; i < 5; i++)
-          c.quadraticCurveTo(pts[i][0] + ox, pts[i][1] + oy, (pts[i][0] + pts[i + 1][0]) / 2 + ox, (pts[i][1] + pts[i + 1][1]) / 2 + oy);
-        c.stroke();
-      }
+    c.lineWidth = wide * k;
+    seamless(px, r() * px, r() * px, long * k, (x, y) => {
+      c.beginPath();
+      c.moveTo(x - dx, y - dy);
+      c.quadraticCurveTo(x + dy * bend, y - dx * bend, x + dx, y + dy);
+      c.stroke();
+    });
   };
-  for (let i = 0; i < 95; i++) fibre(r.range(26, 100), r.range(0.4, 1.05), `rgba(255,251,238,${r.range(0.18, 0.5)})`);
-  for (let i = 0; i < 75; i++) fibre(r.range(16, 80), r.range(0.22, 0.55), `rgba(134,104,66,${r.range(0.07, 0.2)})`);
-  for (let i = 0; i < 8; i++) fibre(r.range(4, 10), r.range(0.6, 1.1), `rgba(116,82,48,${r.range(0.16, 0.34)})`); // flecks of bark
+  for (let i = 0; i < 220; i++) straw(r.range(3, 10), r.range(0.45, 1.1), `rgba(255,250,232,${r.range(0.16, 0.42)})`);
+  for (let i = 0; i < 200; i++) straw(r.range(2.5, 8), r.range(0.4, 0.9), `rgba(134,94,42,${r.range(0.1, 0.26)})`);
+  for (let i = 0; i < 26; i++) straw(r.range(1, 3.2), r.range(0.5, 1.1), `rgba(64,42,22,${r.range(0.18, 0.4)})`); // and a husk here and there
   return c.canvas;
 }
 
-/** What is missing along a torn edge: opaque outside the sheet, clear inside. Repeats seamlessly along its length. */
-function bite(px) {
-  const [L, E] = EDGE,
-    w = L * px,
-    e = E * px,
-    c = Object.assign(document.createElement('canvas'), { width: w, height: e }).getContext('2d'),
-    r = makeRng('deckle');
-  const waves = Array.from({ length: 24 }, (_, i) => [i < 8 ? 1 + i : r.int(10, 80), r() * 6.283, 0]);
-  waves.forEach((q) => {
-    q[2] = 0.95 / Math.pow(q[0], 0.58);
-  });
-  const y = (x) => {
-    let v = 0;
-    for (const [f, p, a] of waves) v += Math.sin((x / w) * 6.283 * f + p) * a;
-    return (3.7 + v) * px;
-  };
-  c.fillStyle = '#000';
-  c.beginPath();
-  c.moveTo(0, 0);
-  for (let x = 0; x <= w; x++) c.lineTo(x, Math.max(0.6, y(x)));
-  c.lineTo(w, 0);
-  c.fill();
-  // thin, half transparent paper just inside the tear
-  for (const [o, a] of [
-    [0.8, 0.42],
-    [1.9, 0.18],
-    [3.2, 0.08],
-  ]) {
-    c.fillStyle = `rgba(0,0,0,${a})`;
-    c.beginPath();
-    c.moveTo(0, 0);
-    for (let x = 0; x <= w; x += 2) c.lineTo(x, Math.max(0.6, y(x)) + o * px);
-    c.lineTo(w, 0);
-    c.fill();
-  }
-  // fibres that stand out of it
+export function wornTile(px) {
+  const c = canvas(px),
+    r = makeRng('ink'),
+    k = px / WORN;
+  c.fillRect(0, 0, px, px);
   c.globalCompositeOperation = 'destination-out';
-  c.lineCap = 'round';
-  for (let i = 0; i < 90; i++) {
-    const x = r() * w,
-      a = r.range(-1.25, 1.25),
-      l = r.range(1.6, 5) * px,
-      y0 = y(x) + 1.2 * px,
-      bend = r.range(-1.6, 1.6) * px;
-    c.strokeStyle = `rgba(0,0,0,${r.range(0.2, 0.7)})`;
-    c.lineWidth = r.range(0.35, 0.7) * px;
-    for (const o of [-w, 0, w]) {
+  // Thin patches first, then the grain of the wood, then the pinholes, which come in swarms where the type was worn.
+  for (let i = 0; i < 26; i++) {
+    const R = r.range(14, 40) * k,
+      a = r.range(0.04, 0.12);
+    seamless(px, r() * px, r() * px, R, (x, y) => {
+      const g = c.createRadialGradient(x, y, 0, x, y, R);
+      g.addColorStop(0, `rgba(0,0,0,${a})`);
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      c.fillStyle = g;
+      c.fillRect(x - R, y - R, 2 * R, 2 * R);
+    });
+  }
+  for (let i = 0; i < 60; i++) {
+    const long = r.range(8, 46) * k,
+      tilt = r.range(-0.6, 0.6) * k;
+    c.strokeStyle = `rgba(0,0,0,${r.range(0.05, 0.24)})`;
+    c.lineWidth = r.range(0.35, 0.8) * k;
+    seamless(px, r() * px, r() * px, long, (x, y) => {
       c.beginPath();
-      c.moveTo(x + o, y0);
-      c.quadraticCurveTo(x + o + Math.sin(a) * l * 0.5 + bend, y0 - Math.cos(a) * l * 0.6, x + o + Math.sin(a) * l, y0 - Math.cos(a) * l);
+      c.moveTo(x, y);
+      c.lineTo(x + long, y + tilt);
       c.stroke();
+    });
+  }
+  for (let s = 0; s < 34; s++) {
+    const cx = r() * px,
+      cy = r() * px,
+      wide = r.range(8, 34) * k;
+    for (let i = r.int(5, 22); i > 0; i--) {
+      const a = r() * 6.283,
+        far = wide * r() ** 0.8,
+        R = r.range(0.25, 0.85) * k,
+        long = R * r.range(0.8, 1.6);
+      c.fillStyle = `rgba(0,0,0,${r.range(0.25, 0.75)})`;
+      seamless(px, cx + Math.cos(a) * far, cy + Math.sin(a) * far * 0.7, long + R, (x, y) => {
+        c.beginPath();
+        c.ellipse(x, y, long, R, a, 0, 6.283);
+        c.fill();
+      });
     }
   }
   return c.canvas;
 }
-function turned(src, quarter) {
-  // 0 top, 1 right, 2 bottom, 3 left
-  const { width: w, height: h } = src,
-    side = quarter % 2,
-    c = Object.assign(document.createElement('canvas'), { width: side ? h : w, height: side ? w : h }).getContext('2d');
-  c.translate(c.canvas.width / 2, c.canvas.height / 2);
-  c.rotate((quarter * Math.PI) / 2);
-  c.drawImage(src, -w / 2, -h / 2);
-  return c.canvas;
-}
-const url = (canvas, type) => new Promise((done) => canvas.toBlob((b) => done(b ? `url("${URL.createObjectURL(b)}")` : null), type, 0.92));
+
+const url = (el, type) => new Promise((done) => el.toBlob((b) => done(b ? `url("${URL.createObjectURL(b)}")` : null), type, 0.9)),
+  publish = async (name, el, type) => {
+    const u = await url(el, type);
+    if (u) document.documentElement.style.setProperty(name, u);
+  };
 
 /** Breath on cold glass: a soft white patch with an uneven rim, published as --breath for the name gate. */
 export async function makeBreath() {
   const w = 156,
     hgt = 130,
-    c = Object.assign(document.createElement('canvas'), { width: w, height: hgt }).getContext('2d'),
+    c = canvas(w, hgt),
     img = c.createImageData(w, hgt),
     d = img.data,
     r = makeRng('breath');
@@ -156,23 +146,16 @@ export async function makeBreath() {
       d[i + 3] = 255 * Math.min(1, a);
     }
   c.putImageData(img, 0, 0);
-  const u = await url(c.canvas);
-  if (u) document.documentElement.style.setProperty('--breath', u);
+  await publish('--breath', c.canvas);
 }
 
 let made = null;
-/** Paint the paper once and publish it to the stylesheet. */
+/** Make stock and ink once and publish them to the stylesheet. */
 export function makePaper() {
   return (made ??= (async () => {
-    const px = Math.min(2, Math.max(1, Math.ceil(window.devicePixelRatio || 1))),
-      root = document.documentElement.style;
-    const torn = bite(px),
-      set = async (name, canvas, type) => {
-        const u = await url(canvas, type);
-        if (u) root.setProperty(name, u);
-      };
-    await Promise.all(['t', 'r', 'b', 'l'].map((side, i) => set(`--bite-${side}`, i ? turned(torn, i) : torn)));
+    const px = Math.min(2, Math.max(1, Math.ceil(window.devicePixelRatio || 1)));
+    await publish('--worn', wornTile(WORN * px), 'image/webp');
     await new Promise((r) => setTimeout(r, 30));
-    await set('--washi', tile(Math.round(SIZE * Math.min(px, 1.5))), 'image/jpeg');
+    await publish('--stock', stockTile(Math.round(STOCK * Math.min(px, 1.5))), 'image/webp');
   })().catch((e) => console.warn('[ui] plain paper', e)));
 }

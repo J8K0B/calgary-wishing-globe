@@ -1,7 +1,9 @@
-// Paving stones as solid geometry: worn, slightly tilted, their edges rounded by four hundred years of feet.
+// Paving stones as solid geometry: worn, slightly tilted, their edges rounded by everybody who ever came this way.
 import { BufferGeometry, BufferAttribute } from 'three';
-import { GROUND } from '../../../core/layout.js';
+import { GROUND, GROUND_R } from '../../../core/layout.js';
 import { makeRng, noise3 } from '../../../core/random.js';
+
+const RIM = GROUND_R - 0.045;
 
 /** Geometry for all stones at one level of detail (2 macro, 1 diorama, 0 desk). Attributes match the ground material. */
 export function pavingGeometry(path, stones, d) {
@@ -24,6 +26,8 @@ export function pavingGeometry(path, stones, d) {
       hs = (s1 - s0) / 2,
       hw = (w1 - w0) / 2;
     if (hs < 0.03 || hw < 0.012) continue;
+    path.at(cs, cw, q);
+    if (Math.hypot(q.x, q.z) > RIM - 0.03) continue; // the walk goes on, the globe does not
     // outline in path coordinates: a rectangle whose corners were never quite square
     const nick = [0, 1, 2, 3].map(() => [r() * 0.02 * Math.min(1, hs * 6), r() * 0.018 * Math.min(1, hw * 6)]),
       round = Math.min(hs, hw) * (kerb ? 0.35 : 0.2) + 0.004;
@@ -106,7 +110,8 @@ export function pavingGeometry(path, stones, d) {
       W = Math.min(hs, hw);
     const put = (a, b, y, e) => {
       path.at(cs + a, cw + b, q);
-      pos.push(q.x, GROUND + y, q.z);
+      const fit = Math.min(1, RIM / Math.hypot(q.x, q.z)); // the last ones are cut to the curve of the glass
+      pos.push(q.x * fit, GROUND + y, q.z * fit);
       g0.push(e * 255, st.id * 255, worn * 255, kerb ? 255 : step ? 128 : 0);
       way.push(cw + b, cs + a);
     };

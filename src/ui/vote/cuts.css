@@ -1,0 +1,31 @@
+/* Printer's cuts, see cuts.js. What is taken out of a block shows the paper it is printed on. */
+.cut {
+  display: block;
+  fill: currentColor;
+  overflow: visible;
+}
+.cut-ink {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.cut-gone {
+  fill: none;
+  stroke: var(--ground, var(--paper));
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.cut-hole {
+  fill: var(--ground, var(--paper));
+}
+.cut-ring {
+  stroke: var(--ground, var(--paper));
+  stroke-width: 2.4;
+  paint-order: stroke;
+}
+@media (forced-colors: active) {
+  .cut {
+    --ground: Canvas;
+  }
+}

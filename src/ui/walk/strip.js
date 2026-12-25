@@ -1,8 +1,8 @@
 import { byId } from '../../eggs/catalog.js';
-import { h, ja, kern, voices } from '../dom.js';
+import { h } from '../dom.js';
 import { icon } from '../icons.js';
 
-// What a guided walk looks like: a strip of paper in the place of the toolbar, with the words for this stop, its red stamp and the keys; and
+// What a guided walk looks like: a long ticket in the place of the toolbar, with the words for this stop, its brand, and on the stub the keys; and
 // while somebody looks around by themselves, a small sheet that leads back.
 //   on: { back, hold, next, roam, resume, away }
 export function createStrip(ctx, on) {
@@ -11,14 +11,13 @@ export function createStrip(ctx, on) {
     before = key('next', 'Back to the last stop', on.back, 'back'),
     after = key('next', 'On to the next stop', on.next),
     title = h('h2', { class: 'title' }),
-    jp = h('p', { class: 'walk-jp' }),
     text = h('p', { class: 'walk-text' }),
     count = h('span', { class: 'walk-count' }),
     wait = key('pause', 'Pause', on.hold, 'hold'),
     el = h(
       'section',
       { class: 'walk paper', 'data-edge': 't r b l', 'aria-label': 'Guided walk', hidden: true },
-      h('div', { class: 'walk-words' }, title, jp, text),
+      h('div', { class: 'walk-words' }, title, text),
       h(
         'div',
         { class: 'walk-keys' },
@@ -32,44 +31,42 @@ export function createStrip(ctx, on) {
     lead = h('button', { class: 'walk-lead', type: 'button', onclick: on.resume }),
     pill = h(
       'section',
-      { class: 'walk-pill paper', 'data-edge': 't r b l', 'aria-label': 'Guided walk', hidden: true },
+      { class: 'walk-pill paper', 'data-edge': 'r l', 'aria-label': 'Guided walk', hidden: true },
       lead,
       h('button', { class: 'walk-away', type: 'button', 'aria-label': 'Put the walk away', onclick: on.away }, icon('close', 20)),
     ),
     shell = ctx.ui.root.querySelector('.shell');
   shell.append(el, pill);
-  let seal = null;
+  let brand = null;
 
   return {
     el,
-    /** One stop. `nr` of `of`; `known`: its stamp is in the book already. A stop that is no secret brings its own title, and has neither. */
+    /** One stop, `nr` of `of`. `known`: its brand is in the book already. The music box is no secret and has no brand. Returns how many words there are. */
     show(stop, { nr, of, known } = {}) {
-      const { id, say } = stop,
+      const id = stop.brand ?? stop.id,
         secret = byId[id],
-        e = secret ?? stop,
-        words = say ?? e.story,
-        dpr = Math.min(3, devicePixelRatio || 1),
-        size = Math.round(64 * dpr);
-      title.replaceChildren(...voices(e.title));
-      kern(title);
-      jp.replaceChildren(...ja(e.jp, e.reading));
-      text.replaceChildren(...voices(words));
-      const place = secret ? `${nr} of ${of}` : '';
+        name = stop.title ?? secret.title,
+        words = stop.say ?? secret.story,
+        size = Math.round(64 * Math.min(3, devicePixelRatio || 1)),
+        place = secret ? `${nr} of ${of}` : '';
+      title.textContent = name;
+      text.textContent = words;
       count.textContent = place;
-      seal?.remove();
-      seal = null;
+      brand?.remove();
+      brand = null;
+      el.classList.toggle('plain', !secret);
       if (secret) {
-        seal = h('canvas', { class: `walk-seal${known ? ' down' : ''}`, width: size, height: size, 'aria-hidden': 'true' });
-        title.before(seal);
-        ctx.eggs.seal?.(id, seal.getContext('2d'), size)?.catch?.(() => {});
+        brand = h('canvas', { class: `walk-brand${known ? ' down' : ''}`, width: size, height: size, 'aria-hidden': 'true' });
+        title.before(brand);
+        ctx.eggs.brand(id, brand.getContext('2d'), size)?.catch?.(() => {});
       }
-      ctx.ui.announce(`${place && `${place}. `}${e.title}, ${e.reading}. ${words}`, 'walk');
+      ctx.ui.announce(`${place && `${place}. `}${name}. ${words}`, 'walk');
       el.hidden = false;
       pill.hidden = true;
       return words.split(/\s+/).length;
     },
-    stamp() {
-      if (!seal?.classList.contains('down')) seal?.classList.add('down', 'press');
+    press() {
+      if (!brand?.classList.contains('down')) brand?.classList.add('down', 'press');
     },
     /** Waiting, or going on by itself. */
     waits(yes) {
@@ -82,10 +79,9 @@ export function createStrip(ctx, on) {
       pill.hidden = !label;
       if (label) lead.replaceChildren(icon('play', 24), h('span', { text: label }));
     },
-    /** Out of the way while a wish is hung or the year is handed over: nobody skips that. */
+    /** Out of the way while a ballot flies into the hat, and at midnight. */
     rest(yes) {
-      pill.classList.toggle('rests', yes);
-      before.disabled = after.disabled = yes;
+      for (const e of [el, pill]) e.classList.toggle('rests', yes);
     },
     focus: () => (el.hidden ? lead : wait).focus({ preventScroll: true }),
   };

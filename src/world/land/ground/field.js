@@ -1,14 +1,14 @@
 // The snow field as a mesh: points spread by need (fine along the path and the shore, coarse in the open), joined by
 // Delaunay, and a skirt of snow packed against the glass.
 import { BufferGeometry, BufferAttribute } from 'three';
-import { DOME, GROUND_R, R_IN, RING, SPRUCES, POPLARS } from '../../../core/layout.js';
+import { ANCHORS, DOME, GROUND, GROUND_R, R_IN, RING, SPRUCES, POPLARS } from '../../../core/layout.js';
 import { rng, noise3, fbm3, clamp, lerp, smoothstep } from '../../../core/random.js';
 import { riverField, landHeight } from '../heightfield.js';
 import { delaunay } from './delaunay.js';
 import { Walk, HALF, KERB, WELLS, trodden } from './path.js';
 
 export const FLOOR = -4; // the skirt ends here, well inside the base
-const { sqrt, abs, sin, cos, max, min, hypot, PI } = Math;
+const { sqrt, abs, sin, cos, max, min, floor, hypot, atan2, PI } = Math;
 const PLAZA = RING.r + RING.half; // the swept ground round the Dome
 /** Distance to the middle of the Dome. */
 const dome = (x, z) => hypot(x - DOME.x, z - DOME.z);
@@ -20,6 +20,8 @@ const dome = (x, z) => hypot(x - DOME.x, z - DOME.z);
 export function makeRelief(path) {
   return (x, z) => {
     let y = 0;
+    const clear = smoothstep(DOME.foot + 0.06, DOME.foot + 0.3, dome(x, z)); // nothing is heaped up against the building, and nothing comes through its floor
+    if (clear <= 0) return 0;
     const way = path.locate(x, z, 1.25);
     if (way) {
       const a = abs(way.w),
@@ -44,7 +46,7 @@ export function makeRelief(path) {
       }
     }
     const tr = trodden(x, z);
-    if (tr > 0) y -= 0.02 * tr * (way ? smoothstep(KERB, KERB + 0.2, abs(way.w)) : 1);
+    if (tr > 0) y += (0.05 * tr * (1 - tr) - 0.026 * tr) * (way ? smoothstep(KERB, KERB + 0.2, abs(way.w)) : 1); // a trough, and what the boots have pushed aside
     const r = sqrt(x * x + z * z);
     if (r > 8.55)
       y +=
@@ -52,12 +54,28 @@ export function makeRelief(path) {
         smoothstep(8.62, 9.2, r) ** 2 *
         (0.35 + 1.1 * noise3(x * 0.9 + 4, 2, z * 0.9)) *
         (way ? smoothstep(0.35, 0.9, abs(way.w)) : 1); // snow climbs the glass
-    return y;
+    return y * clear;
   };
 }
 
 /** 0..1 where the wind has scoured the open field. */
 export const scoured = (x, z) => smoothstep(0.55, 0.78, fbm3(x * 0.62 + 40, 6, z * 0.62, 3));
+
+/** 0..1 the grounds of the Stampede, where everybody stands about: round the wheel, the midway, the infield and the barns. */
+const FAIR = [
+  ['wheel', 1.3],
+  ['midway', 1.25],
+  ['fortune', 0.6],
+  ['rodeo', 1.3],
+  ['barns', 1.0],
+];
+export function fairground(x, z) {
+  if (x > -3.6 || z > 4.2 || z < -4.8) return 0;
+  const n = 0.5 * (noise3(x * 1.4 + 7, 3, z * 1.4) - 0.5) + 0.22 * (noise3(x * 4.1, 6, z * 4.1) - 0.5);
+  let m = 0;
+  for (const [name, r] of FAIR) m = max(m, 1 - smoothstep(0.55, 1.1, (hypot(x - ANCHORS[name].x, z - ANCHORS[name].z) + n * r) / r));
+  return m;
+}
 
 /** How thin the snow lies, 0 deep .. 1 bare, before the fine noise in the shader breaks the edges. */
 function thinness(x, z, lf, way, nDome) {
@@ -71,7 +89,8 @@ function thinness(x, z, lf, way, nDome) {
       0.3 * (1 - smoothstep(KERB, KERB + 0.12, a)),
     );
   }
-  t = max(t, 0.6 * (1 - smoothstep(0.04, 0.24, abs(lf - 0.16))) * smoothstep(0.42, 0.66, noise3(x * 1.3 + 3, 8, z * 1.3))); // shingle shows here and there along the river
+  // shingle shows here and there along the river, a hand above the ice: between the two there is always a strip of snow
+  t = max(t, 0.64 * smoothstep(0.17, 0.27, lf) * (1 - smoothstep(0.3, 0.48, lf)) * smoothstep(0.42, 0.62, noise3(x * 1.3 + 3, 8, z * 1.3)));
   t = max(t, 0.5 * (1 - smoothstep(DOME.foot + 0.1, DOME.foot + 0.55, nDome)));
   // needles and roots under the trees
   for (const c of SPRUCES) {
@@ -129,8 +148,18 @@ export async function groundGeometry(terrain, path, breathe) {
       xs.push(x);
       zs.push(z);
     };
-  const height = (x, z) => terrain.heightAt(x, z) + relief(x, z);
   const mount = (x, z) => terrain.peaksAt(x, z) - landHeight(x, z);
+  // The mountains' own mesh takes over on their slope: there the field sinks out of its way, a little at first (nature/lib/sites.js counts on how much), then down to the land they stand on
+  const height = (x, z) => {
+    const m = mount(x, z),
+      y = terrain.heightAt(x, z) + relief(x, z) - 0.12 * smoothstep(DOME.foot - 0.03, DOME.foot - 0.12, dome(x, z)); // under the building's floor
+    if (m < 0.02) return y;
+    return lerp(
+      y - 0.16 * smoothstep(0.02, 0.5, m) * smoothstep(0.05, 0.6, GROUND_R - hypot(x, z)),
+      GROUND + landHeight(x, z) - 0.15,
+      smoothstep(0.2, 0.42, m),
+    );
+  };
 
   // 1 the rim, where the land meets the inside of the glass
   const RIM = 336,
@@ -172,6 +201,7 @@ export async function groundGeometry(terrain, path, breathe) {
     const lf = riverField(x, z);
     if (lf < 0.42 && lf > -0.22) return 0.05;
     if (trodden(x, z) > 0.02) return 0.095;
+    if (fairground(x, z) > 0.05) return 0.13;
     const plaza = max(0, dome(x, z) - PLAZA, 2 - z),
       shore = lf < 0.9 ? 0 : lf - 0.9;
     return 0.1 + 0.11 * clamp(min(plaza, shore) * 0.9);
@@ -190,7 +220,7 @@ export async function groundGeometry(terrain, path, breathe) {
     }
     const px = x + (r() - 0.5) * c * 0.55,
       pz = z + (r() - 0.5) * c * 0.55;
-    if (hypot(px, pz) > GROUND_R - 0.26 || riverField(px, pz) < -0.42 || mount(px, pz) > 0.75 || dome(px, pz) < DOME.foot - 0.45) return;
+    if (hypot(px, pz) > GROUND_R - 0.26 || riverField(px, pz) < -0.42 || mount(px, pz) > 0.6 || dome(px, pz) < DOME.foot - 0.45) return;
     const way = path.locate(px, pz, 1.05);
     if (way && way.s > -0.05 && way.s < path.length + 0.2 && abs(way.w) < 0.97) return;
     put(px, pz);
@@ -217,15 +247,12 @@ export async function groundGeometry(terrain, path, breathe) {
     const x = xs[i],
       z = zs[i],
       h = height(x, z),
-      m = mount(x, z),
-      edge = GROUND_R - hypot(x, z),
       lf = riverField(x, z);
     const w = path.locate(x, z, 1.7),
       hx = height(x + E, z) - height(x - E, z),
       hz = height(x, z + E) - height(x, z - E),
       l = hypot(hx, 2 * E, hz);
-    // the mountains' own mesh takes over on their slope: sink out of its way, but not where the glass would show the gap
-    pos.set([x, h - 0.16 * smoothstep(0.02, 0.5, m) * smoothstep(0.05, 0.6, edge), z], i * 3);
+    pos.set([x, h, z], i * 3);
     nor.set([-hx / l, (2 * E) / l, -hz / l], i * 3);
     const tr = trodden(x, z),
       a = w ? abs(w.w) : 9;
@@ -245,17 +272,26 @@ export async function groundGeometry(terrain, path, breathe) {
       i * 4,
     );
     const court = max(1 - smoothstep(0.75, 1.05, a), 1 - smoothstep(PLAZA, PLAZA + 0.4, dome(x, z)));
-    g1.set([b(court), b(1 - smoothstep(0.05, 0.5, abs(lf - 0.15))), 0, 0], i * 4);
+    g1.set([b(court), b(1 - smoothstep(0.05, 0.5, abs(lf - 0.15))), b(fairground(x, z)), 0], i * 4);
     if (w) way.set([a + 7 * max(0, w.s - path.length - 0.02), w.s], i * 2); // past the last stone it is no longer a path
     if (i % 700 === 699) await breathe();
   }
-  // 5 triangles: none under the ice, none deep inside the mountains, none under the Dome, whose floor lies lower
+  // 5 triangles: none under the ice, none deep inside the mountains, none under the Dome, whose floor lies lower. And none outside the glass: where a river comes in,
+  // its bed lies deeper and the rim bends inward, and a triangle from bank to bank would hang over that bay like a sail
   const idx = [],
     water = (i) => riverField(xs[i], zs[i]) < -0.34,
-    under = (i) => dome(xs[i], zs[i]) < DOME.foot - 0.2,
-    high = (i) => mount(xs[i], zs[i]) > 0.5 && hypot(xs[i], zs[i]) < GROUND_R - 0.5;
+    under = (i) => dome(xs[i], zs[i]) < DOME.foot - 0.04,
+    high = (i) => mount(xs[i], zs[i]) > 0.45,
+    outside = (A, B, C) => {
+      const x = (xs[A] + xs[B] + xs[C]) / 3,
+        z = (zs[A] + zs[B] + zs[C]) / 3,
+        a = (((atan2(x, z) / (PI * 2)) % 1) + 1) * RIM,
+        i = floor(a);
+      return hypot(x, z) > lerp(rim[i % RIM], rim[(i + 1) % RIM], a - i) + 0.002;
+    };
   for (let i = 0; i < T.length; i += 3) {
     const [A, B, C] = [T[i], T[i + 1], T[i + 2]];
+    if (A < RIM && B < RIM && C < RIM && outside(A, B, C)) continue;
     if ((water(A) && water(B) && water(C)) || (high(A) && high(B) && high(C)) || (under(A) && under(B) && under(C))) continue;
     idx.push(A, C, B);
   }

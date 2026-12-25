@@ -1,35 +1,29 @@
 import { h } from '../dom.js';
+import { wallHours } from '../../core/clock.js';
 import { hotkey } from '../lens/hotkey.js';
+import { hourText } from '../when.js';
+import { FRAMES, dress, factsOf, inked } from './frames.js';
 import { photoIcon } from './icons.js';
 import { showPrint, takePicture } from './print.js';
 import './photo.css';
 
 // Photo mode. The interface steps back; what stays is a narrow strip at the lower edge with the six things a photographer decides:
 // the frame, the length of the lens, how much is sharp, the hour, the weather, and whether the camera stands level.
+// Two of the frames are printed ones, a ticket and a postcard: they lie over the picture as they will be on the print (frames.js).
 //   P or Escape leaves, Enter takes the picture, a touch on the picture brings the thing there into focus (camera rig, event `photo`).
 // Whatever was changed goes back on leaving: the hour slides home, the weather returns, the lens is given back to the camera.
-const FRAMES = [
-    ['Free', 0],
-    ['4:5', 4 / 5],
-    ['9:16', 9 / 16],
-    ['1:1', 1],
-  ],
-  WEATHER = [
-    ['calm', 'Snow'],
-    ['flurry', 'Flurry'],
-    ['clear', 'Clear'],
-    ['mist', 'Mist'],
-  ];
+const WEATHER = [
+  ['calm', 'Snow'],
+  ['flurry', 'Flurry'],
+  ['clear', 'Clear'],
+  ['mist', 'Mist'],
+];
 const MM = [16, 135],
   STOP = [16, 1.2]; // ends of the two sliders
 const scale = ([a, b], v) => a * (b / a) ** v,
   place = ([a, b], x) => Math.max(0, Math.min(1, Math.log(x / a) / Math.log(b / a)));
 const mmOf = (deg) => 12 / Math.tan((deg * Math.PI) / 360),
   fovOf = (mm) => (Math.atan(12 / mm) * 360) / Math.PI; // the short side of a 24 x 36 negative
-const hourText = (x) => {
-  const m = Math.round((((x % 24) + 24) % 24) * 60) % 1440;
-  return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`;
-};
 
 /** The hour of the scene, moved by hand: it follows the slider like something heavy, and slides home the short way round. */
 function sunDial(ctx) {
@@ -39,10 +33,7 @@ function sunDial(ctx) {
     home = false,
     raf = 0,
     last = 0;
-  const real = () => {
-    const d = clock.date();
-    return d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600;
-  };
+  const real = () => wallHours(clock.now());
   const step = (t) => {
     raf = 0;
     const dt = Math.min(0.25, Math.max(0.001, (t - last) / 1000));
@@ -127,7 +118,10 @@ function session(ctx, sun, done) {
     was = { aperture: look.aperture, weather: weather.kind },
     off = [],
     from = document.activeElement;
-  let aspect = 0,
+  let shape = FRAMES[0],
+    card = null, // what is printed around the picture
+    aspect = 0,
+    eyes = 0.5, // how far down in the picture the thing looked at stands
     mm = null,
     tool = 'frame',
     gone = false,
@@ -137,14 +131,15 @@ function session(ctx, sun, done) {
     raf = 0,
     rect = null,
     showing = '',
+    printed = '',
+    looked = 0,
     hintAt = 0;
 
   // ---- small parts
   const slider = (label, value, text, input, extra = {}) => {
     const out = h('output', { class: 'photo-value', text: text(value) }),
       range = h('input', { type: 'range', class: 'photo-range', 'aria-label': label, min: 0, max: 1, step: 0.002, ...extra, value });
-    const tell = () => {
-      const v = +range.value;
+    const tell = (v = +range.value) => {
       out.textContent = text(v);
       range.setAttribute('aria-valuetext', text(v));
       range.style.setProperty('--v', (v - range.min) / (range.max - range.min));
@@ -153,13 +148,13 @@ function session(ctx, sun, done) {
       input(+range.value);
       tell();
     });
-    tell();
+    tell(value); // exact, also between two steps of the slider
     return {
       el: [range, out],
       range,
       set(v) {
         range.value = v;
-        tell();
+        tell(v);
       },
     };
   };
@@ -188,36 +183,79 @@ function session(ctx, sun, done) {
 
   // ---- the picture's edge
   const frame = h('div', { class: 'photo-frame', 'aria-hidden': 'true' }, h('i'), h('i'), h('i'), h('i')),
+    cover = h('canvas', { class: 'photo-card', 'aria-hidden': 'true', hidden: true }),
     ring = h('div', { class: 'photo-focus', 'aria-hidden': 'true' }),
     horizon = h('div', { class: 'photo-horizon', 'aria-hidden': 'true' }),
     hint = h('p', { class: 'photo-hint', role: 'status' });
-  function lay() {
-    const W = innerWidth,
-      H = innerHeight,
-      below = strip.offsetHeight,
-      m = Math.min(W, H) < 500 ? 10 : 18;
-    root.style.setProperty('--strip-h', `${below}px`);
-    frame.toggleAttribute('data-free', !aspect);
-    if (!aspect) rect = null;
-    else {
-      const w = Math.min(W - 2 * m, (H - below - 2 * m) * aspect),
-        hh = w / aspect;
-      rect = { x: (W - w) / 2, y: (H - below - hh) / 2, w, h: hh };
-    }
-    const r = rect || { x: 0, y: 0, w: W, h: H };
+  const lie = (el, r) => {
     for (const [k, v] of [
       ['left', r.x],
       ['top', r.y],
       ['width', r.w],
       ['height', r.h],
     ])
-      frame.style.setProperty(k, `${v}px`);
-    rig.frame?.({ top: 0, right: 0, bottom: aspect ? below : 0, left: 0 }); // the thing looked at stands in the middle of the frame, not of the screen
+      el.style.setProperty(k, `${v}px`);
+  };
+  function lay() {
+    const W = innerWidth,
+      H = innerHeight,
+      below = strip.offsetHeight,
+      m = Math.min(W, H) < 500 ? 10 : 18;
+    root.style.setProperty('--strip-h', `${below}px`);
+    card = shape.card?.(W > H) ?? null;
+    const whole = card ? card.w / card.h : shape.aspect; // of the card, or of the picture where there is none
+    frame.toggleAttribute('data-free', !whole);
+    root.toggleAttribute('data-card', !!card);
+    cover.hidden = !card;
+    eyes = card?.eye ?? 0.5;
+    if (!whole) {
+      rect = null;
+      aspect = 0;
+    } else {
+      const w = Math.round(Math.min(W - 2 * m, (H - below - 2 * m) * whole)),
+        hh = Math.round(w / whole),
+        x = Math.round((W - w) / 2),
+        y = Math.round((H - below - hh) / 2);
+      rect = { x, y, w, h: hh };
+      if (card) {
+        const k = w / card.w,
+          [a, b, c, d] = card.win;
+        lie(cover, rect);
+        rect = { x: x + a * k, y: y + b * k, w: c * k, h: d * k };
+        printCard(w, hh);
+      }
+      aspect = rect.w / rect.h;
+    }
+    lie(frame, rect || { x: 0, y: 0, w: W, h: H });
+    // the thing looked at stands in the middle of the frame, not of the screen
+    const cx = rect ? rect.x + rect.w / 2 : W / 2,
+      cy = rect ? rect.y + rect.h * eyes : H / 2;
+    rig.frame?.({
+      top: Math.max(0, 2 * cy - H),
+      right: Math.max(0, W - 2 * cx),
+      bottom: Math.max(0, H - 2 * cy),
+      left: Math.max(0, 2 * cx - W),
+    });
+  }
+  /** The card as it will be on the print. The hour stands on it, so it is printed again while time goes by. */
+  async function printCard(w, hh) {
+    const facts = factsOf(ctx),
+      now = card,
+      d = Math.min(2, devicePixelRatio || 1),
+      what = `${shape.id} ${w} ${hh} ${d} ${Object.values(facts).join('|')}`;
+    if (what === printed) return;
+    printed = what;
+    await inked(ctx, facts);
+    if (gone || what !== printed) return;
+    cover.width = Math.round(w * d);
+    cover.height = Math.round(hh * d);
+    dress(cover, now, facts);
   }
   /** From the desk, a narrow frame would cut the globe: take a wider lens, unless a hand has already chosen one. */
   function fitLens() {
     if (mm != null || ctx.view.inside || ctx.view.tier !== 'desk') return;
-    rig.state.fov = aspect ? (Math.atan((Math.max(0.3153, 0.2575 / aspect) * innerHeight) / rect.h) * 360) / Math.PI : null;
+    const room = rect && rect.h * 2 * Math.min(eyes, 1 - eyes);
+    rig.state.fov = aspect ? (Math.atan((Math.max(0.3153, 0.2575 / (rect.w / room)) * innerHeight) / room) * 360) / Math.PI : null;
   }
   const say = (t, ms = 3600) => {
     hint.textContent = t;
@@ -233,10 +271,10 @@ function session(ctx, sun, done) {
       () =>
         choice(
           'Frame',
-          FRAMES.map(([t, a]) => [t, a, h('i', { class: 'pick-frame', 'data-a': t })]),
-          () => aspect,
-          (a) => {
-            aspect = a;
+          FRAMES.map((f) => [f.name, f, h('i', { class: 'pick-frame', 'data-a': f.id })]),
+          () => shape,
+          (f) => {
+            shape = f;
             lay();
             fitLens();
           },
@@ -348,7 +386,7 @@ function session(ctx, sun, done) {
     button('photo-bare', 'Hide everything', photoIcon('bare', 25), () => strip.isConnected && hideAll(true)),
     shutter,
   );
-  const root = h('section', { class: 'photo', 'aria-label': 'Photo mode', tabindex: '-1' }, frame, horizon, ring, hint, strip);
+  const root = h('section', { class: 'photo', 'aria-label': 'Photo mode', tabindex: '-1' }, frame, cover, horizon, ring, hint, strip);
   function choose(id) {
     tool = id;
     hint.classList.remove('on');
@@ -367,7 +405,6 @@ function session(ctx, sun, done) {
     if (on) {
       say('Touch the picture, or press any key, to bring this back.', 2200);
       if (root.contains(document.activeElement)) root.focus({ preventScroll: true });
-      rig.frame?.({ top: 0, right: 0, bottom: aspect ? strip.offsetHeight : 0, left: 0 });
     } else root.focus({ preventScroll: true });
   }
 
@@ -403,8 +440,12 @@ function session(ctx, sun, done) {
 
   // ---- each frame: the level, and only while it is looked at
   const dir = ctx.camera.position.clone();
-  function tick() {
+  function tick(t) {
     raf = requestAnimationFrame(tick);
+    if (card && t - looked > 500) {
+      looked = t;
+      printCard(cover.offsetWidth, cover.offsetHeight);
+    }
     if (tool !== 'level' || bare) return;
     const { camera } = ctx;
     camera.getWorldDirection(dir);
@@ -412,7 +453,7 @@ function session(ctx, sun, done) {
       y = innerHeight * 0.5 * (1 + Math.tan((pitch * Math.PI) / 180) * camera.projectionMatrix.elements[5]),
       flat = Math.abs(pitch) < 0.6;
     horizon.style.transform = `translateY(${Math.max(-50, Math.min(innerHeight + 50, y)).toFixed(1)}px)`;
-    spirit.lastChild.style.transform = `translateX(${(-Math.max(-1, Math.min(1, pitch / 24)) * 100).toFixed(1)}%)`;
+    spirit.lastChild.style.transform = `translateX(${(-Math.max(-1, Math.min(1, pitch / 30)) * 44).toFixed(1)}%)`; // of the tube: the bubble never leaves it
     const text = flat ? 'level' : `${Math.round(Math.abs(pitch))}° ${pitch < 0 ? 'down' : 'up'}`;
     if (text !== showing) {
       showing = text;
@@ -433,7 +474,7 @@ function session(ctx, sun, done) {
     frame.classList.add('blink');
     await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 90))); // let the button answer first: a large picture takes a moment
     try {
-      const pic = await takePicture(ctx, rect && { ...rect });
+      const pic = await takePicture(ctx, rect && { ...rect }, card);
       if (gone) return;
       print = showPrint(ctx, pic, {
         onclose() {
@@ -513,7 +554,7 @@ function session(ctx, sun, done) {
   root.focus({ preventScroll: true });
   addEventListener('keydown', keys, true);
   raf = requestAnimationFrame(tick);
-  ctx.audio.play('paper', { gain: 0.3, caption: ' ' });
+  ctx.audio.play('paper.fold', { gain: 0.3, caption: ' ' });
   ui.announce('Photo mode. Enter takes the picture, Escape leaves.');
   off.push(
     bus.on('resize', () => requestAnimationFrame(lay)),

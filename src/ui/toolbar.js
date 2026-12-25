@@ -2,17 +2,18 @@ import { h } from './dom.js';
 import { icon } from './icons.js';
 import './toolbar.css';
 
-// The edge toolbar. Five places are kept for the things a visitor needs most; everything else is found under More.
+// The edge toolbar: a strip of tickets off the roll. Six places are kept for the things a visitor needs most; everything else is found under More.
 //
-//   ctx.ui.tool({ id, label, icon, order, act })          icon: a name from icons.js, or an SVG element
-//     hint     one short line shown under More            panel   id of a slip this tool opens and closes; without `act` it stays hidden
-//     state()  true while switched on (a toggle)                  until that slip has been defined
+//   ctx.ui.tool({ id, label, icon, order, act })          icon: a name from icons.js, or an SVG element, or a function that returns one
+//     short    one word that fits under the icon          panel   id of a slip this tool opens and closes; without `act` it stays hidden
+//     hint     one short line shown under More                    until that slip has been defined
+//     state()  true while switched on (a toggle)          red()   true prints it as a red ticket: the vote, until it has been cast
 //     when()   false hides it                             Calling tool() again with the same id changes what is given.
-const PLACES = ['shake', 'wish', 'book', 'share', 'sound'];
+const PLACES = ['vote', 'shake', 'book', 'fortune', 'share', 'sound'];
 
 export function createToolbar(ctx, shell, slips) {
   const tools = new Map(),
-    nav = h('nav', { class: 'tools paper', 'data-edge': 't b l', 'aria-label': 'Tools', id: 'tools', tabindex: '-1' });
+    nav = h('nav', { class: 'tools paper', 'aria-label': 'Tools', id: 'tools', tabindex: '-1' });
   shell.append(nav);
   const shown = (t) => (!t.panel || t.act || slips.has(t.panel)) && t.when?.() !== false;
   const use = (t, e) => {
@@ -31,9 +32,10 @@ export function createToolbar(ctx, shell, slips) {
       b.setAttribute('aria-label', label);
       b.replaceChildren(
         typeof name === 'string' ? icon(name) : name,
-        h('span', { class: 'tool-name paper', 'data-edge': 't r b l', 'aria-hidden': 'true', text: label }),
+        h('span', { class: 'tool-name', 'aria-hidden': 'true', text: t.short || label }),
       );
     }
+    b.toggleAttribute('data-red', !!t.red?.());
     if (t.panel) b.setAttribute('aria-expanded', String(slips.panel === t.panel));
     if (t.state) b.setAttribute('aria-pressed', String(!!t.state()));
   }
@@ -45,6 +47,7 @@ export function createToolbar(ctx, shell, slips) {
       if (nav.children[i] !== t.button) nav.insertBefore(t.button, nav.children[i] || null);
     });
     for (const b of [...nav.children]) if (!strip.some((t) => t.button === b)) b.remove();
+    nav.style.setProperty('--tools', strip.length);
     // `more` lists the rest; its slip repaints itself on this event
     ctx.bus.emit('tools');
   }

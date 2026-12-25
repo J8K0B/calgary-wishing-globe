@@ -1,78 +1,72 @@
 import { BufferAttribute, BufferGeometry, Matrix4, Mesh, Vector2, Vector3 } from 'three';
 import { LAYER } from '../../core/layers.js';
-import { APPROACH, GROUND, GROUND_R, LAKE } from '../../core/layout.js';
-import { lerp } from '../../core/random.js';
+import { GROUND, GROUND_R, WAY } from '../../core/layout.js';
+import { riverField } from '../../core/heightfield.js';
+import { ROOM } from './place.js';
 
 // Who plays in the little world. There are two casts.
 //
 //   small   most of the time: the plain bodies that throw the shadows of the big world (every piece of the stage in one mesh,
-//           every tree in another), the mountain that the lake mirrors, a coarse copy of the snow, the animals at their
-//           simplest, the sky, the flakes. They stand on a layer of their own that only the little camera sees; while the ball is
-//           no larger than a button, those of them who could not be made out anyway stay away.
+//           every tree in another), the mountains that the river mirrors, a coarse copy of the snow, the animals at their
+//           simplest, the roof of the Dome, the sky, the flakes. They stand on a layer of their own that only the little camera
+//           sees; while the ball is no larger than a button, those of them who could not be made out anyway stay away.
 //   whole   for the last steps, before the camera passes through the glass: the big world itself, each thing in the detail
 //           that its distance from the little camera asks for, just as the big camera will find it a moment later.
 //
-// And there is a curtain: from close by, the visitor sees nothing but the inside of the stall, so nothing else need be drawn.
+// And there is a curtain: from close by, the visitor sees nothing but the inside of the booth, so nothing else need be drawn.
 // Whatever is shown or put away is noted, and put back as soon as the picture is taken.
+//
+// Nobody has to sign up for this. A mesh called "camp:1" is a piece in its middle detail or a creature, whatever else a piece keeps
+// moving is called "camp:life", and watch() learns by looking which of those are there when the piece is seen from the desk.
 export const LITTLE = 5,
   TINY = 6; // two three.js layers nobody else uses
 
 const drawable = (o) => (o.isMesh || o.isPoints || o.isLine || o.isSprite) && o.material && o.geometry;
-const levelled = (n) => n.charCodeAt(n.length - 2) === 58; // "sheep:0"
+const levelled = (n) => n.charCodeAt(n.length - 2) === 58; // "hawk:0"
 /** What the big camera sees only from under the glass. */
 const INDOORS = [
   'bubble',
   'glass-inside',
   'snow-near',
   'snow-lying',
-  'pine-tufts',
-  'cedar-sprays',
-  'trail-lanterns:near',
-  'trail-lanterns:far',
+  'vapour:near',
+  'spruce-sprays',
   'globelet-glass',
   'globelet-base',
   'globelet-brass',
   'globelet-shade',
+  'globelet:foot',
+  'globelet:inside',
+  'globelet:glass',
 ];
 /** And what is replaced by something simpler, or too fine to be seen, in the small picture. */
-const ABSENT = new Set([...INDOORS, 'ground', 'fuji', 'fuji-far', 'stubble', 'flock:humps', 'trees']);
+const ABSENT = new Set([...INDOORS, 'ground', 'rockies', 'rockies-far', 'stubble', 'trees']);
 /** All there is to see of the world in a ball of a few dozen pixels, besides land and houses. */
-const PLAIN = new Set(['sky-dome', 'stars', 'moon', 'snow-far', 'lake', 'clouds', 'cap-cloud']);
-/** The room under the roof of the stall, in its own measure: half its width, half its depth, the edge of the boards at its sides, and the eaves, half their distance and their height. */
-const ROOM = { wide: 0.455, deep: 0.262, boards: 0.371, eaves: 0.628, high: 0.703 };
+const PLAIN = new Set(['sky-dome', 'stars', 'moon', 'snow-far', 'river', 'clouds', 'roof:frosted', 'roof:clear', 'wheel:turning']);
 /** Too wide to be told from its bounds that it lies behind the curtain. */
 const WIDE = new Set([
   'sky-dome',
   'stars',
   'star-figures',
   'moon',
-  'fuji',
-  'fuji-far',
+  'rockies',
+  'rockies-far',
   'clouds',
-  'cap-cloud',
-  'cranes',
   'trees',
-  'pine-tufts',
-  'cedar-sprays',
+  'spruce-sprays',
   'stubble',
-  'lake',
+  'river',
   'paving:0',
   'paving:1',
   'paving:2',
-  'trail-sparks',
-  'trail-lanterns:near',
-  'trail-lanterns:far',
-  'flock:humps',
-  'flock:shade',
   'ground',
   'snow-far',
-  'rack:own',
-  'bamboo:0',
-  'bamboo:1',
-  'bamboo:2',
+  'vapour',
+  'vapour:near',
+  'fireworks',
 ]);
 
-/** The snow with far fewer triangles: all points in one cell of a grid move into one of them, in smaller cells round the lake.
+/** The snow with far fewer triangles: all points in one cell of a grid move into one of them, in smaller cells along the rivers.
  *  The attributes are shared. A few milliseconds at a time: it is made while the visitor looks at something else. */
 async function coarser(g) {
   let t0 = performance.now();
@@ -96,7 +90,7 @@ async function coarser(g) {
       z = p.getZ(i),
       r = Math.hypot(x, z),
       rim = r > GROUND_R - 0.12,
-      shore = Math.hypot((x - LAKE.x) / (LAKE.rx + 0.7), (z - LAKE.z) / (LAKE.rz + 0.7)) < 1,
+      shore = Math.abs(riverField(x, z)) < 0.55,
       c = shore ? 0.2 : 0.36;
     const a = Math.round(x / c),
       b = Math.round(z / c),
@@ -181,10 +175,15 @@ class Notes {
 }
 
 export class Cast {
-  constructor(ctx) {
+  /** frame: the booth in the world, a Matrix4. id: the piece it is part of. */
+  constructor(ctx, frame, id) {
     this.ctx = ctx;
+    this.booth = id;
+    this.inward = frame.clone().invert();
     this.lows = [];
     this.all = [];
+    this.movers = []; // what moves about a piece of the stage: { mesh, piece, always }
+    this.always = new WeakSet();
     this.kids = -1;
     this.notes = new Notes();
     this.drawn = new Notes();
@@ -194,7 +193,6 @@ export class Cast {
     this.rest = 2.4e5;
     this.room = new Matrix4();
     this.half = new Vector2();
-    this.inward = null;
     const own = (name) => {
       const m = new Mesh(new BufferGeometry(), ctx.mat.kit);
       m.name = `little:${name}`;
@@ -206,16 +204,18 @@ export class Cast {
       ctx.scene.add(m);
       return m;
     };
-    this.own = [this.things, this.trees, this.fuji, this.land] = ['things', 'trees', 'fuji', 'land'].map(own);
+    this.own = [this.things, this.trees, this.peaks, this.land] = ['things', 'trees', 'peaks', 'land'].map(own);
   }
   /** Find out who there is. Cheap while nobody has joined or left. */
   gather() {
-    const { ctx, lows, own, all } = this,
+    const { ctx, lows, own, all, movers } = this,
       { scene, stage, engine } = ctx,
       wide = engine.casters?.wide;
     if (this.kids === scene.children.length && this.things.geometry === wide?.geometry) return;
     this.kids = scene.children.length;
-    const get = (name) => scene.children.find((o) => o.name === name),
+    const names = new Map();
+    for (const o of scene.children) if (o.name && !names.has(o.name)) names.set(o.name, o);
+    const get = (name) => names.get(name),
       lend = (m, from) => {
         if (!from) return;
         m.geometry = from.geometry;
@@ -224,7 +224,7 @@ export class Cast {
       };
     lend(this.things, wide);
     lend(this.trees, get('trees:shadow'));
-    lend(this.fuji, get('fuji-reflection'));
+    lend(this.peaks, get('rockies-reflection'));
     const ground = get('ground');
     lend(this.land, ground);
     if (ground && this.ground !== ground.geometry) {
@@ -237,18 +237,16 @@ export class Cast {
       });
     }
     if (this.plain) this.land.geometry = this.plain;
-    this.bank = get('lake-far-bank');
-    this.far = get('fuji-far');
+    this.banks = [get('mirror:near'), get('mirror:trees')];
+    this.far = get('rockies-far');
     this.far?.layers.enable(LITTLE);
-    this.near = get('fuji');
+    this.near = get('rockies');
     this.stubble = get('stubble');
     this.indoors = scene.children.filter((o) => INDOORS.includes(o.name));
     this.grove = engine.updaters.find((q) => q.items && q.batch);
     this.paving = [0, 1, 2].map((d) => get(`paving:${d}`));
-    this.goods = [];
-    lows.length = all.length = 0;
-    const groups = new Set(),
-      names = new Set(),
+    lows.length = all.length = movers.length = 0;
+    const groups = new Map(),
       low = (mesh, kin) => {
         if (mesh) {
           mesh.layers.enable(LITTLE);
@@ -257,34 +255,44 @@ export class Cast {
       };
     // these are not in the one mesh
     for (const h of stage.pieces.values()) {
-      groups.add(h.group);
-      names.add(h.id);
+      groups.set(h.group, h);
       if (h.def.static && !(h.geos[0] && h.geos[1] && h.def.shadow !== false)) low(h.meshes[0], Object.values(h.meshes));
     }
     low(this.paving[0], this.paving);
-    const inPiece = (o) => {
-      for (let q = o; q && q !== scene; q = q.parent) if (groups.has(q)) return true;
-      return names.has(o.name.split(':')[0]);
+    const pieceOf = (o) => {
+      for (let q = o; q && q !== scene; q = q.parent) if (groups.has(q)) return groups.get(q);
+      return stage.pieces.get(o.name.split(':')[0]);
     };
     scene.traverse((o) => {
       if (!drawable(o) || !o.layers.isEnabled(LAYER.MAIN) || own.includes(o)) return;
-      let stall = o.name.startsWith('stall') || o.name.startsWith('globelet');
-      for (let q = o.parent; q && !stall; q = q.parent) stall = q.name === 'stall' || q.name === 'globelet';
-      if (!stall) all.push(o);
-      else if (!levelled(o.name)) this.goods.push(o);
+      const piece = pieceOf(o),
+        steps = levelled(o.name);
+      if (!INDOORS.includes(o.name)) all.push({ o, parts: piece && steps && o.parent === scene ? piece.parts : null });
       if (ABSENT.has(o.name) || this.paving.includes(o)) return;
-      // a creature, in up to three levels of detail
-      if (o.parent !== scene && levelled(o.name)) {
-        if (o.name.endsWith(':0')) low(o, o.parent.children);
+      if (steps) {
+        // a creature, or what stands on the floor of the Dome, in up to three levels of detail
+        if (o.parent !== scene) {
+          if (o.name.endsWith(':0')) low(o, o.parent.children);
+        } else if (!piece && o.name.endsWith(':0')) low(o, [0, 1, 2].map((d) => get(o.name.slice(0, -1) + d)).filter(Boolean));
         return;
       }
-      if (!levelled(o.name) && !inPiece(o)) {
+      if (piece) movers.push({ mesh: o, piece });
+      if (!piece || this.always.has(o)) {
         o.layers.enable(LITTLE);
         if (PLAIN.has(o.name)) o.layers.enable(TINY);
       }
     });
     engine.sun.layers.enable(LITTLE);
     engine.sun.layers.enable(TINY);
+  }
+  /** Now and then, while the visitor is somewhere else: who of those that move is there although the piece is seen from afar? The wheel turns, the lift climbs the Tower. */
+  watch() {
+    for (const { mesh, piece } of this.movers) {
+      if (piece.shown !== 0 || !mesh.visible || this.always.has(mesh)) continue;
+      this.always.add(mesh);
+      mesh.layers.enable(LITTLE);
+      if (PLAIN.has(mesh.name)) mesh.layers.enable(TINY);
+    }
   }
   strike() {
     this.notes.strike();
@@ -307,11 +315,11 @@ export class Cast {
       if (t.shown !== 2) grove.batch.setGeometryIdAt(t.slot, t.ids[t.shown]);
     });
   }
-  /** Whoever is on stage in any detail comes in the simplest. large: the picture is large enough for the mountain as it looks from the desk. */
+  /** Whoever is on stage in any detail comes in the simplest. large: the picture is large enough for the mountains as they look from the desk. */
   small(large) {
     this.notes.set(this.far, large);
-    this.notes.set(this.fuji, !large);
-    if (!large) this.notes.set(this.bank, false); // a mountain in the lake is enough
+    this.notes.set(this.peaks, !large);
+    this.#across();
     for (const { mesh, kin } of this.lows) {
       if (mesh.visible) continue;
       for (const k of kin)
@@ -320,6 +328,10 @@ export class Cast {
           break;
         }
     }
+  }
+  /** Seen from as far as the desk, the river shows the Dome, and what stands on the near bank keeps out of the way (land/river.system.js). */
+  #across() {
+    for (const m of this.banks) this.notes.set(m, false);
   }
   /** The world as it looks to `eye`: here are the rules by which each author chooses his level of detail. */
   whole(eye) {
@@ -331,13 +343,15 @@ export class Cast {
       };
     this.#pieces(eye);
     let near = 1e3;
-    for (const [x, z] of APPROACH) near = Math.min(near, Math.hypot(x - p.x, GROUND - p.y, z - p.z));
+    for (const [x, z] of WAY) near = Math.min(near, Math.hypot(x - p.x, GROUND - p.y, z - p.z));
     pick(this.paving, near < 2.1 * bias ? 2 : near < 12 * bias ? 1 : 0);
     notes.set(this.near, false);
     notes.set(this.far, true);
     notes.set(this.stubble, p.length() < 9 + 13 * bias);
+    this.#across();
     for (const o of this.indoors) notes.set(o, false);
-    for (const o of this.goods) notes.set(o, false);
+    // whoever moves about a piece goes home when it is as plain as it is from the desk, where they are part of it
+    for (const { mesh, piece } of this.movers) if (piece.want === 0 && !this.always.has(mesh)) notes.set(mesh, false);
     for (const { mesh, kin } of this.lows)
       if (kin === mesh.parent?.children) {
         let on = false;
@@ -367,7 +381,7 @@ export class Cast {
   #pieces(eye) {
     const { stage, quality } = this.ctx,
       { shown } = this,
-      shop = stage.get('stall'),
+      shop = stage.get(this.booth),
       force = shop?.force;
     let i = 0;
     for (const h of stage.pieces.values()) shown[i++] = h.shown;
@@ -382,7 +396,7 @@ export class Cast {
     if (shop) shop.force = null;
     twin.update(0, 0, eye, quality.s.lodBias);
     if (shop) shop.force = force;
-    this.staged = true; // the stall is held in fine detail only for who stands before it
+    this.staged = true; // the booth is held in fine detail only for who stands before it
   }
   /** After such a picture of so many triangles: what everything but the pieces will cost before the big globe. The table and the shadows are not in the little picture. */
   reckon(triangles) {
@@ -399,34 +413,29 @@ export class Cast {
   }
 
   // ---- the curtain -------------------------------------------------------------------------------------------------------
-  /** How far one can see from here at most, if there is nothing but the stall in the picture. Infinity where one looks past it, out at its sides, or down to the snow before it. */
+  /** How far one can see from here at most, if there is nothing but the booth in the picture. Infinity where one looks past it, out at its sides, or down to the snow before it. */
   #reach(camera) {
     const { v, room, half } = this,
-      stall = this.ctx.stage.get('stall'),
       P = camera.projectionMatrix.elements,
-      { wide, deep, boards, eaves, high } = ROOM;
-    if (!stall) return Infinity;
+      { wide, deep, cloth, sill, eave, ridge } = ROOM;
     half.set(1.03 / P[0], 1.03 / P[5]);
-    room.multiplyMatrices((this.inward ??= stall.matrix.clone().invert()), camera.matrixWorld);
+    room.multiplyMatrices(this.inward, camera.matrixWorld);
     const { x, y, z } = v.setFromMatrixPosition(room),
-      outside = z > deep; // the camera, as the stall sees it
-    if (z < -0.2 || y > high || (!outside && Math.abs(x) > wide)) return Infinity;
+      outside = z > deep; // the camera, as the booth sees it
+    if (z < -0.1 || y > eave || (!outside && Math.abs(x) > wide)) return Infinity;
     if (outside)
       for (let i = 0; i < 4; i++) {
-        // the four corners of the picture have to lie in its front
+        // the four corners of the picture have to lie in its front: between the posts, above the ground, and under the ridge of the roof
         v.set(i & 1 ? half.x : -half.x, i & 2 ? half.y : -half.y, -1).transformDirection(room);
-        const t = (deep - z) / v.z,
-          a = Math.abs(x + t * v.x),
-          b = y + t * v.y;
-        if (v.z >= 0 || a > wide || b < 0.04 || b > 0.95 - 0.53 * a) return Infinity;
+        const t = (deep - z) / v.z;
+        if (v.z >= 0 || Math.abs(x + t * v.x) > wide || y + t * v.y < 0.02 || y - (z * v.y) / v.z > ridge) return Infinity;
       }
-    room.invert(); // the stall, as the camera sees it
-    for (let s = -1; s < 2; s += 2)
-      if (this.#shows(s * wide, s * wide, boards, lerp(y, high, (wide - s * x) / (eaves - s * x)), -deep, deep)) return Infinity; // one sees out between the boards and the eaves
-    if (!outside && this.#shows(-wide, wide, 0.25, high, deep, deep)) return Infinity;
+    room.invert(); // the booth, as the camera sees it
+    for (let s = -1; s < 2; s += 2) if (this.#shows(s * wide, s * wide, sill, eave, cloth, deep)) return Infinity; // the canvas ends before the posts, and one sees out between them
+    if (!outside && this.#shows(-wide, wide, sill, eave, deep, deep)) return Infinity;
     return Math.hypot(Math.abs(x) + wide, Math.max(y, 1 - y), Math.abs(z) + deep) + 0.02;
   }
-  /** An opening of the stall, less what lies beyond each edge of the picture. Is anything left of it? */
+  /** An opening of the booth, less what lies beyond each edge of the picture. Is anything left of it? */
   #shows(x0, x1, y0, y1, z0, z1) {
     const {
       v,
@@ -442,14 +451,21 @@ export class Cast {
     n = cut(PANE, n, REST, 0, -1, -y);
     return cut(REST, n, PANE, 0, 1, -y) > 0;
   }
-  /** Put away what is hidden by the walls of the stall, for the next picture. */
+  /** Put away what is hidden by the walls of the booth, for the next picture. */
   draw(camera) {
     const reach = (this.reach = this.#reach(camera));
     if (reach > 2) return false;
-    for (const o of this.all) {
+    for (const { o, parts } of this.all) {
       if (!o.visible) continue;
       if (WIDE.has(o.name)) {
         this.drawn.set(o, false);
+        continue;
+      }
+      // a shore or a row of lamps is long: each step of it counts by itself
+      if (parts?.length > 1) {
+        let here = false;
+        for (let i = 0; i < parts.length && !here; i++) here = parts[i].center.distanceTo(camera.position) - parts[i].radius <= reach;
+        if (!here) this.drawn.set(o, false);
         continue;
       }
       const s = o.boundingSphere || o.geometry.boundingSphere;

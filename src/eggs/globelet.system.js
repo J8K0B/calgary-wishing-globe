@@ -5,22 +5,26 @@ import { Flight } from '../core/camera/path.js';
 import { Fall } from './globelet/fall.js';
 import { Foot } from './globelet/foot.js';
 import { Little } from './globelet/little.js';
+import { SIZE, prizeOf } from './globelet/place.js';
 import { BULGE, Portal } from './globelet/portal.js';
+import { Stand } from './globelet/stand.js';
 
-// The globe within the globe (入れ子, ireko). The middle one of the three tiny globes on the souvenir stall holds this same
-// world at this same moment, and whoever comes close enough falls into it and stands before the big one again.
+// The globe within the globe. On the midway one can win a snow globe, and the middle one on the shelf of the booth holds this same world at
+// this same moment. Whoever comes close enough falls into it and stands before the big one again.
 //
+//   globelet/place.js    where it stands, and how the booth round it is built
+//   globelet/stand.js    how it looks in passing: a souvenir among souvenirs
 //   globelet/little.js   the picture: the world a second time, from a camera K times as far away
-//   globelet/cast.js     who appears in it, in how much detail; and what need not be drawn behind the walls of the stall
+//   globelet/cast.js     who appears in it, in how much detail; and what need not be drawn behind the walls of the booth
 //   globelet/portal.js   the glass that shows it: the shader of the big glass
-//   globelet/foot.js     what it stands on: the base of the big one, name plate and all
+//   globelet/foot.js     what it stands on: the base of the big one, buckle and all
 //   globelet/fall.js     the way through
 //
-// Nothing of this is drawn, or kept in graphics memory, while the visitor is elsewhere.
+// But for the souvenir nothing of this is drawn, or kept in graphics memory, while the visitor is elsewhere.
 const ID = 'globe-in-globe',
-  LINE = 'It holds this same mountain, this same snow, at this same moment.';
+  LINE = 'It holds this same Dome and this same snow, at this same moment.';
 const BASE = 90; // pixels: from this width on the ball stands on the base of the big one
-const STAND = 0.3; // from here it looks as the big globe looks from the chair before the desk
+const STAND = 5.45 * SIZE; // from here it looks as the big globe looks from the chair before the desk
 const SCALE = [1, 9 / 8, 5 / 4, 3 / 2, 5 / 3]; // each globe further in rings one step higher
 const NEAR = 3,
   LEAST = 24,
@@ -28,16 +32,17 @@ const NEAR = 3,
   KEEP = 25; // within so many units; pixels it must be wide; pixels below which every second frame will do, or every fourth below a quarter of that; seconds until its memory is given back
 
 function build(ctx) {
-  const { globelet, engine, camera, view, bus, rig } = ctx,
-    { at, r } = globelet,
+  const { engine, camera, view, bus, rig } = ctx,
+    prize = prizeOf(ctx),
+    { at, r, h: front } = prize, // front: the heading from which the shelf can be seen
     K = R / r,
     hub = new Vector3(...at),
     v = new Vector3();
-  const shop = ctx.stage.get('stall'),
-    front = shop?.at.h ?? -0.75; // the heading from which the shelf can be seen
-  const little = new Little(ctx, at, K),
+  const shop = ctx.stage.get(prize.id),
+    stand = new Stand(ctx, prize),
+    little = new Little(ctx, prize, K),
     portal = new Portal(ctx, at, K),
-    foot = new Foot(ctx, at, K, front, shop),
+    foot = new Foot(ctx, at, K, front, shop, stand),
     fall = rig.pilot ? new Fall(ctx, at, K, front) : null,
     { cost } = little;
   let time = 0,
@@ -50,7 +55,7 @@ function build(ctx) {
     told = -1e3,
     taken = false,
     playing = false,
-    own = true;
+    look = 0;
 
   // Drawn by somebody else's hand, a postcard for example, it still needs a picture for that camera.
   portal.mesh.onBeforeRender = (_, __, cam) => {
@@ -61,7 +66,7 @@ function build(ctx) {
     portal.aim(cam, engine.H, Math.max(cam.near * 1.01, -v.copy(hub).applyMatrix4(cam.matrixWorldInverse).z));
   };
 
-  /** From behind the stall its back wall hides the shelf. */
+  /** From behind the booth its back wall hides the shelf. */
   const ahead = () => (camera.position.x - at[0]) * Math.sin(front) + (camera.position.z - at[2]) * Math.cos(front) > -0.2;
   /** How much of the picture the ball takes up, 0..1, if it is somewhere in the middle of it. */
   const share = () => {
@@ -89,7 +94,7 @@ function build(ctx) {
     }
     return { az, least };
   };
-  /** Glide up to it, until it stands before the visitor as the big one stands on the desk. The stall has walls and a roof: who comes from behind is led round by the front. */
+  /** Glide up to it, until it stands before the visitor as the big one stands on the desk. The booth has walls and a roof: who comes from behind is led round by the front. */
   const visit = async ({ dist = STAND, el = 0.16, turn = null, seconds } = {}) => {
     for (let again = 0; again < 2; again++) {
       const turns = turn == null ? [0.1, 0.25, -0.05, -0.2] : [turn];
@@ -105,16 +110,25 @@ function build(ctx) {
     }
     return false;
   };
-  const shelf = ctx.touch.get('globelets');
-  // a double tap leads to the same place, on every screen
-  if (shelf && rig.pilot) {
-    const { focus } = shelf;
-    shelf.focus = () => ({ ...focus, dist: STAND * Math.sqrt(rig.pilot.lens.least), el: 0.16 });
-  }
+  const target = ctx.touch.add({
+    id: 'globelet',
+    name: 'The globe in the middle',
+    meaning: 'A prize like the others on the shelf, and yet the view in it looks familiar.',
+    at,
+    r: 1.12 * r,
+    order: 37,
+    piece: prize.id,
+    // a double tap leads to the same place, on every screen
+    focus: () => ({ dist: STAND * Math.sqrt(rig.pilot?.lens.least ?? 1), az: front, el: 0.16 }),
+    act() {
+      stand.stir(1);
+      ctx.audio.play('glass.tap', { at, gain: 0.3, rate: 1.9, caption: 'A very small storm' });
+    },
+  });
 
   const off = [
     bus.on('touch', async ({ id }) => {
-      if (id !== 'globelets' || playing) return;
+      if (id !== 'globelet' || playing) return;
       // who knocks on this glass knocks on his own sky
       if (open >= 1 && share() > 0.4) {
         if (time - held > 2) {
@@ -166,6 +180,8 @@ function build(ctx) {
   });
 
   return {
+    prize,
+    stand,
     little,
     portal,
     foot,
@@ -179,6 +195,11 @@ function build(ctx) {
     update(dt) {
       time += dt;
       little.cast.open();
+      if ((look -= dt) < 0) {
+        look = 1.5;
+        little.cast.watch();
+      }
+      stand.update(dt, shop ? (shop.hidden ? -1 : (shop.shown ?? 0)) : camera.position.distanceTo(hub) < 2.5 ? 2 : 1);
       fall?.update(dt);
       if (!open) return;
       // what is looked at is sharp: the ball and everything in it, and nearly so the base
@@ -204,8 +225,7 @@ function build(ctx) {
       idle = on ? 0 : idle + dt;
       portal.mesh.visible = open > 0;
       portal.open = smoothstep(0, 1, open);
-      if (open >= 1) globelet.mesh.visible = false; // the stall switches it on again every frame
-      if (own !== open < 1) globelet.inside((own = open < 1));
+      stand.whole = open < 1;
       if (!on) {
         if (idle > KEEP) little.release();
         return;
@@ -229,6 +249,8 @@ function build(ctx) {
     },
     dispose() {
       for (const f of off) f?.();
+      ctx.touch.remove(target);
+      stand.dispose();
       fall?.dispose();
       little.dispose();
       foot.dispose();
@@ -241,11 +263,14 @@ export default {
   id: 'globelet',
   order: 60,
   init(ctx) {
-    let live = null; // the stall, like everything that stands on the land, is built after the systems
+    let live = null; // the booth, like everything that stands on the land, is built after the systems
     const off = ctx.bus.on('world:built', () => {
-      if (!live && ctx.globelet?.mesh && ctx.glass.uniforms) live = build(ctx);
+      if (!live && ctx.glass.uniforms) live = build(ctx);
     });
     return {
+      get prize() {
+        return live?.prize;
+      },
       get little() {
         return live?.little;
       },

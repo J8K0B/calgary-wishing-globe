@@ -1,4 +1,4 @@
-import { h, uid, kern, FOCUSABLE } from './dom.js';
+import { h, uid, FOCUSABLE } from './dom.js';
 import { icon } from './icons.js';
 import { onBack } from './back.js';
 import './slips.css';
@@ -6,8 +6,8 @@ import './slips.css';
 // Paper slips: the only kind of panel there is. One at a time, no backdrop, nothing behind it is blocked.
 //
 //   ctx.ui.define('fortune', {
-//     title: 'Omikuji',                 // string, or (data) => string
-//     jp: 'おみくじ', reading: 'omikuji', // optional, set beside the title
+//     title: 'Your fortune',            // string, or (data) => string
+//     kicker: 'One a day',              // optional, a line of small capitals over the title; string, or (data) => string
 //     tall: false,                      // take the whole height a slip may have (book pages), instead of what the content needs
 //     className: '',
 //     build(el, data, api) {},          // fill the empty element; may be async
@@ -51,27 +51,21 @@ export function createSlips(ctx, shell) {
     if (cur) leave(cur, false);
 
     const tid = uid('slip'),
-      name = h('span'),
-      title = h(
-        'h2',
-        { id: tid, class: 'title', tabindex: '-1' },
-        name,
-        def.jp ? h('span', { class: 'ja', lang: 'ja', text: def.jp }) : null,
-        def.reading ? h('i', { class: 'yomi', text: def.reading }) : null,
-      );
+      title = h('h2', { id: tid, class: 'title', tabindex: '-1' }),
+      kicker = def.kicker ? h('p', { class: 'kicker' }) : null;
     const body = h('div', { class: 'slip-body' });
     const close = h(
       'button',
       { class: 'slip-close', type: 'button', 'aria-label': 'Close', onclick: () => api.close() },
       icon('close', 24),
     );
-    const head = h('div', { class: 'slip-head' }, title, close);
+    const head = h('div', { class: 'slip-head' }, h('div', { class: 'slip-name' }, kicker, title), close);
     const el = h(
       'section',
       {
         class: `slip paper ${def.className || ''}`,
         'data-id': id,
-        'data-edge': 't l b',
+        'data-edge': 't l',
         role: 'dialog',
         'aria-labelledby': tid,
         'data-tall': !!def.tall,
@@ -87,8 +81,7 @@ export function createSlips(ctx, shell) {
         if (cur?.el === el) shut();
       },
       title: (t) => {
-        name.textContent = t;
-        kern(name);
+        title.textContent = t;
       },
       rebuild(d) {
         const top = body.scrollTop,
@@ -102,6 +95,7 @@ export function createSlips(ctx, shell) {
     };
     const fillIn = (d) => {
       api.title(typeof def.title === 'function' ? def.title(d) : def.title || '');
+      if (kicker) kicker.textContent = typeof def.kicker === 'function' ? def.kicker(d) : def.kicker;
       try {
         Promise.resolve(def.build?.(body, d, api))
           .then(() => fit(body))

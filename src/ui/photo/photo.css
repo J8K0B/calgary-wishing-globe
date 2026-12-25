@@ -1,4 +1,4 @@
-/* Photo mode: the frame, and a narrow strip of paper at the lower edge. */
+/* Photo mode: the frame, what is printed around it, and a strip of tickets at the lower edge with everything a photographer decides. */
 .photo {
   position: absolute;
   inset: 0;
@@ -27,7 +27,7 @@
 .photo-frame {
   position: absolute;
   box-sizing: border-box;
-  box-shadow: 0 0 0 200vmax rgb(9 10 16 / 0.84);
+  box-shadow: 0 0 0 200vmax rgb(13 10 9 / 0.86);
   transition:
     left 0.4s var(--ease),
     top 0.4s var(--ease),
@@ -36,8 +36,12 @@
     box-shadow 0.3s;
 }
 .photo-frame[data-free] {
-  box-shadow: 0 0 0 200vmax rgb(9 10 16 / 0);
+  box-shadow: 0 0 0 200vmax rgb(13 10 9 / 0);
 }
+.photo[data-card] .photo-frame {
+  transition: none;
+} /* a card lies where it lies, and its picture with it */
+/* the thirds */
 .photo-frame::before {
   content: '';
   position: absolute;
@@ -60,18 +64,22 @@
       #0000 0
     );
 }
-.photo-frame[data-free]::before {
+.photo-frame[data-free]::before,
+.photo[data-card] .photo-frame::before {
   opacity: 0;
 }
 .photo-frame i {
   position: absolute;
-  width: 22px;
-  height: 22px;
-  border: solid #f3e2b4;
-  border-width: 2px 0 0 2px;
+  width: 20px;
+  height: 20px;
+  border: solid var(--paper);
+  border-width: 3px 0 0 3px;
   left: -1px;
   top: -1px;
   filter: drop-shadow(0 0 2px rgb(0 0 0 / 0.7));
+}
+.photo[data-card] .photo-frame i {
+  display: none;
 }
 .photo-frame i:nth-child(2) {
   left: auto;
@@ -91,7 +99,7 @@
   transform: rotate(270deg);
 }
 .photo-frame[data-free] i {
-  margin: 14px;
+  margin: calc(14px + var(--st)) calc(14px + var(--sr)) 14px calc(14px + var(--sl));
 }
 .photo-frame[data-free] i:nth-child(n + 3) {
   margin-bottom: calc(var(--strip-h, 60px) + 14px);
@@ -100,7 +108,7 @@
   content: '';
   position: absolute;
   inset: 0;
-  background: #07080c;
+  background: var(--room);
   opacity: 0;
 }
 .photo-frame.blink::after {
@@ -111,6 +119,10 @@
     opacity: 0.55;
   }
 }
+.photo-card {
+  position: absolute;
+  filter: drop-shadow(0 6px 18px rgb(6 4 3 / 0.5));
+}
 .photo-focus {
   position: absolute;
   width: 58px;
@@ -119,9 +131,9 @@
   border-radius: 50%;
   opacity: 0;
   box-shadow:
-    inset 0 0 0 2px #e4bf6c,
-    inset 0 0 0 3.5px rgb(30 18 4 / 0.55),
-    0 0 0 1.5px rgb(30 18 4 / 0.45);
+    inset 0 0 0 2.5px var(--paper),
+    inset 0 0 0 4px rgb(38 23 15 / 0.6),
+    0 0 0 1.5px rgb(38 23 15 / 0.5);
 }
 .photo-horizon {
   position: absolute;
@@ -129,16 +141,16 @@
   right: 0;
   top: 0;
   height: 0;
-  border-top: 1.5px dashed #f1d79a;
+  border-top: 2px dashed var(--paper);
   opacity: 0;
   filter: drop-shadow(0 0 2px rgb(0 0 0 / 0.8));
 }
 .photo[data-tool='level']:not([data-bare]) .photo-horizon {
-  opacity: 0.8;
+  opacity: 0.75;
 }
-.photo[data-level] .photo-horizon {
-  border-top-style: solid;
-  border-color: #ff7a5c;
+.photo[data-tool='level'][data-level]:not([data-bare]) .photo-horizon {
+  border-top: 3px solid var(--paper);
+  opacity: 1;
 }
 .photo-hint {
   position: absolute;
@@ -154,9 +166,10 @@
   line-height: 1.4;
   text-align: center;
   text-wrap: balance;
-  color: var(--light-ink);
-  background: rgb(16 15 20 / 0.78);
-  border-radius: 3px;
+  overflow-wrap: anywhere;
+  color: var(--ink);
+  background: var(--paper);
+  box-shadow: 0 2px 10px rgb(6 4 3 / 0.45);
   opacity: 0;
   transition: opacity 0.35s;
 }
@@ -175,7 +188,7 @@
   box-sizing: border-box;
   display: grid;
   align-items: center;
-  --light: linear-gradient(rgb(52 34 14 / 0.04), rgb(52 34 14 / 0.14));
+  --light: linear-gradient(100deg, rgb(52 34 14 / 0.05), rgb(52 34 14 / 0.14));
 }
 .photo-key {
   min-width: 44px;
@@ -187,6 +200,11 @@
 }
 .photo-key:hover {
   color: var(--ink);
+}
+.photo-key:focus-visible,
+.photo-pick:focus-visible {
+  outline-offset: -3px;
+  box-shadow: none;
 }
 .photo-leave {
   grid-area: leave;
@@ -200,27 +218,27 @@
 }
 .photo-tab {
   flex: 1;
+  place-content: center;
+  gap: 2px;
 }
 .photo-tab[aria-pressed='true'] {
   color: var(--ink);
 }
-.photo-tab[aria-pressed='true']::after {
+/* what is open, and what is chosen, has a heavy line of ink */
+.photo-tab[aria-pressed='true']::after,
+.photo-pick[aria-pressed='true']::after {
   content: '';
   position: absolute;
-  bottom: 1px;
-  left: 50%;
-  width: 18px;
-  height: 2.5px;
-  margin-left: -9px;
-  border-radius: 50%;
-  background: var(--red);
+  left: 14%;
+  right: 14%;
+  bottom: 0;
+  height: 3px;
+  background: var(--ink);
 }
 .photo-tab-name {
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   line-height: 1;
-  margin-top: -3px;
-  padding-bottom: 5px;
-  color: var(--ink-soft);
+  white-space: nowrap;
 }
 .photo-ctl {
   grid-area: ctl;
@@ -256,25 +274,22 @@
   white-space: nowrap;
   position: relative;
 }
+.photo-pick:hover {
+  color: var(--ink);
+}
 .photo-pick[aria-pressed='true'] {
   color: var(--ink);
   font-weight: 600;
 }
 .photo-pick[aria-pressed='true']::after {
-  content: '';
-  position: absolute;
   left: 0.5rem;
   right: 0.5rem;
-  bottom: 8px;
-  height: 2px;
-  background: var(--red);
-  border-radius: 1px;
+  bottom: 7px;
 }
 .pick-frame {
   width: 20px;
   height: 16px;
-  border: 1.6px solid currentColor;
-  border-radius: 1.5px;
+  border: 1.8px solid currentColor;
   box-sizing: border-box;
 }
 .pick-frame[data-a='4:5'] {
@@ -289,8 +304,21 @@
   width: 17px;
   height: 17px;
 }
+/* a stub to the right */
+.pick-frame[data-a='ticket'] {
+  width: 25px;
+  height: 15px;
+  border-radius: 3.5px;
+  background: linear-gradient(90deg, #0000 63%, currentColor 0 71%, #0000 0);
+}
+/* a line of letters over the lower part of the picture */
+.pick-frame[data-a='postcard'] {
+  width: 23px;
+  height: 16px;
+  background: linear-gradient(currentColor 0 0) 50% 78% / 62% 24% no-repeat;
+}
 .photo-value {
-  min-width: 3.6rem;
+  min-width: 4.4rem;
   font-variant-numeric: tabular-nums;
   font-size: 0.9375rem;
   text-align: end;
@@ -301,7 +329,7 @@
   min-width: 2.6rem;
 }
 
-/* a slider is a brass bead on a string */
+/* a slider: a rule, and a slug of type that is pushed along it */
 .photo-range {
   appearance: none;
   -webkit-appearance: none;
@@ -311,75 +339,69 @@
   margin: 0;
   background: none;
   cursor: pointer;
-  --track: linear-gradient(90deg, var(--ink-soft) calc(var(--v) * 100%), rgb(28 25 23 / 0.28) 0);
+  --slug: linear-gradient(90deg, #0000 6px, var(--paper) 0 8px, #0000 0) var(--ink);
+  --track: linear-gradient(90deg, var(--ink) calc(var(--v) * 100%), var(--hair) 0);
 }
 .photo-range::-webkit-slider-runnable-track {
   height: 3px;
-  border-radius: 2px;
   background: var(--track);
 }
 .photo-range::-moz-range-track {
   height: 3px;
-  border-radius: 2px;
   background: var(--track);
 }
 .photo-range::-webkit-slider-thumb {
   -webkit-appearance: none;
-  width: 22px;
-  height: 22px;
-  margin-top: -9.5px;
-  border-radius: 50%;
+  width: 14px;
+  height: 26px;
+  margin-top: -11.5px;
   border: 0;
-  background: radial-gradient(circle at 36% 30%, #fff4cf, #dcb155 38%, #8d6122 78%, #b98a3b);
-  box-shadow:
-    0 0 0 0.5px rgb(50 30 6 / 0.7),
-    0 1.5px 4px rgb(40 24 6 / 0.55);
+  border-radius: 2px;
+  background: var(--slug);
+  box-shadow: 0 0 0 2px var(--paper);
 }
 .photo-range::-moz-range-thumb {
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
+  width: 14px;
+  height: 26px;
+  border-radius: 2px;
   border: 0;
-  background: radial-gradient(circle at 36% 30%, #fff4cf, #dcb155 38%, #8d6122 78%, #b98a3b);
-  box-shadow:
-    0 0 0 0.5px rgb(50 30 6 / 0.7),
-    0 1.5px 4px rgb(40 24 6 / 0.55);
+  background: var(--slug);
+  box-shadow: 0 0 0 2px var(--paper);
 }
+/* the colours of a day at the end of December; the mark is the hour it is */
 .photo-range.sky {
   --track:
-    linear-gradient(90deg, #0000 calc(var(--now) * 100% - 1.5px), #ab2127 0 calc(var(--now) * 100% + 1.5px), #0000 0),
+    linear-gradient(90deg, #0000 calc(var(--now) * 100% - 1.5px), var(--red) 0 calc(var(--now) * 100% + 1.5px), #0000 0),
     linear-gradient(
       90deg,
-      #0e1631,
-      #18244d 20%,
-      #5b4a77 26%,
-      #d98a6c 28.6%,
-      #f2c48e 31%,
-      #9cc3de 37%,
-      #7db0da 50%,
+      #131a34,
+      #1b2750 26%,
+      #5b4a77 32%,
+      #d98a6c 35.6%,
+      #f2c48e 38%,
+      #9cc3de 44%,
+      #84b2d8 55%,
       #a3c5dc 62%,
-      #f0b06c 68.6%,
-      #c9655a 71%,
-      #57426f 74.5%,
-      #17224a 80%,
-      #0e1631
+      #f0b06c 67.6%,
+      #c9655a 70%,
+      #57426f 73.5%,
+      #1a254d 79%,
+      #131a34
     );
 }
 .photo-range.sky::-webkit-slider-runnable-track {
-  height: 12px;
-  border-radius: 6px;
-  box-shadow: inset 0 1px 2px rgb(20 12 4 / 0.5);
+  height: 14px;
+  box-shadow: 0 0 0 1.5px var(--ink);
 }
 .photo-range.sky::-moz-range-track {
-  height: 12px;
-  border-radius: 6px;
-  box-shadow: inset 0 1px 2px rgb(20 12 4 / 0.5);
+  height: 14px;
+  box-shadow: 0 0 0 1.5px var(--ink);
 }
 .photo-range.sky::-webkit-slider-thumb {
-  margin-top: -5px;
+  margin-top: -6px;
 }
 
-/* a spirit level: brass, glass, and one bubble */
+/* a spirit level: a tube with one bubble */
 .photo-spirit {
   position: relative;
   flex: 1;
@@ -387,11 +409,8 @@
   height: 22px;
   border-radius: 11px;
   overflow: hidden;
-  background: linear-gradient(#7f8f3a, #d5dd8d 30%, #a9b75a 70%, #6e7d30);
-  box-shadow:
-    inset 0 1px 3px rgb(20 24 4 / 0.7),
-    0 0 0 2.5px #c1933f,
-    0 0 0 3.5px #6f4a17;
+  background: #d9cf8f;
+  box-shadow: inset 0 0 0 2px var(--ink);
   margin: 0 4px;
 }
 .photo-spirit i {
@@ -401,8 +420,8 @@
   top: 0;
   bottom: 0;
   box-sizing: border-box;
-  border: solid rgb(30 30 6 / 0.75);
-  border-width: 0 1.5px;
+  border: solid var(--ink);
+  border-width: 0 2px;
 }
 .photo-spirit b {
   position: absolute;
@@ -411,15 +430,16 @@
 .photo-spirit b::after {
   content: '';
   position: absolute;
-  left: calc(50% - 13px);
-  top: 3.5px;
-  width: 26px;
-  height: 14px;
+  left: calc(50% - 12px);
+  top: 4.5px;
+  width: 24px;
+  height: 13px;
   border-radius: 7px;
-  background: radial-gradient(ellipse at 40% 28%, #fffff2, rgb(250 253 214 / 0.75) 45%, rgb(230 238 170 / 0.5));
-  box-shadow: 0 0 0 1px rgb(80 92 24 / 0.55);
+  background: #fbf4e4;
+  box-shadow: 0 0 0 1.5px var(--ink);
 }
 
+/* the one that matters */
 .photo-shutter {
   grid-area: shut;
 }
@@ -427,13 +447,14 @@
   width: 38px;
   height: 38px;
   border-radius: 50%;
-  background: radial-gradient(circle at 36% 30%, #d64a42, #ab2127 55%, #8a171d);
+  background: var(--red);
   box-shadow:
-    inset 0 0 0 2px rgb(255 236 214 / 0.5),
-    0 0 0 2px var(--paper),
-    0 0 0 3.5px var(--red),
-    0 2px 5px 3px rgb(60 20 10 / 0.22);
+    0 0 0 2.5px var(--paper),
+    0 0 0 5px var(--ink);
   transition: transform 0.14s;
+}
+.photo-shutter:hover i {
+  background: var(--red-press);
 }
 .photo-shutter:active i,
 .photo-shutter.busy i {
@@ -458,16 +479,14 @@
   pointer-events: auto;
   transform: rotate(-2.2deg);
   animation: print-in 0.8s var(--ease) both;
+  filter: drop-shadow(0 6px 14px rgb(6 4 3 / 0.5));
 }
 .photo-print[data-wide] {
   width: 196px;
 }
 .print-sheet {
-  background: linear-gradient(170deg, #fffdf7, #f1ead9);
-  padding: 8px 8px 9px;
-  box-shadow:
-    0 1px 2px rgb(0 0 0 / 0.4),
-    0 9px 24px rgb(4 5 10 / 0.5);
+  background: #fbf6ea;
+  padding: 7px 7px 8px;
 }
 .print-sheet img {
   display: block;
@@ -477,26 +496,24 @@
 .print-acts {
   display: flex;
   justify-content: center;
-  gap: 0.9rem;
-  margin-top: -1px;
-  background: #f1ead9;
-  box-shadow: 0 9px 24px rgb(4 5 10 / 0.4);
+  gap: 1.1rem;
+  background: #fbf6ea;
   font-size: 0.9375rem;
 }
 .print-close {
   position: absolute;
-  right: -14px;
-  top: -14px;
+  right: -16px;
+  top: -16px;
   width: 44px;
   height: 44px;
   display: grid;
   place-items: center;
 }
 .print-close svg {
-  background: #f6efdf;
+  background: var(--paper);
   border-radius: 50%;
   padding: 4px;
-  box-shadow: 0 1px 4px rgb(0 0 0 / 0.45);
+  box-shadow: 0 0 0 1.5px var(--ink);
 }
 @keyframes print-in {
   from {
@@ -517,24 +534,21 @@
   .photo .photo-strip {
     left: 50%;
     transform: translateX(-50%);
-    width: min(66rem, calc(100% - 1.2rem - var(--sl) - var(--sr)));
+    width: min(70rem, calc(100% - 1.2rem - var(--sl) - var(--sr)));
     grid-template: 'leave tabs ctl bare shut' 54px / auto auto minmax(0, 1fr) auto auto;
     column-gap: 0.9rem;
     padding: 0.3rem 1.1rem calc(0.15rem + var(--sb));
   }
   .photo-tab {
-    min-width: 52px;
+    min-width: 54px;
   }
   .photo-ctl {
-    max-width: 27rem;
+    max-width: 33rem;
     justify-self: end;
     width: 100%;
   }
-  .photo .photo-strip::after {
-    bottom: -20px;
-  }
 }
-@media (orientation: landscape) and (max-width: 940px) {
+@media (orientation: landscape) and (max-width: 1060px) {
   .photo .photo-strip {
     column-gap: 0.4rem;
     padding-inline: 0.5rem;
@@ -543,13 +557,17 @@
   .photo-tab {
     min-width: 44px;
   }
-  .photo-tab-name {
-    display: none;
-  }
   .photo-pick {
     padding: 0 0.3rem;
     min-width: 40px;
     font-size: 0.875rem;
+  }
+  .photo-pick[aria-pressed='true']::after {
+    left: 0.3rem;
+    right: 0.3rem;
+  }
+  .pick-frame {
+    display: none;
   }
   .photo-now {
     min-width: 0;
@@ -559,21 +577,18 @@
   .photo .photo-strip {
     left: 0;
     right: 0;
-    grid-template: 'ctl ctl bare' 50px 'leave tabs shut' 52px / 44px minmax(0, 1fr) 52px;
-    padding: 0.2rem calc(0.35rem + var(--sr)) calc(0.15rem + var(--sb)) calc(0.35rem + var(--sl));
+    grid-template: 'ctl ctl bare' 50px 'leave tabs shut' 54px / 44px minmax(0, 1fr) 56px;
+    padding: 0.2rem calc(0.35rem + var(--sr)) calc(0.2rem + var(--sb)) calc(0.35rem + var(--sl));
   }
   .photo .photo-strip.paper {
-    --l: var(--whole);
-    --r: var(--whole);
+    --l: var(--none);
+    --r: var(--none);
   }
   .photo-ctl {
     padding-inline-start: 0.55rem;
   }
   .photo-tab {
     min-width: 0;
-  }
-  .photo-tab-name {
-    font-size: 0.625rem;
   }
   .photo-print {
     right: 1.1rem;
@@ -585,6 +600,10 @@
   .photo-pick {
     padding: 0 0.35rem;
   }
+  .photo-pick[aria-pressed='true']::after {
+    left: 0.35rem;
+    right: 0.35rem;
+  }
   .photo:has(.photo-print) .photo-hint {
     left: calc(1rem + var(--sl));
     transform: none;
@@ -594,10 +613,15 @@
     max-width: calc(100% - 148px - 3.4rem);
   } /* beside the print, not under it */
 }
+@media (orientation: portrait) and (max-width: 560px) {
+  .pick-frame {
+    display: none;
+  }
+}
 [data-large] .photo-tab-name {
   display: none;
 }
-@media (max-width: 350px) {
+@media (max-width: 370px) {
   .photo-tab-name {
     display: none;
   }
@@ -614,10 +638,23 @@
   transition: none;
 }
 @media (forced-colors: active) {
+  .photo-strip,
+  .photo-hint,
+  .print-sheet {
+    border: 1px solid CanvasText;
+    background: Canvas;
+  }
   .photo-shutter i,
-  .photo-spirit {
+  .photo-spirit,
+  .photo-spirit b::after {
     border: 2px solid ButtonText;
   }
+  .photo-shutter i {
+    background: ButtonText;
+  }
+  .photo-frame i {
+    forced-color-adjust: none;
+  } /* they lie on the picture, not on a page */
   .photo-tab[aria-pressed='true']::after,
   .photo-pick[aria-pressed='true']::after {
     background: Highlight;

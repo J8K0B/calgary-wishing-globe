@@ -10,20 +10,20 @@ import { createGate } from './gate.js';
 import { createLive, createReach, describeCanvas } from './a11y.js';
 import { defineSettings } from './settings.js';
 import { defineMore } from './more.js';
-import { hangCharm } from './charm.js';
+import { hangCheck } from './check.js';
 import { keepOffline } from '../offline/index.js';
 import { onBack } from './back.js';
 
 // The interface: ctx.ui. Everything on paper, everything at the edges.
 //
 //   await ctx.ui.enter()                         { visitor, owner, how: 'new' | 'back' | 'restored' | 'guest' | 'friend' }   see gate.js
-//   ctx.ui.define(id, { title, build(el, data, api), onClose, tall, jp, reading })     see slips.js
+//   ctx.ui.define(id, { title, kicker, build(el, data, api), onClose, tall })          see slips.js
 //   ctx.ui.open(id, data) .toggle(id, data) .close(id?) .panel .has(id)
-//   ctx.ui.tool({ id, label, icon, order, act | panel, hint, state, when })            see toolbar.js; icons in icons.js
+//   ctx.ui.tool({ id, label, short, icon, order, act | panel, hint, state, when })     see toolbar.js; icons in icons.js
 //   ctx.ui.hide(true)                            photo mode, tour, postcard: only #ui's own children by others stay visible
 //   ctx.ui.announce(text)                        for screen readers only          ctx.ui.root    the #ui element
 //   ctx.ui.instead(el | null)                    another strip stands in the place of the toolbar: the guided walk
-//   await ctx.ui.refresh()                       asks the store again: updates ctx.me and emits 'notices'
+//   await ctx.ui.refresh()                       asks the store again: updates ctx.me and emits 'outcome'
 //   ctx.ui.inset                                 { top, right, bottom, left } CSS pixels covered by paper now, for whoever frames the globe
 //
 // What a visitor opens later lives in folders of its own: src/ui/<part>/index.js, src/eggs/index.js and src/share/index.js.
@@ -80,9 +80,9 @@ export function createUI(ctx) {
     },
   };
   bus.on('calm', ({ on }) => html.classList.toggle('calm', on));
-  const wish = memory.get('calm'),
+  const chosen = memory.get('calm'),
     wants = matchMedia('(prefers-reduced-motion: reduce)');
-  if (!flags.calm && typeof wish === 'boolean' && wish !== ctx.calm) bus.emit('calm', { on: wish });
+  if (!flags.calm && typeof chosen === 'boolean' && chosen !== ctx.calm) bus.emit('calm', { on: chosen });
   html.classList.toggle('calm', ctx.calm);
   wants.addEventListener('change', () => {
     if (typeof memory.get('calm') !== 'boolean') bus.emit('calm', { on: wants.matches });
@@ -96,14 +96,16 @@ export function createUI(ctx) {
   defineSettings(ctx, slips, prefs);
   defineMore(ctx, slips, bar, say);
 
-  // ---- tools. Wish, Stamp book and Share appear as soon as their authors have defined the slip.
-  const touch = matchMedia('(pointer: coarse)').matches;
+  // ---- tools. Those with a panel appear as soon as somebody has defined that slip.
+  const touch = matchMedia('(pointer: coarse)').matches,
+    unvoted = () => !!ctx.me && ctx.owner?.mine !== false && !ctx.me.ballot && !ctx.clock.turned;
   let tilting = false,
     tierNow = 'desk';
   for (const t of [
+    { id: 'vote', label: 'Vote', icon: 'vote', panel: 'vote', red: () => unvoted() },
     { id: 'shake', label: 'Shake', icon: 'shake', act: () => ctx.shake(1, { how: 'button' }) },
-    { id: 'wish', label: 'Wish', icon: 'wish', panel: 'wish' },
-    { id: 'book', label: 'Stamp book', icon: 'book', panel: 'book' },
+    { id: 'book', label: 'Brand Book', short: 'Book', icon: 'book', panel: 'book' },
+    { id: 'fortune', label: 'Your fortune', short: 'Fortune', icon: 'fortune', panel: 'fortune' },
     { id: 'share', label: 'Share', icon: 'share', panel: 'share' },
     {
       id: 'sound',
@@ -164,10 +166,10 @@ export function createUI(ctx) {
       label: 'Settings',
       icon: 'settings',
       order: 130,
-      hint: 'Sound, quality, your charm, your wishes.',
+      hint: 'Sound, picture, your hat check, your ballot.',
       panel: 'settings',
     },
-    { id: 'about', label: 'About', icon: 'about', order: 140, panel: 'about' },
+    { id: 'about', label: 'About', icon: 'about', order: 140, hint: 'How the vote works, what is hidden, what is kept.', panel: 'about' },
   ])
     bar.tool(t);
   bus.on('tier', ({ tier: t }) => {
@@ -180,22 +182,22 @@ export function createUI(ctx) {
       out.listen(t !== 'desk');
     }
   });
-  bus.on('rack', () => slips.open('wish'));
+  for (const e of ['vote:saved', 'outcome', 'changeover']) bus.on(e, () => bar.refresh());
 
   // The way back out, in the corner, only while the camera is under the glass. A phone's back gesture leads there too.
   const out = onBack(() => ctx.rig.home());
   const back = h(
     'button',
     {
-      class: 'back tool paper',
-      'data-edge': 't l b',
+      class: 'back paper',
+      'data-edge': 'l',
       type: 'button',
       inert: true,
       'aria-label': 'See the whole globe',
       onclick: () => ctx.rig.home(),
     },
     icon('home', 26),
-    h('span', { class: 'tool-name paper', 'data-edge': 't r b l', 'aria-hidden': 'true', text: 'See the whole globe' }),
+    h('span', { 'aria-hidden': 'true', text: 'Whole globe' }),
   );
   shell.append(back);
 
@@ -207,6 +209,7 @@ export function createUI(ctx) {
       kb = vv ? Math.max(0, innerHeight - vv.height - vv.offsetTop) : 0,
       up = kb > 120,
       tall = innerHeight > innerWidth;
+    root.toggleAttribute('data-large', parseFloat(getComputedStyle(html).fontSize) > 21); // it folds the strip, so it comes before the measuring
     const strip = (instead ?? bar.el).offsetHeight,
       slip = slips.el?.isConnected ? slips.el : null,
       off = shell.hasAttribute('data-off');
@@ -225,7 +228,6 @@ export function createUI(ctx) {
     const safe = parseFloat(getComputedStyle(root).getPropertyValue(tall ? '--sb' : '--sr')) || 0,
       thick = (tall ? strip : instead ? 0 : bar.el.offsetWidth) - safe; // grows with the visitor's text size
     root.toggleAttribute('data-keys', up);
-    root.toggleAttribute('data-large', parseFloat(getComputedStyle(html).fontSize) > 21);
     for (const [k, v] of [
       ['--kb', up ? kb : 0],
       ['--floor', inset.bottom],
@@ -270,7 +272,7 @@ export function createUI(ctx) {
     say.end(CLOUDED);
     slab = h(
       'div',
-      { class: 'stuck paper', 'data-edge': 't r b l', role: 'alert' },
+      { class: 'stuck paper', 'data-edge': 'l r', role: 'alert' },
       h('p', { text: 'The glass stays clouded. Your globe itself is safe.' }),
       h('button', { class: 'btn red', type: 'button', onclick: () => location.reload() }, 'Open it again'),
     );
@@ -290,8 +292,9 @@ export function createUI(ctx) {
     try {
       const me = await ctx.store.me();
       ctx.me = me;
-      bus.emit('notices', { notices: me.notices || [] });
+      if (me.outcome) bus.emit('outcome', { outcome: me.outcome });
       slips.current?.api.sync?.();
+      bar.refresh();
       return me;
     } catch (e) {
       console.warn('[ui] refresh', e.message);
@@ -312,7 +315,7 @@ export function createUI(ctx) {
     reach.sync();
     corner.visiting(ctx.owner, () => gate.startOwn());
     for (const [path, load] of Object.entries(parts).sort(([a], [b]) => (a < b ? -1 : 1))) {
-      // the secrets first: the stamp book counts them
+      // the secrets first: the Brand Book counts them
       try {
         const m = await load(),
           install = Object.entries(m).find(([k, f]) => /^install[A-Z]/.test(k) && typeof f === 'function');
@@ -326,12 +329,12 @@ export function createUI(ctx) {
     keepOffline(ctx);
   });
 
-  /** The first words after the frost: how to move, once; the charm for a new visitor. */
+  /** The first words after the frost: how to move, once; the hat check for a new visitor. */
   function welcome({ how, hatCheck, gift } = {}) {
     const late = gate.late;
     if (late) ctx.say(late, { kind: 'note' });
     ctx.walk.offer({ gift });
-    const quietly = (f, ms) => setTimeout(() => (ctx.ceremony.busy || ctx.walk.busy ? quietly(f, 4000) : f()), ms); // whoever comes just before midnight is not told how to turn the globe during the bow, nor during a guided walk
+    const quietly = (f, ms) => setTimeout(() => (ctx.ceremony.busy || ctx.walk.busy ? quietly(f, 4000) : f()), ms); // whoever comes just before midnight is not told how to turn the globe during the fireworks, nor during a guided walk
     if (!flags.tour && memory.once('hint-move'))
       quietly(
         () =>
@@ -343,7 +346,7 @@ export function createUI(ctx) {
           ),
         gift ? 4000 : 1200,
       );
-    if (hatCheck) quietly(() => hangCharm(ctx, shell, slips, hatCheck), 9000);
+    if (hatCheck) quietly(() => hangCheck(ctx, shell, slips, hatCheck), 9000);
   }
 
   extend(ctx.ui, {

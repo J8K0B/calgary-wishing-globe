@@ -1,15 +1,26 @@
-import { h, s } from './dom.js';
-import { ink } from './icons.js';
+import { h } from './dom.js';
 import { makePaper } from './paper.js';
+import { domeCut } from './dome.js';
+import { checkBlock } from './check.js';
+import { helpline } from './kept.js';
 import { whenText, spokenCountdown } from './when.js';
 import { Clock } from '../core/clock.js';
 import { flags } from '../core/flags.js';
-import { makeRng } from '../core/random.js';
+import { createStore } from '../store/index.js';
+import { careReply } from '../../shared/care.js';
+import { checkFirstName } from '../../shared/names.js';
+import { LIMITS } from '../../shared/config.js';
+import { USES, useById } from '../../shared/uses.js';
 import '../core/fonts.js';
+import './settings.css';
+import './corner.css';
 import './fallback.css';
 
-// No WebGL 2: no globe. The visitor still gets Fuji, in ink, and learns when the year turns.
-export function noWebGL(root) {
+// No WebGL 2: no globe. What remains is a handbill with the Dome on it, the time until New Year, and the ballot, which needs nothing but paper.
+const SITE = 'Calgary Wishing Globe';
+const many = (n) => n.toLocaleString('en-CA');
+
+export async function noWebGL(root) {
   const clock = new Clock({ time: flags.time, seed: flags.seed }),
     meta = Date.parse(document.querySelector('meta[name=changeover]')?.content);
   if (Number.isFinite(meta)) clock.changeover = meta;
@@ -17,19 +28,21 @@ export function noWebGL(root) {
   document.getElementById('globe')?.remove();
   makePaper();
   const count = h('p', { class: 'count' }),
-    note = h('p');
+    note = h('p', { class: 'small' }),
+    art = h('div', {}, domeCut()),
+    below = h('div', { class: 'plain-vote' });
   function tick() {
     if (clock.turned) {
-      count.replaceChildren(h('span', { lang: 'ja', text: '謹賀新年' }));
-      note.textContent = 'Kinga shinnen, respectful greetings for the New Year. 2027 is the Year of the Sheep.';
-      document.title = '謹賀新年 · Fuji Wishing Globe';
+      count.textContent = 'Happy New Year';
+      note.textContent = 'It is 2027 in Calgary, and the count is open.';
+      document.title = `Happy New Year · ${SITE}`;
       return;
     }
     const left = clock.countdown();
-    count.textContent = `The year turns in ${left}`;
-    count.setAttribute('aria-label', `The year turns in ${spokenCountdown(clock)}`);
-    document.title = `${left} · Fuji Wishing Globe`;
-    note.textContent = `${whenText(clock)} the Year of the Horse gives way to the Year of the Sheep.`;
+    count.textContent = `New Year in ${left}`;
+    count.setAttribute('aria-label', `New Year in ${spokenCountdown(clock)}`);
+    document.title = `${left} · ${SITE}`;
+    note.textContent = `${whenText(clock)} the count is opened.`;
     setTimeout(tick, clock.msToChangeover() > 3.6e6 ? 20000 : 1000);
   }
   tick();
@@ -39,234 +52,160 @@ export function noWebGL(root) {
       { class: 'plain' },
       h(
         'article',
-        { class: 'plain-sheet paper', 'data-edge': 't r b l' },
-        inkFuji(),
-        h('h1', { class: 'title', text: 'Fuji Wishing Globe' }),
+        { class: 'plain-sheet paper', 'data-edge': 't b' },
+        art,
+        h('h1', { class: 'title', text: SITE }),
+        h('hr', { class: 'rule' }),
         h('p', {
-          text: 'This snow globe is drawn live, and that needs WebGL 2, which this browser does not offer or has switched off. In another browser, or on a phone, you will find Mount Fuji under glass, falling snow, and a rack for your wish.',
+          text: `The Saddledome under glass, with snow on the Rockies behind it. This browser cannot draw it. That takes WebGL 2, which is missing here or switched off. Another browser or a phone will show you the whole globe. ${clock.turned ? 'The count is right here.' : 'The vote works right here.'}`,
         }),
         count,
         note,
+        below,
       ),
     ),
   );
+
+  const ctx = { flags, clock };
+  let store;
+  try {
+    store = ctx.store = await createStore(ctx);
+  } catch (e) {
+    console.error('[plain]', e);
+    below.append(h('p', { text: 'The ballots are out of reach just now. Please try again in a moment.' }));
+    return;
+  }
+  let me = null;
+  const stats = async () => {
+    const s = await store.stats().catch(() => null);
+    if (s?.voterCount) art.replaceChildren(domeCut({ lamps: s.voterCount }));
+    return s;
+  };
+  if (store.session) me = await store.me().catch(() => null);
+  const s = await stats();
+  if (clock.turned) below.replaceChildren(results(s, me));
+  else if (me?.ballot) thanks();
+  else ballot();
+
+  /** What was marked, and how to change it. */
+  function thanks(code = '', flag = '') {
+    const b = me.ballot,
+      care = careReply(flag, { firstName: me.visitor?.firstName, helplineUrl: helpline() });
+    below.replaceChildren(
+      ...(care
+        ? [h('p', {}, care.text), h('p', {}, h('a', { class: 'link', href: care.link.href, rel: 'noopener', text: care.link.text }))]
+        : []),
+      h(
+        'p',
+        { role: 'status', tabindex: '-1' },
+        h('b', { text: `Your ballot is number ${many(b.number)}. ` }),
+        `You voted for ${b.use === 'own' && b.idea ? `“${b.idea}”` : useById[b.use]?.short}. It is in the hat, and one lamp on the rim is yours.`,
+      ),
+      ...(store.counted
+        ? []
+        : [h('p', { class: 'small faint', text: 'This ballot stays in this browser. It does not take part in the draw.' })]),
+      ...(code ? [checkBlock(ctx, code)] : []),
+      h('button', { class: 'btn', type: 'button', onclick: ballot, text: 'Change my vote' }),
+    );
+    below.querySelector('[role=status]').focus({ preventScroll: true });
+  }
+
+  function ballot() {
+    const old = me?.ballot,
+      name = h('input', { id: 'plain-name', autocomplete: 'given-name', maxlength: LIMITS.units, required: true }),
+      idea = h('input', { id: 'plain-idea', maxlength: LIMITS.units, value: old?.idea || '' }),
+      why = h('textarea', { id: 'plain-why', rows: 2, maxlength: LIMITS.units, value: old?.why || '' }),
+      said = h('p', { class: 'plain-said', role: 'alert' }),
+      send = h('button', { class: 'btn red', type: 'submit', text: old ? 'Drop in the new one' : 'Drop it in the hat' });
+    const own = h(
+      'div',
+      { class: 'field', hidden: old?.use !== 'own' },
+      h('label', { for: 'plain-idea', text: 'What would you do with it?' }),
+      idea,
+    );
+    const chosen = () => form.elements.use.value;
+    const form = h(
+      'form',
+      {
+        novalidate: true,
+        onchange: () => {
+          own.hidden = chosen() !== 'own';
+        },
+        onsubmit: async (e) => {
+          e.preventDefault();
+          said.textContent = '';
+          const who = store.session ? null : checkFirstName(name.value);
+          if (who && !who.ok) return refuse(who.reason, name);
+          if (!chosen()) return refuse('Mark one of the circles first.', form.querySelector('input[name=use]'));
+          send.disabled = true;
+          let code = '';
+          try {
+            if (who) code = (await store.register({ firstName: who.value })).hatCheck;
+            const { ballot: b } = await store.vote({ use: chosen(), idea: chosen() === 'own' ? idea.value : '', why: why.value });
+            me = { ...(await store.me().catch(() => me)), ballot: b };
+            await stats();
+            thanks(code, b.flag);
+          } catch (err) {
+            send.disabled = false;
+            refuse(err.message, /idea/.test(err.code) ? idea : /why/.test(err.code) ? why : null);
+          }
+        },
+      },
+      ...(store.session ? [] : [h('div', { class: 'field' }, h('label', { for: 'plain-name', text: 'Your first name' }), name)]),
+      h(
+        'fieldset',
+        { class: 'plain-uses' },
+        h('legend', { class: 'title', text: 'What should the Saddledome be next?' }),
+        USES.map((u) =>
+          h(
+            'label',
+            {},
+            h('input', { type: 'radio', class: 'vh', name: 'use', value: u.id, checked: old?.use === u.id }),
+            h('span', { class: 'mark' }),
+            h('span', {}, h('b', { text: u.title }), h('small', { text: u.line })),
+          ),
+        ),
+      ),
+      own,
+      h('div', { class: 'field' }, h('label', { for: 'plain-why', text: 'Why this one? If you like' }), why),
+      h('p', { class: 'small faint', text: 'One person, one ballot. It stays sealed until New Year, and you can change it until then.' }),
+      said,
+      send,
+    );
+    const refuse = (text, field) => {
+      said.textContent = text;
+      field?.focus();
+    };
+    below.replaceChildren(form);
+    if (old) form.querySelector('input:checked')?.focus();
+  }
 }
 
-/** Fuji as a printmaker would leave it: the snow is bare paper, the slopes fade into mist, a torii stands in the lake. */
-function inkFuji() {
-  const r = makeRng('ink-fuji'),
-    W = 640,
-    H = 322,
-    top = 60,
-    foot = 250,
-    cx = 322,
-    n = (v) => v.toFixed(1),
-    P = (a) => a.map((p) => `${n(p[0])} ${n(p[1])}`).join('L');
-  const yAt = (u) => foot - (foot - top) * (0.25 * (1 - u) + 0.75 * (1 - u) ** 2.2),
-    half = (y) => {
-      let u = 0;
-      while (u < 1 && yAt(u) < y) u += 0.005;
-      return 34 + u * 268;
-    };
-  const flank = (side, from = 0, to = 1, k = 16) =>
-    Array.from({ length: k + 1 }, (_, i) => {
-      const u = from + ((to - from) * i) / k;
-      return [cx + side * (34 + u * 268), yAt(u)];
-    });
-  const uOf = (y) => (half(y) - 34) / 268;
-  // where the snow ends: long tongues in the gullies, bare ridges between them
-  const edge = Array.from({ length: 23 }, (_, i) => {
-    const q = -1 + (2 * i) / 22,
-      y = top + 52 + (i % 2 ? r.range(18, 46) : r.range(-9, 5)) * (1 - Math.abs(q) * 0.35);
-    return [cx + q * half(y), y];
-  });
-  const wash = `M${P(edge)}L${P(flank(1, uOf(edge.at(-1)[1])))}L${P(flank(-1, uOf(edge[0][1])).reverse())}Z`;
-  const line = (side) =>
-    ink(
-      flank(side).map(([x, y], i) => [x, y + r.range(-0.8, 0.8), 7.2 - i * 0.34 + Math.sin(i * 1.7) * 1.1]),
-      side + 5,
-    );
-  const rim = ink(
-    [
-      [288, 61, 3],
-      [297, 57, 5],
-      [308, 63, 4.4],
-      [320, 58, 5],
-      [333, 64, 3.6],
-      [344, 58, 5],
-      [356, 61, 3],
-    ],
-    9,
-  );
-  const gully = (i) => {
-    const q = -0.92 + (i / 15) * 1.84,
-      len = r.range(26, 74),
-      y0 = top + r.range(8, 22);
-    return ink(
-      [0, 0.35, 0.7, 1].map((t) => {
-        const y = y0 + len * t;
-        return [cx + q * half(y) + r.range(-1.5, 1.5), y, (1.1 - Math.abs(t - 0.35)) * r.range(1.2, 3)];
-      }),
-      i + 20,
-    );
-  };
-  const rib = (i) => {
-    const q = -0.8 + (i / 10) * 1.6,
-      y0 = top + r.range(92, 112),
-      len = r.range(20, 52);
-    return ink(
-      [0, 0.5, 1].map((t) => {
-        const y = y0 + len * t;
-        return [cx + q * half(y) + r.range(-2, 2), y, (1 - t * 0.7) * r.range(1.6, 3.4)];
-      }),
-      i + 60,
-    );
-  };
-  const mist = [
-    [
-      [70, 226, 2],
-      [190, 222, 15],
-      [330, 227, 10],
-      [430, 224, 1.5],
-    ],
-    [
-      [250, 243, 2],
-      [420, 240, 19],
-      [600, 244, 5],
-    ],
-    [
-      [40, 249, 4],
-      [180, 249, 17],
-      [300, 252, 2],
-    ],
-  ].map((b, i) => s('path', { d: ink(b, i + 90), fill: '#000' }));
-  const torii = [
-    [
-      [118, 229, 2.4],
-      [128, 231, 4.6],
-      [150, 233, 4],
-      [172, 231, 4.6],
-      [182, 229, 2.4],
-    ],
-    [
-      [125, 243, 2.6],
-      [150, 243.5, 2.4],
-      [175, 243, 2.6],
-    ],
-    [
-      [134, 233, 3.4],
-      [132.5, 254, 3.3],
-      [131, 275, 4],
-    ],
-    [
-      [166, 233, 3.4],
-      [167.5, 254, 3.3],
-      [169, 275, 4],
-    ],
-    [
-      [150, 234, 2.4],
-      [150, 243, 2.4],
-    ],
-  ];
-  const ripples = [
-    [
-      [36, 279, 1.2],
-      [110, 277, 2.6],
-      [122, 278, 1],
-    ],
-    [
-      [178, 278, 1],
-      [300, 281, 2.8],
-      [452, 278, 1],
-    ],
-    [
-      [92, 291, 1],
-      [220, 293, 2.4],
-      [330, 291, 0.8],
-    ],
-    [
-      [388, 291, 0.8],
-      [500, 288, 2.6],
-      [604, 291, 1],
-    ],
-    [
-      [210, 304, 0.8],
-      [330, 306, 2],
-      [430, 304, 0.7],
-    ],
-  ];
-  const birds = [
-    [96, 96, 1],
-    [120, 84, 0.8],
-    [139, 101, 0.7],
-  ].map(([x, y, k]) => [
-    [x - 9 * k, y - 3 * k, 0.7],
-    [x - 4 * k, y - 4.5 * k, 1.7 * k],
-    [x, y, 1.2 * k],
-    [x + 4 * k, y - 5 * k, 1.7 * k],
-    [x + 10 * k, y - 4 * k, 0.7],
-  ]);
-  const many = (a, seed) => a.map((p, i) => ink(p, seed + i)).join('');
-  return s(
-    'svg',
-    {
-      class: 'fuji',
-      viewBox: `0 0 ${W} ${H}`,
-      role: 'img',
-      'aria-label': 'Mount Fuji drawn in ink, with a red sun and a torii standing in the lake',
-    },
-    s(
-      'defs',
+/** The count, as a plain list. */
+function results(s, me) {
+  const rows = (s?.results || []).toSorted((a, b) => b.votes - a.votes),
+    most = Math.max(1, ...rows.map((r) => r.votes)),
+    mine = me?.ballot?.use;
+  if (!rows.length) return h('p', { text: 'The ballots are being counted. Please look again in a moment.' });
+  return h(
+    'section',
+    { class: 'plain-count' },
+    h('h2', { class: 'title', text: 'The count' }),
+    h(
+      'ol',
       {},
-      s(
-        'linearGradient',
-        { id: 'bokashi', x1: 0, y1: 0, x2: 0, y2: 1 },
-        s('stop', { offset: 0, 'stop-color': '#123a63' }),
-        s('stop', { offset: 0.55, 'stop-color': '#1d4d7c', 'stop-opacity': 0.86 }),
-        s('stop', { offset: 1, 'stop-color': '#3a6e98', 'stop-opacity': 0.16 }),
-      ),
-      s(
-        'mask',
-        { id: 'mist', maskUnits: 'userSpaceOnUse', x: 0, y: 0, width: W, height: H },
-        s('rect', { width: W, height: H, fill: '#fff' }),
-        mist,
-      ),
+      rows.map((r) => {
+        const bar = h('span', { class: 'bar', 'aria-hidden': 'true' });
+        bar.style.setProperty('--share', r.votes / most);
+        return h(
+          'li',
+          {},
+          h('b', { text: useById[r.use]?.title ?? r.use }),
+          ` ${many(r.votes)} ${r.votes === 1 ? 'ballot' : 'ballots'}${r.use === mine ? ', yours too' : ''}`,
+          bar,
+        );
+      }),
     ),
-    s(
-      'g',
-      { mask: 'url(#mist)' },
-      s('circle', { class: 'sun', cx: 489, cy: 98, r: 38 }),
-      s('path', { d: wash, fill: 'url(#bokashi)' }),
-      s('path', { class: 'line', opacity: 0.34, d: Array.from({ length: 16 }, (_, i) => gully(i)).join('') }),
-      s('path', { class: 'line', opacity: 0.42, d: Array.from({ length: 11 }, (_, i) => rib(i)).join('') }),
-      s('path', { class: 'line', d: line(-1) + line(1) + rim }),
-    ),
-    s('path', { class: 'line', opacity: 0.62, d: many(ripples, 120) }),
-    s('path', { class: 'sun', d: many(torii, 140) }),
-    s('path', {
-      class: 'sun',
-      opacity: 0.45,
-      d: many(
-        [
-          [
-            [126, 283, 1],
-            [132, 283.5, 2.6],
-            [140, 283, 1],
-          ],
-          [
-            [161, 284, 1],
-            [168, 283, 2.6],
-            [175, 284, 1],
-          ],
-          [
-            [130, 296, 0.8],
-            [148, 297, 2],
-            [168, 296, 0.8],
-          ],
-        ],
-        150,
-      ),
-    }),
-    s('path', { class: 'line', opacity: 0.8, d: many(birds, 160) }),
+    s.winner ? h('p', { text: `The name that came out of the hat is ${s.winner.firstName}.` }) : null,
   );
 }

@@ -325,7 +325,7 @@ function frames(b) {
 /** Somebody who stands still. See the top of the file. */
 export function person(k, { at = [0, 0, 0], h = 0, scale = 1, seed = 1, as = 'winter', move = 'stand', t = 0, o, carry, ...own } = {}) {
   const look = lookOf(seed, as, own);
-  (MOVES[move] ?? MOVES.stand)(rest(J), t, { seed: (seed * 0.618) % 1, ...o });
+  (typeof move === 'function' ? move : (MOVES[move] ?? MOVES.stand))(rest(J), t, { seed: (seed * 0.618) % 1, ...o });
   const f = frames(J);
   k.at(at, [0, h, 0], () => draw(k, look, (bone, fn) => k.matrix(f[bone], () => fn({})), carry), scale * look.size);
 }

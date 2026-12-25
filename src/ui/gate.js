@@ -1,5 +1,5 @@
-import { h, bdi, slot, wait, kern } from './dom.js';
-import { iron } from './iron.js';
+import { h, s, bdi, slot, wait } from './dom.js';
+import { ROCKING_C } from './icons.js';
 import { makeBreath } from './paper.js';
 import { Keep, GLOBE } from '../store/keep.js';
 import { checkFirstName, tidyName } from '../../shared/names.js';
@@ -13,6 +13,14 @@ import './gate.css';
 const NOBODY = { id: null, firstName: '', guest: true };
 const FROM = 'dome:from'; // the link that brought a friend here, kept while they start a globe of their own
 const time = (v, or) => (typeof v === 'number' ? v : Date.parse(v) || or);
+
+/** The branding iron. Pressed hot on the frost it lets a visitor in. */
+const iron = () =>
+  s(
+    'svg',
+    { viewBox: '0 0 64 64', 'aria-hidden': 'true', focusable: 'false' },
+    ['metal', 'heat'].map((c) => s('path', { class: c, d: ROCKING_C })),
+  );
 
 export function createGate(ctx, root, live) {
   const { flags, bus } = ctx;
@@ -67,7 +75,7 @@ export function createGate(ctx, root, live) {
       put(node, below);
     }
   }
-  /** Shrink the brushed lines until the longest one fits the glass; only after that may they wrap. */
+  /** Shrink the lines until the longest one fits the glass; only after that may they wrap. */
   function fitLines() {
     const h1 = shownNow?.querySelector('.frost');
     if (!h1) return;
@@ -116,24 +124,24 @@ export function createGate(ctx, root, live) {
     settle();
     node.onshow?.();
   }
-  const brushed = (lines, tag = 'h1', from = 0.15) =>
+  const written = (lines) =>
     h(
-      tag,
+      'h1',
       { class: 'frost' },
       lines.map((l, i) => {
-        const n = h('span', { class: 'brushline' }, l, ' ');
-        n.style.setProperty('--d', `${from + i * 0.75}s`);
-        return kern(n);
+        const n = h('span', { class: 'frost-line' }, l, ' ');
+        n.style.setProperty('--d', `${0.1 + i * 0.35}s`);
+        return n;
       }),
     );
 
-  /** Words on the frost while the world is still being built. `signed`: the iron the visitor has just pressed leaves its brand beside them. */
+  /** Words on the frost while the world is still being built. `signed`: the iron the visitor has just pressed leaves its brand under them. */
   function tell(lines, doing, signed) {
     const bar = h('i'),
       node = h(
         'div',
         { class: 'asked', role: 'status' },
-        brushed(lines),
+        written(lines),
         h('div', { class: 'waiting', 'aria-hidden': 'true' }, bar),
         doing ? h('p', { class: 'doing', text: doing }) : null,
       );
@@ -141,9 +149,7 @@ export function createGate(ctx, root, live) {
     node.bar = bar;
     show(node);
     if (signed) {
-      const end = node.querySelector('.brushline:last-child');
-      end.classList.add('signed-here');
-      end.append(h('span', { class: 'print', 'aria-hidden': 'true' }, iron('C', { worn: true })));
+      node.querySelector('h1').after(h('span', { class: 'print', 'aria-hidden': 'true' }, iron()));
     }
   }
   let progress = 0;
@@ -171,7 +177,7 @@ export function createGate(ctx, root, live) {
     return new Promise((done) => {
       const qid = 'gate-q',
         nid = 'gate-n',
-        h1 = brushed(lines);
+        h1 = written(lines);
       h1.id = qid;
       const input = h('input', {
         type: 'text',
@@ -188,16 +194,16 @@ export function createGate(ctx, root, live) {
         ...attrs,
       });
       h1.addEventListener('click', () => input.focus());
-      const seal = h('button', { class: 'iron', type: 'submit', 'aria-label': 'Enter' }, iron('C'));
+      const hot = h('button', { class: 'iron', type: 'submit', 'aria-label': 'Step inside' }, iron());
       const ruler = h('span', { class: 'ruler', 'aria-hidden': 'true' }),
-        line = h('div', { class: 'signed' }, input, h('i', { class: 'stroke' }), seal, ruler),
+        line = h('div', { class: 'signed' }, input, h('i', { class: 'stroke' }), hot, ruler),
         say = h('p', { class: 'gate-note', id: nid }, note);
       const form = h('form', { class: 'asked', novalidate: true, autocomplete: 'on' }, h1, line, say);
       let busy = false,
         timer = 0;
       const tell = (why) => {
         say.classList.toggle('no', !!why);
-        say.replaceChildren(...(why ? [why] : [note].flat()));
+        say.replaceChildren(...[why || note].flat());
         input.setAttribute('aria-invalid', String(!!why));
         if (why) live.polite(why);
         settle();
@@ -207,7 +213,7 @@ export function createGate(ctx, root, live) {
         ruler.textContent = input.value;
         line.style.setProperty('--fit', Math.min(1, (input.clientWidth - 8) / Math.max(1, ruler.offsetWidth)).toFixed(3)); // as large as the line allows
         gate.style.setProperty('--typed', String(Math.min(9, n)));
-        seal.classList.toggle('ready', !check(input.value, true));
+        hot.classList.toggle('ready', !check(input.value, true));
       };
       input.addEventListener('input', () => {
         look();
@@ -231,15 +237,15 @@ export function createGate(ctx, root, live) {
           return;
         }
         busy = true;
-        seal.classList.add('pressed');
-        ctx.audio.play('stamp');
+        hot.classList.add('pressed');
+        ctx.audio.play('brand');
         tell('');
         try {
           const [out] = await Promise.all([send(input.value), wait(260)]);
           done(out);
         } catch (err) {
           busy = false;
-          seal.classList.remove('pressed');
+          hot.classList.remove('pressed');
           refuse(err.reason || err.message || 'That did not work. Try once more?');
         }
       });
@@ -258,7 +264,7 @@ export function createGate(ctx, root, live) {
   const no = (reason) => Object.assign(new Error(reason), { reason });
 
   /** What a store error means for somebody standing at the gate. */
-  const away = 'The globe’s keeper does not answer. Please try again in a moment.';
+  const away = 'The line is down. Please try again in a moment.';
   const reasons = {
     'rate-limited': 'Many visitors at once. Please try again in a minute.',
     offline: away,
@@ -267,13 +273,13 @@ export function createGate(ctx, root, live) {
   };
 
   /** On a slow line the server may have answered after all, a little late: then the globe is kept there. */
-  async function keeper() {
+  async function server() {
     const api = await Promise.race([ctx.store.meanwhile, new Promise((r) => setTimeout(r, 7000))]);
     if (api) ctx.store = api;
   }
   async function register(firstName) {
     const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    await keeper();
+    await server();
     try {
       return await ctx.store.register({ firstName, tz });
     } catch (e) {
@@ -284,13 +290,13 @@ export function createGate(ctx, root, live) {
       if (!kept) throw no(away);
       ctx.store = kept;
       const out = await kept.register({ firstName, tz });
-      late = 'The globe’s keeper does not answer just now, so this globe lives in your browser.';
+      late = 'The line is down just now, so this globe lives in your browser.';
       return out;
     }
   }
-  /** By the keeper's book first, then by this browser's own, where globes live that were started without the keeper. */
+  /** The server's book first, then this browser's own, where globes live that were started while the server was away. */
   async function restore(words) {
-    await keeper();
+    await server();
     try {
       return (await ctx.store.restore(words)).visitor;
     } catch (e) {
@@ -315,7 +321,9 @@ export function createGate(ctx, root, live) {
       ask({
         lines: ['What’s your', 'first name?'],
         value,
-        note: lost ? `${lost} Write your name, then press the brand.` : 'Use the name your friends call you. Then press the brand to step inside.',
+        note: lost
+          ? `${lost} Write your name and press the hot iron.`
+          : ['The name your friends call you.', h('br'), 'Then press the hot iron.'],
         check: (t, final) => {
           const r = checkFirstName(t);
           return r.ok || (!final && r.code === 'empty') ? '' : r.reason;
@@ -338,7 +346,7 @@ export function createGate(ctx, root, live) {
       ask({
         lines: ['What does your', 'hat check say?'],
         attrs: { name: 'hat-check', autocomplete: 'off', autocapitalize: 'none', 'aria-label': 'Your hat check, three words' },
-        note: 'The three words on the ticket you were given at the door.',
+        note: 'The three words on the tag you were given at the door.',
         check: (t, final) =>
           final &&
           tidyName(t)
@@ -374,7 +382,7 @@ export function createGate(ctx, root, live) {
     let { store } = ctx,
       ses = store?.session;
     if (!ses && store?.kind === 'api' && new Keep().session('local')) {
-      // they came while the keeper was away: their globe is here, not there
+      // they came while the server was away: their globe is here, not there
       const here = await localStore(ctx);
       if (here?.session) {
         ctx.store = store = here;
@@ -396,9 +404,9 @@ export function createGate(ctx, root, live) {
 
   /** A friend's globe: { firstName, since, ... }, null if there is none, undefined if nobody answers. */
   async function lookUp(id) {
-    await keeper();
+    await server();
     const g = await ctx.store.globe(id).catch((e) => (e.code === 'not-found' ? null : undefined));
-    return g || !id.includes('.') ? g : ((await (await localStore(ctx))?.globe(id).catch(() => null)) ?? g); // a link made without the keeper carries its globe's name itself
+    return g || !id.includes('.') ? g : ((await (await localStore(ctx))?.globe(id).catch(() => null)) ?? g); // a link made without the server carries its globe's name itself
   }
 
   async function enter() {
@@ -458,10 +466,10 @@ export function createGate(ctx, root, live) {
         };
       }
       live.polite('This globe could not be found.');
-      late = g === null ? 'That globe could not be found. This one can be yours.' : 'That globe’s keeper does not answer just now.';
+      late = g === null ? 'That globe could not be found. This one can be yours.' : 'That globe cannot be reached just now.';
     }
     if (me) {
-      if (me.offline) late ||= 'The globe’s keeper does not answer just now. This is your globe as you left it.';
+      if (me.offline) late ||= 'The line is down just now. This is your globe as you left it.';
       tell(['Welcome back,', [bdi(me.visitor.firstName), '.']], building);
       return { visitor: me.visitor, owner: own(me.visitor), how: 'back' };
     }

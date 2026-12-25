@@ -174,6 +174,44 @@ export const MOVES = {
     arm(b, 'R', 0.12, 0.45, 1.05 + 0.12 * sin(t * 3.7 + seed * 2));
     b.head.rx = 0.28;
   },
+  /** Astride with one arm in the air: children on a carousel, and people at a rodeo. */
+  ridewave(b, t = 0, o = {}) {
+    MOVES.ride(b, t, o);
+    arm(b, 'R', 2.5, 0.1, 0.3);
+    b.foreR.rz = 0.3 * sin(t * 5 + (o.seed ?? 0) * 9);
+  },
+  /** Sitting, and one arm up to wave. */
+  sitwave(b, t = 0, o = {}) {
+    MOVES.sit(b, t, o);
+    arm(b, 'R', 2.4, 0.1, 0.35);
+    b.foreR.rz = 0.45 * sin(t * 6 + (o.seed ?? 0) * 9);
+  },
+  /** Sitting with both arms in the air, as one does at the top of a wheel. */
+  sitcheer(b, t = 0, o = {}) {
+    MOVES.sit(b, t, o);
+    const u = 0.18 * sin(t * 3.1 + (o.seed ?? 0) * 9) * sin(t * 0.7);
+    arm(b, 'L', 2.6 + u, 0.1, 0.25);
+    arm(b, 'R', 2.6 - u, 0.1, 0.25);
+    b.head.rx = -0.18;
+  },
+  /** Sitting with both hands held out to a fire. */
+  warm(b, t = 0, o = {}) {
+    MOVES.sit(b, t, o);
+    const u = 0.06 * sin(t * 0.8 + (o.seed ?? 0) * 7);
+    arm(b, 'L', 0.03, 0.95 + u, 0.4, -0.12);
+    arm(b, 'R', 0.03, 0.95 - u, 0.4, -0.12);
+    b.chest.rx = 0.16;
+  },
+  /** A plate in the left hand, and now and then a bite from the right. o.h: sitting on something that high, else standing. */
+  eat(b, t = 0, o = {}) {
+    const { seed = 0 } = o,
+      u = max(0, sin(t * 0.9 + seed * 9) * sin(t * 0.37 + seed * 4)) ** 2;
+    if (o.h) MOVES.sit(b, t, o);
+    else breathe(b, t, seed);
+    arm(b, 'L', 0.1, 0.45, 1.15, -0.3);
+    arm(b, 'R', 0.14, 0.35 + 0.35 * u, 1.0 + 1.15 * u, -0.35);
+    b.head.rx = 0.2 - 0.1 * u;
+  },
   lasso(b, t = 0) {
     MOVES.stand(b, t);
     arm(b, 'R', 2.6, 0.1 + 0.18 * sin(t * 7), 0.5);

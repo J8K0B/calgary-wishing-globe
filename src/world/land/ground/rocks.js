@@ -40,13 +40,14 @@ const _c = new Color();
 
 /**
  * One boulder. at: [x, y, z] of the ground or ice line, r: [rx, ry, rz] half sizes, sunk: share of the height below the line.
- * o: { seed, turn, cuts [per edge at detail 0, 1, 2; -1: not shown], snow 0..1, flat (stepping stones: 0..1), tone 0..1, bed(x, z): how high the ground lies there at least; facets below it are left out }
+ * o: { seed, turn, cuts [per edge at detail 0, 1, 2; -1: not shown], snow 0..1, flat (stepping stones: 0..1), tone 0..1, worn 0..1 (0: a block as it broke, 1: a river stone),
+ *      bed(x, z): how high the ground lies there at least; facets below it are left out }
  */
 export function rock(
   k,
   at,
   r,
-  { seed = 1, turn = 0, cuts = [1, 3, 9], snow = 1, sunk = 0.38, flat = 0, tone = 0.5, glazed = 1, bed = null } = {},
+  { seed = 1, turn = 0, cuts = [1, 3, 9], snow = 1, sunk = 0.38, flat = 0, tone = 0.5, worn = 0, glazed = 1, bed = null } = {},
 ) {
   const g = makeRng(seed * 7919 + 13),
     n = cuts[k.d];
@@ -60,6 +61,7 @@ export function rock(
     planes.push([Math.sin(a) * l, y, Math.cos(a) * l, g.range(0.7, 1.0)]);
   }
   if (flat) planes.push([0.03, 1, -0.02, 0.62 - 0.1 * flat]);
+  const hard = 13 - 8.5 * worn;
   const [rx, ry, rz] = r,
     c = Math.cos(turn),
     s = Math.sin(turn),
@@ -76,13 +78,9 @@ export function rock(
     let q = 0;
     for (const p of planes) {
       const d = (x * p[0] + y * p[1] + z * p[2]) / p[3];
-      if (d > 0) {
-        const d2 = d * d,
-          d4 = d2 * d2;
-        q += d4 * d4 * d4 * d;
-      }
+      if (d > 0) q += d ** hard;
     }
-    let e = q ** (-1 / 13);
+    let e = q ** (-1 / hard);
     if (!(e < 1.35)) e = 1.35;
     e *= src.fit;
     e *=

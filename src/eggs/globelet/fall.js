@@ -12,16 +12,16 @@ import { updateRoom } from '../../world/globe/roomlight.js';
 // the glass fills the picture. There the little picture and the big world look the same from corner to corner, and the camera
 // takes its place before the big globe instead, K times as far away and falling K times as fast. Nobody has moved.
 //
-// Then it glides on through the big glass toward the stall, where a little globe stands.
+// Then it glides on through the big glass toward the midway, where a little globe stands.
 const UP = new Vector3(0, 1, 0),
   ZERO = new Vector3(),
   LAST = 13,
   INTO = Math.log(3); // nearer than LAST it goes through in any case; and how near the next one it glides, inside
-const COLLAR = -3.5; // below this the lacquer base begins, which only the room has
+const COLLAR = -3.5; // below this the base begins, which only the room has
 
 export class Fall {
-  /** front: the heading from which the shelf in the stall can be seen. */
-  constructor(ctx, at, K, front = -0.75) {
+  /** front: the heading from which the shelf in the booth can be seen. */
+  constructor(ctx, at, K, front = 0.12) {
     this.ctx = ctx;
     this.K = K;
     this.front = front;
@@ -32,7 +32,7 @@ export class Fall {
     this.coast = 0;
     this.pull = 0;
     this.soft = 0;
-    this.auto = 0; // the glide afterwards; seconds the way on still leads to the stall; what is left of the sharpness of the little picture; a dive nobody steers
+    this.auto = 0; // the glide afterwards; seconds the way on still leads to the booth; what is left of the sharpness of the little picture; a dive nobody steers
     this.look = new Vector3(0, 0, -1);
     this.near = 1;
     this.speed = 0;
@@ -92,7 +92,7 @@ export class Fall {
     this.zoom.call(pilot, dl, anchor);
     if (mine && pilot.inside && pilot.P.distanceTo(hub) < 0.5) this.over = Math.min(this.over, this.over + dl - (pilot.goal.L - L));
   }
-  /** Is the little globe what the visitor is zooming in on, from before the stall? A finger's breadth beside it counts too. */
+  /** Is the little globe what the visitor is zooming in on, from before the booth? A finger's breadth beside it counts too. */
   #meant() {
     const { pilot, hub, front, a, b } = this;
     if (!this.ctx.entered || !pilot.inside || pilot.path) return false;
@@ -102,7 +102,7 @@ export class Fall {
     return along > 0 && along < 0.8 && b.x * Math.sin(front) + b.z * Math.cos(front) < 0 && b.addScaledVector(a, -along).length() < 0.085;
   }
 
-  /** On the way back to the stall the little globe drifts to the middle of the picture, and the camera round to the side from which the shelf is open: from anywhere else the walls or the roof would stop it. */
+  /** On the way back to the booth the little globe drifts to the middle of the picture, and the camera round to the side from which the shelf is open: from anywhere else the walls or the roof would stop it. */
   #lead(dl, how = 4) {
     const { pilot, hub, front } = this,
       { goal } = pilot,
@@ -242,7 +242,7 @@ export class Fall {
     this.mark.copy(hub);
     ctx.bus.emit('globelet:through', { count: this.count });
   }
-  /** Falling on, slower and slower, through the glass and toward the stall. */
+  /** Falling on, slower and slower, through the glass and toward the booth. */
   #glide(dt) {
     const { pilot, hub, ctx } = this;
     if (pilot.path || !this.pull) {

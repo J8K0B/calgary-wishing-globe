@@ -1,0 +1,97 @@
+/* A globe drawn on paper: ink, one blue, and brass for the plaque. */
+.own-globe {
+  display: block;
+  width: 100%;
+  max-width: 15.5rem;
+  margin-inline: auto;
+  position: relative;
+}
+.own-globe svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.own-globe > svg {
+  transform-origin: 50% 92%;
+}
+.own-globe .sky {
+  fill: #28486b;
+}
+.own-globe .star {
+  fill: #f6e7bd;
+}
+.own-globe .drift {
+  fill: #f7efdc;
+}
+.own-globe .dome-cut {
+  --cut-paper: #f7efdc;
+  max-width: none;
+  mask: none;
+}
+.own-globe .cut {
+  --ground: #f7efdc;
+  color: var(--ink);
+}
+.own-globe .flake {
+  fill: #fffaf0;
+  animation: flake var(--long) linear var(--since) infinite;
+}
+@keyframes flake {
+  from {
+    transform: translate(0, -6px);
+  }
+  50% {
+    transform: translate(var(--drift), 100px);
+  }
+  to {
+    transform: translate(0, 206px);
+  }
+}
+.own-globe .wood {
+  fill: var(--leather);
+  stroke: var(--ink);
+  stroke-width: 2.4;
+  stroke-linejoin: round;
+}
+.own-globe .grain {
+  fill: none;
+  stroke: rgb(38 23 15 / 0.5);
+  stroke-width: 1.4;
+}
+.own-globe .plaque {
+  fill: #e7bf62;
+  stroke: var(--ink);
+  stroke-width: 1.4;
+}
+.own-globe .nail {
+  fill: var(--ink);
+}
+.own-globe .plaque-words {
+  font: 400 17px var(--show);
+  fill: var(--ink);
+}
+.own-globe .glass {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2.6;
+}
+.own-globe .shine {
+  fill: none;
+  stroke: rgb(255 253 244 / 0.75);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+.own-globe .shade {
+  fill: rgb(60 34 10 / 0.24);
+}
+.calm .own-globe .flake {
+  animation: none;
+  transform: translate(0, calc(100px + 6 * var(--drift)));
+}
+@media (forced-colors: active) {
+  .own-globe {
+    forced-color-adjust: none;
+    background: #f0e2c4;
+  }
+}

@@ -1,6 +1,8 @@
-import { h, ja, ended, voices } from './dom.js';
+import { h, ended } from './dom.js';
 import { skyState, moonPhaseName } from '../core/astro.js';
-import { ANCHORS } from '../core/layout.js';
+import { ANCHORS, CONFLUENCE } from '../core/layout.js';
+import { wall } from '../core/clock.js';
+import { useById, AT_REST } from '../../shared/uses.js';
 import { Vector3 } from 'three';
 import { spokenCountdown } from './when.js';
 import './a11y.css';
@@ -21,7 +23,7 @@ export function createLive(root) {
     }
     el.textContent = '';
     setTimeout(() => {
-      el.replaceChildren(...voices(q.text));
+      el.textContent = q.text;
     }, 60);
     timer = setTimeout(next, Math.min(7000, 900 + q.text.length * 45));
   };
@@ -44,7 +46,6 @@ export function createLive(root) {
 const HALF = { name: 'Something half hidden', meaning: 'It is on no list. Touch it, and see.' }; // a secret in plain sight, for whoever goes from thing to thing without a pointer
 const label = (t) => [
   h('span', { class: 'nm', text: t.name || t.id }),
-  t.jp ? [' ', ja(t.jp, t.reading)] : null,
   t.meaning ? h('span', { class: 'mean', text: ended(t.meaning) }) : null,
 ];
 
@@ -84,7 +85,7 @@ export function createReach(ctx, shell, slips) {
           h('button', {
             type: 'button',
             class: 'paper',
-            'data-edge': 't r b l',
+            'data-edge': 'l r',
             'data-touch': t.id,
             onclick: () => use(t.id),
             onfocus: () => {
@@ -97,10 +98,10 @@ export function createReach(ctx, shell, slips) {
         have.set(t.id, li);
       }
       const as = half.has(t.id) ? HALF : t,
-        key = `${as.name}|${as.jp}|${as.meaning}`;
+        key = `${as.name}|${as.meaning}`;
       if (li.dataset.key !== key) {
         li.dataset.key = key;
-        li.firstChild.replaceChildren(...label(as).flat(2).filter(Boolean));
+        li.firstChild.replaceChildren(...label(as).filter(Boolean));
       }
       if (list.children[i] !== li) list.insertBefore(li, list.children[i] || null);
     });
@@ -174,58 +175,76 @@ export function createReach(ctx, shell, slips) {
 }
 
 // ---- the scene in words -----------------------------------------------------------------------------------------------
+// What stands where: a part of a sentence, without a comma, so that several of them make a list. Its place, and how far it reaches.
 const LANDMARKS = [
-  // sentence part, where it stands, how far it reaches
-  ['Mount Fuji, white to the shoulders, with dark rock, gullies and forest below', { x: 0, z: -3.4 }, 3],
-  ['the lake, half frozen, with the mountain upside down in it', { x: -2.35, z: 3.4 }, 2],
-  ['the great vermilion torii with its straw rope', ANCHORS.gate, 0.8],
-  ['the worship hall under a deep snowy roof', ANCHORS.hall, 0.8],
-  ['the rack where wishes hang', ANCHORS.rack, 0.5],
-  ['the souvenir stall', ANCHORS.stall, 0.5],
-  ['a five-story pagoda on a hill', ANCHORS.pagoda, 0.6],
-  ['a belfry with a great bronze bell', ANCHORS.belfry, 0.4],
-  ['three thatched farmhouses with smoke over their roofs', { x: -6.4, z: 2.7 }, 1],
-  ['a steaming hot spring', ANCHORS.onsen, 0.5],
-  ['a meadow of soft white drifts by the water', ANCHORS.meadow, 1],
-  ['a bamboo grove', ANCHORS.bamboo, 0.9],
-  ['a climb of small red gates to the fox shrine', { x: 7, z: 0 }, 0.8],
+  ['the Saddledome with its roof hung like a saddle between two high ends', ANCHORS.dome, 3],
+  ['the Rockies with snow on every peak', { x: 0, z: -8.6 }, 4],
+  ['the Calgary Tower rising from the dip of the roof', ANCHORS.tower, 0.6],
+  ['the towers of downtown with their windows', ANCHORS.downtown, 1],
+  ['the CTrain on its way round the back', ANCHORS.station, 0.5],
+  ['a white cowboy hat big enough to sleep in', ANCHORS.hat, 0.5],
+  ['a marquee that counts the days', ANCHORS.marquee, 0.6],
+  ['a chuckwagon with a hot griddle', ANCHORS.breakfast, 0.4],
+  ['a Ferris wheel', ANCHORS.wheel, 1],
+  ['the booths of the midway', ANCHORS.midway, 0.8],
+  ['a rodeo ring with its chutes', ANCHORS.rodeo, 0.9],
+  ['a plaza with a skating rink and rows of named bricks', ANCHORS.plaza88, 1],
+  ['two white bears in cowboy hats', ANCHORS.bears, 0.4],
+  ['a ski jump', ANCHORS.jump, 0.8],
+  ['the last bend of a bobsled track', ANCHORS.sled, 0.5],
+  ['the ice where the Elbow meets the Bow', CONFLUENCE, 1],
+  ['the red Peace Bridge', ANCHORS.peaceBridge, 1.2],
+  ['a camp of white tipis', ANCHORS.camp, 0.8],
+  ['a mailbox on the near bank', ANCHORS.mailbox, 0.3],
 ];
+const MONTHS = 'January February March April May June July August September October November December'.split(' ');
 const v = new Vector3(),
   right = new Vector3(),
   ahead = new Vector3();
-const list = (a) => {
-  const c = a.some((t) => t.includes(',')) ? ';' : '';
-  return a.length < 2 ? a.join('') : `${a.slice(0, -1).join(`${c || ','} `)}${c} and ${a.at(-1)}`;
-};
+const list = (a) => (a.length < 3 ? a.join(' and ') : `${a.slice(0, -1).join(', ')} and ${a.at(-1)}`);
 const cap = (t) => t[0].toUpperCase() + t.slice(1);
 
 /** What a sighted friend would say, for this hour, this weather and this point of view. An array of paragraphs. */
 export function describeScene(ctx) {
   const { clock, camera } = ctx,
     date = clock.sceneDate(),
+    here = wall(date),
     sky = skyState(date),
     out = [],
     deg = (r) => (r * 180) / Math.PI;
   const tier = ctx.view?.tier || ctx.rig.state?.tier || 'desk',
-    name = ctx.owner?.firstName;
-  const at = new Intl.DateTimeFormat('en-GB', { hour: 'numeric', minute: '2-digit', hour12: true, day: 'numeric', month: 'long' }).format(
-    date,
-  );
+    name = ctx.owner?.firstName,
+    hour = here.getUTCHours();
+  const at = `${hour % 12 || 12}:${String(here.getUTCMinutes()).padStart(2, '0')} ${hour < 5 || hour > 21 ? 'at night' : hour < 12 ? 'in the morning' : hour < 17 ? 'in the afternoon' : 'in the evening'} on ${MONTHS[here.getUTCMonth()]} ${here.getUTCDate()}`;
   const s = deg(sky.sun.alt),
-    morning = sky.hours < 12;
+    morning = hour < 13;
   const light =
     s > 25
       ? 'The sun is high and the snow is bright, with blue shadows'
       : s > 6
         ? `The ${morning ? 'morning' : 'afternoon'} sun is low and the shadows are long`
         : s > -1
-          ? `The sun is ${morning ? 'just up' : 'going down'} and everything is amber and vermilion`
+          ? `The sun is ${morning ? 'just up and the Rockies are pink' : 'going down behind the Rockies and everything is gold'}`
           : s > -7
-            ? `It is ${morning ? 'first light' : 'dusk'}: the sky is deep blue with a warm line at the horizon`
+            ? `It is ${morning ? 'first light' : 'dusk'}. The sky is deep blue with a warm line along the mountains`
             : s > -14
-              ? 'It is nearly dark, and the lanterns carry the scene'
-              : 'It is night, indigo and quiet';
-  out.push(`It is ${at} in the globe. ${light}.${(ctx.u?.uLamp?.value ?? 0) > 0.4 ? ' The stone lanterns and the windows are lit.' : ''}`);
+              ? 'It is nearly dark, and the lamps have the scene to themselves'
+              : 'It is night, dark blue and still';
+  out.push(`It is ${at} in Calgary. ${light}.${(ctx.u?.uLamp?.value ?? 0) > 0.4 ? ' The street lamps and the windows are lit.' : ''}`);
+
+  const lamps = ctx.dome?.lamps ?? 0,
+    use = ctx.dome?.use;
+  out.push(
+    `${
+      lamps
+        ? `Along the red rim of the Dome ${lamps === 1 ? 'one lamp burns' : `${lamps.toLocaleString('en-CA')} lamps burn`}, one for every vote.`
+        : 'A red band runs round the rim of the Dome, with a row of lamps that wait for the votes.'
+    }${
+      (ctx.dome?.clearness ?? 0) > 0.5
+        ? ` Its roof is clear as a window now. On the floor below stands ${use && use !== AT_REST ? useById[use]?.short || 'something new' : 'a sheet of ice with a hockey game on it'}.`
+        : ''
+    }`,
+  );
 
   const phase = moonPhaseName(sky.moon.phase),
     what = /quarter/.test(phase) ? `at its ${phase}` : phase === 'full moon' ? 'full' : `a ${phase}`;
@@ -238,15 +257,17 @@ export function describeScene(ctx) {
     kind = ctx.weather?.kind;
   out.push(
     energy > 0.25
-      ? 'The globe has just been shaken: snow whirls round the mountain and settles again.'
-      : (ctx.weather?.mix?.mist ?? 0) > 0.1
-        ? 'Mist lies on the lake, and a few flakes drift through it.'
-        : kind === 'clear'
-          ? 'The air is clear. Hardly a flake is falling.'
-          : `Snow ${falling > 0.65 ? 'is falling thickly, slowly' : 'falls slowly'}, as if through water.`,
+      ? 'The globe has just been shaken. Snow whirls round the Dome and settles again.'
+      : (ctx.weather?.warm ?? 0) > 0.35
+        ? 'A chinook is blowing. The wind is warm, the snow is going, and an arch of clear sky stands over the mountains.'
+        : (ctx.weather?.mix?.mist ?? 0) > 0.1
+          ? 'Mist lies on the river, and a few flakes drift through it.'
+          : kind === 'clear'
+            ? 'The air is clear. Hardly a flake is falling.'
+            : `Snow ${falling > 0.65 ? 'is falling thickly, slowly' : 'falls slowly'}, as if through water.`,
   );
 
-  if (ctx.season?.id) out.push(ctx.season.seen);
+  if (ctx.season?.id && ctx.season.seen) out.push(ctx.season.seen);
 
   // What stands where, seen from the camera as it is now.
   // An open slip pushes the picture aside, and the camera looks past its aim then: so the aim counts, not the lens.
@@ -260,7 +281,8 @@ export function describeScene(ctx) {
     right.set(-ahead.z, 0, ahead.x).normalize();
   }
   const side = { left: [], middle: [], right: [], behind: [] };
-  for (const [text, at, r] of LANDMARKS) {
+  const marks = ctx.horse?.present ? [...LANDMARKS, ['a horse at a hitching rail', ANCHORS.horse, 0.4]] : LANDMARKS;
+  for (const [text, at, r] of marks) {
     v.set(at.x, -3, at.z).sub(camera.position);
     const far = v.dot(ahead),
       across = v.dot(right);
@@ -271,9 +293,9 @@ export function describeScene(ctx) {
   out.push(
     tier === 'macro'
       ? 'You are very close, inches from the surface of things.'
-      : tier !== 'desk'
+      : inside
         ? 'You are inside the glass, just above the snow.'
-        : `You are at the desk. The whole globe stands before you on its ${ctx.rewards?.coat || 'black'} lacquer base${name ? `; the brass plaque reads “${name}’s Fuji, 2027”` : ''}.`,
+        : `You are at the desk. The whole globe stands before you on its walnut foot${name ? `, with ${name}’s name on the buckle` : ''}.`,
   );
   for (const [k, t] of [
     ['middle', 'In front of you: '],
@@ -283,11 +305,7 @@ export function describeScene(ctx) {
   ])
     if (side[k].length) out.push(`${t}${near(side[k])}.`);
 
-  out.push(
-    clock.turned
-      ? 'The year has turned: it is the Year of the Sheep. The horse is only a painting now.'
-      : `${ctx.horse?.present ? 'A horse waits beside the wish rack. ' : ''}The year turns in ${spokenCountdown(clock)}.`,
-  );
+  out.push(clock.turned ? 'It is 2027 in Calgary, and the count is open.' : `New Year in Calgary is ${spokenCountdown(clock)} away.`);
   return out.map(cap);
 }
 
@@ -297,7 +315,7 @@ export function describeCanvas(ctx, root) {
     help = h('p', {
       hidden: true,
       id: 'globe-keys',
-      text: 'Arrow keys turn the globe, plus and minus zoom, Space shakes it. Enter touches what stands in the middle, Escape steps back, Home shows the whole globe. Tab goes through the things you can touch.',
+      text: 'Arrow keys turn the globe, plus and minus go in and out, Space shakes it. Enter touches what stands in the middle, Escape steps back, Home shows the whole globe. Tab leads to the tools, and then through the things you can touch.',
     });
   root.append(help);
   canvas.setAttribute('role', 'application');
@@ -312,7 +330,7 @@ export function describeCanvas(ctx, root) {
     },
     text: 'Skip to the tools',
   });
-  document.body.prepend(skip);
+  canvas.after(skip); // the next stop after the globe: there are forty things to touch behind it
   // At the gate there is one thing to do. Afterwards whoever has just pressed Enter goes on from the globe, not from nowhere.
   canvas.tabIndex = -1;
   skip.hidden = true;

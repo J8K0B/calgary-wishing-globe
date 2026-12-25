@@ -119,7 +119,7 @@ export function createServices(ctx) {
       floorR: 1.6, //                what may be built on the floor stays within this radius and under `ceiling`
       ceiling: 1.55, //              height above the floor that is free under the roof
       clearness: 0, //               how clear the roof is now, 0..1
-      clear: soon, //                clear(amount 0..1, seconds = 2.5): resolves when it is
+      clear: soon, //                clear(amount 0..1, seconds = 2.5, { from: [x, y, z] }): resolves when it is. from: where on the roof it begins, else in the middle
       // uses.system.js: what stands on the floor
       use: 'hockey', //              what stands there now: 'hockey' is the ice, else an id of shared/uses.js
       home: 'hockey', //             what it goes back to by itself: the ice, or the visitor's own choice once they have voted
@@ -129,6 +129,7 @@ export function createServices(ctx) {
       // dome.system.js: the building
       house(/* 0..1 | null, seconds */) {}, // the light over seats and floor; null: as the hour has it
       board(/* lines (1 to 3 short strings) | null, seconds = 6 */) {}, // the board over the middle
+      lift: soon, //                 lift(up = true, seconds = 2.2): the board goes up under the roof, out of the way of a show, or comes back
       lamps: 0, //                   how many lamps burn on the ring beam: one for every vote
       setLamps(/* count, { mine = null } */) {}, // mine: the number of the visitor's own lamp
       light: soon, //                light({ number, name }): a new lamp comes on, for good. Resolves when it burns
@@ -145,9 +146,10 @@ export function createServices(ctx) {
       at: [-0.7, -2.7, 4.62],
       front: [0.06, 0, 1], //         the way it faces
       drop: soon, //                  drop({ from: [x, y, z] | null, use, name }): a ticket stub falls into it. Resolves when it has gone in
-      tip: soon, //                   it lifts its brim to whoever greets it
-      stir: soon, //                  stir(seconds): the stubs go round in it, before the draw
-      toss: soon, //                  toss({ name | null }): all stubs fly up like snow, one turns to gold and climbs away over the mountains
+      tip: soon, //                   it lifts its brim to whoever greets it: tip({ to: [x, y, z] }), else to the camera
+      stir: soon, //                  stir(seconds): the stubs go round in it, before the draw. stir(0) ends it at once, and so does toss()
+      toss: soon, //                  toss({ name | null, ... }): all stubs fly up like snow, one turns to gold and climbs away over the mountains. Every time and place of it can be chosen: TOSS in hat.piece.js
+      gold: { at: [0, 0, 0], visible: false }, // the golden one, for a camera that follows it
     },
     /** plaza/marquee.piece.js: the sign on the plaza. By itself it counts the days */
     marquee: { at: [-2.4, -2.5, 4.45], say(/* lines (1 to 3 strings) | null, seconds = 20 */) {} },
@@ -161,7 +163,7 @@ export function createServices(ctx) {
     /** city/*: the Calgary Tower and the CTrain */
     tower: { at: [-0.1, 1.4, -6.2], flame(/* on, seconds */) {}, burning: false },
     train: { at: null, pass: soon, holiday(/* on */) {}, ride: soon },
-    /** city/fireworks.system.js: rockets over the Dome. launch({ at, color, size, delay }); show(seconds) */
+    /** city/fireworks.system.js: rockets over the Dome. launch({ at, color, size, delay, shape }); show(seconds) */
     fireworks: { launch: nothing, show: soon },
     /** seasons.system.js: what the calendar has dressed the globe in. id is '' on most days; 'season' on the bus when it changes. seen: a sentence for those who listen */
     season: { id: '', name: '', meaning: '', seen: '' },

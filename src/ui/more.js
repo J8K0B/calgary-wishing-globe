@@ -1,10 +1,10 @@
 import { REVISION } from 'three';
-import { h, ja } from './dom.js';
+import { h } from './dom.js';
 import { icon } from './icons.js';
 import { describeScene } from './a11y.js';
-import { privacy } from './settings.js';
+import { privacy } from './kept.js';
 
-// What does not need a place on the strip: More, the scene in words, and a page about the piece.
+// What does not need a place on the strip: More, the scene in words, and a page about the globe.
 export function defineMore(ctx, slips, bar, say) {
   const { bus } = ctx;
   slips.define('more', {
@@ -29,7 +29,7 @@ export function defineMore(ctx, slips, bar, say) {
                   'aria-pressed': t.state ? String(!!on) : null,
                   onclick: (e) => bar.use(t, e),
                 },
-                typeof name === 'string' ? icon(name, 26) : name,
+                typeof name === 'string' ? icon(name, 28) : name,
                 h(
                   'span',
                   { class: 'row-text' },
@@ -101,36 +101,58 @@ export function defineMore(ctx, slips, bar, say) {
               ['P', 'photo mode'],
               ['Home, Escape', 'step back out'],
             ];
+      const sect = (title, ...kids) => h('section', { class: 'sect small' }, h('h3', { text: title }), kids);
+      // the server has a page about the draw. Without one, the slip of the ballot tells the same (src/ui/vote)
+      const draw =
+        ctx.store?.kind === 'api'
+          ? h(
+              'a',
+              { class: 'btn', href: new URL('draw', document.baseURI).href, target: '_blank', rel: 'noopener' },
+              'How the draw works',
+              h('span', { class: 'vh', text: ' (opens a new page)' }),
+            )
+          : slips.has('draw')
+            ? h('button', { class: 'btn', type: 'button', onclick: () => slips.open('draw'), text: 'How the draw works' })
+            : null;
       el.append(
-        h(
-          'p',
-          {},
-          'A snow globe holding Mount Fuji at New Year. Everything in it is worked out in code and drawn live: no photographs, no film, no recordings. Its sky keeps your hour and tonight’s moon.',
+        h('p', {
+          text: 'Calgary under glass, with the Saddledome in the middle and the Rockies behind it. Everything here is worked out in code and drawn live. No photographs, no film, no recordings. Inside it is always Calgary time, under tonight’s moon.',
+        }),
+        sect(
+          'The vote',
+          h('p', {
+            text: 'What should the Saddledome be next? Take a ballot from the great white hat, look at each idea on the floor of the Dome, and mark one. One person, one ballot, and you can change it until New Year.',
+          }),
+          h('p', {
+            text: 'Every ballot lights a lamp on the rim. How the vote stands stays a secret until midnight in Calgary. Then the count is opened and one name comes out of the hat. That person gets a snow globe made only for them.',
+          }),
+          draw ? h('p', {}, draw) : null,
         ),
-        h(
-          'p',
-          {},
-          'On the rack at the shrine hang ',
-          ...ja('絵馬', 'ema').filter(Boolean),
-          ', wooden plaques with wishes for 2027, the Year of the Sheep. And there are secrets. The stamp book keeps count.',
+        sect(
+          'The Brand Book',
+          h('p', {
+            text: `${ctx.eggs.catalog.length} things are hidden in here. Each one you find leaves its brand in your book. Turn the globe, get close, touch what looks back at you, and come by at another hour.`,
+          }),
         ),
-        h(
-          'section',
-          { class: 'sect small' },
-          h('h3', { text: 'Finding your way' }),
+        sect(
+          'Finding your way',
           h(
             'dl',
             { class: 'keys' },
             keys.map(([k, t]) => [h('dt', { text: k }), h('dd', { text: t })]),
           ),
         ),
-        h(
-          'section',
-          { class: 'sect small' },
-          h('h3', { text: 'What is kept' }),
+        sect(
+          'Where we are',
+          h('p', {
+            text: 'The place where the Elbow meets the Bow is called Mohkinstsis, which means elbow. This is Treaty 7 land, home of the Siksika, Kainai, Piikani, Tsuut’ina and Îyârhe Nakoda. Their camp at the Stampede has been there since 1912.',
+          }),
+        ),
+        sect(
+          'What is kept',
           privacy(ctx).map((t) => h('p', { text: t })),
         ),
-        h('p', { class: 'small faint' }, `three.js r${REVISION}. Lettering: Sancreek, Zilla Slab and Caveat, SIL Open Font License.`),
+        h('p', { class: 'small faint' }, `three.js r${REVISION}. Type: Sancreek, Zilla Slab and Caveat, SIL Open Font License.`),
       );
     },
   });

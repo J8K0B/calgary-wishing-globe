@@ -1,0 +1,286 @@
+import { h, bdi, slot } from '../dom.js';
+import { CLAIM_DAYS } from '../../../shared/config.js';
+import { useById } from '../../../shared/uses.js';
+import { possessive } from '../../../shared/names.js';
+import { kept } from '../vote/ticket.js';
+import { claimForm } from './claim.js';
+import { ownGlobe } from './globe.js';
+import './letter.css';
+
+// The New Year letter. The hat has gone round and one name has come out of it: everybody gets post, and there are three kinds of it. Whoever was drawn hears
+// it here, and says what should be in the globe that will be made only for them. The coyote brings the letter (ctx.post). Where there is no post, it opens by
+// itself as soon as nothing else is going on.
+//
+//   ctx.ui.open('letter')     what fits: won, claim, sent, voted, missed, alone (a globe without a server, where nobody was drawn)
+const button = (text, act, cls = '') => h('button', { class: `btn ${cls}`, type: 'button', onclick: act }, text);
+const many = (n, one, more) => `${n.toLocaleString('en-CA')} ${n === 1 ? one : more}`;
+/** The day in Calgary, "January 31". */
+const day = (ms) => new Intl.DateTimeFormat('en-CA', { day: 'numeric', month: 'long', timeZone: 'Etc/GMT+6' }).format(new Date(ms));
+/** Seconds between two questions whether the hat has gone round. */
+const AGAIN = [4, 8, 15, 30, 60, 120, 300];
+
+export function installLetter(ctx) {
+  const { bus, clock, store } = ctx;
+  const own = () => ctx.owner?.mine !== false && !!store?.session,
+    name = () => ctx.owner?.firstName || '',
+    outcome = () => (own() ? (ctx.me?.outcome ?? null) : null);
+  let now = null, // the open slip's api
+    view = '',
+    feted = false;
+
+  // ---- the letters ---------------------------------------------------------------------------------------------------------------
+  const count = (o) => many(o.voters, 'ballot', 'ballots'),
+    votesFor = (o, use) => o.results.find((r) => r.use === use)?.votes ?? 0;
+  const hello = () => slot('Happy New Year, {0}.', bdi(name()));
+  const results = (cls = 'red') => button('See the results', () => ctx.ui.open('results'), cls);
+  const lamp = (b) =>
+    button('Show me my lamp', () => {
+      ctx.ui.close('letter');
+      ctx.systems.vote?.look();
+    });
+  const show = (v) => {
+    now?.rebuild({ view: v });
+    now?.el.querySelector('h2')?.focus({ preventScroll: true });
+    if (now) now.body.scrollTop = 0;
+  };
+
+  /** The most beautiful one. */
+  function won(el, api, o) {
+    const b = ctx.me.ballot,
+      globe = ownGlobe({ use: b?.use ?? 'own', plaque: o.claim.plaque || name(), lamps: o.voters });
+    api.title('It is yours.');
+    el.append(
+      h(
+        'p',
+        { class: 'letter-lead' },
+        slot(
+          `{0}, the hat went round at midnight with ${count(o)} in it. The one that turned to gold was number ${b?.number ?? ''}.`,
+          bdi(name()),
+        ),
+      ),
+      h(
+        'div',
+        { class: 'letter-prize' },
+        globe.el,
+        h('div', { class: 'letter-gold', 'aria-hidden': 'true' }, h('span', { text: 'No.' }), h('b', { text: b?.number ?? '' })),
+      ),
+      h('p', { text: 'Now there will be one more snow globe in the world, made only for you. What belongs in it?' }),
+      h(
+        'p',
+        {},
+        button('Claim my globe', () => show('claim'), 'red'),
+      ),
+      h('p', { class: 'small faint', text: `Take your time. The hat waits for you until ${day(Date.parse(o.at) + CLAIM_DAYS * 864e5)}.` }),
+    );
+    if (!feted) {
+      feted = true;
+      setTimeout(globe.shake, 900);
+      ctx.audio.play('chime', { gain: 0.9, delay: 0.5 });
+      ctx.snow.gold(60);
+      ctx.fireworks.show(10);
+      ctx.dome.crowd.cheer(1);
+    }
+  }
+  function claim(el, api, o) {
+    const globe = ownGlobe({ use: ctx.me.ballot?.use ?? 'own', plaque: o.claim.plaque || name(), lamps: o.voters });
+    api.title('Your globe');
+    el.append(
+      globe.el,
+      claimForm(ctx, {
+        claim: o.claim,
+        name: name(),
+        plaque: globe.write,
+        sent(next) {
+          if (next) ctx.me.outcome = next;
+          bus.emit('outcome', { outcome: ctx.me.outcome });
+          ctx.snow.gold(20);
+          show('sent');
+        },
+      }),
+    );
+  }
+  function sent(el, api, o) {
+    const c = o.claim,
+      gone = !c.plaque; // whoever makes it has thrown the claim away, because the globe has been sent
+    api.title(gone ? 'Your globe is out in the world' : 'Thank you. We have it all.');
+    if (gone) {
+      el.append(
+        ownGlobe({ use: ctx.me.ballot?.use ?? 'own', plaque: name(), lamps: o.voters }).el,
+        h('p', { text: 'We hope it snows in there every time you want it to.' }),
+        h('p', {}, results('')),
+      );
+      return;
+    }
+    el.append(
+      ownGlobe({ use: ctx.me.ballot?.use ?? 'own', plaque: c.plaque, lamps: o.voters }).el,
+      h('p', { text: 'Somebody will write to you, and then your globe gets made.' }),
+      h(
+        'dl',
+        { class: 'letter-list' },
+        h('dt', { class: 'kicker', text: 'In it' }),
+        h('dd', { class: 'hand', dir: 'auto', text: c.inside || 'The Dome, and snow' }),
+        h('dt', { class: 'kicker', text: 'On the plaque' }),
+        h('dd', { class: 'hand', dir: 'auto', text: c.plaque }),
+      ),
+      h('p', {
+        class: 'small',
+        text: c.shown ? 'The others can read your first name beside the results.' : 'Nobody else hears that it was you.',
+      }),
+      h(
+        'p',
+        { class: 'letter-acts' },
+        button('Put something right', () => show('claim')),
+        results(''),
+      ),
+    );
+  }
+
+  function voted(el, api, o) {
+    const b = ctx.me.ballot,
+      others = b ? votesFor(o, b.use) - 1 : 0,
+      same =
+        others < 1
+          ? b?.use === 'own'
+            ? 'Nobody else dropped in an idea of their own. Keep yours.'
+            : 'You were the only one behind that door. Somebody has to be first.'
+          : b.use === 'own'
+            ? `${many(others, 'other person', 'others')} dropped in an idea of their own, too.`
+            : `${many(others, 'other person', 'others')} chose the same door.`;
+    api.title('Thank you for your vote');
+    el.append(
+      h('p', { class: 'letter-lead' }, hello()),
+      h(
+        'p',
+        {},
+        o.winner
+          ? slot(
+              `The hat went round at midnight with ${count(o)} in it. The one that turned to gold was {0}.`,
+              bdi(possessive(o.winner.firstName)),
+            )
+          : `The hat went round at midnight with ${count(o)} in it. One turned to gold, and this time it was somebody else’s.`,
+      ),
+      b ? kept(b) : '',
+      h('p', { text: `${b ? `${same} Lamp ${b.number} stays on. ` : ''}The Dome has a whole new year ahead of it.` }),
+      h('p', { class: 'letter-acts' }, results(), b ? lamp(b) : null),
+    );
+  }
+  function missed(el, api, o) {
+    const fresh = !(+new Date(ctx.owner?.since ?? NaN) < clock.changeover);
+    api.title(fresh ? 'What happened at midnight' : 'A letter from the Dome');
+    el.append(
+      h('p', { class: 'letter-lead' }, hello()),
+      h('p', {
+        text: `The great white hat went round with ${count(o)} in it. The question was what the Saddledome could be next, and people had ideas.`,
+      }),
+      h(
+        'p',
+        {},
+        o.winner
+          ? slot('One name came out of the hat: {0}.', bdi(o.winner.firstName))
+          : 'One name came out of the hat, and whoever it belongs to knows by now.',
+      ),
+      h('p', { text: 'The twelve doors stay open. Have a look at what people chose, and walk in.' }),
+      h('p', {}, results()),
+    );
+  }
+  /** No server, no draw. */
+  function alone(el, api, o) {
+    const b = ctx.me.ballot;
+    api.title('A letter from the Dome');
+    el.append(
+      h('p', { class: 'letter-lead' }, hello()),
+      b
+        ? h('p', {
+            text: `This globe runs in your browser alone, so there was one ballot in the hat. It said: ${useById[b.use]?.title}. A clear result.`,
+          })
+        : h('p', {
+            text: 'This globe runs in your browser alone, so the hat was very quiet at midnight. The twelve doors are open to you all the same.',
+          }),
+      b ? kept(b) : '',
+      h('p', {
+        text: b
+          ? `Lamp ${b.number} stays on, and the Dome has a whole new year ahead of it.`
+          : 'The Dome has a whole new year ahead of it.',
+      }),
+      h('p', { class: 'letter-acts' }, b ? lamp(b) : results()),
+    );
+  }
+
+  const views = { won, claim, sent, voted, missed, alone };
+  function choice(asked) {
+    const o = outcome();
+    if (!o) return '';
+    if (!o.drawn) return 'alone';
+    if (o.you !== 'won') return o.you;
+    return ['won', 'claim', 'sent'].includes(asked) ? asked : o.claim.sentAt ? 'sent' : 'won';
+  }
+  ctx.ui.define('letter', {
+    title: 'A letter from the Dome',
+    kicker: () => (name() ? `For ${name()}` : 'New Year’s post'),
+    className: 'letter-slip',
+    build(el, data, api) {
+      now = api;
+      view = choice(data?.view);
+      api.el.dataset.view = view;
+      if (!view) {
+        el.append(h('p', { text: 'There is no letter yet. On New Year’s Eve the hat goes round, and after that everybody gets post.' }));
+        return;
+      }
+      views[view](el, api, outcome());
+      read();
+    },
+    onClose() {
+      now = null;
+      view = '';
+    },
+  });
+  /** It has been opened. The coyote need not bring it again, on whatever device. */
+  function read() {
+    const o = outcome();
+    if (!o || o.readAt) return;
+    o.readAt = new Date(clock.now()).toISOString();
+    Promise.resolve(store.letterRead()).catch(() => {});
+  }
+
+  // ---- the post --------------------------------------------------------------------------------------------------------------------
+  const open = () => ctx.ui.open('letter');
+  let sentOut = null, // which draw the coyote has been told of
+    tries = 0,
+    timer = 0;
+  const quiet = () => {
+    const c = ctx.systems.changeover;
+    return ctx.entered && !document.hidden && !c?.due && !c?.on && !ctx.ceremony.busy && !ctx.ui.panel && !ctx.walk.busy;
+  };
+  /** Without a coyote: as soon as nothing else is going on. */
+  function wait() {
+    clearTimeout(timer);
+    timer = setTimeout(() => (quiet() ? open() : wait()), 1800);
+  }
+  function deliver() {
+    const o = outcome();
+    if (!o || !clock.turned) return;
+    const mail = o.drawn || store.counted === false;
+    if (!mail) return ask();
+    if (sentOut === o.at) return;
+    if (o.readAt && !ctx.systems.post) return;
+    sentOut = o.at;
+    if (ctx.systems.post) ctx.post.put({ id: 'draw', kind: 'letter', title: 'From the Dome, about the hat', open, read: !!o.readAt });
+    else wait();
+  }
+  /** The year has turned and nobody has been drawn yet: that takes the server a moment, or it cannot be reached. */
+  function ask() {
+    clearTimeout(timer);
+    timer = setTimeout(
+      () => (document.hidden || ctx.systems.changeover?.on ? ask() : ctx.ui.refresh().then(() => outcome()?.drawn || deliver())),
+      AGAIN[Math.min(tries++, AGAIN.length - 1)] * 1000,
+    );
+  }
+  bus.on('outcome', deliver);
+  bus.on('changeover:done', () => clock.turned && deliver());
+  bus.on('day', () => clock.turned && !outcome() && own() && ctx.ui.refresh());
+  // a guest’s page begins without knowing anything of New Year
+  if (clock.turned && own()) {
+    if (outcome()) deliver();
+    else ctx.ui.refresh();
+  }
+}

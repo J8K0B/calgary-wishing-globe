@@ -1,4 +1,4 @@
-/* The guided walk: a strip in the place of the toolbar, a small sheet that leads back to it, and the slip that asks how long it may be. */
+/* The guided walk: a long ticket in the place of the toolbar, a small sheet that leads back to it, and the slip that asks how long it may be. */
 .walk {
   position: absolute;
   z-index: 3;
@@ -6,36 +6,36 @@
 }
 .walk.paper {
   --light: linear-gradient(100deg, rgb(255 251 240 / 0.3), rgb(52 34 14 / 0.08));
+  --cut: radial-gradient(circle, #000 1.7px, #0000 2.2px); /* the line along which the stub with the keys comes off */
   animation: walk-in 0.5s var(--ease);
 }
-.walk .title {
-  font-size: 1.25rem;
-  line-height: 1.3;
+.walk.rests,
+.walk-pill.rests,
+.shell[data-panel] .walk-pill {
+  display: none;
 }
-.walk-jp {
-  margin-top: 0.05rem;
-  font-size: 0.9375rem;
-  line-height: 1.4;
-  color: var(--ink-soft);
+.walk .title {
+  font-size: 1.375rem;
+  line-height: 1.25;
 }
 .walk-text {
-  margin-top: 0.25rem;
+  margin-top: 0.2rem;
   font-size: 0.9375rem;
   line-height: 1.5;
   text-wrap: pretty;
 }
-.walk-seal {
+.walk-brand {
   float: right;
-  width: 3.2rem;
-  height: 3.2rem;
-  margin: -0.3rem -0.1rem 0 0.7rem;
+  width: 3.5rem;
+  height: 3.5rem;
+  margin: -0.2rem -0.1rem 0 0.8rem;
   opacity: 0;
 }
-.walk-seal.down {
-  opacity: 0.94;
+.walk-brand.down {
+  opacity: 1;
 }
-.walk-seal.press {
-  animation: walk-stamp 0.42s cubic-bezier(0.3, 0, 0.3, 1) both;
+.walk-brand.press {
+  animation: walk-brand 0.9s cubic-bezier(0.3, 0, 0.3, 1) both;
 }
 .walk-keys {
   display: flex;
@@ -51,15 +51,15 @@
 .walk-back .icon {
   scale: -1 1;
 }
-.walk-key:disabled {
-  opacity: 0.35;
+.walk-key:hover {
+  color: var(--red);
 }
 .walk-key:active .icon {
   transform: scale(0.9);
 }
 .walk-count {
   font-size: 0.875rem;
-  color: var(--ink-faint);
+  color: var(--ink-soft);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -76,9 +76,7 @@
   align-items: center;
   width: max-content;
   max-width: calc(100vw - 2rem);
-  --e: 8px;
-  --el: 320px;
-  --ex: -110px;
+  padding-inline: 0.4rem 0.2rem;
   animation: walk-in 0.5s var(--ease);
 }
 .walk-lead {
@@ -86,7 +84,7 @@
   align-items: center;
   gap: 0.5rem;
   min-height: 48px;
-  padding-inline: 1rem 0.2rem;
+  padding-inline: 0.7rem 0.2rem;
   font-weight: 600;
 }
 .walk-lead:hover span {
@@ -104,10 +102,6 @@
 .walk-away:hover {
   color: var(--red);
 }
-.shell[data-panel] .walk-pill,
-.walk-pill.rests {
-  display: none;
-}
 
 @media (orientation: portrait) {
   .walk {
@@ -117,9 +111,12 @@
     padding: 1.15rem calc(1.25rem + var(--sr)) calc(0.2rem + var(--sb)) calc(1.25rem + var(--sl));
   }
   .walk.paper {
-    --l: var(--whole);
-    --b: var(--whole);
-    --r: var(--whole);
+    --l: var(--none);
+    --b: var(--none);
+    --r: var(--none);
+    --cut-size: 8px 8px;
+    --cut-at: 0 calc(100% - 54px - var(--sb));
+    --cut-repeat: round no-repeat;
   }
   .walk-words,
   .walk-keys {
@@ -130,7 +127,8 @@
     min-height: 7.5rem;
   }
   .walk-keys {
-    margin-top: 0.15rem;
+    margin-top: 0.7rem;
+    min-height: 50px;
     gap: 0.15rem;
   }
   .walk-back {
@@ -141,10 +139,17 @@
   }
   /* an open slip has the words' room */
   .shell[data-panel] .walk {
-    padding-top: 0.45rem;
+    padding-top: 0.3rem;
+  }
+  .shell[data-panel] .walk.paper {
+    --t: var(--none);
+    --cut: var(--none);
   }
   .shell[data-panel] .walk-words {
     display: none;
+  }
+  .shell[data-panel] .walk-keys {
+    margin-top: 0;
   }
   .walk-pill {
     bottom: calc(var(--bar) + var(--sb) + 10px);
@@ -155,43 +160,50 @@
 }
 @media (orientation: landscape) {
   .walk {
+    --stub: 13.4rem;
     left: 50%;
     translate: -50%;
     bottom: calc(0.7rem + var(--sb));
-    width: min(52rem, 100vw - 2rem - var(--sl) - var(--sr));
+    width: min(54rem, 100vw - 2rem - var(--sl) - var(--sr));
     display: flex;
     align-items: center;
-    gap: 1.4rem;
-    padding: 0.7rem 1.4rem 0.75rem 1.7rem;
+    padding: 0.8rem 0 0.85rem 1.7rem;
+  }
+  .walk.paper {
+    --cut-size: 8px 8px;
+    --cut-at: calc(100% - var(--stub) + 4px) 0;
+    --cut-repeat: no-repeat round;
   }
   .walk-words {
     flex: 1;
     min-width: 0;
-    min-height: 4.6rem;
+    min-height: 4.4rem;
     position: relative;
-    padding-inline-start: 4.4rem; /* room for the stamp */
+    padding-inline: 4.7rem 1.5rem; /* room for the brand */
   }
-  .walk-seal {
+  .walk.plain .walk-words {
+    padding-inline-start: 0;
+  }
+  .walk-brand {
     float: none;
     position: absolute;
     left: -0.2rem;
     top: 50%;
-    margin: -1.6rem 0 0;
-  }
-  .walk .title,
-  .walk-jp {
-    display: inline-block;
-    margin-inline-end: 0.7rem;
+    width: 4rem;
+    height: 4rem;
+    margin: -2rem 0 0;
   }
   .walk-text {
-    margin-top: 0;
+    margin-top: 0.1rem;
     font-size: 1rem;
   }
   .walk-keys {
     flex: none;
     flex-wrap: wrap;
     justify-content: center;
-    width: 10.8rem;
+    box-sizing: border-box;
+    width: var(--stub);
+    padding-inline: 1rem;
   }
   .walk-count {
     margin-inline-end: 0.9rem;
@@ -199,6 +211,10 @@
   .shell[data-panel] .walk {
     left: calc((100vw - var(--wall, 0px)) / 2);
     width: auto;
+    padding-inline: 0;
+  }
+  .shell[data-panel] .walk.paper {
+    --cut: var(--none);
   }
   .shell[data-panel] .walk-words {
     display: none;
@@ -213,10 +229,13 @@
 @media (orientation: landscape) and (max-height: 480px) {
   .walk {
     bottom: 0;
-    padding-block: 0.45rem calc(0.4rem + var(--sb));
+    padding-block: 0.55rem calc(0.45rem + var(--sb));
+  }
+  .walk.paper {
+    --b: var(--none);
   }
   .walk .title {
-    font-size: 1.0625rem;
+    font-size: 1.125rem;
   }
   .walk-words {
     min-height: 0;
@@ -232,53 +251,49 @@
     transform: translateY(24px);
   }
 }
-@keyframes walk-stamp {
+/* the iron comes down hot, and the brand cools */
+@keyframes walk-brand {
   from {
     opacity: 0;
-    transform: scale(1.7) rotate(5deg);
+    transform: scale(1.6) rotate(5deg);
+    filter: drop-shadow(0 0 7px #ff7a2c);
   }
-  60% {
+  30% {
     opacity: 1;
     transform: scale(0.94);
+    filter: drop-shadow(0 0 7px #ff7a2c);
   }
-  to {
-    opacity: 0.94;
+  45% {
+    transform: none;
   }
 }
 
 /* ---- how long do you have? */
-.walk-slip .slip-body {
-  font-size: 0.9375rem;
-  line-height: 1.5;
-}
-.walk-slip .slip-body > p:first-child {
-  margin-top: 0.2rem;
-}
 .walk-lengths {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 0.6rem;
+  gap: 0.75rem;
+  padding-block: 0.3rem 0.2rem;
 }
 .walk-length {
+  --paper: #f7ebd2;
   display: flex;
   flex-direction: column;
   align-items: center;
   width: 100%;
-  padding: 0.5rem 0.2rem 0.65rem;
+  padding: 0.95rem 0.2rem 1rem;
   text-align: center;
-  background: rgb(255 251 240 / 0.4);
-  box-shadow: 0 0 0 1px var(--hair);
-  transition:
-    background 0.2s,
-    box-shadow 0.2s;
+  transition: translate 0.2s var(--ease);
+}
+.walk-length::after {
+  box-shadow: 0 1px 4px 4px rgb(6 4 3 / 0.18);
 }
 .walk-name {
-  font: 400 1.1875rem/1.4 var(--show);
-  letter-spacing: -0.03em;
+  font: 400 1.3125rem/1.3 var(--show);
 }
 .walk-length b {
-  font-size: 1.125rem;
-  line-height: 1.35;
+  font-size: 1.0625rem;
+  line-height: 1.5;
   font-weight: 600;
   color: var(--red);
 }
@@ -288,27 +303,11 @@
   color: var(--ink-faint);
 }
 .walk-length:hover {
-  background: rgb(255 251 240 / 0.7);
-  box-shadow: 0 0 0 1.5px var(--red);
+  translate: 0 -2px;
+  --paper: #fdf4e0;
 }
 .walk-length:active {
-  transform: translateY(1px);
-}
-.walk-alone,
-.walk-sound {
-  text-align: center;
-}
-.slip-body > .walk-sound {
-  margin-top: 0.45rem;
-}
-.slip-body > .walk-alone {
-  margin-top: 0.25rem;
-}
-.slip-body > .walk-wish {
-  margin-top: 0.25rem;
-}
-.walk-charm {
-  padding-top: 0.75rem;
+  translate: 0 1px;
 }
 .walk-ways {
   display: flex;
@@ -318,9 +317,6 @@
 }
 /* the whole question at once, if the screen allows */
 @media (orientation: portrait) {
-  .walk-slip .title {
-    font-size: 1.3125rem;
-  }
   .walk-slip.paper {
     --room-for: calc(74vh - var(--bar) - var(--sb));
   }

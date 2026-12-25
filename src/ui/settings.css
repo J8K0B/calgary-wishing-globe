@@ -9,10 +9,10 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.9rem;
+  gap: 0.4rem 0.9rem;
   width: 100%;
   min-height: 48px;
-  padding: 0.45rem 0;
+  padding: 0.5rem 0;
   text-align: start;
 }
 .row .icon {
@@ -25,9 +25,12 @@
 .row-text > * {
   display: block;
 }
+.row-name {
+  font-weight: 600;
+}
 .row-text small {
-  font-size: 0.8125rem;
-  line-height: 1.45;
+  font-size: 0.875rem;
+  line-height: 1.4;
   color: var(--ink-faint);
   text-wrap: pretty;
 }
@@ -36,75 +39,31 @@ button.row:hover .row-name {
   text-decoration-color: var(--red);
   text-underline-offset: 0.25em;
 }
-/* On a Japanese form one circles the answer. */
 .choice {
   display: inline-flex;
   flex-wrap: wrap;
-  gap: 0.1rem 0.25rem;
+  gap: 0.1rem 1rem;
   border: 0;
   margin: 0;
   padding: 0;
   min-width: 0;
 }
-.choice .opt {
-  position: relative;
-  display: grid;
-  place-items: center;
-  min-width: 2.7rem;
+.opt {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
   min-height: 44px;
-  padding: 0 0.55rem;
-  color: var(--ink-faint);
   cursor: pointer;
 }
 .row-choice {
-  gap: 0.1rem 0;
-  justify-content: space-between;
-  width: 100%;
-  max-width: 21rem;
-  margin-inline-start: -0.3rem;
+  display: grid;
+  grid-template-columns: repeat(2, max-content);
+  gap: 0.1rem 2.2rem;
+  padding-block: 0.15rem 0.3rem;
 }
-.row-choice .row-text {
-  padding-inline-start: 0.3rem;
-}
-.row-choice .opt {
-  padding-inline: 0.45rem;
-}
-.opt svg {
-  position: absolute;
-  inset: 2px -3px;
-  width: calc(100% + 6px);
-  height: calc(100% - 4px);
-  color: var(--red);
-  opacity: 0;
-  scale: 1.25;
-  transition:
-    opacity 0.16s,
-    scale 0.22s var(--ease);
-  overflow: visible;
-  pointer-events: none;
-}
-.opt.on,
-.opt:has(input:checked) {
-  color: var(--ink);
-}
-.opt.on svg,
-.opt:has(input:checked) svg {
-  opacity: 0.92;
-  scale: 1;
-}
-.opt input {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  opacity: 0;
-  cursor: pointer;
-}
-.opt:has(input:focus-visible) {
-  outline: 2px solid var(--red);
-  outline-offset: 2px;
-}
+.row-choice legend {
+  padding: 0.6rem 0 0;
+} /* it stands on the upper edge, above the padding of its box */
 .sect {
   border-top: 1px solid var(--hair);
   padding-top: 1rem;
@@ -113,38 +72,26 @@ button.row:hover .row-name {
   margin-top: 0.6rem;
 }
 .sect h3 {
-  font: 400 1.1875rem/1.3 var(--show);
-  letter-spacing: -0.02em;
-}
-.wishes li {
-  padding: 0.7rem 0;
-}
-.wishes li + li {
-  border-top: 1px dashed var(--hair);
-}
-.wishes q {
-  quotes: none;
-  font: 400 1.0625rem/1.45 var(--show);
-  display: block;
-  overflow-wrap: anywhere;
-}
-.wishes .true q {
-  color: #7a5410;
+  font: 600 1.0625rem/1.3 var(--read);
 }
 .acts {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.1rem 1.25rem;
+  gap: 0.3rem 1.25rem;
   align-items: center;
 }
+.sect q {
+  quotes: none;
+}
 .touch-item {
+  display: block;
   padding: 0.6rem 0 0.65rem;
   width: 100%;
   min-height: 48px;
-}
-.touch-item {
   text-align: start;
-  display: block;
+}
+.touch-item .nm {
+  font-weight: 600;
 }
 .touch-item:hover .nm {
   text-decoration: underline;
@@ -163,24 +110,12 @@ button.row:hover .row-name {
 .keys {
   display: grid;
   grid-template-columns: auto 1fr;
-  gap: 0.15rem 1.1rem;
+  gap: 0.2rem 1.1rem;
 }
 .keys dt {
   white-space: nowrap;
+  font-weight: 600;
 }
 .keys dd {
   color: var(--ink-soft);
-}
-.warn {
-  color: #8d1318;
-  font-weight: 600;
-}
-@media (forced-colors: active) {
-  .opt.on,
-  .opt:has(input:checked) {
-    outline: 2px solid Highlight;
-  }
-  .opt svg {
-    display: none;
-  }
 }

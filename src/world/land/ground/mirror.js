@@ -1,9 +1,11 @@
 // The river's mirror: the world drawn once more, upside down, into a small target. Only LAYER.REFLECT is drawn.
 //
 // Two liberties:
-// - From the desk a true reflection shows the lower third of the Saddledome only. The mirrored world is therefore flattened toward
-//   the water until the top of the saddle falls inside the open pool, and narrowed a little so both ends can be seen.
-// - The closer the camera comes to the water, the more honest the mirror gets. On the bank it is exact.
+// - From the desk a true reflection of the Saddledome falls on the near bank, and the pool shows a grey wall. The mirrored world is
+//   therefore pressed together: in depth, so that the building stands at the far edge of the pool, in height, so that both ends of the
+//   saddle still hang over the water, and in width, so that they find room between the banks.
+// - The closer the camera comes to the water, the more honest the mirror gets. Seen from beside the plaza, from the side, from above
+//   and from the bank it is exact.
 // The picture is cropped to the part of the screen the pool covers, so a small target is enough.
 import {
   PerspectiveCamera,
@@ -24,6 +26,8 @@ import { clamp, damp, lerp, smoothstep } from '../../../core/random.js';
 const FLIP = new Matrix4().makeScale(-1, 1, 1),
   BIAS = new Matrix4().set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1);
 
+const BENT = ['flat', 'narrow', 'deep', 'shift', 'aside'];
+
 export class Mirror {
   /** y: height of the water. outline: [[x, z], ...] around the open water. */
   constructor(ctx, y, outline) {
@@ -40,8 +44,12 @@ export class Mirror {
       uMirrorRect: { value: new Vector4(0, 0, 1, 1) },
       uMirrorOn: { value: 0 },
     };
-    this.flat = 1;
-    this.narrow = 1;
+    this.flat = 1; //    what is left of the height
+    this.narrow = 1; //  of the width, seen from the eye
+    this.deep = 1; //    of the depth
+    this.shift = 0; //   how far the building has come toward the eye
+    this.aside = 0; //   and to the right of the picture, off the spit between the rivers
+    this.bent = [1, 1, 1, 0, 0];
     this.eye = new Vector3(1e3);
     this.look = new Vector3();
     this.seen = false;
@@ -80,16 +88,30 @@ export class Mirror {
     this.uniforms.tMirror.value = this.rt.texture;
     this.eye.set(1e3, 0, 0);
   }
-  /** How far the mirrored world is flattened (height) and narrowed (width) for this eye. */
-  shape(e) {
-    const up = e.y - this.y,
-      D = Math.hypot(e.x - DOME.x, e.z - DOME.z),
-      L = 8.0,
-      H = GROUND + DOME.high - this.y;
-    const fit = D > L + 0.5 ? (up * L) / ((D - L) * H) : 9; // flattening that puts the top of the ring beam L from the middle of the building
-    const far = smoothstep(9, 26, D),
-      aim = lerp(clamp(0.43 + (fit - 0.43) * 0.6, 0.36, 1), clamp(fit, 0.45, 1), 1 - far);
-    return [aim, lerp(1, 0.56, far * smoothstep(0.75, 0.45, aim))];
+  /** How the mirrored world is bent for this eye: [flat, narrow, deep, shift, aside]. */
+  shape(e, out = this.bent) {
+    const up = Math.max(0.01, e.y - this.y),
+      x = e.x - DOME.x,
+      z = e.z - DOME.z,
+      D = Math.hypot(x, z),
+      front = smoothstep(0.35, 0.8, z / (D || 1)) * smoothstep(0.85, 0.5, Math.atan2(up, D)),
+      desk = smoothstep(17, 34, D) * front,
+      low = GROUND + DOME.low - this.y,
+      honest = DOME.r + ((D - DOME.r) * low) / (low + up), // where the low rim falls in an honest mirror; past 8 it lies on the near bank
+      w = Math.max(desk, smoothstep(7.4, 9.4, honest) * smoothstep(10, 14, D) * front);
+    // Bent all the way, the building has come forward by `near`, and the ends of the saddle fall `fall` from its old middle: on the near side of the pool.
+    // From outside the globe that side is hidden by the brass ring, the more the lower one looks. Measured through the glass: 1.3 of open water shows at 11 degrees.
+    const near = 5.6,
+      ring = clamp(10.3 - (0.84 * Math.max(1, D - 7.6)) / up, 6.9, 7.75),
+      fall = lerp(7.75, ring, smoothstep(10, 15, e.length())),
+      q = clamp((fall - near) / Math.max(1, D - near), 0, 0.6),
+      fit = Math.min(1, (up * q) / (1 - q) / (GROUND + DOME.high - this.y));
+    out[0] = lerp(1, fit, w);
+    out[1] = lerp(1, 0.86, desk); // nearer by, what is mirrored stays below what is not
+    out[2] = lerp(1, 0.15, w);
+    out[3] = near * w;
+    out[4] = 0.3 * desk;
+    return out;
   }
   /** now: draw even if it is not this frame's turn */
   render(dt, now = false) {
@@ -99,9 +121,8 @@ export class Mirror {
     tmp.e.set(c[12], c[13], c[14]);
     tmp.d.set(c[8], c[9], c[10]);
     const jump = now || this.eye.distanceTo(tmp.e) > 0.02 * (1 + tmp.e.length()) + dt * 14 || this.look.dot(tmp.d) < 0.985;
-    const [a, b] = this.shape(tmp.e);
-    this.flat = jump ? a : damp(this.flat, a, 2.5, dt);
-    this.narrow = jump ? b : damp(this.narrow, b, 2.5, dt);
+    const bent = this.shape(tmp.e);
+    for (let i = 0; i < 5; i++) this[BENT[i]] = jump ? bent[i] : damp(this[BENT[i]], bent[i], 2.5, dt);
     if (!jump && ctx.engine.frame % (tmp.e.length() > 24 && this.eye.distanceTo(tmp.e) < 0.05 ? 4 : 2)) return; // seen from the desk at rest a quarter of the frames is enough; shadows take the odd ones (engine.js)
     this.eye.copy(tmp.e);
     this.look.copy(tmp.d);
@@ -111,39 +132,30 @@ export class Mirror {
     // the camera's twin under the water: mirrored in space and again left to right, so triangles keep their winding
     camera.updateMatrixWorld();
     tmp.v0.multiplyMatrices(FLIP, camera.matrixWorldInverse);
-    if (!this.frameLake(camera)) return;
+    if (!this.frame(camera)) return;
     this.seen = true;
     this.uniforms.uMirrorOn.value = 1;
     this.uniforms.uMirror.value.copy(BIAS).multiply(tmp.proj).multiply(tmp.v0);
     cam.matrixWorldInverse.copy(tmp.v0).multiply(tmp.m.set(1, 0, 0, 0, 0, -1, 0, 2 * this.y, 0, 0, 1, 0, 0, 0, 0, 1));
     cam.matrixWorld.copy(cam.matrixWorldInverse).invert();
-    // flattening and narrowing live in the projection, so the light still falls on the true shapes
-    const k = this.flat,
-      w = this.narrow,
-      dx = DOME.x - tmp.e.x,
-      dz = DOME.z - tmp.e.z,
+    // the bending lives in the projection, so the light still falls on the true shapes. u: from the building toward the eye, p: to the right
+    const { flat: k, narrow: w, deep, shift, aside } = this,
+      dx = tmp.e.x - DOME.x,
+      dz = tmp.e.z - DOME.z,
       l = Math.hypot(dx, dz) || 1,
-      px = -dz / l,
-      pz = dx / l,
-      o = px * DOME.x + pz * DOME.z,
-      q = w - 1;
+      ux = dx / l,
+      uz = dz / l,
+      px = uz,
+      pz = -ux,
+      xx = deep * ux * ux + w * px * px,
+      xz = deep * ux * uz + w * px * pz,
+      zz = deep * uz * uz + w * pz * pz;
+    // prettier-ignore
     tmp.m.set(
-      1 + q * px * px,
-      0,
-      q * px * pz,
-      -q * o * px,
-      0,
-      k,
-      0,
-      this.y * (1 - k),
-      q * px * pz,
-      0,
-      1 + q * pz * pz,
-      -q * o * pz,
-      0,
-      0,
-      0,
-      1,
+      xx, 0, xz, DOME.x + ux * shift + px * aside - xx * DOME.x - xz * DOME.z,
+      0, k, 0, this.y * (1 - k),
+      xz, 0, zz, DOME.z + uz * shift + pz * aside - xz * DOME.x - zz * DOME.z,
+      0, 0, 0, 1,
     );
     const P = cam.projectionMatrix.copy(tmp.proj).multiply(cam.matrixWorldInverse).multiply(tmp.m).multiply(cam.matrixWorld);
     // clip at the water with an oblique near plane (Lengyel, for any projective matrix)
@@ -190,8 +202,8 @@ export class Mirror {
     renderer.setClearColor(tmp.col, alpha);
     renderer.shadowMap.needsUpdate = need;
   }
-  /** Fit projection and viewport to the part of the picture the lake covers. False when it cannot be seen. */
-  frameLake(camera) {
+  /** Fit projection and viewport to the part of the picture the water covers. False when it cannot be seen. */
+  frame(camera) {
     const { tmp } = this,
       near = camera.near,
       pts = tmp.pts;

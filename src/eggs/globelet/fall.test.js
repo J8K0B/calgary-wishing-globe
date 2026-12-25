@@ -5,8 +5,9 @@ import { Pilot } from '../../core/camera/pilot.js';
 import { Fall } from './fall.js';
 
 // The way through the glass, without a browser: the real pilot in a world without obstacles.
-const at = [4.27454, -2.70853, 6.32366],
-  K = 10 / 0.055,
+const at = [-7.39586, -2.77843, -0.02275], // on the shelf of the prize booth
+  FRONT = 0.12,
+  K = 10 / 0.06,
   hub = new Vector3(...at),
   noop = () => {};
 
@@ -29,12 +30,12 @@ function world(aspect) {
     sky: { state: null },
     terrain: { heightAt: () => -3.2 },
     colliders: { push: () => false },
-    flock: { sheep: [] },
+    rabbits: { list: [] },
   };
   const pilot = new Pilot(ctx, { ready: false, ground: () => -3.2, clear: () => 9, march: () => Infinity, way: (p, o) => o.set(0, 1, 0) });
   pilot.resize(aspect);
   ctx.rig.pilot = pilot;
-  const fall = new Fall(ctx, at, K);
+  const fall = new Fall(ctx, at, K, FRONT);
   /** One frame, as camera.system.js and globelet.system.js go about it. True if the visitor has passed through the glass. */
   const frame = (dt, parts = 1) => {
     for (let i = 0; i < parts; i++) {
@@ -60,8 +61,8 @@ function world(aspect) {
     fall.through(eye);
     return true;
   };
-  pilot.adopt({ T: hub.clone(), az: -0.75, el: 0.16, d: 0.3, tan: pilot.lens.near, side: 'in' });
-  pilot.P.copy(hub).addScaledVector(pilot.dir, 0.3);
+  pilot.adopt({ T: hub.clone(), az: FRONT, el: 0.16, d: 0.33, tan: pilot.lens.near, side: 'in' });
+  pilot.P.copy(hub).addScaledVector(pilot.dir, 0.33);
   pilot.anchor = hub.clone();
   for (let i = 0; i < 5; i++) frame(1 / 60);
   return { ctx, camera, eye, pilot, fall, frame };

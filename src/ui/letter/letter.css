@@ -1,0 +1,136 @@
+/* The New Year letter: a sheet that was worth the wait. */
+.letter-slip {
+  --light:
+    radial-gradient(120% 70% at 50% 0, rgb(255 244 208 / 0.75), rgb(255 244 208 / 0) 70%),
+    linear-gradient(200deg, rgb(255 251 240 / 0.4), rgb(84 52 18 / 0.12));
+}
+.letter-slip p {
+  text-wrap: pretty;
+}
+.letter-lead {
+  font-size: 1.125rem;
+  line-height: 1.45;
+}
+.letter-prize {
+  position: relative;
+}
+/* the gold stub, stamped across the corner of the drawing */
+.letter-gold {
+  --scoop: 7px;
+  position: absolute;
+  right: max(0px, calc(50% - 10rem));
+  top: 0.4rem;
+  display: grid;
+  justify-items: center;
+  padding: 0.55rem 0.9rem 0.6rem;
+  color: #4d2208;
+  background: linear-gradient(125deg, #f7dc8d, #d9a53f 38%, #f6d987 58%, #c98e2c);
+  rotate: 9deg;
+  mask:
+    radial-gradient(circle at 0 0, #0000 var(--scoop), #000 calc(var(--scoop) + 0.7px)) 0 0 / 51% 51% no-repeat,
+    radial-gradient(circle at 100% 0, #0000 var(--scoop), #000 calc(var(--scoop) + 0.7px)) 100% 0 / 51% 51% no-repeat,
+    radial-gradient(circle at 0 100%, #0000 var(--scoop), #000 calc(var(--scoop) + 0.7px)) 0 100% / 51% 51% no-repeat,
+    radial-gradient(circle at 100% 100%, #0000 var(--scoop), #000 calc(var(--scoop) + 0.7px)) 100% 100% / 51% 51% no-repeat;
+  animation: letter-stamp 0.5s cubic-bezier(0.3, 1.4, 0.5, 1) 0.65s backwards;
+}
+.letter-gold span {
+  font: 600 0.75rem/1 var(--read);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.letter-gold b {
+  font: 400 1.9rem/1 var(--show);
+}
+@keyframes letter-stamp {
+  from {
+    transform: scale(2.4) rotate(-26deg);
+    opacity: 0;
+  }
+}
+.letter-acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 1.4rem;
+}
+.letter-list {
+  display: grid;
+  gap: 0.1rem;
+}
+.letter-list dd + dt {
+  margin-top: 0.6rem;
+}
+.letter-list dd {
+  color: var(--denim);
+  overflow-wrap: anywhere;
+}
+
+/* ---- the claim */
+.claim > * + * {
+  margin-top: 1rem;
+}
+.claim .field {
+  position: relative;
+}
+.claim .field > .faint {
+  margin-top: 0.15rem;
+}
+.claim-count {
+  position: absolute;
+  right: 0;
+  top: 0;
+}
+.claim-count.over {
+  color: var(--red);
+  font-weight: 600;
+}
+.claim-said {
+  font-weight: 600;
+  color: var(--red-press);
+}
+.claim-said:empty {
+  display: none;
+}
+/* engraved as it is typed: this line is the plaque itself */
+.claim-plaque input {
+  margin-top: 0.45rem;
+  padding: 0.6rem 1.7rem 0.55rem;
+  text-align: center;
+  font: 400 1.35rem/1.25 var(--show);
+  color: #3d1d08;
+  caret-color: #3d1d08;
+  border: 1.5px solid var(--ink);
+  border-radius: 5px;
+  background:
+    radial-gradient(circle at 0.8rem 50%, var(--ink) 2px, #0000 2.6px),
+    radial-gradient(circle at calc(100% - 0.8rem) 50%, var(--ink) 2px, #0000 2.6px),
+    linear-gradient(125deg, #f6dc97, #dcab49 45%, #f3d48b 62%, #cf9b38);
+}
+.claim-plaque :is(input:focus, [aria-invalid='true']) {
+  border-color: var(--red);
+  box-shadow: 0 0 0 1px var(--red);
+}
+.claim-answer input {
+  max-width: 8rem;
+}
+.claim-shown {
+  position: relative; /* keeps the hidden box inside the sheet */
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.7rem;
+  align-items: start;
+  cursor: pointer;
+}
+@media (orientation: landscape) {
+  .letter-slip.slip {
+    width: calc(max(min(28rem, 46vw), min(19rem, 100vw - 1.2rem)) + var(--sr));
+  }
+}
+@media (orientation: portrait) {
+  .letter-slip.slip.paper:not([data-keys] *, [data-large] *) {
+    --room-for: calc(max(66dvh, min(84dvh, 31rem)) - var(--bar) - var(--sb) + 9px);
+  }
+  .letter-slip .own-globe {
+    max-width: 9.9rem;
+  }
+}

@@ -1,19 +1,31 @@
-import { h, kern, voices } from './dom.js';
+import { h } from './dom.js';
 import { icon, hasIcon } from './icons.js';
 import './say.css';
 
-// Everything that is said in the globe: ctx.say(text, { who, kind, seconds, fresh }). One line at a time, in order, long enough to read.
-//   who   'narrator' (default) or a character: 'fox', 'horse', 'sheep' ... gets a small ink mark, and is named for screen readers
+// Everything that is said in the globe: ctx.say(text, { who, kind, seconds, fresh }). One line at a time, in order, long enough to read, on a strip
+// that comes out of the printer like a ticket.
+//   who   'narrator' (default) or a character: 'coyote', 'horse', 'hidy' ... gets a name and, if icons.js knows it, a small cut
 //   fresh seconds after which a line that is still waiting its turn is no longer worth saying: for what belongs to a moment
-//   kind  'say' brushed; 'note' a practical hint, in print; 'sound' a caption for a sound cue, only while sound is off or captions are on
+//   kind  'say'; 'note' a practical hint, a little smaller; 'sound' a caption for a sound cue, only while sound is off or captions are on
 const NAMES = {
-  fox: 'The fox',
+  coyote: 'The coyote',
+  coyotes: 'The coyotes',
   horse: 'The horse',
-  sheep: 'A sheep',
-  tanuki: 'The tanuki',
-  kappa: 'The kappa',
-  baku: 'The dream eater',
-  giant: 'The giant',
+  hidy: 'Hidy',
+  howdy: 'Howdy',
+  bears: 'Hidy and Howdy',
+  hound: 'The hound',
+  magpie: 'The magpie',
+  owl: 'The owl',
+  hawk: 'The hawk',
+  bull: 'The bull',
+  roper: 'The roper',
+  cook: 'The cook',
+  crowd: 'The crowd',
+  announcer: 'The announcer',
+  conductor: 'The conductor',
+  fortune: 'The fortune-teller',
+  hat: 'The hat',
 };
 const STALE = 2.5; // a caption that has waited longer than this belongs to a sound long gone
 
@@ -80,15 +92,19 @@ export function createSay(ctx, shell, live) {
     return room / 2 - el.offsetHeight - 12 < 0.17 * room;
   }
   function strip(item) {
-    const mark = item.kind !== 'sound' && hasIcon(item.who) && item.who !== 'narrator' ? icon(item.who, 26) : null;
-    const el = h(
-      'p',
-      { class: 'line paper', 'data-edge': 't r b l', 'data-kind': item.kind, onclick: () => next() },
-      mark,
-      h('span', { class: 'line-text', dir: 'auto' }, voices(item.text)),
-    );
-    if (item.kind === 'say') kern(el);
-    el.style.setProperty('--write', `${Math.min(2.6, 0.5 + [...item.text].length * 0.022)}s`);
+    const speaks = item.kind !== 'sound' && item.who !== 'narrator',
+      el = h(
+        'p',
+        { class: 'line paper', 'data-edge': 'l r', 'data-kind': item.kind, onclick: () => next() },
+        speaks && hasIcon(item.who) ? icon(item.who, 30) : null,
+        h(
+          'span',
+          {},
+          speaks && NAMES[item.who] ? h('b', { class: 'line-who', text: NAMES[item.who] }) : null,
+          h('span', { class: 'line-text', dir: 'auto', text: item.text }),
+        ),
+      );
+    el.style.setProperty('--feed', `${Math.min(1.1, 0.35 + [...item.text].length * 0.009)}s`);
     return el;
   }
   function begin(item, el) {

@@ -8,7 +8,7 @@ import { Cast, LITTLE, TINY } from './cast.js';
 
 // The world in the tiny globe, taken with a second camera. There is no second world: where the visitor stands at p before the
 // little globe, the second camera stands at (p - at) * K before the big one, looking the same way with the same eyes. What it
-// sees is what a globe K times smaller must show, so the mountain turns as one walks round it.
+// sees is what a globe K times smaller must show, so the Dome turns as one walks round it.
 //
 // The picture is cut to the ball, in one of two square targets as large as the ball is on the screen. Larger than that, it is
 // taken at the size of the screen, in the target that waits for the room and is idle while the camera is under the glass.
@@ -17,17 +17,18 @@ const SIZES = [256, 512],
   STALE = 40,
   SOON = 6; //  for shadows: half the width of the land, and how many seconds old they may be, seen from outside and by somebody on the way in
 const BUTTON = 90,
-  PLATE = 480; // CSS pixels: a ball smaller than a button shows land, houses, snow and sky, but no sheep; one as large as a plate shows the mountain as it looks from the desk
+  PLATE = 480; // CSS pixels: a ball smaller than a button shows land, houses, snow and sky, but no horses; one as large as a plate shows the mountains as they look from the desk
 const THICK = 0.06,
   within = (c) => smoothstep(R + 4, R - 2, c.position.length()); // as snow.system.js has it
 const GLINTS = ['tMirror', 'uMirror', 'uMirrorRect', 'uMirrorOn'];
 
 export class Little {
-  constructor(ctx, at, K) {
+  /** prize: where it stands (place.js). */
+  constructor(ctx, prize, K) {
     this.ctx = ctx;
-    this.at = at;
+    this.at = prize.at;
     this.K = K;
-    this.cast = new Cast(ctx);
+    this.cast = new Cast(ctx, prize.frame, prize.id);
     const eye = (this.eye = new PerspectiveCamera());
     eye.matrixAutoUpdate = eye.matrixWorldAutoUpdate = false;
     this.lens = new Matrix4();
@@ -46,7 +47,7 @@ export class Little {
       centre: new Vector3(),
       sun: new Vector3(),
       target: new Vector3(),
-      lake: [],
+      river: [],
     };
     this.cost = { calls: 0, triangles: 0 };
   }
@@ -156,11 +157,11 @@ export class Little {
     const old = renderer.getRenderTarget(),
       need = renderer.shadowMap.needsUpdate;
     this.#shade(now, soon ? SOON : STALE); // from here the shadows are those of the whole land
-    this.#lake(rt, tiny);
+    this.#river(rt, tiny);
     renderer.setRenderTarget(rt);
     renderer.render(scene, eye);
     renderer.setRenderTarget(old);
-    this.#lake(null);
+    this.#river(null);
     this.#unshade(now);
     renderer.shadowMap.needsUpdate = need;
     this.#snow(0);
@@ -176,7 +177,7 @@ export class Little {
   }
 
   // ---- what measures itself in pixels or turns to the camera -------------------------------------------------------------
-  /** Steam rises beside the shelf, so its lumps are fine ones now. From the desk they are plain (detail 1), in the small picture plainer still (0). -1 puts them back. */
+  /** Steam rises next door, where the donuts are, so its lumps are fine ones now. From the desk they are plain (detail 1), in the small picture plainer still (0). -1 puts them back. */
   #steam(detail) {
     const mesh = this.ctx.systems.vapour?.mesh;
     if (!mesh) return;
@@ -201,21 +202,15 @@ export class Little {
       moon = (this.moon ??= scene.getObjectByName('moon'));
     if (!stars) return;
     const px = stars.material.uniforms.uPx,
-      un = moon?.material.uniforms,
-      spark = this.ctx.systems.fuji?.lanterns?.u?.uPx;
+      un = moon?.material.uniforms;
     if (!tall) {
       px.value = was.px;
-      if (spark) spark.value = was.spark;
       if (un?.uAlpha) {
         un.uAlpha.value.z = was.seen;
         moon.matrix.copy(was.moon);
         moon.matrixWorldNeedsUpdate = true;
       }
       return;
-    }
-    if (spark) {
-      was.spark = spark.value;
-      spark.value = (2 * Math.tan((eye.fov * Math.PI) / 360)) / tall;
     }
     was.px = px.value;
     px.value = (tall / 900) * (1 + 0.55 * clamp((40 - this.distance) / 30));
@@ -258,28 +253,30 @@ export class Little {
     far.geometry.setDrawRange(0, n);
   }
 
-  // ---- the lake ----------------------------------------------------------------------------------------------------------
-  /** The lake mirrors the mountain for the big camera. For the little one it needs a second mirror, or the first would show the wrong side of things. */
-  #lake(rt, still) {
+  // ---- the river ---------------------------------------------------------------------------------------------------------
+  /** The river mirrors the Dome for the big camera. For the little one it needs a second mirror, or the first would show the wrong side of things. */
+  #river(rt, still) {
     const { ctx, eye, was } = this,
-      lake = ctx.systems.lake,
-      u = ctx.lake?.uniforms;
-    if (!lake?.mirror || !u) return;
+      river = ctx.systems.river,
+      u = ctx.river?.uniforms;
+    if (!river?.mirror || !u) return;
     if (!rt) {
-      for (let i = 0; i < 4; i++) u[GLINTS[i]].value = was.lake[i];
-      u.uSquash.value.set(was.lake[4], was.lake[5]);
+      for (let i = 0; i < 4; i++) u[GLINTS[i]].value = was.river[i];
+      u.uSquash.value.set(was.river[4], was.river[5]);
+      if (u.uDeep) u.uDeep.value = was.river[6];
       return;
     }
-    for (let i = 0; i < 4; i++) was.lake[i] = u[GLINTS[i]].value;
-    was.lake[4] = u.uSquash.value.x;
-    was.lake[5] = u.uSquash.value.y;
+    for (let i = 0; i < 4; i++) was.river[i] = u[GLINTS[i]].value;
+    was.river[4] = u.uSquash.value.x;
+    was.river[5] = u.uSquash.value.y;
+    was.river[6] = u.uDeep?.value ?? 1;
     if (still) {
       u.uMirrorOn.value = 0;
       return;
     }
     if (!this.mirror) {
       this.stand = Object.create(ctx.engine, { W: { value: 0, writable: true }, H: { value: 0, writable: true } });
-      this.mirror = new Mirror(Object.create(ctx, { camera: { value: eye }, engine: { value: this.stand } }), WATER, lake.ice.outline);
+      this.mirror = new Mirror(Object.create(ctx, { camera: { value: eye }, engine: { value: this.stand } }), WATER, river.ice.outline);
     }
     const { mirror, stand } = this;
     stand.W = rt.width;
@@ -287,10 +284,11 @@ export class Little {
     mirror.render(0.03, this.fresh);
     for (let i = 0; i < 4; i++) u[GLINTS[i]].value = mirror.uniforms[GLINTS[i]].value;
     u.uSquash.value.set(mirror.flat, mirror.narrow);
+    if (u.uDeep) u.uDeep.value = mirror.deep;
   }
 
   // ---- shadows -----------------------------------------------------------------------------------------------------------
-  /** The big shadow map is fitted to whatever the visitor looks at, now a shelf in the stall. The little world has one of its own, of the whole land. */
+  /** The big shadow map is fitted to whatever the visitor looks at, now a shelf in the booth. The little world has one of its own, of the whole land. */
   #shade(now, old) {
     const { ctx, was, light } = this,
       { engine, renderer, view, u } = ctx,

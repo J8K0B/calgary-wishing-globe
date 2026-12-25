@@ -1,11 +1,23 @@
-/* The paper interface: tokens and shell. Loads before everything else, so it stays small; each component brings its own file.
+/* The printed interface: tokens and shell. Loads before everything else, so it stays small; each component brings its own file.
+
+   Everything on the screen could have come off one letterpress: tickets, handbills, tags. Flat ink on straw-coloured stock, cut straight or torn along
+   a perforation, wood type for the few words that call out, one red block for the one thing that matters.
 
    What the parts of the interface share
-   tokens    --ink --ink-soft --ink-faint --hair --paper --light-ink --red --denim --brass --leather   --show --read --hand   --ease   --bar (thickness of the toolbar strip)
-   paper     class="paper" is poster stock; data-edge="t r b l" names the worn edges
-   text      .title (wood type)   .small   .faint   .hand (handwriting)   .vh (screen readers only)
-   controls  .btn (ink over a hairline)   .btn.red (the one that matters)   .link   .field > label + input or textarea
-   colours   on paper: ink 13:1, ink-soft 8:1, ink-faint 5:1, red 5:1. Do not use anything paler for text.
+   colours   --ink --ink-soft --ink-faint --hair (hairlines)   --paper --light-ink (what is written on something dark)   --red --red-press --denim --brass --leather
+             On paper: ink 13:1, ink-soft 8:1, ink-faint 5:1, red 5:1, denim 7:1. Nothing paler for text, and no text smaller than 0.75rem.
+   faces     --show  wood type (Sancreek): titles and numbers that call out, 1.25rem or larger, a few words
+             --read  everything that is read (Zilla Slab 400, 400 italic, 600)       --hand  what somebody wrote (Caveat 500), 1.25rem or larger
+   measures  --ease   --bar (thickness of the toolbar strip)   --st --sr --sb --sl (what a notch takes)
+   press     --stock (the grain of the paper, on clear ground, 320px)   --worn (a mask of 256px: ink that did not take everywhere)   both from paper.js
+   paper     class="paper": a sheet, cut straight. data-edge="t r b l" names the edges torn along a perforation. On the element itself may be set:
+             --paper its colour   --light a gradient lying on it   --cut a hole in it (an image, black where it is missing) with --cut-size --cut-at --cut-repeat
+   words     .title (wood type)   .kicker (small capitals over a title or a part)   .small   .faint   .hand (handwriting)   .vh (for screen readers only)
+             <hr class="rule"> the printer's double rule, also as a background: var(--rule), 6px high
+   controls  .btn (ink over a hairline)   .btn.red (a red ticket: the one that matters, once on a sheet)   .link (inside a sentence)
+             .field > label + input or textarea: a printed label, a line, and the visitor's own handwriting on it.   .field.exact: letter for letter (an address, a number)
+             <label><input type="radio or checkbox" class="vh"> <span class="mark"></span> Text</label>: a circle that is marked with an X, as on a ballot
+   ticket    .ticket gives any block the scooped corners of a ticket (--scoop: how deep). It cuts off what hangs over, a shadow as well.
    The resets below have no weight (:where), so one class is enough to override them. */
 :root {
   --ink: #26170f;
@@ -20,19 +32,22 @@
   --brass: #a8752a;
   --leather: #6e3f22;
   --room: #0d0a09;
-  --rest: 'Noto Serif', 'Noto Serif CJK JP', 'Hiragino Mincho ProN', 'Songti SC', Georgia, serif;
+  --rest: 'Noto Serif', Georgia, serif; /* names in other scripts: whatever the system has */
   --show: Sancreek, 'Zilla Slab', var(--rest);
   --read: 'Zilla Slab', var(--rest);
   --hand: Caveat, 'Segoe Print', 'Bradley Hand', var(--rest);
   --ease: cubic-bezier(0.22, 0.8, 0.24, 1);
   --bar: 60px;
-  --whole: linear-gradient(
-    #0000 0 0
-  ); /* an edge that is not torn. A layer of `none` between two pictures makes Firefox drop the whole sheet */
   --st: env(safe-area-inset-top, 0px);
   --sr: env(safe-area-inset-right, 0px);
   --sb: env(safe-area-inset-bottom, 0px);
   --sl: env(safe-area-inset-left, 0px);
+  --rule: linear-gradient(currentColor 0 3px, #0000 0 5px, currentColor 0);
+  --none: linear-gradient(#0000 0 0); /* a layer of `none` between two pictures makes Firefox drop the whole sheet */
+  --all: linear-gradient(#000 0 0);
+  /* three holes of a perforation, 9px apart, and the bridges between them, torn */
+  --perf-x: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 270 90' preserveAspectRatio='none'%3E%3Cpath d='M0 39L3 43L12 40L74 36L83 40L93 36L102 37L164 36L173 40L183 37L192 37L254 35L263 42L270 39L270 51L263 52L254 54L192 51L183 47L173 53L164 49L102 53L93 52L83 54L74 52L12 49L3 55L0 51ZM18 45a27 27 0 1 1 0 1zM108 45a27 27 0 1 1 0 1zM198 45a27 27 0 1 1 0 1z'/%3E%3C/svg%3E");
+  --perf-y: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 90 270' preserveAspectRatio='none'%3E%3Cpath d='M39 0L35 3L37 12L35 74L40 83L35 93L42 102L39 164L35 173L36 183L42 192L38 254L39 263L39 270L51 270L49 263L52 254L49 192L55 183L52 173L50 164L50 102L50 93L50 83L55 74L52 12L53 3L51 0ZM45 18a27 27 0 1 0 1 0zM45 108a27 27 0 1 0 1 0zM45 198a27 27 0 1 0 1 0z'/%3E%3C/svg%3E");
 }
 html,
 body {
@@ -45,7 +60,7 @@ body {
 body {
   background: var(--room);
   color: var(--ink);
-  font: 400 1rem/1.62 var(--read);
+  font: 400 1rem/1.5 var(--read);
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
 }
@@ -59,6 +74,10 @@ input,
 textarea {
   -webkit-user-select: text;
   user-select: text;
+}
+::selection {
+  background: var(--denim);
+  color: #fffaf0;
 }
 #globe {
   position: fixed;
@@ -162,15 +181,21 @@ textarea {
   outline: none;
 }
 
-/* ---- washi. paper.js paints the fibre tile and the torn strips; until then, and in high contrast, it is a plain sheet */
+/* ---- paper. Until paper.js has made its grain it is a plain sheet, and it stays one in high contrast */
 :where(.paper) {
-  position: relative;
-} /* a sheet that has a place of its own keeps it, whichever file is read first */
+  position: relative; /* a sheet that has a place of its own keeps it, whichever file is read first */
+  --t: initial;
+  --r: initial;
+  --b: initial;
+  --l: initial;
+  --cut: initial;
+  --cut-size: initial;
+  --cut-at: initial;
+  --cut-repeat: initial;
+} /* paper that lies on paper has edges of its own */
 .paper {
   isolation: isolate;
   color: var(--ink);
-  --e: 11px;
-  --el: 520px;
 }
 .paper::before {
   content: '';
@@ -178,70 +203,99 @@ textarea {
   inset: 0;
   z-index: -1;
   background:
-    var(--light, linear-gradient(#0000, #0000)),
-    var(--washi, none) 0 0 / 320px,
+    var(--light, var(--none)),
+    var(--stock, var(--none)) var(--grain, 0 0) / 320px,
     var(--paper);
-  mask-image: linear-gradient(#000 0 0), var(--t, var(--whole)), var(--b, var(--whole)), var(--l, var(--whole)), var(--r, var(--whole));
+  box-shadow: inset 0 0 0 1px rgb(112 74 30 / 0.2); /* the cut edge */
+  mask-image:
+    var(--all), var(--t, var(--none)), var(--b, var(--none)), var(--l, var(--none)), var(--r, var(--none)), var(--cut, var(--none));
   mask-size:
     auto,
-    var(--el) var(--e),
-    var(--el) var(--e),
-    var(--e) var(--el),
-    var(--e) var(--el);
+    27px 9px,
+    27px 9px,
+    9px 27px,
+    9px 27px,
+    var(--cut-size, auto);
   mask-position:
     0 0,
-    var(--ex, 0) -1px,
-    var(--ex, 0) calc(100% + 1px),
-    -1px var(--ey, 0),
-    calc(100% + 1px) var(--ey, 0); /* one pixel out, so no hairline is left where a sheet falls between pixels */
-  mask-repeat: no-repeat, repeat-x, repeat-x, repeat-y, repeat-y;
+    0 -4.5px,
+    0 calc(100% + 4.5px),
+    -4.5px 0,
+    calc(100% + 4.5px) 0,
+    var(--cut-at, 50% 50%);
+  /* round: a whole number of holes on every edge, so none is cut through at a corner */
+  mask-repeat:
+    no-repeat,
+    round no-repeat,
+    round no-repeat,
+    no-repeat round,
+    no-repeat round,
+    var(--cut-repeat, no-repeat);
   mask-composite: subtract, add, add, add, add;
 }
 .paper::after {
   content: '';
   position: absolute;
-  inset: 7px;
+  inset: 6px;
   z-index: -2;
   box-shadow:
-    0 1px 5px 3px rgb(4 5 10 / 0.3),
-    0 7px 24px 5px rgb(4 5 10 / 0.28);
+    0 1px 5px 3px rgb(6 4 3 / 0.32),
+    0 7px 24px 5px rgb(6 4 3 / 0.28);
 }
 .paper[data-edge~='t'] {
-  --t: var(--bite-t);
+  --t: var(--perf-x);
 }
 .paper[data-edge~='b'] {
-  --b: var(--bite-b);
+  --b: var(--perf-x);
 }
 .paper[data-edge~='l'] {
-  --l: var(--bite-l);
+  --l: var(--perf-y);
 }
 .paper[data-edge~='r'] {
-  --r: var(--bite-r);
+  --r: var(--perf-y);
 }
 
 /* ---- words */
 .title {
-  font: 400 1.5rem/1.25 var(--show);
-  letter-spacing: -0.02em;
+  font: 400 1.65rem/1.12 var(--show);
+  letter-spacing: 0.004em;
+  mask: var(--worn, var(--all)) 0 0 / 256px;
 }
-.ap {
-  margin-inline: -0.03em -0.15em;
-} /* the brush face's apostrophe, see kern() */
+.kicker {
+  font: 600 0.75rem/1.35 var(--read);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
 .small {
   font-size: 0.875rem;
-  line-height: 1.55;
+  line-height: 1.45;
 }
 .faint {
   color: var(--ink-faint);
 }
-.ja {
-  font-family: var(--show);
-  font-style: normal;
-  letter-spacing: 0;
+.hand {
+  font: 500 1.4rem/1.25 var(--hand);
 }
-.yomi {
-  font-style: italic;
-  margin-inline-end: 0.08em;
+.rule {
+  border: 0;
+  margin: 0;
+  color: inherit;
+  height: 6px;
+  background: var(--rule);
+  mask: var(--worn, var(--all)) 0 0 / 256px;
+}
+
+/* a printer's cut, see icons.js. The red block leaves a hair of paper between itself and the ink */
+.icon {
+  display: block;
+  overflow: visible;
+}
+.icon .accent {
+  fill: var(--red);
+  stroke: var(--paper);
+  stroke-width: 1.7;
+  paint-order: stroke;
 }
 
 /* ---- controls */
@@ -256,7 +310,7 @@ textarea {
   position: relative;
   text-decoration: underline;
   text-decoration-thickness: 1px;
-  text-underline-offset: 0.42em;
+  text-underline-offset: 0.36em;
   text-decoration-skip-ink: none;
   text-decoration-color: color-mix(in srgb, currentColor 48%, #0000);
   transition: text-decoration-color 0.2s;
@@ -266,17 +320,34 @@ a.btn {
 }
 .btn:hover {
   text-decoration-color: var(--red);
+  text-decoration-thickness: 2px;
 }
 .btn:disabled {
   opacity: 0.55;
   cursor: default;
 }
+/* the scooped corners of a ticket: four quarters, each without its outer corner */
+.ticket,
+.btn.red::before {
+  --q: #0000 var(--scoop, 6px), #000 calc(var(--scoop, 6px) + 0.7px);
+  --wear: var(--all);
+  mask:
+    var(--wear) 70px 30px / 256px intersect,
+    radial-gradient(circle at 0 0, var(--q)) 0 0 / 51% 51% no-repeat,
+    radial-gradient(circle at 100% 0, var(--q)) 100% 0 / 51% 51% no-repeat,
+    radial-gradient(circle at 0 100%, var(--q)) 0 100% / 51% 51% no-repeat,
+    radial-gradient(circle at 100% 100%, var(--q)) 100% 100% / 51% 51% no-repeat;
+}
 .btn.red {
   text-decoration: none;
   color: #fbf4e4;
-  padding: 0.1rem 1.15rem;
+  padding: 0.3rem 1.4rem;
+  min-height: 46px;
   isolation: isolate;
   font-weight: 600;
+  font-size: 1.0625rem;
+  line-height: 1.2;
+  text-align: center;
   transition: transform 0.16s var(--ease);
 }
 .btn.red::before {
@@ -285,41 +356,46 @@ a.btn {
   inset: 0;
   z-index: -1;
   background: var(--red);
-  mask-image: linear-gradient(#000 0 0), var(--bite-t, none), var(--bite-b, none), var(--bite-l, none), var(--bite-r, none);
-  mask-size:
-    auto,
-    260px 5px,
-    260px 5px,
-    5px 260px,
-    5px 260px;
-  mask-position:
-    0 0,
-    -40px -1px,
-    -130px calc(100% + 1px),
-    -1px -70px,
-    calc(100% + 1px) -20px;
-  mask-repeat: no-repeat, repeat-x, repeat-x, repeat-y, repeat-y;
-  mask-composite: subtract, add, add, add, add;
+  --wear: var(--worn, var(--all));
   transition: background 0.2s;
+}
+/* its inner line, which goes round the corners the same way */
+.btn.red::after {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  z-index: -1;
+  --k: rgb(251 244 228 / 0.5);
+  --q: #0000 5.6px, var(--k) 6px 6.6px, #0000 7px;
+  background:
+    radial-gradient(circle at 0 0, var(--q)) 0 0 / 8px 8px,
+    radial-gradient(circle at 100% 0, var(--q)) 100% 0 / 8px 8px,
+    radial-gradient(circle at 0 100%, var(--q)) 0 100% / 8px 8px,
+    radial-gradient(circle at 100% 100%, var(--q)) 100% 100% / 8px 8px,
+    linear-gradient(var(--k) 0 0) 50% 0 / calc(100% - 13px) 1px,
+    linear-gradient(var(--k) 0 0) 50% 100% / calc(100% - 13px) 1px,
+    linear-gradient(var(--k) 0 0) 0 50% / 1px calc(100% - 13px),
+    linear-gradient(var(--k) 0 0) 100% 50% / 1px calc(100% - 13px);
+  background-repeat: no-repeat;
 }
 .btn.red:hover::before {
   background: var(--red-press);
 }
 .btn.red:active {
-  transform: translateY(1px) scale(0.97);
+  transform: translateY(1px) scale(0.98);
 }
 .link {
   text-decoration: underline;
   text-decoration-color: var(--red);
   text-decoration-thickness: 1px;
-  text-underline-offset: 0.28em;
+  text-underline-offset: 0.24em;
   color: inherit;
   position: relative;
 }
 .link::after {
   content: '';
   position: absolute;
-  inset: -8px -6px -14px;
+  inset: -10px -6px;
 } /* a fingertip is higher than a line of text */
 .link:hover {
   text-decoration-thickness: 2px;
@@ -329,7 +405,8 @@ a.btn {
 }
 .field > label {
   display: block;
-  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.3;
 }
 .field :is(input, textarea) {
   display: block;
@@ -337,17 +414,81 @@ a.btn {
   box-sizing: border-box;
   background: none;
   border: 0;
-  border-bottom: 1px solid var(--ink-soft);
+  border-bottom: 1.5px solid var(--ink-soft);
   border-radius: 0;
-  padding: 0.4rem 0;
-  min-height: 44px;
+  padding: 0.75rem 0.1rem 0;
   outline: none;
-  font-size: max(1rem, 16px);
+  font: 500 1.6rem/1.3 var(--hand);
   caret-color: var(--red);
 }
-.field :is(input, textarea):focus {
+/* lines to write on, which scroll with the writing */
+.field textarea {
+  line-height: 2rem;
+  padding-block: 0.25rem 0;
+  border-color: #0000;
+  resize: none;
+  background: linear-gradient(#0000 calc(2rem - 1px), var(--hair) 0) 0 0 / 100% 2rem local;
+}
+.field.exact :is(input, textarea) {
+  padding-block: 1rem 0.3rem;
+  font: 400 max(1.0625rem, 16px)/1.5 var(--read);
+}
+.field :is(input, textarea)::placeholder {
+  color: var(--ink-faint);
+  opacity: 0.8;
+}
+.field :is(input, textarea):focus,
+.field [aria-invalid='true'] {
   border-bottom-color: var(--red);
   box-shadow: 0 1px 0 var(--red);
+}
+/* a circle to be marked. The two strokes of the X are made one after the other */
+.mark {
+  flex: none;
+  display: inline-block;
+  position: relative;
+  box-sizing: border-box;
+  width: 1.45em;
+  height: 1.45em;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: rgb(255 252 244 / 0.6);
+  vertical-align: -0.35em;
+}
+.mark::before,
+.mark::after {
+  content: '';
+  position: absolute;
+  left: -22%;
+  top: calc(50% - 1.6px);
+  width: 144%;
+  height: 3.2px;
+  border-radius: 40% 60% 55% 45% / 80% 50% 50% 90%;
+  background: currentColor;
+  transform: rotate(47deg) scaleX(0);
+  transform-origin: 50% 50%;
+  transition: transform 0.12s ease-in;
+}
+.mark::after {
+  left: -14%;
+  width: 136%;
+  transform: rotate(-44deg) scaleX(0);
+}
+:checked + .mark::before,
+.mark.x::before {
+  transform: rotate(47deg);
+}
+:checked + .mark::after,
+.mark.x::after {
+  transform: rotate(-44deg);
+  transition-delay: 0.13s;
+}
+:focus-visible + .mark {
+  outline: 2px solid var(--red);
+  outline-offset: 3px;
+}
+:disabled + .mark {
+  opacity: 0.45;
 }
 
 .calm *,
@@ -364,12 +505,14 @@ a.btn {
     --hair: #000;
     --paper: #fffdf6;
     --red: #7d130e;
-  }
-  .paper::before {
-    background: var(--paper);
+    --stock: var(--none) !important;
+    --worn: var(--all) !important;
   }
 }
 @media (forced-colors: active) {
+  :root {
+    --worn: var(--all) !important;
+  }
   .paper::before {
     background: Canvas;
     mask: none;
@@ -382,6 +525,14 @@ a.btn {
     mask: none;
     background: ButtonFace;
     border: 1px solid ButtonText;
+  }
+  .btn.red::after {
+    content: none;
+  }
+  .mark::before,
+  .mark::after {
+    forced-color-adjust: none;
+    background: CanvasText;
   }
   :focus-visible {
     outline-color: Highlight;

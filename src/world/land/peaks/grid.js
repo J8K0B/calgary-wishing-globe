@@ -2,8 +2,8 @@
 // along the range from left to right. Shared by whoever carves, by the page that asks for heights, and by the workshop (core/works/bench.js).
 import { ROCKIES } from '../../../core/layout.js';
 
-export const NA = 768,
-  NR = 288; //                     columns along the range, rows from the foothills to the glass (NR + 1 of them, NA + 1 columns)
+export const NA = 1024,
+  NR = 256; //                     columns along the range, rows from the foothills to the glass (NR + 1 of them, NA + 1 columns). Powers of two, for mesh.js
 export const A0 = -1.5,
   A1 = 1.5; //                     angles of the first and the last column, 0 straight behind the Dome, growing toward +x
 export const R0 = ROCKIES.inner - 0.15,

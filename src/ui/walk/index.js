@@ -1,14 +1,15 @@
 import { extend } from '../../core/services.js';
+import { wallHours } from '../../core/clock.js';
 import { clamp, lerp } from '../../core/random.js';
-import { LENGTHS, NEW_YEAR, lasts, laterOf, leftOf, levelOf, longerOf, nearest, stampsOf, stopsOf } from './stops.js';
-import { KEY, comeBack } from './farewell.js';
+import { LENGTHS, NEW_YEAR, VOTE, brandOf, lasts, laterOf, leftOf, levelOf, longerOf, nearest, stopsOf } from './stops.js';
+import { KEY, comeBack } from './homeward.js';
 import { createStrip } from './strip.js';
 import { defineChoice } from './choice.js';
 import './walk.css';
 
-// The guided walk. It goes from secret to secret by itself, then comes the wish, and in the end the music box plays. A hand on the globe stops it,
-// and it can be taken up again at the same place, also after the page has been closed. Which stops there are: stops.js. What it looks like: strip.js.
-// How long it may be: choice.js. What it says in the end: farewell.js.
+// The guided walk. It goes from secret to secret by itself. Early on it stops for the ballot, and in the end the music box plays. A hand on the globe
+// stops it, and it can be taken up again at the same place, also after the page has been closed. Which stops there are: stops.js. What it looks like:
+// strip.js. How long it may be: choice.js. What it says in the end: homeward.js.
 //
 //   ctx.walk.playing    it has the camera, and its strip stands in the place of the toolbar
 //   ctx.walk.busy       that, or it is about to ask how long it may be: whoever has something general to say waits
@@ -24,55 +25,47 @@ export function installWalk(ctx) {
   const { bus, eggs, clock, memory, rig, ui, flags, walk } = ctx,
     own = ctx.owner?.mine !== false,
     roamed = new Set(); // found without the walk while it waited: not shown again
-  let mode = '', // 'play' and 'hold': the strip is there. 'roam' and 'wish': the small sheet that leads back
+  let mode = '', // 'play' and 'hold': the strip is there. 'roam': the small sheet that leads back
     level = 0,
     trail = [],
     at = 0,
     t = 0,
     words = 0,
-    stamp = null, // seconds into this stop at which it was pressed
+    pressed = null, // seconds into this stop at which its brand was pressed
     known = false,
-    ending = false, // the wish has been made: it stands at the music box, or waits to go there
+    ending = false, // all of it has been seen: it stands at the music box, or waits to go there
     stay = null, //    who had the camera there, see rig.taken
     idle = 0,
     due = null, // what waits for a quiet moment after the first words
-    paper = false, // it waits because somebody reads a slip
-    wishes = 0;
+    paper = false; // it waits because somebody reads a slip
   const up = () => mode === 'play' || mode === 'hold',
-    handover = () => ctx.ceremony.busy && ctx.ceremony.id === 'handover',
+    shows = (id) => ctx.ceremony.busy && ctx.ceremony.id === id,
+    stage = () => shows('vote') || shows('changeover'), // the ballot on its way, and midnight: both take as long as they take
     here = () => (ending ? KEY : trail[at]);
+  /** Whether a stop can be shown: a secret somebody has built, and the ballot as long as there is one to fill in. */
+  const can = (id) =>
+    id === VOTE.id ? own && !!ctx.store?.session && ui.has('vote') && !ctx.me?.ballot && !clock.turned : eggs.force.has(id);
+  const built = (id) => id === VOTE.id || eggs.force.has(id); // what is counted, whether it can be shown again or not
 
   const strip = createStrip(ctx, { back, hold, next, roam: () => roam(), resume, away }),
-    choice = defineChoice(ctx, {
-      start: (l) => start(l),
-      wish,
-      over,
-      alone,
-      closed,
-      get wished() {
-        return !!ctx.systems.wish?.spent;
-      },
-    });
+    choice = defineChoice(ctx, { can, built, start: (l) => start(l), music, over, alone, closed });
 
   function set(to, label = 'Back to the walk') {
     mode = to;
     paper = false;
     strip.waits(to === 'hold');
-    if (!up()) strip.offer(to === 'roam' ? label : to === 'wish' ? 'Make my wish' : '');
+    if (!up()) strip.offer(to === 'roam' ? label : '');
     ui.instead(up() ? strip.el : null);
     awake(to === 'play');
     memory.set('walk', {
       length: level === 4 ? NEW_YEAR.id : (LENGTHS[level - 1]?.id ?? ''),
-      at: to === 'wish' ? to : to && level < 4 ? (ending ? 'key' : 'way') : '',
+      at: to && level < 4 ? (ending ? 'key' : here() === VOTE ? 'vote' : 'way') : '',
     });
   }
 
   // ---- the hour: the sky runs on (or back) to that of the next stop, and home again in the end
   let hour = null;
-  const real = () => {
-    const d = clock.date();
-    return d.getHours() + d.getMinutes() / 60;
-  };
+  const real = () => wallHours(clock.now());
   /** Resolves when the light is there; at once if it hardly changes. */
   function toHour(h) {
     hour?.done?.();
@@ -97,51 +90,58 @@ export function installWalk(ctx) {
   }
 
   // ---- from stop to stop
-  /** What the last one has left behind. */
+  /** What the last one has left behind. Midnight is never cut short. */
   function tidy() {
-    const { ceremony, sky, systems } = ctx;
-    systems.woodblock?.off?.();
+    const { ceremony, sky } = ctx;
     if (ui.panel) ui.close();
     ui.quiet();
-    if (ceremony.busy && !handover()) ceremony.end(ceremony.id);
+    if (ceremony.busy && !shows('changeover')) ceremony.end(ceremony.id);
     if (sky.shifted) sky.shift(null, 2.5);
-    ctx.voices?.hush?.(60);
+  }
+  /** What the strip says, and the clock of the stop begins. */
+  function tell(stop, more) {
+    const all = stopsOf(level, clock.turned, built);
+    words = strip.show(stop, { nr: all.indexOf(trail[at]) + 1, of: all.length, ...more });
+    t = 0;
+    pressed = null;
   }
   async function go(i) {
     const stop = trail[(at = i)],
-      mine = ++walk.leg,
-      { turned } = clock;
+      mine = ++walk.leg;
     ending = false;
-    known = eggs.has(stop.id);
-    stamp = null;
-    t = 0;
+    known = eggs.has(brandOf(stop));
     tidy();
-    words = strip.show(stop, { nr: stopsOf(level, turned).indexOf(stop) + 1, of: stampsOf(level, turned), known });
+    tell(stop, { known });
     set(mode === 'hold' ? 'hold' : 'play');
+    if (stop === VOTE) {
+      setTimeout(() => mine === walk.leg && up() && ui.open('vote'), 1200); // long enough to see where one is
+      return;
+    }
     await Promise.all([stop.hour == null ? null : toHour(stop.hour), stop.home ? rig.home() : null]);
     if (mine === walk.leg) eggs.trigger(stop.id).catch((e) => console.error(`[walk] ${stop.id}`, e));
   }
   function advance() {
     let i = at + 1;
-    while (i < trail.length && roamed.has(trail[i].id)) i++;
+    while (i < trail.length && (roamed.has(trail[i].id) || !can(trail[i].id))) i++;
     if (i < trail.length) go(i);
     else finish();
   }
-  /** Whoever hurries on has the stamp all the same. */
+  /** Whoever hurries on has the brand all the same, but nobody has voted by walking past. */
   function next() {
-    if (!up() || handover()) return;
-    if (ending) return goodbye();
-    if (stamp == null && !known) ctx.discover(here().id);
+    if (!up() || stage()) return;
+    if (ending) return done();
+    if (pressed == null && !known && here() !== VOTE) ctx.discover(here().id);
     advance();
   }
   function back() {
-    if (!up() || handover()) return;
-    if (!ending) go(Math.max(0, at - 1));
-    else if (trail.length) go(at);
-    else music(); // taken up again at the music box: nothing lies before it
+    if (!up() || stage()) return;
+    if (ending && !trail.length) return void music(); // taken up again at the music box: nothing lies before it
+    let i = ending ? at : at - 1;
+    while (i > 0 && !can(trail[i].id)) i--;
+    go(Math.max(0, i));
   }
   function hold() {
-    if (up()) set(mode === 'play' ? 'hold' : 'play');
+    if (up() && !stage()) set(mode === 'play' ? 'hold' : 'play');
   }
   /** For as long as a slip lies open. */
   function wait() {
@@ -149,9 +149,10 @@ export function installWalk(ctx) {
     paper = true;
   }
   function start(l, id) {
-    const left = leftOf(l, eggs.found, clock.turned);
+    const left = leftOf(l, eggs.found, clock.turned, can);
     level = l;
-    trail = left.length ? left : stopsOf(l, clock.turned);
+    trail = left.length ? left : stopsOf(l, clock.turned, can);
+    if (!trail.length) return;
     roamed.clear();
     mode = 'play';
     due = null;
@@ -170,16 +171,15 @@ export function installWalk(ctx) {
     if (!hand) strip.focus();
   }
   function resume() {
-    if (mode === 'wish') return wish();
     if (mode !== 'roam') return;
     if (ending) return music();
     if (!trail.length) {
-      if (leftOf(level, eggs.found, clock.turned).length) start(level);
+      if (leftOf(level, eggs.found, clock.turned, can).length) start(level);
       else finish(); // all of it was found without the walk
       return;
     }
     mode = 'play';
-    if (stamp != null || eggs.has(here().id)) advance();
+    if (pressed != null || eggs.has(brandOf(here())) || !can(here().id)) advance();
     else go(at);
     if (up()) strip.focus();
   }
@@ -189,33 +189,25 @@ export function installWalk(ctx) {
     ctx.say(PUT_AWAY, { kind: 'note' });
   }
 
-  // ---- the end: a longer one, the wish, the music box, and what is still to come
+  // ---- the end: a longer one, the music box, and what is still to come
   const ask = (view, data) => ui.open('walk', { view, level, ...data });
   function finish() {
     walk.leg++;
     tidy();
-    if (level === 4) return end();
-    const more = longerOf(level, eggs.found, clock.turned);
-    set('wish');
-    if (more) ask('longer', { more });
-    else wish();
+    if (level === 4) return done();
+    const more = longerOf(level, eggs.found, clock.turned, can);
+    ending = true;
+    if (!more) return music();
+    set('roam', 'To the music box');
+    ask('longer', { more });
   }
-  function wish() {
-    ui.close('walk');
-    if (!ctx.systems.wish || ctx.systems.wish.spent) return end();
-    wishes = ctx.me?.wishes?.length ?? 0;
-    ui.open('wish');
-  }
-  const end = () => (level === 4 ? goodbye() : music());
   /** Round to the key in the back of the base, which winds itself. In calm mode the picture only changes, and nothing turns. */
   async function music() {
-    const mine = ++walk.leg,
-      { turned } = clock;
+    const mine = ++walk.leg;
     ending = true;
-    stamp = null;
-    t = 0;
     tidy();
-    words = strip.show({ ...KEY, say: comeBack({ turned, january: !clock.date().getMonth(), later: laterOf(eggs.found) }) });
+    known = false;
+    tell({ ...KEY, say: comeBack({ turned: clock.turned, later: laterOf(eggs.found) }) });
     set(mode === 'hold' ? 'hold' : 'play');
     strip.focus();
     const there = rig.focusOn('key', { cut: ctx.calm });
@@ -223,7 +215,7 @@ export function installWalk(ctx) {
     await there;
     if (mine === walk.leg && !ctx.calm) ctx.base.wind();
   }
-  function goodbye() {
+  function done() {
     walk.leg++;
     ending = false;
     set('');
@@ -249,33 +241,41 @@ export function installWalk(ctx) {
 
   // ---- what happens meanwhile
   bus.on('egg:found', ({ id }) => {
-    if (up() && here().id === id) {
-      stamp ??= t;
-      strip.stamp();
+    if (up() && here() !== VOTE && here().id === id) {
+      pressed ??= t;
+      strip.press();
     } else if (!up()) roamed.add(id);
   });
-  let hung = false;
-  bus.on('wish:hung', () => (hung = true));
+  // A ballot that carries something heavy: nothing more is asked, and nothing celebrated. The walk steps back for good.
+  bus.on('vote:saved', ({ ballot }) => {
+    if (!ballot?.flag || !mode) return;
+    walk.leg++;
+    set('');
+    toHour(null);
+  });
   bus.on('ceremony', ({ id, on }) => {
-    strip.rest(on && (id === 'wish' || id === 'handover'));
-    if (id === 'handover' && on && up() && here().id !== 'passing-reins') roam(true);
-    if (id === 'wish' && !on && hung) {
-      hung = false;
-      if (mode === 'wish') due = { wait: 9, idle: 3, act: end }; // the cherry tree is in blossom for a minute, and the camera is not taken out of a hand
-    }
+    if (id !== 'vote' && id !== 'changeover') return;
+    if (on && up() && here().id !== (id === 'vote' ? VOTE.id : 'names-in-the-hat')) roam(true); // somebody else's moment
+    strip.rest(on);
+    if (on || id !== 'vote' || !up() || here() !== VOTE) return;
+    // it is in the hat, and the Dome has become it. A word about that, and on
+    known = true;
+    tell({ ...VOTE, id: VOTE.brand, title: undefined, say: undefined }, { known });
+    pressed = 0;
+    set('play');
+    strip.focus();
   });
   bus.on('panel', ({ id, open }) => {
     if (open) {
-      // whoever opens a slip wants to read it. The fortune is a part of its own stop, and goes on by itself until it is touched
-      if (mode === 'play' && !(id === 'fortune' && here().id === 'omikuji')) wait();
+      if (mode === 'play') wait(); // whoever opens a slip wants to read it
       return;
     }
-    if (paper && mode === 'hold') set('play');
-    // a wish that was put down for a heavy heart: nothing more is asked, and nothing celebrated
-    if (id === 'wish' && mode === 'wish' && !ctx.systems.wish?.spent && (ctx.me?.wishes?.length ?? 0) > wishes) {
-      set('');
-      toHour(null);
-    }
+    if (!paper || mode !== 'hold') return;
+    set('play');
+    if (id !== VOTE.id || here() !== VOTE || ctx.me?.ballot) return;
+    // put down again: nobody is asked twice
+    tell({ ...VOTE, say: VOTE.waits });
+    pressed = 0;
   });
   let photo = false; // there the visitor sets the hour
   bus.on('photo', ({ on }) => {
@@ -296,7 +296,7 @@ export function installWalk(ctx) {
   addEventListener(
     'keydown',
     (e) => {
-      if (!up() || ui.panel || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (!up() || stage() || ui.panel || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.key === ' ' && document.activeElement?.closest?.('button,a')) return; // the browser presses it
       if (KEYS[e.key]) {
         e.preventDefault();
@@ -325,23 +325,23 @@ export function installWalk(ctx) {
   ctx.engine.updaters.push({
     update(dt) {
       if (hour) pass(dt);
-      if (due && (due.wait -= dt) < 0 && rig.idle >= (due.idle ?? 0) && !ctx.ceremony.busy && !ui.panel && !ctx.systems.changeover?.due) {
+      if (due && (due.wait -= dt) < 0 && !ctx.ceremony.busy && !ui.panel && !ctx.systems.changeover?.due) {
         const { act } = due;
         due = null;
         act();
       }
       if (mode === 'roam' && clock.scrubHours != null && !hour && !photo && (idle += dt) > NAP) toHour(null);
-      if (mode !== 'play') return;
+      if (mode !== 'play' || stage()) return;
       t += dt;
       if (ending) {
-        if (t > lasts(KEY, words, 0) && !handover()) goodbye();
+        if (t > lasts(KEY, words, 0)) done();
         return;
       }
-      if (stamp == null && t > (known ? AGAIN : PATIENCE)) {
+      if (pressed == null && here() !== VOTE && t > (known ? AGAIN : PATIENCE)) {
         ctx.discover(here().id);
-        stamp ??= t;
+        pressed ??= t;
       }
-      if (t > lasts(here(), words, stamp) && !handover()) advance();
+      if (t > lasts(here(), words, pressed)) advance();
     },
   });
 
@@ -355,7 +355,7 @@ export function installWalk(ctx) {
     get stop() {
       return up() ? here().id : null;
     },
-    shows: (id) => up() && here().id === id,
+    shows: (id) => up() && (here().id === id || here().brand === id),
     /** After the first words. `gift`: somebody has just been greeted in a friend's name, and reads that first. */
     offer({ gift } = {}) {
       if (!own || flags.walk === 'off' || flags.egg || flags.tour || flags.still) return;
@@ -367,10 +367,10 @@ export function installWalk(ctx) {
       else if (kept.at) {
         level = levelOf(kept.length) || 1;
         ending = kept.at === 'key';
-        set(kept.at === 'wish' ? 'wish' : 'roam');
-      } else if (clock.turned && leftOf(4, eggs.found).length)
+        set('roam', ending ? 'To the music box' : undefined);
+      } else if (clock.turned && leftOf(4, eggs.found, true, can).length)
         soon(() => {
-          if (!leftOf(4, eggs.found).length) return;
+          if (!leftOf(4, eggs.found, true, can).length) return;
           level = 4;
           set('roam', choice.newYear());
         });
@@ -387,7 +387,7 @@ export function installWalk(ctx) {
     label: 'Guided walk',
     icon: 'play',
     order: 10,
-    hint: 'Short, medium or full: the globe shows you its secrets by itself.',
+    hint: 'Short, medium or full. The globe shows you its secrets by itself.',
     act: () => ask('choose'),
     when: () => own,
   });

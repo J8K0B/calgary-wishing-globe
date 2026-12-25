@@ -1,47 +1,64 @@
-import { h, s, ja, bdi, slot } from './dom.js';
-import { icon, ink } from './icons.js';
+import { h, bdi, slot } from './dom.js';
+import { icon } from './icons.js';
+import { domeCut } from './dome.js';
+import { fromWall } from '../core/clock.js';
 import { whenText, spokenCountdown, calendarFile } from './when.js';
 import './corner.css';
 
-// One quiet line at the edge: when the year turns, and why to come back. The browser tab says it too.
-const SITE = 'Fuji Wishing Globe';
+// A ticket stub at the edge: whose globe this is, how long until New Year in Calgary, and how many lamps burn on the rim, one for every vote.
+// The note behind it says more. The browser's tab counts the hours too.
+const SITE = 'Calgary Wishing Globe';
+const DAYS = 'Sunday Monday Tuesday Wednesday Thursday Friday Saturday'.split(' '),
+  MONTHS = 'January February March April May June July August September October November December'.split(' ');
+/** Who is out tonight (ctx.rota), for those who read the note. */
+const TONIGHT = {
+  bears: 'Tonight Hidy and Howdy skate on the plaza.',
+  hound: 'Tonight the hound walks his rounds about the Dome.',
+  roper: 'Tonight somebody is roping under the lights, over by the horses.',
+  train: 'Tonight the CTrain wears its holiday lights.',
+  coyotes: 'Tonight three coyotes sing on the hill.',
+  balloon: 'Tonight a hot-air balloon drifts past the Tower.',
+};
+const many = (n) => n.toLocaleString('en-CA');
+const lampWords = (n) => (n == null ? '' : n === 0 ? 'No lamp is lit yet' : n === 1 ? 'One lamp is lit' : `${many(n)} lamps are lit`);
 
 export function createCorner(ctx, shell, slips) {
   const { clock, bus } = ctx;
-  const line = h('button', { class: 'corner-line paper', 'data-edge': 't r b', type: 'button', onclick: () => slips.toggle('year') });
-  const box = h('div', { class: 'corner', role: 'region', 'aria-label': 'When the year turns' }, line);
+  const name = h('span', { class: 'corner-name' }),
+    when = h('span', { class: 'corner-when' }),
+    lit = h('span', { class: 'corner-lamps' });
+  const line = h(
+    'button',
+    { class: 'corner-line paper', 'data-edge': 'r', type: 'button', onclick: () => slips.toggle('year') },
+    name,
+    when,
+    lit,
+  );
+  const box = h('div', { class: 'corner', role: 'region', 'aria-label': 'This globe and New Year' }, line);
   shell.append(box);
   let shown = '',
-    timer = 0;
-  /** What the line says once the year has turned: the greeting while the pines stand at the gates, to the middle of January; then the season, if one is kept, or else the year. */
-  const late = () => clock.date() >= new Date(2027, 0, 16);
-  const motto = () =>
-    !late()
-      ? ['謹賀新年', 'kinga shinnen', 'Happy New Year']
-      : ctx.season?.id
-        ? [ctx.season.jp, ctx.season.reading, ctx.season.name]
-        : ['未年', 'hitsuji-doshi', 'Year of the Sheep'];
+    timer = 0,
+    voters = null;
+  /** The greeting stands until the middle of January. After that the season has the line, if the calendar keeps one, or else the year. */
+  const late = () => clock.now() >= fromWall(2027, 1, 16);
+  const motto = () => (!late() ? 'Happy New Year' : ctx.season?.name || `Calgary, ${clock.monthDay().year}`);
+  const today = () => {
+    const { month, day, weekday } = clock.monthDay();
+    return `${DAYS[weekday]}, ${MONTHS[month - 1]} ${day}`;
+  };
 
   function tick() {
     clearTimeout(timer);
     const turned = clock.turned,
-      words = turned && motto(),
-      text = turned ? words[0] : clock.countdown(),
+      text = turned ? motto() : clock.countdown(),
       ms = clock.msToChangeover();
     if (text !== shown) {
       shown = text;
       document.title = `${text} · ${SITE}`;
-      line.replaceChildren(
-        h('i', { class: 'dot' }),
-        turned
-          ? h('span', { class: 't' }, ja(words[0], words[1]), ` ${words[2]}`)
-          : h(
-              'span',
-              { class: 't' },
-              'The year turns in ',
-              h('b', { 'aria-hidden': 'true', text }),
-              h('span', { class: 'vh', text: spokenCountdown(clock) }),
-            ),
+      when.replaceChildren(
+        ...(turned
+          ? [text]
+          : ['New Year in ', h('b', { 'aria-hidden': 'true', text }), h('span', { class: 'vh', text: spokenCountdown(clock) })]),
       );
       if (turned && slips.panel === 'year') slips.rebuild('year');
     }
@@ -49,40 +66,61 @@ export function createCorner(ctx, shell, slips) {
     // to the next whole second, or minute while days are left; past the end there is nothing more to count
     if (!turned) timer = setTimeout(tick, ms > 3.6e6 && slips.panel !== 'year' ? Math.min(30000, (ms % 60000) + 20) : (ms % 1000) + 15);
   }
+  function lamps(n) {
+    if (Number.isFinite(n)) voters = n;
+    lit.textContent = lampWords(voters);
+    lit.hidden = voters == null;
+  }
+  bus.on('owner', (o) => {
+    name.replaceChildren(...slot('{0}’s globe', bdi(o.firstName)));
+  });
+  bus.on('vote:count', ({ voters: n }) => lamps(n));
+  bus.once('entered', async () => {
+    if (voters == null) lamps(ctx.systems.vote?.voters ?? (await ctx.store?.stats?.().catch(() => null))?.voterCount);
+  });
+  lamps();
 
   let count = null; // refreshes the numbers in the open note
   slips.define('year', {
-    title: () => (!clock.turned ? 'The year turns' : late() ? motto()[2] : 'The year has turned'),
+    title: () => (clock.turned ? motto() : 'New Year in Calgary'),
+    kicker: today,
     build(el) {
       count = null;
+      const mine = ctx.owner?.mine !== false,
+        ballot = mine ? ctx.me?.ballot : null,
+        art = domeCut({ lamps: voters ?? 0 });
+      const news = h('p', { class: 'small' }),
+        more = [
+          ctx.season?.id && !(late() && clock.turned) ? `${ctx.season.name}. ${ctx.season.meaning}` : '',
+          TONIGHT[ctx.rota?.tonight],
+        ].filter(Boolean);
+      news.textContent = more.join(' ');
+
       if (clock.turned) {
-        const [jp, reading] = motto(),
-          about = !late()
-            ? 'respectful greetings for the New Year. 2027 is the Year of the Sheep.'
-            : ctx.season?.id
-              ? ctx.season.meaning
-              : 'the Year of the Sheep, which 2027 is from its first day to its last.';
         el.append(
-          h('p', { class: 'greeting-ja', lang: 'ja', text: jp }),
-          h('p', {}, h('i', { class: 'yomi', text: reading[0].toUpperCase() + reading.slice(1) }), `: ${about}`),
+          h('div', { class: 'turning done' }, art),
           h('p', {
-            text: 'The horse has handed the year to the sheep and lives in a painting now. If someone shares your wish, a second plaque hangs beside yours at the ema rack, tied to it with red thread.',
+            text: !late()
+              ? 'It is 2027 in Calgary. The ballots flew up over the Dome, and the count is open.'
+              : ctx.season?.meaning || 'The count was opened at New Year. Everyone may look at it.',
           }),
-          h('p', { class: 'faint', text: 'A new wish may find its match by tomorrow. The fox keeps the notes.' }),
-          ...(ctx.owner?.mine === false || late()
-            ? []
-            : [
-                h(
-                  'p',
-                  {},
-                  h('button', {
-                    class: 'btn',
-                    type: 'button',
-                    onclick: () => slips.open('share', { view: 'card' }),
-                    text: 'Send a New Year card',
-                  }),
-                ),
-              ]),
+          h('p', { text: voters ? `${lampWords(voters)} on the rim. They stay on.` : 'The lamps on the rim stay on.' }),
+          ...(more.length ? [news] : []),
+          h(
+            'p',
+            { class: 'acts' },
+            slips.has('results')
+              ? h('button', { class: 'btn red', type: 'button', onclick: () => slips.open('results'), text: 'See the count' })
+              : null,
+            mine && !late() && slips.has('share')
+              ? h('button', {
+                  class: 'btn',
+                  type: 'button',
+                  onclick: () => slips.open('share', { view: 'card' }),
+                  text: 'Send a New Year card',
+                })
+              : null,
+          ),
         );
         return;
       }
@@ -103,17 +141,35 @@ export function createCorner(ctx, shell, slips) {
         cells[3].hidden = !!v[0]; // seconds only on the last day
       };
       count();
+      const draw = ctx.store?.counted !== false; // a globe without a server, or a guest's, has a count but no draw
       el.append(
         h(
           'div',
           { class: 'turning' },
-          h('div', { class: 'turn', role: 'timer', 'aria-label': `The year turns in ${spokenCountdown(clock)}` }, cells),
-          yearThread(matchMedia('(orientation: landscape)').matches ? 190 : 72),
+          h('div', { class: 'turn', role: 'timer', 'aria-label': `New Year in ${spokenCountdown(clock)}` }, cells),
+          art,
         ),
-        h('p', { text: `${whenText(clock)} the horse hands the year to the sheep. Come back then to learn who shares your wish.` }),
+        h('p', {
+          text: `${whenText(clock)} the ballots fly up over the Dome${
+            draw
+              ? ', the count is opened, and one name comes out of the hat. That person gets a snow globe made only for them.'
+              : ' and the count is opened.'
+          }`,
+        }),
+        h('p', {
+          text: ballot
+            ? `Your ballot, number ${many(ballot.number)}, is in there.${voters > 1 ? ` So are ${voters === 2 ? 'one other' : `${many(voters - 1)} others`}.` : ''}`
+            : voters
+              ? `${voters === 1 ? 'One ballot is' : `${many(voters)} ballots are`} in the hat, and every one lights a lamp on the rim.`
+              : 'Every ballot lights a lamp on the rim of the Dome.',
+        }),
+        ...(more.length ? [news] : []),
         h(
-          'p',
+          'div',
           { class: 'remind' },
+          mine && !ballot && slips.has('vote')
+            ? h('button', { class: 'btn red', type: 'button', onclick: () => slips.open('vote'), text: 'Take a ballot' })
+            : null,
           h('button', { class: 'btn', type: 'button', onclick: remind }, icon('remind', 24), 'Remind me'),
           h('span', { class: 'small faint', 'data-told': '', text: 'A file for your own calendar.' }),
         ),
@@ -126,43 +182,12 @@ export function createCorner(ctx, shell, slips) {
     },
   });
 
-  /** The year as a red thread from the horse to the sheep, and a knot in it for today. Under the numbers on wide screens, beside them on tall ones. */
-  function yearThread(w) {
-    const gone = Math.min(1, Math.max(0, 1 - clock.msToChangeover() / (365 * 864e5))),
-      a = 3,
-      b = w - 3,
-      x = a + gone * (b - a),
-      sag = (u) => 8 + Math.sin(((u - a) / (b - a)) * Math.PI) * 6,
-      n = Math.round(w / 11);
-    const run = (from, to, p) =>
-      ink(
-        Array.from({ length: n + 1 }, (_, i) => {
-          const u = from + ((to - from) * i) / n;
-          return [u, sag(u), p(i)];
-        }),
-        w,
-      );
-    return h(
-      'div',
-      { class: 'thread-row', 'aria-hidden': 'true' },
-      icon('horse', 30),
-      s(
-        'svg',
-        { viewBox: `0 0 ${w} 22`, width: w, height: 22 },
-        s('path', { class: 'to-come', d: run(x, b, () => 0.9) }),
-        s('path', { class: 'gone', d: run(a, x, (i) => 1.5 + (i % 3) * 0.2) }),
-        s('circle', { class: 'gone', cx: x, cy: sag(x), r: 3 }),
-      ),
-      icon('sheep', 30),
-    );
-  }
-
   /** The plain address of the page: it opens the visitor's own globe, also when they are looking into a friend's. */
   function remind(e) {
     const page = new URL('.', location.href).href,
       blob = new Blob([calendarFile(clock, page)], { type: 'text/calendar;charset=utf-8' }),
       url = URL.createObjectURL(blob);
-    const a = h('a', { href: url, download: 'the-year-turns.ics' });
+    const a = h('a', { href: url, download: 'new-year-in-calgary.ics' });
     document.body.append(a);
     a.click();
     a.remove();
@@ -180,7 +205,7 @@ export function createCorner(ctx, shell, slips) {
     if (!owner || owner.mine) return;
     strip = h(
       'div',
-      { class: 'visiting paper', 'data-edge': 't r b' },
+      { class: 'visiting paper', 'data-edge': 'r' },
       h('p', {}, slot('You’re looking into {0}’s globe.', bdi(owner.firstName))),
       h(
         'button',
@@ -195,7 +220,6 @@ export function createCorner(ctx, shell, slips) {
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) tick();
   });
-  bus.on('notice', () => slips.open('year'));
   tick();
   return { el: box, line, tick, visiting };
 }

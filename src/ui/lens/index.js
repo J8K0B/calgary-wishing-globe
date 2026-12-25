@@ -2,43 +2,38 @@ import { h, s, ended } from '../dom.js';
 import { hotkey } from './hotkey.js';
 import './lens.css';
 
-// The guide lens. While it is on, the things nearest to the camera carry their names: a brass loupe is held over each, and a wire
-// leads from it to a card in a brass holder at the edge of the picture. Up to four at once, never in the middle, never over one
-// another. A card can be pressed: the camera goes there.
+// Name tags. While they are on, the things nearest to the camera carry their names: a loop of cord is thrown over each, as with a lasso,
+// and leads to a tag of manila board at the edge of the picture. Up to four at once, never in the middle, never over one another. A tag can
+// be pressed: the camera goes there.
 //
 // Twice a second the things worth naming are chosen; what has been chosen stays until something else is clearly nearer. In between
-// only transforms and four short paths change. On wide screens the cards stand in two columns and follow the height of their
+// only transforms and four short paths change. On wide screens the tags stand in two columns and follow the height of their
 // things; on tall ones they lie in the corners, two above and two below.
-// what one points out first from afar
 const LOOK = 420,
   GAP = 14,
+  CUT = 22, // the corner cut off a small tag, see lens.css
   LEAST = 5,
+  // what one points out first from afar
   FAR = {
-    fuji: 0.95,
-    torii: 0.75,
-    pagoda: 0.75,
-    hall: 0.6,
-    rack: 0.5,
-    kuromatsu: 0.5,
-    tunnel: 0.5,
-    bamboo: 0.4,
-    hoei: 0.4,
-    'sacred-cedar': 0.4,
-    horse: 0.35,
+    dome: 0.95,
+    hat: 0.75,
+    tower: 0.7,
+    wheel: 0.6,
+    rockies: 0.5,
+    'peace-bridge': 0.45,
+    marquee: 0.4,
+    downtown: 0.4,
+    station: 0.35,
+    turbines: 0.35,
+    fortune: 0.35,
+    carousel: 0.3,
+    tipis: 0.3,
     key: 0.3,
   };
 // a hidden thing keeps its secret until that has been found; here the ones whose secret goes by another name
-const SECRET = {
-  fox: 'kitsune',
-  cucumber: 'kappa',
-  seal: 'makers-mark',
-  'shining-bamboo': 'bamboo-cutter',
-  teru: 'teru-teru-bozu',
-  'old-lantern': 'lantern-ghost',
-  eggplant: 'first-dream',
-};
+const SECRET = { 'banner-89': 'spring-of-89', 'tower-top': 'tower-flame', seal: 'makers-mark' };
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
-/** For a small card: as many sentences as fit, or else as many clauses. Never cut in the middle of a thought. */
+/** For a small tag: as many sentences as fit, or else as many clauses. Never cut in the middle of a thought. */
 export function brief(text = '', most = 62) {
   if (text.length <= most) return text;
   let end = 0;
@@ -60,34 +55,12 @@ export function installLens(ctx) {
     H = 0,
     wide = true,
     area = null,
+    tight = false, // very large type: no room for two tags, one under the other
     empty = -1;
-  const stop = (offset, color) => s('stop', { offset, 'stop-color': color });
-  const svg = s(
-    'svg',
-    { class: 'lens-wires', 'aria-hidden': 'true' },
-    s(
-      'defs',
-      {},
-      s(
-        'linearGradient',
-        { id: 'lens-brass', x1: 0, y1: 0, x2: 1, y2: 1 },
-        stop('0', '#fff1c0'),
-        stop('.32', '#d9ab4c'),
-        stop('.62', '#8a5f1f'),
-        stop('1', '#e2bd69'),
-      ),
-      s(
-        'radialGradient',
-        { id: 'lens-glass', cx: '.34', cy: '.28', r: '.8' },
-        s('stop', { offset: 0, 'stop-color': '#fff', 'stop-opacity': 0.34 }),
-        s('stop', { offset: 0.42, 'stop-color': '#fff', 'stop-opacity': 0.05 }),
-        s('stop', { offset: 1, 'stop-color': '#dff0ff', 'stop-opacity': 0.13 }),
-      ),
-    ),
-  );
-  const box = h('div', { class: 'lens', role: 'group', 'aria-label': 'Guide lens: what is near', hidden: true }, svg);
+  const svg = s('svg', { class: 'lens-cords', 'aria-hidden': 'true' });
+  const box = h('div', { class: 'lens', role: 'group', 'aria-label': 'Name tags: what is near', hidden: true }, svg);
 
-  /** The part of the picture that may be pointed at, and the room the cards have. null: no room for a guide just now. */
+  /** The part of the picture that may be pointed at, and the room the tags have. null: no room for them just now. */
   function room() {
     const { cssW, cssH } = ctx.engine,
       i = ui.inset || {};
@@ -100,59 +73,61 @@ export function installLens(ctx) {
       st = px('--st'),
       sb = px('--sb'),
       sl = px('--sl'),
-      sr = px('--sr');
+      sr = px('--sr'),
+      // the note in the upper corner and a line being said keep their places
+      note = ui.root.querySelector('.corner')?.getBoundingClientRect().bottom || st + 60,
+      line = ui.root.querySelector('.say .line:not(.going)')?.getBoundingClientRect();
     if (wide) {
       const right = Math.max(i.right || 0, bar + sr) + 16,
         left = 16 + sl,
         free = W - right - left;
       if (free < 560) return null;
-      const w = clamp(free * 0.2, 158, 232);
+      const w = clamp(free * 0.2, 158, 232),
+        low = H - (H < 480 ? 16 : 84) - sb;
       return {
         w,
         x0: left + w + 26,
         x1: W - right - w - 26,
         y0: st + 40,
         y1: H - 40,
-        top: st + (H < 480 ? 62 : 76),
-        bottom: H - (H < 480 ? 16 : 84) - sb,
+        top: note + 10,
+        bottom: line && (line.left < left + w || line.right > W - right - w) ? Math.min(low, line.top - 10) : low,
         left,
         right: W - right,
-        per: H < 330 ? 1 : 2,
+        per: H < 330 || tight ? 1 : 2,
       };
     }
-    // a line being said has the lower edge to itself
     if (ui.panel) return null;
-    const line = ui.root.querySelector('.say .line:not(.going)'),
-      w = Math.min(230, (W - sl - sr - 16 - GAP) / 2),
-      top = st + 66,
-      bottom = (line ? line.getBoundingClientRect().top : H - (i.bottom || bar + sb)) - 14;
+    const w = Math.min(230, (W - sl - sr - 16 - GAP) / 2),
+      top = note + 10,
+      bottom = (line ? line.top : H - (i.bottom || bar + sb)) - 14;
     return { w, x0: 14, x1: W - 14, y0: top + 108, y1: bottom - 108, top, bottom, left: 8 + sl, right: W - 8 - sr, per: H < 620 ? 1 : 2 };
   }
 
-  // ---- one thing, its loupe, its wire, its card
+  // ---- one thing, its loop, its cord, its tag
   function mark(t, slot) {
-    const wire = s('path', { class: 'lens-wire', pathLength: 1 }),
-      under = s('path', { class: 'lens-wire-under', pathLength: 1 });
-    const loupe = s(
+    const cord = s('path', { class: 'lens-cord', pathLength: 1 }),
+      under = s('path', { class: 'lens-cord-under', pathLength: 1 }),
+      loop = s(
         'g',
-        { class: 'lens-loupe' },
-        s('circle', { r: 1, class: 'glass', fill: 'url(#lens-glass)' }),
-        s('circle', { r: 1, class: 'rim-under' }),
-        s('circle', { r: 1, class: 'rim', stroke: 'url(#lens-brass)' }),
+        { class: 'lens-loop' },
+        s('ellipse', { class: 'loop-under' }),
+        s('ellipse', { class: 'loop' }),
+        s('ellipse', { class: 'twist' }),
       ),
-      at = s('g', {}, loupe),
-      handle = s('path', { class: 'lens-handle' }),
-      g = s('g', { class: 'lens-mark' }, under, wire, handle, at);
-    const say = [t.jp, t.reading].filter(Boolean).join(', '),
-      all = ended(t.meaning),
-      what = wide && H > 480 ? all : brief(all, H < 700 ? 60 : 76);
+      at = s('g', {}, loop),
+      knot = s('circle', { class: 'lens-knot', r: 3.4 }),
+      g = s('g', { class: 'lens-mark' }, under, cord, at, knot);
+    const all = ended(t.meaning),
+      large = ui.root.hasAttribute('data-large'),
+      what = wide && H > 480 ? all : large && H < 480 ? '' : brief(all, H < 700 ? 60 : 76);
     const el = h(
       'button',
       {
         type: 'button',
         class: 'lens-card',
         'data-slot': slot,
-        'aria-label': `${t.name}${say ? `, ${say}` : ''}. ${all} Go there.`,
+        'aria-label': `${t.name}. ${all} Go there.`,
         onclick: () => {
           retire(marks.find((m) => m.t === t));
           (rig.focusOn || rig.flyTo)(t);
@@ -166,15 +141,9 @@ export function installLens(ctx) {
       },
       h(
         'span',
-        { class: 'lens-paper' },
-        h('span', { class: 'ja lens-ja', lang: 'ja', text: t.jp, 'data-long': [...t.jp].length > 5 }),
-        h(
-          'span',
-          { class: 'lens-text' },
-          h('span', { class: 'lens-name', text: t.name }),
-          t.reading ? h('i', { class: 'yomi', text: t.reading }) : null,
-          what ? h('span', { class: 'lens-meaning', text: what }) : null,
-        ),
+        { class: 'lens-tag' },
+        h('span', { class: 'lens-name', text: t.name }),
+        what ? h('span', { class: 'lens-meaning', text: what }) : null,
       ),
     );
     el.style.setProperty('width', `${Math.round(area.w)}px`);
@@ -185,11 +154,11 @@ export function installLens(ctx) {
       slot,
       el,
       g,
-      wire,
+      cord,
       under,
       at,
-      handle,
-      rims: [...loupe.children],
+      knot,
+      rims: [...loop.children],
       w: el.offsetWidth,
       h: el.offsetHeight,
       y: null,
@@ -241,9 +210,7 @@ export function installLens(ctx) {
     }
     if (++empty < 4) return;
     empty = -1;
-    ctx.say(area ? 'Nothing here has a name of its own. Step back a little.' : 'There is no room for the guide lens here.', {
-      kind: 'note',
-    });
+    ctx.say(area ? 'Nothing here has a name of its own. Step back a little.' : 'There is no room for name tags here.', { kind: 'note' });
   }
   function choose() {
     area = room();
@@ -264,7 +231,7 @@ export function installLens(ctx) {
       hh = (area.y1 - area.y0) / 2,
       list = [];
     for (const t of touch.list) {
-      if (!t.jp || !known(t) || !t.enabled()) continue;
+      if (!t.name || !t.meaning || !known(t) || !t.enabled()) continue;
       const p = rig.project(t.at);
       if (!p.visible) continue;
       const kept = marks.some((m) => m.t === t),
@@ -286,12 +253,12 @@ export function installLens(ctx) {
       });
     }
     list.sort((a, b) => a.cost - b.cost);
-    const most = area.per * 2,
+    const most = !wide && tight ? 2 : area.per * 2,
       picked = [];
     let looks = 14;
     for (const c of list) {
       if (picked.length >= most || !looks) break;
-      if (picked.some((q) => q.t.jp === c.t.jp || Math.hypot(q.p.x - c.p.x, q.p.y - c.p.y) < (c.kept && q.kept ? 34 : 52))) continue;
+      if (picked.some((q) => q.t.name === c.t.name || Math.hypot(q.p.x - c.p.x, q.p.y - c.p.y) < (c.kept && q.kept ? 34 : 52))) continue;
       looks--;
       if (!rig.sees || rig.sees(c.t.at, c.t.r + 0.12)) picked.push(c);
     }
@@ -306,7 +273,7 @@ export function installLens(ctx) {
     settle(picked, most);
     excuse();
   }
-  /** Which card goes where: things on the left to the left, two to a side at most. Cards already there stay until they are clearly wrong. */
+  /** Which tag goes where: things on the left to the left, two to a side at most. Tags already there stay until they are clearly wrong. */
   function settle(picked, most) {
     const order = [...picked].sort((a, b) => a.p.x - b.p.x),
       n = order.length,
@@ -319,7 +286,7 @@ export function installLens(ctx) {
     }
     if (!wide) {
       const down = [...picked].sort((a, b) => a.p.y - b.p.y),
-        up = Math.ceil(n / 2);
+        up = tight ? n : Math.ceil(n / 2);
       for (const [i, v] of ['t', 'b'].entries()) {
         const two = (i ? down.slice(up) : down.slice(0, up)).sort((a, b) => a.p.x - b.p.x);
         two.forEach((c, j) => {
@@ -346,12 +313,17 @@ export function installLens(ctx) {
     m.py = p.y;
     m.r = clamp(sizeOf(m.t, p.dist) * 1.12, 12, wide ? 46 : 34);
   }
-  const wish = (m) => (wide ? clamp(m.py - 34, area.top, area.bottom - m.h) : m.slot[0] === 't' ? area.top : area.bottom - m.h);
-  /** Two cards in one column keep clear of each other. */
+  const wish = (m) => (wide ? clamp(m.py - m.h / 2, area.top, area.bottom - m.h) : m.slot[0] === 't' ? area.top : area.bottom - m.h);
+  /** Two tags in one column keep clear of each other. */
   function stack(side) {
     const two = marks.filter((m) => m.slot === side);
     if (two.length < 2) return;
     let [a, b] = two;
+    if (a.h + b.h + GAP > area.bottom - area.top) {
+      tight = true;
+      clear();
+      return;
+    }
     if (a.py > b.py + (a.order === 0 ? 70 : b.order === 0 ? -70 : 0)) [a, b] = [b, a];
     // clearly the other way round now: both come again in their new places, rather than one through the other
     if (a.order === 1 && b.order === 0) {
@@ -386,7 +358,7 @@ export function installLens(ctx) {
       m.v = 0;
     }
   }
-  /** Still on their way, two cards of a column push each other along: they never pass over one another. a: the upper one. */
+  /** Still on their way, two tags of a column push each other along: they never pass over one another. a: the upper one. */
   const meet = (a, b) => a !== b && a.slot === b.slot && a.y < b.y + b.h + LEAST && b.y < a.y + a.h + LEAST;
   function part() {
     for (const a of marks)
@@ -406,7 +378,7 @@ export function installLens(ctx) {
         }
       }
   }
-  /** A new card shows itself as soon as its place is free. */
+  /** A new tag shows itself as soon as its place is free. */
   function reveal(m) {
     if (m.seen || !m.age++) return;
     for (const o of marks) if (o.seen && meet(m, o)) return;
@@ -423,29 +395,35 @@ export function installLens(ctx) {
       m.lx = x;
       m.ly = y;
     }
-    // the wire leaves the holder level, and arrives at the loupe along its handle
-    const ax = wide ? (left ? x + m.w : x) : left ? x + m.w * 0.62 : x + m.w * 0.38,
-      ay = wide ? y + 34 : m.slot[0] === 't' ? y + m.h : y,
+    // the cord leaves the tag at its eyelet, and arrives at the knot of the loop
+    const low = m.slot[0] === 'b',
+      ax = left ? x + m.w - (wide ? 0 : CUT / 2) : x + (wide ? 0 : CUT / 2),
+      ay = wide ? y + m.h / 2 : low ? y + CUT / 2 : y + m.h - CUT / 2,
       dx = m.px - ax,
       dy = m.py - ay,
       l = Math.hypot(dx, dy) || 1,
       ux = dx / l,
       uy = dy / l,
       r = m.r,
-      grip = r + 15;
-    const ex = m.px - ux * grip,
-      ey = m.py - uy * grip,
+      flat = r * 0.8;
+    const k = r / Math.hypot(ux, uy / 0.8), // where the line meets the loop, which is a little flatter than a circle
+      ex = m.px - ux * k,
+      ey = m.py - uy * k,
       bend = Math.min(l * 0.4, 90),
-      cx = wide ? ax + (left ? bend : -bend) : ax,
-      cy = wide ? ay : ay + (m.slot[0] === 't' ? bend : -bend),
-      d = `M${ax.toFixed(1)} ${ay.toFixed(1)}C${cx.toFixed(1)} ${cy.toFixed(1)} ${(ex - ux * bend * 0.6).toFixed(1)} ${(ey - uy * bend * 0.6).toFixed(1)} ${ex.toFixed(1)} ${ey.toFixed(1)}`;
-    m.wire.setAttribute('d', d);
+      cx = ax + (left ? bend : -bend) * (wide ? 1 : 0.14),
+      cy = wide ? ay : ay + (low ? -bend : bend) * 0.8,
+      sag = Math.min(18, l * 0.06), // it hangs
+      d = `M${ax.toFixed(1)} ${ay.toFixed(1)}C${cx.toFixed(1)} ${(cy + sag).toFixed(1)} ${(ex - ux * bend * 0.6).toFixed(1)} ${(ey - uy * bend * 0.6 + sag).toFixed(1)} ${ex.toFixed(1)} ${ey.toFixed(1)}`;
+    m.cord.setAttribute('d', d);
     m.under.setAttribute('d', d);
-    m.handle.setAttribute('d', `M${ex.toFixed(1)} ${ey.toFixed(1)}L${(m.px - ux * r).toFixed(1)} ${(m.py - uy * r).toFixed(1)}`);
+    m.knot.setAttribute('transform', `translate(${ex.toFixed(1)} ${ey.toFixed(1)})`);
     m.at.setAttribute('transform', `translate(${m.px.toFixed(1)} ${m.py.toFixed(1)})`);
     if (Math.abs(r - (m.shown || 0)) > 0.4) {
       m.shown = r;
-      for (const c of m.rims) c.setAttribute('r', r.toFixed(1));
+      for (const c of m.rims) {
+        c.setAttribute('rx', r.toFixed(1));
+        c.setAttribute('ry', flat.toFixed(1));
+      }
     }
   }
   function frame(t) {
@@ -453,7 +431,7 @@ export function installLens(ctx) {
     const dt = Math.min(0.25, Math.max(0.001, (t - last) / 1000));
     last = t;
     if (photo) return;
-    // a new card appears where it is going to stay
+    // a new tag appears where it is going to stay
     if (t - looked > LOOK) {
       looked = t;
       choose();
@@ -466,6 +444,9 @@ export function installLens(ctx) {
       if (wide && area) {
         stack('l');
         stack('r');
+      } else if (!tight && marks.some((a) => a.slot[0] === 't' && marks.some((b) => b.slot[0] === 'b' && a.want + a.h + GAP > b.want))) {
+        tight = true;
+        clear();
       }
       for (const m of marks)
         if (m.fresh) {
@@ -489,7 +470,7 @@ export function installLens(ctx) {
   function toggle(want = !on) {
     if (want === on || photo) return;
     on = want;
-    ui.root.toggleAttribute('data-lens', on); // the new visitor's charm makes room for the cards
+    ui.root.toggleAttribute('data-lens', on); // the new visitor's hat check makes room for the tags
     ctx.audio.play('paper', { gain: 0.25, caption: ' ' });
     if (on) {
       if (!box.isConnected) ui.root.append(box);
@@ -498,7 +479,7 @@ export function installLens(ctx) {
       looked = empty = 0;
       last = performance.now();
       raf = requestAnimationFrame(frame);
-      if (ctx.memory.once('hint-lens')) ctx.say('The guide lens names what is near. Press a card to go there.', { kind: 'note' });
+      if (ctx.memory.once('hint-lens')) ctx.say('These tags say what is near. Press one to go there.', { kind: 'note' });
     } else {
       cancelAnimationFrame(raf);
       clear();
@@ -506,7 +487,7 @@ export function installLens(ctx) {
         if (!on) box.hidden = true;
       }, 340);
     }
-    ui.announce(on ? 'Guide lens on. The things near the camera are named.' : 'Guide lens off.');
+    ui.announce(on ? 'Name tags on. The things near the camera are named.' : 'Name tags off.');
     ui.tool({ id: 'lens' }); // the menu shows its state
   }
   bus.on('photo', ({ on: p }) => {
@@ -515,14 +496,15 @@ export function installLens(ctx) {
   });
   bus.on('resize', () => {
     clear();
+    tight = false;
     looked = 0;
   });
   ui.tool({
     id: 'lens',
-    label: 'Guide lens',
-    icon: 'lens',
+    label: 'Name tags',
+    icon: 'tag',
     order: 70,
-    hint: 'What things are called here, and what they mean.',
+    hint: 'What things are called here, and what there is to know about them.',
     state: () => on,
     act: () => toggle(),
   });

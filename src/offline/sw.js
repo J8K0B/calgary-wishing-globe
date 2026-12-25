@@ -1,5 +1,5 @@
 // Keeps the globe on this device, so that it opens without a network once it has been here. The build fills in the list
-// (vite.config.js). Only what the build made and the bare page are kept: wishes, names and share links never pass through here.
+// (vite.config.js). Only what the build made and the bare page are kept: ballots, names and share links never pass through here.
 const FILES = [/* files */],
   VERSION = 'version';
 const HERE = self.registration.scope,

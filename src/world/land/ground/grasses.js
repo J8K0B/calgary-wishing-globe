@@ -1,4 +1,4 @@
-// Winter grass at the water: susuki (Japanese silver grass) with its feathery heads, reeds, and cattails, all dead, frosted and stiff.
+// Winter grass at the water: tall prairie grass with its feathery heads, reeds, and cattails, all dry, frosted and stiff.
 //
 // Every clump draws the lots of all its stalks at every level of detail and then shows the first of them, those with a head and the tall ones
 // before the rest. So nothing moves or grows when the level changes: a nearer look only adds the lesser stalks in between.
@@ -10,7 +10,7 @@ const straw = mixColor('weathered', 'canvasDark', 0.62),
   brown = mixColor('weathered', 'walnut', 0.3),
   silver = mixColor('canvas', 'weathered', 0.16),
   frost = mixColor('snow', 'canvas', 0.12),
-  gama = mixColor('walnut', 'redrock', 0.45),
+  velvet = mixColor('walnut', 'redrock', 0.45),
   reedy = mixColor('weathered', 'strawDark', 0.35),
   reedTop = mixColor('strawDark', 'weathered', 0.55);
 const { sin, cos, max, round, sqrt, ceil } = Math;
@@ -100,10 +100,10 @@ export function blade(k, base, len, dir, lean, droop, r0, o = {}) {
   return tip;
 }
 
-/** A clump of susuki. seed: which clump, o: { n stalks, height, lee: direction the heads blow, plumes: share of the stalks with a head } */
-export function susuki(k, seed, x, y, z, { n = 9, height = 0.44, lee = 0.96, plumes = 0.6 } = {}) {
+/** A clump of prairie grass. seed: which clump, o: { n stalks, height, lee: direction the heads blow, plumes: share of the stalks with a head } */
+export function prairie(k, seed, x, y, z, { n = 9, height = 0.44, lee = 0.96, plumes = 0.6 } = {}) {
   const d = k.d,
-    r = rng(`susuki${seed}`),
+    r = rng(`prairie${seed}`),
     at = (q) => {
       const a = r() * TAU,
         s = q * sqrt(r());
@@ -194,7 +194,7 @@ export function reeds(k, seed, x, y, z, { n = 8, height = 0.4, spread = 0.09, he
         taper: q.head && 2.9,
         phase: q.ph,
         stiff: 0.35,
-        tint: q.head ? (_, Y) => (Y > y + 0.1 ? gama : reedy) : tint(q.l),
+        tint: q.head ? (_, Y) => (Y > y + 0.1 ? velvet : reedy) : tint(q.l),
       });
     return;
   }
@@ -223,7 +223,7 @@ export function reeds(k, seed, x, y, z, { n = 8, height = 0.4, spread = 0.09, he
               [0.0112, -hl * 0.46],
               [0.0118, hl * 0.42],
             ],
-        { seg: 11, at: top, kind: 'fur', color: gama, wind: w, phase: q.ph, snow: 0.5 },
+        { seg: 11, at: top, kind: 'fur', color: velvet, wind: w, phase: q.ph, snow: 0.5 },
       );
       if (d === 2)
         k.cyl(0.0016, 0.0008, 0.04, {
